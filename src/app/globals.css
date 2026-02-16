@@ -1,26 +1,39 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-kite-50: #f0f9ff;
+  --color-kite-100: #e0f2fe;
+  --color-kite-200: #bae6fd;
+  --color-kite-300: #7dd3fc;
+  --color-kite-400: #38bdf8;
+  --color-kite-500: #0ea5e9;
+  --color-kite-600: #0284c7;
+  --color-kite-700: #0369a1;
+  --color-kite-800: #075985;
+  --color-kite-900: #0c4a6e;
+  --color-kite-950: #082f49;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-wind-light: #94a3b8;
+  --color-wind-good: #22c55e;
+  --color-wind-strong: #f59e0b;
+  --color-wind-extreme: #ef4444;
+
+  --font-sans: "Inter", system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer components {
+  .card-hover {
+    transition: all 0.2s ease;
+  }
+  .card-hover:hover {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+  }
 }
