@@ -1,25 +1,37 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { RankedSpot, DateRange, Airport } from "@/types";
+import { RankedSpot, DateRange, Airport, TripWindow, FlexibleHorizon, TripDuration } from "@/types";
 import { KITE_SPOTS, REGIONS } from "@/lib/spots-data";
 import { rankSpots, rankSpotsForDateRange } from "@/lib/scoring";
+import { discoverBestWindows } from "@/lib/discovery";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { HeroBanner } from "@/components/hero/hero-banner";
-import { SearchBar } from "@/components/search/search-bar";
+import { SearchBar, SearchParams } from "@/components/search/search-bar";
 import { SearchResults } from "@/components/search/search-results";
+import { FlexibleResults } from "@/components/search/flexible-results";
 import { DestinationBrowser } from "@/components/spots/destination-browser";
 
 export default function HomePage() {
   const { forecasts, loading, error } = useWindData();
   const { location, requestLocation, loading: locationLoading } = useGeolocation();
 
-  // Search state
+  // Specific search state
   const [searchDateRange, setSearchDateRange] = useState<DateRange | null>(null);
   const [searchResults, setSearchResults] = useState<RankedSpot[] | null>(null);
   const [searchAirport, setSearchAirport] = useState<Airport | undefined>();
   const [searchRegion, setSearchRegion] = useState<string | undefined>();
+
+  // Flexible search state
+  const [flexibleWindows, setFlexibleWindows] = useState<TripWindow[] | null>(null);
+  const [flexibleHorizon, setFlexibleHorizon] = useState<FlexibleHorizon>(3);
+  const [flexibleDuration, setFlexibleDuration] = useState<TripDuration>(14);
+  const [flexibleAirport, setFlexibleAirport] = useState<Airport | undefined>();
+  const [flexibleRegion, setFlexibleRegion] = useState<string | undefined>();
+
+  // Which mode is currently showing results
+  const [activeMode, setActiveMode] = useState<"specific" | "flexible" | null>(null);
 
   // Top 3 spots right now
   const heroSpots = useMemo(() => {
@@ -27,37 +39,57 @@ export default function HomePage() {
     return rankSpots(KITE_SPOTS, forecasts, null, location).slice(0, 3);
   }, [forecasts, location]);
 
-  // Handle date range search
-  function handleSearch(filters: {
-    dateRange: DateRange;
-    departureAirport?: Airport;
-    region?: string;
-  }) {
-    setSearchDateRange(filters.dateRange);
-    setSearchAirport(filters.departureAirport);
-    setSearchRegion(filters.region);
+  // Handle search from the unified search bar
+  function handleSearch(params: SearchParams) {
+    if (params.mode === "specific") {
+      // Clear flexible results
+      setFlexibleWindows(null);
+      setActiveMode("specific");
 
-    if (!forecasts) return;
+      setSearchDateRange(params.dateRange);
+      setSearchAirport(params.departureAirport);
+      setSearchRegion(params.region);
 
-    // Filter spots by region if specified
-    let spotsToRank = KITE_SPOTS;
-    if (filters.region) {
-      const countries = REGIONS[filters.region] || [];
-      spotsToRank = KITE_SPOTS.filter((s) => countries.includes(s.country));
+      if (!forecasts) return;
+
+      let spotsToRank = KITE_SPOTS;
+      if (params.region) {
+        const countries = REGIONS[params.region] || [];
+        spotsToRank = KITE_SPOTS.filter((s) => countries.includes(s.country));
+      }
+
+      const proximityLocation = params.departureAirport
+        ? { lat: params.departureAirport.lat, lon: params.departureAirport.lon }
+        : location;
+
+      const results = rankSpotsForDateRange(
+        spotsToRank,
+        forecasts,
+        params.dateRange,
+        proximityLocation
+      );
+      setSearchResults(results);
+    } else {
+      // Flexible discovery mode
+      setSearchResults(null);
+      setActiveMode("flexible");
+
+      setFlexibleHorizon(params.horizon);
+      setFlexibleDuration(params.tripDuration);
+      setFlexibleAirport(params.departureAirport);
+      setFlexibleRegion(params.region);
+
+      const regionCountries = params.region ? REGIONS[params.region] : undefined;
+
+      const windows = discoverBestWindows(
+        KITE_SPOTS,
+        params.horizon,
+        params.tripDuration,
+        params.region,
+        regionCountries
+      );
+      setFlexibleWindows(windows);
     }
-
-    // Use departure airport location for proximity scoring if available
-    const proximityLocation = filters.departureAirport
-      ? { lat: filters.departureAirport.lat, lon: filters.departureAirport.lon }
-      : location;
-
-    const results = rankSpotsForDateRange(
-      spotsToRank,
-      forecasts,
-      filters.dateRange,
-      proximityLocation
-    );
-    setSearchResults(results);
   }
 
   return (
@@ -65,7 +97,7 @@ export default function HomePage() {
       {/* Hero with top 3 spots */}
       <HeroBanner spots={heroSpots} loading={loading} />
 
-      {/* Search bar (overlaps hero bottom) */}
+      {/* Search bar */}
       <SearchBar
         onSearch={handleSearch}
         onLocationToggle={requestLocation}
@@ -82,8 +114,8 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Search results (shown after searching) */}
-      {searchResults && searchDateRange && (
+      {/* Specific date range results */}
+      {activeMode === "specific" && searchResults && searchDateRange && (
         <SearchResults
           results={searchResults}
           loading={false}
@@ -91,6 +123,18 @@ export default function HomePage() {
           hasLocation={!!location || !!searchAirport}
           departureAirport={searchAirport}
           region={searchRegion}
+        />
+      )}
+
+      {/* Flexible discovery results */}
+      {activeMode === "flexible" && flexibleWindows && (
+        <FlexibleResults
+          windows={flexibleWindows}
+          loading={false}
+          horizon={flexibleHorizon}
+          tripDuration={flexibleDuration}
+          departureAirport={flexibleAirport}
+          region={flexibleRegion}
         />
       )}
 

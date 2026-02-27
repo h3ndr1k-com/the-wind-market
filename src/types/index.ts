@@ -120,3 +120,21 @@ export interface FlightSearchResult {
   offers: FlightOffer[];
   cached: boolean;
 }
+
+// --- Phase 3: Flexible discovery types ---
+
+export type SearchMode = "specific" | "flexible";
+
+export type TripDuration = 7 | 10 | 14;
+export type FlexibleHorizon = 1 | 3 | 6;
+
+export interface TripWindow {
+  spot: KiteSpot;
+  startDate: Date;
+  endDate: Date;
+  windScore: number;
+  avgWindSpeedKts: number;
+  isInSeason: boolean;
+  /** How many best-months overlap with this window */
+  seasonOverlapDays: number;
+}

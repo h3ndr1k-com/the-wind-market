@@ -3,16 +3,29 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { DayPicker, DateRange as DayPickerRange } from "react-day-picker";
 import { format, addMonths } from "date-fns";
-import { UserLocation, DateRange, Airport } from "@/types";
+import { UserLocation, DateRange, Airport, SearchMode, TripDuration, FlexibleHorizon } from "@/types";
 import { REGIONS } from "@/lib/spots-data";
 import { searchAirports } from "@/lib/airports-data";
 
+interface SpecificSearchParams {
+  mode: "specific";
+  dateRange: DateRange;
+  departureAirport?: Airport;
+  region?: string;
+}
+
+interface FlexibleSearchParams {
+  mode: "flexible";
+  horizon: FlexibleHorizon;
+  tripDuration: TripDuration;
+  departureAirport?: Airport;
+  region?: string;
+}
+
+export type SearchParams = SpecificSearchParams | FlexibleSearchParams;
+
 interface SearchBarProps {
-  onSearch: (filters: {
-    dateRange: DateRange;
-    departureAirport?: Airport;
-    region?: string;
-  }) => void;
+  onSearch: (params: SearchParams) => void;
   onLocationToggle: () => void;
   userLocation: UserLocation | null;
   locationLoading: boolean;
@@ -20,25 +33,42 @@ interface SearchBarProps {
 
 const ALL_REGIONS = ["All", ...Object.keys(REGIONS)];
 
+const HORIZON_OPTIONS: { value: FlexibleHorizon; label: string }[] = [
+  { value: 1, label: "1 month" },
+  { value: 3, label: "3 months" },
+  { value: 6, label: "6 months" },
+];
+
+const DURATION_OPTIONS: { value: TripDuration; label: string }[] = [
+  { value: 7, label: "1 week" },
+  { value: 10, label: "10 days" },
+  { value: 14, label: "2 weeks" },
+];
+
 export function SearchBar({
   onSearch,
   onLocationToggle,
   userLocation,
   locationLoading,
 }: SearchBarProps) {
-  // Date range state
+  // Search mode
+  const [mode, setMode] = useState<SearchMode>("specific");
+
+  // Specific dates state
   const [dateRange, setDateRange] = useState<DayPickerRange | undefined>();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const calendarRef = useRef<HTMLDivElement>(null);
 
-  // Departure airport state
+  // Flexible dates state
+  const [horizon, setHorizon] = useState<FlexibleHorizon>(3);
+  const [tripDuration, setTripDuration] = useState<TripDuration>(14);
+
+  // Shared state
   const [airportQuery, setAirportQuery] = useState("");
   const [selectedAirport, setSelectedAirport] = useState<Airport | undefined>();
   const [airportResults, setAirportResults] = useState<Airport[]>([]);
   const [airportDropdownOpen, setAirportDropdownOpen] = useState(false);
   const airportRef = useRef<HTMLDivElement>(null);
-
-  // Region filter state
   const [selectedRegion, setSelectedRegion] = useState("All");
 
   const today = new Date();
@@ -58,7 +88,6 @@ export function SearchBar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Airport search
   const handleAirportInput = useCallback((value: string) => {
     setAirportQuery(value);
     setSelectedAirport(undefined);
@@ -79,77 +108,160 @@ export function SearchBar({
 
   function handleDateSelect(range: DayPickerRange | undefined) {
     setDateRange(range);
-    // Close calendar when both dates are selected
     if (range?.from && range?.to) {
       setCalendarOpen(false);
     }
   }
 
   function handleSearch() {
-    if (!dateRange?.from || !dateRange?.to) return;
-    onSearch({
-      dateRange: { from: dateRange.from, to: dateRange.to },
-      departureAirport: selectedAirport,
-      region: selectedRegion === "All" ? undefined : selectedRegion,
-    });
+    const region = selectedRegion === "All" ? undefined : selectedRegion;
+
+    if (mode === "specific") {
+      if (!dateRange?.from || !dateRange?.to) return;
+      onSearch({
+        mode: "specific",
+        dateRange: { from: dateRange.from, to: dateRange.to },
+        departureAirport: selectedAirport,
+        region,
+      });
+    } else {
+      onSearch({
+        mode: "flexible",
+        horizon,
+        tripDuration,
+        departureAirport: selectedAirport,
+        region,
+      });
+    }
   }
 
-  const hasValidRange = dateRange?.from && dateRange?.to;
+  const canSearch = mode === "flexible" || (dateRange?.from && dateRange?.to);
 
   return (
     <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 z-10">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-4 md:p-6">
-        {/* Row 1: Date range + Departure airport + Search */}
+        {/* Mode toggle */}
+        <div className="flex gap-1 mb-4 p-1 bg-slate-100 rounded-xl w-fit">
+          <button
+            onClick={() => setMode("specific")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              mode === "specific"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            I know my dates
+          </button>
+          <button
+            onClick={() => setMode("flexible")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              mode === "flexible"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            I&apos;m flexible
+          </button>
+        </div>
+
+        {/* Row 1: Main inputs */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-end gap-3">
-          {/* Date range picker */}
-          <div className="relative flex-1 min-w-0" ref={calendarRef}>
-            <label className="block text-xs font-medium text-slate-500 mb-1">
-              Travel dates
-            </label>
-            <button
-              onClick={() => setCalendarOpen(!calendarOpen)}
-              className="w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:border-kite-400 focus:outline-none focus:ring-2 focus:ring-kite-500 transition-colors text-sm"
-            >
-              {dateRange?.from && dateRange?.to ? (
-                <span className="text-slate-900 font-medium">
-                  {format(dateRange.from, "MMM d")} – {format(dateRange.to, "MMM d, yyyy")}
-                </span>
-              ) : dateRange?.from ? (
-                <span className="text-slate-600">
-                  {format(dateRange.from, "MMM d")} – <span className="text-slate-400">pick return</span>
-                </span>
-              ) : (
-                <span className="text-slate-400">Select dates (up to 3 months)</span>
-              )}
-            </button>
-
-            {calendarOpen && (
-              <div className="absolute top-full left-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 p-3 z-50">
-                <DayPicker
-                  mode="range"
-                  selected={dateRange}
-                  onSelect={handleDateSelect}
-                  numberOfMonths={2}
-                  disabled={[{ before: today }, { after: maxDate }]}
-                  modifiersClassNames={{
-                    selected: "!bg-kite-500 !text-white rounded-lg",
-                    range_start: "!bg-kite-600 !text-white rounded-l-lg",
-                    range_end: "!bg-kite-600 !text-white rounded-r-lg",
-                    range_middle: "!bg-kite-100 !text-kite-900",
-                    today: "font-bold text-kite-600",
-                  }}
-                  className="text-sm"
-                />
-                {dateRange?.from && !dateRange?.to && (
-                  <p className="text-xs text-slate-400 text-center mt-2 pb-1">
-                    Now pick your return date
-                  </p>
+          {mode === "specific" ? (
+            /* Date range picker */
+            <div className="relative flex-1 min-w-0" ref={calendarRef}>
+              <label className="block text-xs font-medium text-slate-500 mb-1">
+                Travel dates
+              </label>
+              <button
+                onClick={() => setCalendarOpen(!calendarOpen)}
+                className="w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:border-kite-400 focus:outline-none focus:ring-2 focus:ring-kite-500 transition-colors text-sm"
+              >
+                {dateRange?.from && dateRange?.to ? (
+                  <span className="text-slate-900 font-medium">
+                    {format(dateRange.from, "MMM d")} – {format(dateRange.to, "MMM d, yyyy")}
+                  </span>
+                ) : dateRange?.from ? (
+                  <span className="text-slate-600">
+                    {format(dateRange.from, "MMM d")} – <span className="text-slate-400">pick return</span>
+                  </span>
+                ) : (
+                  <span className="text-slate-400">Select dates (up to 3 months)</span>
                 )}
-              </div>
-            )}
-          </div>
+              </button>
 
-          {/* Departure airport */}
+              {calendarOpen && (
+                <div className="absolute top-full left-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 p-3 z-50">
+                  <DayPicker
+                    mode="range"
+                    selected={dateRange}
+                    onSelect={handleDateSelect}
+                    numberOfMonths={2}
+                    disabled={[{ before: today }, { after: maxDate }]}
+                    modifiersClassNames={{
+                      selected: "!bg-kite-500 !text-white rounded-lg",
+                      range_start: "!bg-kite-600 !text-white rounded-l-lg",
+                      range_end: "!bg-kite-600 !text-white rounded-r-lg",
+                      range_middle: "!bg-kite-100 !text-kite-900",
+                      today: "font-bold text-kite-600",
+                    }}
+                    className="text-sm"
+                  />
+                  {dateRange?.from && !dateRange?.to && (
+                    <p className="text-xs text-slate-400 text-center mt-2 pb-1">
+                      Now pick your return date
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Flexible mode: horizon + duration selectors */
+            <>
+              <div className="flex-1 min-w-0">
+                <label className="block text-xs font-medium text-slate-500 mb-1">
+                  Search window
+                </label>
+                <div className="flex gap-1 p-1 bg-slate-50 rounded-xl border border-slate-200">
+                  {HORIZON_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      onClick={() => setHorizon(opt.value)}
+                      className={`flex-1 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        horizon === opt.value
+                          ? "bg-kite-500 text-white shadow-sm"
+                          : "text-slate-500 hover:text-slate-700 hover:bg-white"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <label className="block text-xs font-medium text-slate-500 mb-1">
+                  Trip length
+                </label>
+                <div className="flex gap-1 p-1 bg-slate-50 rounded-xl border border-slate-200">
+                  {DURATION_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      onClick={() => setTripDuration(opt.value)}
+                      className={`flex-1 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        tripDuration === opt.value
+                          ? "bg-kite-500 text-white shadow-sm"
+                          : "text-slate-500 hover:text-slate-700 hover:bg-white"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Departure airport (shared) */}
           <div className="relative flex-1 min-w-0" ref={airportRef}>
             <label className="block text-xs font-medium text-slate-500 mb-1">
               Flying from
@@ -228,10 +340,10 @@ export function SearchBar({
           <div className="flex items-end shrink-0">
             <button
               onClick={handleSearch}
-              disabled={!hasValidRange}
+              disabled={!canSearch}
               className="w-full lg:w-auto px-8 py-3 rounded-xl bg-kite-500 text-white font-semibold hover:bg-kite-600 focus:outline-none focus:ring-2 focus:ring-kite-500 focus:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-sm"
             >
-              Find wind
+              {mode === "flexible" ? "Discover trips" : "Find wind"}
             </button>
           </div>
         </div>
