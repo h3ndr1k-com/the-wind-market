@@ -1,5 +1,6 @@
-import { KiteSpot, HourlyWind, RankedSpot, UserLocation } from "@/types";
+import { KiteSpot, HourlyWind, RankedSpot, UserLocation, DateRange } from "@/types";
 import { haversineDistance, clamp } from "./utils";
+import { getClimateWindScore, generateClimateHourly, getForecastCoverage } from "./climate";
 
 function scoreWindSpeed(avgKts: number): number {
   if (avgKts < 8) return 0;
@@ -116,6 +117,23 @@ function filterDaytimeHours(hourly: HourlyWind[], targetDate: Date | null): Hour
   });
 }
 
+/**
+ * Filter hourly data to daytime hours (8am-6pm) within a date range.
+ */
+function filterDateRangeHours(hourly: HourlyWind[], dateRange: DateRange): HourlyWind[] {
+  const fromStr = dateRange.from.toISOString().split("T")[0];
+  const toStr = dateRange.to.toISOString().split("T")[0];
+
+  return hourly.filter((h) => {
+    const dateStr = h.time.split("T")[0];
+    const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+    return dateStr >= fromStr && dateStr <= toStr && hour >= 8 && hour <= 18;
+  });
+}
+
+/**
+ * Original single-date ranking (kept for hero banner "right now" mode)
+ */
 export function rankSpots(
   spots: KiteSpot[],
   forecasts: Map<string, HourlyWind[]>,
@@ -138,6 +156,80 @@ export function rankSpots(
       peakWindSpeedKts: wind.peakSpeedKts,
       dominantDirection: wind.dominantDirection,
       forecast: filtered,
+      dataSource: "forecast" as const,
+    };
+  });
+
+  return ranked.sort((a, b) => b.compositeScore - a.compositeScore);
+}
+
+/**
+ * Date range ranking — blends live forecast data with climate estimates
+ * for dates beyond the 16-day forecast horizon.
+ */
+export function rankSpotsForDateRange(
+  spots: KiteSpot[],
+  forecasts: Map<string, HourlyWind[]>,
+  dateRange: DateRange,
+  userLocation: UserLocation | null
+): RankedSpot[] {
+  const coverage = getForecastCoverage(dateRange);
+  const forecastEnd = new Date();
+  forecastEnd.setDate(forecastEnd.getDate() + 15);
+
+  const ranked = spots.map((spot) => {
+    const allHourly = forecasts.get(spot.id) || [];
+
+    // Get forecast data for dates within the 16-day window
+    const forecastRange: DateRange = {
+      from: dateRange.from,
+      to: new Date(Math.min(dateRange.to.getTime(), forecastEnd.getTime())),
+    };
+    const forecastHourly = filterDateRangeHours(allHourly, forecastRange);
+    const forecastWind = scoreWind(forecastHourly);
+
+    // Get climate estimate for dates beyond the forecast window
+    let climateScore = 0;
+    let climateHourly: HourlyWind[] = [];
+    let dataSource: "forecast" | "climate" | "mixed" = "forecast";
+
+    if (coverage.climateDays > 0) {
+      const climateStart = new Date(forecastEnd);
+      climateStart.setDate(climateStart.getDate() + 1);
+      const climateEnd = dateRange.to;
+
+      if (climateStart <= climateEnd) {
+        climateScore = getClimateWindScore(spot, { from: climateStart, to: climateEnd });
+        climateHourly = generateClimateHourly(spot, climateStart, climateEnd);
+      }
+
+      dataSource = coverage.forecastDays > 0 ? "mixed" : "climate";
+    }
+
+    // Blend forecast and climate scores weighted by day count
+    const forecastWeight = coverage.forecastDays / coverage.totalDays;
+    const climateWeight = coverage.climateDays / coverage.totalDays;
+    const blendedWindScore = Math.round(
+      forecastWind.score * forecastWeight + climateScore * climateWeight
+    );
+
+    // Combine hourly data for display
+    const combinedHourly = [...forecastHourly, ...climateHourly];
+    const combinedWind = scoreWind(combinedHourly);
+
+    const proximity = scoreProximity(spot, userLocation);
+    const composite = Math.round(blendedWindScore * 0.75 + proximity * 0.25);
+
+    return {
+      spot,
+      windScore: blendedWindScore,
+      proximityScore: proximity,
+      compositeScore: composite,
+      avgWindSpeedKts: combinedWind.avgSpeedKts,
+      peakWindSpeedKts: combinedWind.peakSpeedKts,
+      dominantDirection: combinedWind.dominantDirection,
+      forecast: combinedHourly,
+      dataSource,
     };
   });
 

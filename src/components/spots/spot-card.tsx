@@ -78,9 +78,17 @@ export function SpotCard({ ranked, rank }: SpotCardProps) {
       {/* Description */}
       <p className="text-sm text-slate-500 line-clamp-2">{spot.description}</p>
 
-      {/* Score */}
+      {/* Score + data source */}
       <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-        <span className="text-xs text-slate-400">Match score</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs text-slate-400">Match score</span>
+          {ranked.dataSource === "climate" && (
+            <span className="text-[10px] bg-amber-100 text-amber-600 px-1.5 py-0.5 rounded-full font-medium">est.</span>
+          )}
+          {ranked.dataSource === "mixed" && (
+            <span className="text-[10px] bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded-full font-medium">mixed</span>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden">
             <div

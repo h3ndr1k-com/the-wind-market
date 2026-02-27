@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { RankedSpot } from "@/types";
-import { KITE_SPOTS } from "@/lib/spots-data";
-import { rankSpots } from "@/lib/scoring";
+import { RankedSpot, DateRange, Airport } from "@/types";
+import { KITE_SPOTS, REGIONS } from "@/lib/spots-data";
+import { rankSpots, rankSpotsForDateRange } from "@/lib/scoring";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { HeroBanner } from "@/components/hero/hero-banner";
@@ -14,8 +14,12 @@ import { DestinationBrowser } from "@/components/spots/destination-browser";
 export default function HomePage() {
   const { forecasts, loading, error } = useWindData();
   const { location, requestLocation, loading: locationLoading } = useGeolocation();
-  const [searchDate, setSearchDate] = useState<Date | null>(null);
+
+  // Search state
+  const [searchDateRange, setSearchDateRange] = useState<DateRange | null>(null);
   const [searchResults, setSearchResults] = useState<RankedSpot[] | null>(null);
+  const [searchAirport, setSearchAirport] = useState<Airport | undefined>();
+  const [searchRegion, setSearchRegion] = useState<string | undefined>();
 
   // Top 3 spots right now
   const heroSpots = useMemo(() => {
@@ -23,11 +27,36 @@ export default function HomePage() {
     return rankSpots(KITE_SPOTS, forecasts, null, location).slice(0, 3);
   }, [forecasts, location]);
 
-  // Handle date search
-  function handleSearch(date: Date) {
-    setSearchDate(date);
+  // Handle date range search
+  function handleSearch(filters: {
+    dateRange: DateRange;
+    departureAirport?: Airport;
+    region?: string;
+  }) {
+    setSearchDateRange(filters.dateRange);
+    setSearchAirport(filters.departureAirport);
+    setSearchRegion(filters.region);
+
     if (!forecasts) return;
-    const results = rankSpots(KITE_SPOTS, forecasts, date, location);
+
+    // Filter spots by region if specified
+    let spotsToRank = KITE_SPOTS;
+    if (filters.region) {
+      const countries = REGIONS[filters.region] || [];
+      spotsToRank = KITE_SPOTS.filter((s) => countries.includes(s.country));
+    }
+
+    // Use departure airport location for proximity scoring if available
+    const proximityLocation = filters.departureAirport
+      ? { lat: filters.departureAirport.lat, lon: filters.departureAirport.lon }
+      : location;
+
+    const results = rankSpotsForDateRange(
+      spotsToRank,
+      forecasts,
+      filters.dateRange,
+      proximityLocation
+    );
     setSearchResults(results);
   }
 
@@ -54,23 +83,25 @@ export default function HomePage() {
       )}
 
       {/* Search results (shown after searching) */}
-      {searchResults && searchDate && (
+      {searchResults && searchDateRange && (
         <SearchResults
           results={searchResults}
           loading={false}
-          searchDate={searchDate}
-          hasLocation={!!location}
+          dateRange={searchDateRange}
+          hasLocation={!!location || !!searchAirport}
+          departureAirport={searchAirport}
+          region={searchRegion}
         />
       )}
 
-      {/* Destination browser */}
+      {/* Destination browser (always visible) */}
       <DestinationBrowser spots={KITE_SPOTS} forecasts={forecasts} />
 
       {/* Footer */}
       <footer className="border-t border-slate-100 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <p className="text-sm text-slate-400">
-            Wind data from Open-Meteo. Updated every 30 minutes.
+            Wind data from Open-Meteo · Climate averages for extended forecasts · Updated every 30 minutes
           </p>
         </div>
       </footer>

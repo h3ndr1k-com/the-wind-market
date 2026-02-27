@@ -35,6 +35,8 @@ export interface RankedSpot {
   peakWindSpeedKts: number;
   dominantDirection: number;
   forecast: HourlyWind[];
+  /** Whether wind data is from live forecast or climate estimate */
+  dataSource: "forecast" | "climate" | "mixed";
 }
 
 export interface UserLocation {
@@ -51,4 +53,27 @@ export interface OpenMeteoResponse {
     wind_direction_10m: number[];
     wind_gusts_10m: number[];
   };
+}
+
+// --- Phase 1 additions ---
+
+export interface DateRange {
+  from: Date;
+  to: Date;
+}
+
+export interface Airport {
+  iata: string;
+  name: string;
+  city: string;
+  country: string;
+  lat: number;
+  lon: number;
+}
+
+export interface SearchFilters {
+  dateRange: DateRange;
+  departureAirport?: Airport;
+  region?: string;
+  country?: string;
 }

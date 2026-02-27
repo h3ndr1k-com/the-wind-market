@@ -21,10 +21,10 @@ export function HeroBanner({ spots, loading }: HeroBannerProps) {
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
         <div className="text-center mb-10 md:mb-14">
           <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold text-white mb-4">
-            Where&apos;s the wind?
+            Best wind for your buck
           </h1>
           <p className="text-lg md:text-xl text-white/60 max-w-2xl mx-auto">
-            Live conditions at 25+ kite spots worldwide. Find your next session.
+            Find the perfect kite trip. Wind forecasts, flights, and stays — all in one place.
           </p>
         </div>
 

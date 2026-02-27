@@ -1,16 +1,24 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { DayPicker } from "react-day-picker";
-import { format, addDays } from "date-fns";
-import { UserLocation } from "@/types";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { DayPicker, DateRange as DayPickerRange } from "react-day-picker";
+import { format, addMonths } from "date-fns";
+import { UserLocation, DateRange, Airport } from "@/types";
+import { REGIONS } from "@/lib/spots-data";
+import { searchAirports } from "@/lib/airports-data";
 
 interface SearchBarProps {
-  onSearch: (date: Date) => void;
+  onSearch: (filters: {
+    dateRange: DateRange;
+    departureAirport?: Airport;
+    region?: string;
+  }) => void;
   onLocationToggle: () => void;
   userLocation: UserLocation | null;
   locationLoading: boolean;
 }
+
+const ALL_REGIONS = ["All", ...Object.keys(REGIONS)];
 
 export function SearchBar({
   onSearch,
@@ -18,77 +26,187 @@ export function SearchBar({
   userLocation,
   locationLoading,
 }: SearchBarProps) {
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>();
+  // Date range state
+  const [dateRange, setDateRange] = useState<DayPickerRange | undefined>();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const calendarRef = useRef<HTMLDivElement>(null);
 
-  const today = new Date();
-  const maxDate = addDays(today, 15);
+  // Departure airport state
+  const [airportQuery, setAirportQuery] = useState("");
+  const [selectedAirport, setSelectedAirport] = useState<Airport | undefined>();
+  const [airportResults, setAirportResults] = useState<Airport[]>([]);
+  const [airportDropdownOpen, setAirportDropdownOpen] = useState(false);
+  const airportRef = useRef<HTMLDivElement>(null);
 
+  // Region filter state
+  const [selectedRegion, setSelectedRegion] = useState("All");
+
+  const today = new Date();
+  const maxDate = addMonths(today, 3);
+
+  // Close dropdowns on outside click
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (calendarRef.current && !calendarRef.current.contains(e.target as Node)) {
         setCalendarOpen(false);
+      }
+      if (airportRef.current && !airportRef.current.contains(e.target as Node)) {
+        setAirportDropdownOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function handleSelect(date: Date | undefined) {
-    setSelectedDate(date);
-    setCalendarOpen(false);
-    if (date) onSearch(date);
+  // Airport search
+  const handleAirportInput = useCallback((value: string) => {
+    setAirportQuery(value);
+    setSelectedAirport(undefined);
+    if (value.length >= 1) {
+      setAirportResults(searchAirports(value));
+      setAirportDropdownOpen(true);
+    } else {
+      setAirportResults([]);
+      setAirportDropdownOpen(false);
+    }
+  }, []);
+
+  function handleAirportSelect(airport: Airport) {
+    setSelectedAirport(airport);
+    setAirportQuery(`${airport.iata} – ${airport.city}`);
+    setAirportDropdownOpen(false);
   }
+
+  function handleDateSelect(range: DayPickerRange | undefined) {
+    setDateRange(range);
+    // Close calendar when both dates are selected
+    if (range?.from && range?.to) {
+      setCalendarOpen(false);
+    }
+  }
+
+  function handleSearch() {
+    if (!dateRange?.from || !dateRange?.to) return;
+    onSearch({
+      dateRange: { from: dateRange.from, to: dateRange.to },
+      departureAirport: selectedAirport,
+      region: selectedRegion === "All" ? undefined : selectedRegion,
+    });
+  }
+
+  const hasValidRange = dateRange?.from && dateRange?.to;
 
   return (
     <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 z-10">
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-4 md:p-6">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          {/* Date picker */}
-          <div className="relative flex-1" ref={calendarRef}>
+        {/* Row 1: Date range + Departure airport + Search */}
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-end gap-3">
+          {/* Date range picker */}
+          <div className="relative flex-1 min-w-0" ref={calendarRef}>
             <label className="block text-xs font-medium text-slate-500 mb-1">
-              When do you want to kite?
+              Travel dates
             </label>
             <button
               onClick={() => setCalendarOpen(!calendarOpen)}
               className="w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:border-kite-400 focus:outline-none focus:ring-2 focus:ring-kite-500 transition-colors text-sm"
             >
-              {selectedDate ? (
+              {dateRange?.from && dateRange?.to ? (
                 <span className="text-slate-900 font-medium">
-                  {format(selectedDate, "EEE, MMM d, yyyy")}
+                  {format(dateRange.from, "MMM d")} – {format(dateRange.to, "MMM d, yyyy")}
+                </span>
+              ) : dateRange?.from ? (
+                <span className="text-slate-600">
+                  {format(dateRange.from, "MMM d")} – <span className="text-slate-400">pick return</span>
                 </span>
               ) : (
-                <span className="text-slate-400">Pick a date (next 16 days)</span>
+                <span className="text-slate-400">Select dates (up to 3 months)</span>
               )}
             </button>
 
             {calendarOpen && (
               <div className="absolute top-full left-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 p-3 z-50">
                 <DayPicker
-                  mode="single"
-                  selected={selectedDate}
-                  onSelect={handleSelect}
-                  disabled={[
-                    { before: today },
-                    { after: maxDate },
-                  ]}
+                  mode="range"
+                  selected={dateRange}
+                  onSelect={handleDateSelect}
+                  numberOfMonths={2}
+                  disabled={[{ before: today }, { after: maxDate }]}
                   modifiersClassNames={{
                     selected: "!bg-kite-500 !text-white rounded-lg",
+                    range_start: "!bg-kite-600 !text-white rounded-l-lg",
+                    range_end: "!bg-kite-600 !text-white rounded-r-lg",
+                    range_middle: "!bg-kite-100 !text-kite-900",
                     today: "font-bold text-kite-600",
                   }}
                   className="text-sm"
                 />
+                {dateRange?.from && !dateRange?.to && (
+                  <p className="text-xs text-slate-400 text-center mt-2 pb-1">
+                    Now pick your return date
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Departure airport */}
+          <div className="relative flex-1 min-w-0" ref={airportRef}>
+            <label className="block text-xs font-medium text-slate-500 mb-1">
+              Flying from
+            </label>
+            <input
+              type="text"
+              value={airportQuery}
+              onChange={(e) => handleAirportInput(e.target.value)}
+              onFocus={() => {
+                if (airportResults.length > 0) setAirportDropdownOpen(true);
+              }}
+              placeholder="Airport or city (e.g. JFK, London)"
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 hover:border-kite-400 focus:outline-none focus:ring-2 focus:ring-kite-500 transition-colors text-sm text-slate-900 placeholder:text-slate-400"
+            />
+            {selectedAirport && (
+              <button
+                onClick={() => {
+                  setAirportQuery("");
+                  setSelectedAirport(undefined);
+                  setAirportResults([]);
+                }}
+                className="absolute right-3 top-[calc(50%+4px)] text-slate-400 hover:text-slate-600"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            )}
+
+            {airportDropdownOpen && airportResults.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white rounded-xl shadow-2xl border border-slate-200 max-h-64 overflow-y-auto z-50">
+                {airportResults.map((airport) => (
+                  <button
+                    key={airport.iata}
+                    onClick={() => handleAirportSelect(airport)}
+                    className="w-full text-left px-4 py-2.5 hover:bg-kite-50 transition-colors first:rounded-t-xl last:rounded-b-xl"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm font-bold text-kite-600 w-10">{airport.iata}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-slate-900 truncate">{airport.city}</p>
+                        <p className="text-xs text-slate-400 truncate">{airport.name}</p>
+                      </div>
+                      <span className="text-xs text-slate-400 shrink-0">{airport.country}</span>
+                    </div>
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
           {/* Location toggle */}
-          <div className="flex items-end">
+          <div className="flex items-end shrink-0">
             <button
               onClick={onLocationToggle}
               disabled={locationLoading}
-              className={`flex items-center gap-2 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${
+              className={`flex items-center gap-2 px-4 py-3 rounded-xl border text-sm font-medium transition-colors whitespace-nowrap ${
                 userLocation
                   ? "border-kite-200 bg-kite-50 text-kite-700"
                   : "border-slate-200 text-slate-600 hover:border-kite-400 hover:text-kite-600"
@@ -102,20 +220,38 @@ export function SearchBar({
                 ? "Locating..."
                 : userLocation
                   ? "Location on"
-                  : "Use my location"}
+                  : "My location"}
             </button>
           </div>
 
           {/* Search button */}
-          <div className="flex items-end">
+          <div className="flex items-end shrink-0">
             <button
-              onClick={() => selectedDate && onSearch(selectedDate)}
-              disabled={!selectedDate}
-              className="w-full sm:w-auto px-8 py-3 rounded-xl bg-kite-500 text-white font-semibold hover:bg-kite-600 focus:outline-none focus:ring-2 focus:ring-kite-500 focus:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-sm"
+              onClick={handleSearch}
+              disabled={!hasValidRange}
+              className="w-full lg:w-auto px-8 py-3 rounded-xl bg-kite-500 text-white font-semibold hover:bg-kite-600 focus:outline-none focus:ring-2 focus:ring-kite-500 focus:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-sm"
             >
-              Search
+              Find wind
             </button>
           </div>
+        </div>
+
+        {/* Row 2: Region filter tabs */}
+        <div className="flex gap-2 overflow-x-auto mt-4 pt-3 border-t border-slate-100 -mx-1 px-1">
+          <span className="text-xs font-medium text-slate-400 self-center mr-1 shrink-0">Region:</span>
+          {ALL_REGIONS.map((region) => (
+            <button
+              key={region}
+              onClick={() => setSelectedRegion(region)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
+                selectedRegion === region
+                  ? "bg-kite-500 text-white"
+                  : "bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700"
+              }`}
+            >
+              {region}
+            </button>
+          ))}
         </div>
       </div>
     </section>

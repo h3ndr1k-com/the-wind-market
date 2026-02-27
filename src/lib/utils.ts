@@ -35,6 +35,17 @@ export function formatDate(date: Date): string {
   });
 }
 
+export function formatDateRange(from: Date, to: Date): string {
+  const fromStr = from.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const toStr = to.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const year = to.getFullYear();
+  return `${fromStr} – ${toStr}, ${year}`;
+}
+
+export function daysBetween(from: Date, to: Date): number {
+  return Math.ceil((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+}
+
 export function windQualityLabel(speedKts: number): string {
   if (speedKts < 8) return "Too light";
   if (speedKts < 12) return "Light";
