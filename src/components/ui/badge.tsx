@@ -7,6 +7,7 @@ type BadgeVariant =
   | "flat"
   | "wave"
   | "chop"
+  | "airport"
   | "default";
 
 const VARIANT_STYLES: Record<BadgeVariant, string> = {
@@ -16,6 +17,7 @@ const VARIANT_STYLES: Record<BadgeVariant, string> = {
   flat: "bg-teal-100 text-teal-700",
   wave: "bg-blue-100 text-blue-700",
   chop: "bg-amber-100 text-amber-700",
+  airport: "bg-violet-100 text-violet-700",
   default: "bg-slate-100 text-slate-700",
 };
 

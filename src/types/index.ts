@@ -77,3 +77,46 @@ export interface SearchFilters {
   region?: string;
   country?: string;
 }
+
+// --- Phase 2: Flight types ---
+
+export interface FlightSegment {
+  departure: {
+    iataCode: string;
+    terminal?: string;
+    at: string; // ISO datetime
+  };
+  arrival: {
+    iataCode: string;
+    terminal?: string;
+    at: string;
+  };
+  carrierCode: string;
+  number: string; // flight number
+  duration: string; // ISO 8601 duration e.g. "PT2H30M"
+}
+
+export interface FlightItinerary {
+  duration: string;
+  segments: FlightSegment[];
+}
+
+export interface FlightOffer {
+  id: string;
+  price: number;
+  currency: string;
+  outbound: FlightItinerary;
+  inbound: FlightItinerary;
+  stops: number; // total stops on outbound
+  airline: string; // marketing carrier code
+  bookingUrl?: string;
+}
+
+export interface FlightSearchResult {
+  origin: string;
+  destination: string;
+  departureDate: string;
+  returnDate: string;
+  offers: FlightOffer[];
+  cached: boolean;
+}
