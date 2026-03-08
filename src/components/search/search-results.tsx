@@ -10,6 +10,7 @@ import { SpotCardSkeleton } from "@/components/ui/loading-skeleton";
 interface SearchResultsProps {
   results: RankedSpot[];
   loading: boolean;
+  pricesLoading?: boolean;
   dateRange: DateRange;
   hasLocation: boolean;
   departureAirport?: Airport;
@@ -19,6 +20,7 @@ interface SearchResultsProps {
 export function SearchResults({
   results,
   loading,
+  pricesLoading,
   dateRange,
   hasLocation,
   departureAirport,
@@ -40,14 +42,21 @@ export function SearchResults({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
           <p className="text-sm text-slate-500">
             {days} day{days !== 1 ? "s" : ""}
-            {hasLocation ? " · Ranked by wind + proximity" : " · Ranked by wind quality"}
+            {departureAirport
+              ? " · Ranked by best wind for your buck"
+              : hasLocation ? " · Ranked by wind + proximity" : " · Ranked by wind quality"}
           </p>
           {departureAirport && (
             <span className="inline-flex items-center gap-1 text-sm text-kite-600">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064" />
               </svg>
-              from {departureAirport.iata} · click spots for flights
+              from {departureAirport.iata}
+              {pricesLoading ? (
+                <span className="text-kite-400 animate-pulse"> · fetching prices...</span>
+              ) : (
+                <span> · click spots for more flights</span>
+              )}
             </span>
           )}
           {region && (

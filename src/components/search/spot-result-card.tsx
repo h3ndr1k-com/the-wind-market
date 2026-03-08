@@ -64,10 +64,13 @@ export function SpotResultCard({ ranked, rank, departureAirport, dateRange }: Sp
   };
 
   const canShowFlights = !!departureAirport && !!dateRange;
+  const hasPrice = ranked.flightPrice !== undefined;
+  const hasROI = ranked.roiScore !== undefined;
+  const displayScore = hasROI ? ranked.roiScore! : compositeScore;
 
   return (
     <Card className="p-5 flex flex-col gap-3" hover={!expanded} onClick={handleClick}>
-      {/* Header */}
+      {/* Header with price */}
       <div className="flex items-start justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -79,14 +82,18 @@ export function SpotResultCard({ ranked, rank, departureAirport, dateRange }: Sp
           <p className="text-sm text-slate-500">{spot.country}</p>
         </div>
         <div className="text-right flex flex-col items-end gap-1">
-          <span
-            className={`inline-block text-xs font-semibold rounded-full px-2.5 py-1 ${windQualityBg(avgWindSpeedKts)}`}
-          >
-            {label}
-          </span>
-          {canShowFlights && (
-            <span className="text-[10px] text-slate-400">
-              {expanded ? "click to collapse" : "click for flights"}
+          {hasPrice ? (
+            <div className="flex flex-col items-end gap-0.5">
+              <span className="text-lg font-bold text-slate-900">
+                {ranked.flightCurrency === "USD" ? "$" : "\u20AC"}{Math.round(ranked.flightPrice!)}
+              </span>
+              <span className="text-[10px] text-slate-400">round trip</span>
+            </div>
+          ) : (
+            <span
+              className={`inline-block text-xs font-semibold rounded-full px-2.5 py-1 ${windQualityBg(avgWindSpeedKts)}`}
+            >
+              {label}
             </span>
           )}
         </div>
@@ -120,6 +127,22 @@ export function SpotResultCard({ ranked, rank, departureAirport, dateRange }: Sp
 
       {/* Badges */}
       <div className="flex flex-wrap gap-1.5">
+        {ranked.valueLabel && ranked.valueLabel !== "No flights" && (
+          <Badge
+            label={ranked.valueLabel}
+            variant={
+              ranked.valueLabel === "Best value" ? "best-value"
+                : ranked.valueLabel === "Great value" ? "great-value"
+                : ranked.valueLabel === "Good value" ? "good-value"
+                : "premium"
+            }
+          />
+        )}
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${windQualityBg(avgWindSpeedKts)}`}
+        >
+          {label}
+        </span>
         {spot.conditions.map((c) => (
           <Badge key={c} label={c} variant={c} />
         ))}
@@ -132,10 +155,12 @@ export function SpotResultCard({ ranked, rank, departureAirport, dateRange }: Sp
       {/* Description */}
       <p className="text-sm text-slate-500 line-clamp-2">{spot.description}</p>
 
-      {/* Score + data source */}
+      {/* Score bar — shows ROI score when available, otherwise composite */}
       <div className="flex items-center justify-between pt-1 border-t border-slate-100">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-slate-400">Match score</span>
+          <span className="text-xs text-slate-400">
+            {hasROI ? "Value score" : "Match score"}
+          </span>
           {ranked.dataSource === "climate" && (
             <span className="text-[10px] bg-amber-100 text-amber-600 px-1.5 py-0.5 rounded-full font-medium">est.</span>
           )}
@@ -147,10 +172,10 @@ export function SpotResultCard({ ranked, rank, departureAirport, dateRange }: Sp
           <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden">
             <div
               className="h-full bg-kite-500 rounded-full"
-              style={{ width: `${compositeScore}%` }}
+              style={{ width: `${displayScore}%` }}
             />
           </div>
-          <span className="text-xs font-semibold text-slate-600">{compositeScore}%</span>
+          <span className="text-xs font-semibold text-slate-600">{displayScore}%</span>
         </div>
       </div>
 

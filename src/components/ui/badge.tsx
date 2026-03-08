@@ -8,6 +8,10 @@ type BadgeVariant =
   | "wave"
   | "chop"
   | "airport"
+  | "best-value"
+  | "great-value"
+  | "good-value"
+  | "premium"
   | "default";
 
 const VARIANT_STYLES: Record<BadgeVariant, string> = {
@@ -18,6 +22,10 @@ const VARIANT_STYLES: Record<BadgeVariant, string> = {
   wave: "bg-blue-100 text-blue-700",
   chop: "bg-amber-100 text-amber-700",
   airport: "bg-violet-100 text-violet-700",
+  "best-value": "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-300",
+  "great-value": "bg-kite-100 text-kite-700 ring-1 ring-kite-300",
+  "good-value": "bg-sky-100 text-sky-700",
+  "premium": "bg-amber-100 text-amber-700",
   default: "bg-slate-100 text-slate-700",
 };
 

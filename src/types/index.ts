@@ -37,7 +37,17 @@ export interface RankedSpot {
   forecast: HourlyWind[];
   /** Whether wind data is from live forecast or climate estimate */
   dataSource: "forecast" | "climate" | "mixed";
+  /** Cheapest flight price found (undefined if not yet fetched) */
+  flightPrice?: number;
+  /** Flight currency code */
+  flightCurrency?: string;
+  /** ROI score blending wind + flight value + proximity (0-100) */
+  roiScore?: number;
+  /** Human-readable value label */
+  valueLabel?: ValueLabel;
 }
+
+export type ValueLabel = "Best value" | "Great value" | "Good value" | "Premium" | "No flights";
 
 export interface UserLocation {
   lat: number;
@@ -137,4 +147,12 @@ export interface TripWindow {
   isInSeason: boolean;
   /** How many best-months overlap with this window */
   seasonOverlapDays: number;
+  /** Cheapest flight price found (undefined if not yet fetched) */
+  flightPrice?: number;
+  /** Flight currency code */
+  flightCurrency?: string;
+  /** ROI score blending wind + flight value (0-100) */
+  roiScore?: number;
+  /** Human-readable value label */
+  valueLabel?: ValueLabel;
 }

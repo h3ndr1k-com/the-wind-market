@@ -8,6 +8,7 @@ import { SpotCardSkeleton } from "@/components/ui/loading-skeleton";
 interface FlexibleResultsProps {
   windows: TripWindow[];
   loading: boolean;
+  pricesLoading?: boolean;
   horizon: FlexibleHorizon;
   tripDuration: TripDuration;
   departureAirport?: Airport;
@@ -17,6 +18,7 @@ interface FlexibleResultsProps {
 export function FlexibleResults({
   windows,
   loading,
+  pricesLoading,
   horizon,
   tripDuration,
   departureAirport,
@@ -37,7 +39,16 @@ export function FlexibleResults({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
           <p className="text-sm text-slate-500">
             {windows.length} trip windows found
-            {departureAirport && <> · from {departureAirport.iata}</>}
+            {departureAirport && (
+              <>
+                {" "}· from {departureAirport.iata}
+                {pricesLoading ? (
+                  <span className="text-kite-400 animate-pulse"> · fetching prices...</span>
+                ) : windows.some((w) => w.flightPrice !== undefined) ? (
+                  <span> · ranked by best value</span>
+                ) : null}
+              </>
+            )}
             {region && <> · {region}</>}
           </p>
         </div>

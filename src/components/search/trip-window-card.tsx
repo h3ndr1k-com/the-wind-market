@@ -24,6 +24,10 @@ export function TripWindowCard({ window: tw, rank, departureAirport }: TripWindo
   const [flightsError, setFlightsError] = useState<string | null>(null);
   const [flightsMock, setFlightsMock] = useState(false);
 
+  const hasPrice = tw.flightPrice !== undefined;
+  const hasROI = tw.roiScore !== undefined;
+  const displayScore = hasROI ? tw.roiScore! : windScore;
+
   const loadFlights = useCallback(async () => {
     if (!departureAirport) return;
     if (flights.length > 0) return;
@@ -62,7 +66,7 @@ export function TripWindowCard({ window: tw, rank, departureAirport }: TripWindo
 
   return (
     <Card className="p-5 flex flex-col gap-3" hover={!expanded} onClick={handleClick}>
-      {/* Header: rank + spot + dates */}
+      {/* Header: rank + spot + price */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 mb-1">
@@ -72,11 +76,20 @@ export function TripWindowCard({ window: tw, rank, departureAirport }: TripWindo
           <p className="text-sm text-slate-500">{spot.country}</p>
         </div>
         <div className="text-right shrink-0">
-          <span
-            className={`inline-block text-xs font-semibold rounded-full px-2.5 py-1 ${windQualityBg(avgWindSpeedKts)}`}
-          >
-            {label}
-          </span>
+          {hasPrice ? (
+            <div className="flex flex-col items-end gap-0.5">
+              <span className="text-lg font-bold text-slate-900">
+                {tw.flightCurrency === "USD" ? "$" : "\u20AC"}{Math.round(tw.flightPrice!)}
+              </span>
+              <span className="text-[10px] text-slate-400">round trip</span>
+            </div>
+          ) : (
+            <span
+              className={`inline-block text-xs font-semibold rounded-full px-2.5 py-1 ${windQualityBg(avgWindSpeedKts)}`}
+            >
+              {label}
+            </span>
+          )}
         </div>
       </div>
 
@@ -97,22 +110,42 @@ export function TripWindowCard({ window: tw, rank, departureAirport }: TripWindo
             <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
               <div
                 className="h-full bg-kite-500 rounded-full transition-all"
-                style={{ width: `${windScore}%` }}
+                style={{ width: `${displayScore}%` }}
               />
             </div>
-            <p className="text-[10px] text-slate-400 text-center mt-0.5">{windScore}%</p>
+            <p className="text-[10px] text-slate-400 text-center mt-0.5">
+              {hasROI ? `${displayScore}% ROI` : `${windScore}%`}
+            </p>
           </div>
         </div>
       </div>
 
       {/* Tags */}
       <div className="flex flex-wrap gap-1.5">
+        {tw.valueLabel && tw.valueLabel !== "No flights" && (
+          <Badge
+            label={tw.valueLabel}
+            variant={
+              tw.valueLabel === "Best value" ? "best-value"
+                : tw.valueLabel === "Great value" ? "great-value"
+                : tw.valueLabel === "Good value" ? "good-value"
+                : "premium"
+            }
+          />
+        )}
         {isInSeason ? (
           <Badge label="In season" variant="beginner" />
         ) : (
           <Badge label="Shoulder season" variant="default" />
         )}
         <Badge label={`${seasonOverlapDays}/${days} peak days`} variant="default" />
+        {hasPrice && (
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${windQualityBg(avgWindSpeedKts)}`}
+          >
+            {label}
+          </span>
+        )}
         {spot.conditions.map((c) => (
           <Badge key={c} label={c} variant={c} />
         ))}

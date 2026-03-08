@@ -73,3 +73,57 @@ export function windQualityBg(speedKts: number): string {
 export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
+
+// --- ROI value utilities ---
+
+import type { ValueLabel } from "@/types";
+
+export function getValueLabel(roiScore: number): ValueLabel {
+  if (roiScore >= 75) return "Best value";
+  if (roiScore >= 55) return "Great value";
+  if (roiScore >= 35) return "Good value";
+  return "Premium";
+}
+
+export function valueLabelBg(label: ValueLabel): string {
+  switch (label) {
+    case "Best value": return "bg-emerald-100 text-emerald-700";
+    case "Great value": return "bg-kite-100 text-kite-700";
+    case "Good value": return "bg-sky-100 text-sky-700";
+    case "Premium": return "bg-amber-100 text-amber-700";
+    case "No flights": return "bg-slate-100 text-slate-500";
+  }
+}
+
+/**
+ * Compute ROI score blending wind quality, flight value, and proximity.
+ * flightValueScore: 0-100, higher = cheaper flights relative to the cohort.
+ */
+export function computeRoiScore(
+  windScore: number,
+  flightValueScore: number,
+  proximityScore: number
+): number {
+  return Math.round(
+    windScore * 0.45 + flightValueScore * 0.35 + proximityScore * 0.20
+  );
+}
+
+/**
+ * Normalize flight prices within a set to a 0-100 score.
+ * Cheapest = 100, most expensive = 0. Spots without prices get 50 (neutral).
+ */
+export function normalizeFlightPrices(prices: (number | undefined)[]): number[] {
+  const valid = prices.filter((p): p is number => p !== undefined);
+  if (valid.length === 0) return prices.map(() => 50);
+
+  const min = Math.min(...valid);
+  const max = Math.max(...valid);
+  const range = max - min;
+
+  return prices.map((p) => {
+    if (p === undefined) return 50;
+    if (range === 0) return 80; // all same price = good value
+    return Math.round(100 - ((p - min) / range) * 100);
+  });
+}
