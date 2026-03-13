@@ -3,20 +3,18 @@
 import { useState, useRef, useEffect } from "react";
 import { DayPicker } from "react-day-picker";
 import { format, addDays } from "date-fns";
-import { UserLocation } from "@/types";
 
 interface SearchBarProps {
   onSearch: (date: Date) => void;
   onLocationToggle: () => void;
-  userLocation: UserLocation | null;
+  userLocation: null;
   locationLoading: boolean;
+  onSixMonthsSearch?: () => void;
 }
 
 export function SearchBar({
   onSearch,
-  onLocationToggle,
-  userLocation,
-  locationLoading,
+  onSixMonthsSearch,
 }: SearchBarProps) {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -83,29 +81,6 @@ export function SearchBar({
             )}
           </div>
 
-          {/* Location toggle */}
-          <div className="flex items-end">
-            <button
-              onClick={onLocationToggle}
-              disabled={locationLoading}
-              className={`flex items-center gap-2 px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${
-                userLocation
-                  ? "border-kite-200 bg-kite-50 text-kite-700"
-                  : "border-slate-200 text-slate-600 hover:border-kite-400 hover:text-kite-600"
-              }`}
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              {locationLoading
-                ? "Locating..."
-                : userLocation
-                  ? "Location on"
-                  : "Use my location"}
-            </button>
-          </div>
-
           {/* Search button */}
           <div className="flex items-end">
             <button
@@ -116,6 +91,17 @@ export function SearchBar({
               Search
             </button>
           </div>
+        </div>
+
+        {/* Next 6 Months Option */}
+        <div className="mt-5 pt-5 border-t border-slate-100 flex items-center justify-center">
+          <button
+            onClick={() => onSixMonthsSearch && onSixMonthsSearch()}
+            className="group flex flex-col sm:flex-row items-center gap-2 text-sm font-medium text-slate-600 hover:text-kite-600 transition-all bg-slate-50 hover:bg-kite-50 px-6 py-3 rounded-xl border border-transparent shadow-sm hover:border-kite-200"
+          >
+            <span className="text-xl group-hover:scale-110 transition-transform">🌍</span>
+            <span>I&apos;d like to travel in the next six months, find the best options</span>
+          </button>
         </div>
       </div>
     </section>

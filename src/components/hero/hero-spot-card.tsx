@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { RankedSpot } from "@/types";
 import { degreesToCardinal, windQualityLabel } from "@/lib/utils";
 import { WindIndicator } from "@/components/ui/wind-indicator";
@@ -26,7 +27,8 @@ export function HeroSpotCard({ spot, rank }: HeroSpotCardProps) {
   const cardinal = degreesToCardinal(dominantDirection);
 
   return (
-    <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-5 md:p-6 flex flex-col gap-3">
+    <Link href={`/spots/${spot.spot.id}`} className="block">
+    <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-5 md:p-6 flex flex-col gap-3 hover:bg-white/20 transition-colors cursor-pointer">
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-white/70 uppercase tracking-wider">
           {RANK_LABELS[rank]}
@@ -67,5 +69,6 @@ export function HeroSpotCard({ spot, rank }: HeroSpotCardProps) {
 
       <WindBar hourlyData={forecast.slice(0, 12)} compact />
     </div>
+    </Link>
   );
 }

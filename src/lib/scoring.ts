@@ -1,4 +1,15 @@
-import { KiteSpot, HourlyWind, RankedSpot, UserLocation } from "@/types";
+import { KiteSpot, HourlyWind, RankedSpot, UserLocation, SeasonLabel, SixMonthOpportunity } from "@/types";
+
+export interface DayForecast {
+  date: string; // "YYYY-MM-DD"
+  daytime: HourlyWind[]; // hours 8–18
+  all: HourlyWind[];
+  score: number;
+  avgSpeedKts: number;
+  peakSpeedKts: number;
+  dominantDirection: number;
+  kiteableHours: number;
+}
 import { haversineDistance, clamp } from "./utils";
 
 function scoreWindSpeed(avgKts: number): number {
@@ -116,6 +127,29 @@ function filterDaytimeHours(hourly: HourlyWind[], targetDate: Date | null): Hour
   });
 }
 
+export function groupForecastByDay(hourly: HourlyWind[]): DayForecast[] {
+  const dayMap = new Map<string, HourlyWind[]>();
+
+  for (const h of hourly) {
+    const date = h.time.split("T")[0];
+    if (!dayMap.has(date)) dayMap.set(date, []);
+    dayMap.get(date)!.push(h);
+  }
+
+  return Array.from(dayMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, all]) => {
+      const daytime = all.filter((h) => {
+        const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+        return hour >= 8 && hour <= 18;
+      });
+      const source = daytime.length > 0 ? daytime : all;
+      const wind = scoreWind(source);
+      const kiteableHours = daytime.filter((h) => h.windSpeedKts >= 12).length;
+      return { date, daytime, all, kiteableHours, ...wind };
+    });
+}
+
 export function rankSpots(
   spots: KiteSpot[],
   forecasts: Map<string, HourlyWind[]>,
@@ -142,4 +176,67 @@ export function rankSpots(
   });
 
   return ranked.sort((a, b) => b.compositeScore - a.compositeScore);
+}
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+export function scoreSeasonalMonth(
+  spot: KiteSpot,
+  month: number // 1-12
+): { score: number; label: SeasonLabel } {
+  if (spot.bestMonths.includes(month)) {
+    return { score: 85, label: "Prime" };
+  }
+  const prev = month === 1 ? 12 : month - 1;
+  const next = month === 12 ? 1 : month + 1;
+  if (spot.bestMonths.includes(prev) || spot.bestMonths.includes(next)) {
+    return { score: 50, label: "Shoulder" };
+  }
+  return { score: 15, label: "Off Season" };
+}
+
+export function rankSpotsForSixMonths(
+  spots: KiteSpot[],
+  userLocation: UserLocation | null
+): SixMonthOpportunity[] {
+  const today = new Date();
+  const opportunities: SixMonthOpportunity[] = [];
+
+  for (let i = 1; i <= 6; i++) {
+    const date = new Date(today.getFullYear(), today.getMonth() + i, 1);
+    const month = date.getMonth() + 1;
+    const year = date.getFullYear();
+    const monthName = MONTH_NAMES[date.getMonth()];
+
+    for (const spot of spots) {
+      const { score: seasonScore, label: seasonLabel } = scoreSeasonalMonth(spot, month);
+      if (seasonScore < 30) continue; // skip off-season spots
+
+      const proximity = scoreProximity(spot, userLocation);
+      const composite = Math.round(seasonScore * 0.75 + proximity * 0.25);
+
+      // Estimate kiteable days from season score
+      const estimatedKiteableDays =
+        seasonScore >= 70
+          ? Math.round(15 + ((seasonScore - 70) / 30) * 10) // 15–25 prime
+          : Math.round(8 + ((seasonScore - 40) / 30) * 6);  // 8–14 shoulder
+
+      opportunities.push({
+        spot,
+        month,
+        monthName,
+        year,
+        seasonScore,
+        proximityScore: proximity,
+        compositeScore: composite,
+        seasonLabel,
+        estimatedKiteableDays,
+      });
+    }
+  }
+
+  return opportunities.sort((a, b) => b.compositeScore - a.compositeScore);
 }

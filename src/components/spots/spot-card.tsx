@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { RankedSpot } from "@/types";
 import { degreesToCardinal, windQualityLabel, windQualityBg } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -18,7 +19,8 @@ export function SpotCard({ ranked, rank }: SpotCardProps) {
   const cardinal = degreesToCardinal(dominantDirection);
 
   return (
-    <Card className="p-5 flex flex-col gap-3">
+    <Link href={`/spots/${spot.id}`} className="block group">
+    <Card className="p-5 flex flex-col gap-3 card-hover cursor-pointer">
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
@@ -92,5 +94,6 @@ export function SpotCard({ ranked, rank }: SpotCardProps) {
         </div>
       </div>
     </Card>
+    </Link>
   );
 }

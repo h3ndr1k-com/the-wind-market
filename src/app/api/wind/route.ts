@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
-import { KITE_SPOTS } from "@/lib/spots-data";
+import { getAllSpots } from "@/lib/spots-db";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 
 export const revalidate = 1800; // 30 minutes
 
 export async function GET() {
   try {
-    const forecasts = await fetchAllWindForecasts(KITE_SPOTS);
+    const spots = await getAllSpots();
+    const forecasts = await fetchAllWindForecasts(spots);
 
     const data: Record<string, unknown> = {};
     forecasts.forEach((hourly, spotId) => {
