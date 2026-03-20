@@ -12,7 +12,6 @@
     "@supabase/supabase-js": "^2.99.1",
     "date-fns": "^4.1.0",
     "lightningcss": "^1.32.0",
-    "lightningcss-darwin-arm64": "^1.32.0",
     "next": "16.1.6",
     "react": "19.2.3",
     "react-day-picker": "^9.13.2",
