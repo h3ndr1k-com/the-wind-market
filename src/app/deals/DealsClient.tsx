@@ -1,0 +1,416 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { KiteSpot, RankedSpot } from "@/types";
+import { rankSpots } from "@/lib/scoring";
+import { useWindData } from "@/hooks/useWindData";
+import { useGeolocation } from "@/hooks/useGeolocation";
+import { degreesToCardinal } from "@/lib/utils";
+import { TopNav } from "@/components/layout/top-nav";
+import { Footer } from "@/components/layout/footer";
+
+type SortMode = "roi" | "wind" | "cost";
+
+interface DealsClientProps {
+  spots: KiteSpot[];
+}
+
+function formatDisplayDate(dateStr: string): string {
+  const d = new Date(dateStr + "T12:00:00");
+  return d.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function getSkillLabel(spot: KiteSpot): string {
+  if (spot.skillLevels.includes("advanced")) return "Expert";
+  if (spot.skillLevels.includes("intermediate")) return "Intermediate";
+  return "Beginner";
+}
+
+function getSkillColor(label: string): string {
+  if (label === "Expert") return "text-tertiary";
+  if (label === "Intermediate") return "text-primary-fixed-dim";
+  return "text-primary";
+}
+
+function estimateTripCost(spot: KiteSpot, days: number): number {
+  const country = spot.country.toLowerCase();
+  let dailyRate = 120;
+  if (
+    country.includes("egypt") ||
+    country.includes("vietnam") ||
+    country.includes("philippines") ||
+    country.includes("morocco")
+  )
+    dailyRate = 70;
+  else if (
+    country.includes("brazil") ||
+    country.includes("mexico") ||
+    country.includes("greece")
+  )
+    dailyRate = 100;
+  else if (
+    country.includes("mauritius") ||
+    country.includes("hawaii") ||
+    country.includes("australia")
+  )
+    dailyRate = 180;
+
+  const flightEstimate = dailyRate * 4;
+  return flightEstimate + dailyRate * days;
+}
+
+const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
+  { value: "roi", label: "ROI Score", icon: "trending_up" },
+  { value: "wind", label: "Wind Score", icon: "air" },
+  { value: "cost", label: "Lowest Cost", icon: "payments" },
+];
+
+function DealCard({
+  ranked,
+  tripDays,
+  rank,
+  sortMode,
+}: {
+  ranked: RankedSpot;
+  tripDays: number;
+  rank: number;
+  sortMode: SortMode;
+}) {
+  const skill = getSkillLabel(ranked.spot);
+  const cost = estimateTripCost(ranked.spot, tripDays);
+  const roiPercent = Math.min(99, Math.round(ranked.compositeScore * 1.2));
+  const windDir = degreesToCardinal(ranked.dominantDirection);
+
+  return (
+    <Link
+      href={`/spots/${ranked.spot.id}`}
+      className="bg-surface-container-low rounded-2xl border border-outline-variant/10 hover:border-primary/30 transition-all duration-300 overflow-hidden group"
+    >
+      <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-60 group-hover:opacity-100 transition-opacity" />
+
+      <div className="p-6">
+        <div className="flex items-start justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl font-headline font-bold text-primary italic">
+              #{String(rank).padStart(2, "0")}
+            </span>
+            <div>
+              <h3 className="text-xl font-headline font-bold tracking-tight">
+                {ranked.spot.name}
+              </h3>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-xs text-on-surface-variant">
+                  {ranked.spot.country}
+                </span>
+                <span className="w-1 h-1 bg-outline-variant rounded-full" />
+                <span
+                  className={`text-[10px] uppercase font-bold ${getSkillColor(skill)}`}
+                >
+                  {skill}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className={`px-3 py-1.5 rounded-lg text-sm font-bold ${
+              rank <= 3
+                ? "bg-tertiary/10 text-tertiary"
+                : "bg-surface-variant text-on-surface-variant"
+            }`}
+          >
+            {roiPercent}% ROI
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-4 mb-4">
+          <div
+            className={`rounded-xl p-3 transition-colors ${
+              sortMode === "wind"
+                ? "bg-primary/10 ring-1 ring-primary/30"
+                : "bg-surface-container"
+            }`}
+          >
+            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
+              Wind
+            </span>
+            <div className="flex items-baseline gap-1">
+              <span className="text-2xl font-headline font-bold">
+                {Math.round(ranked.avgWindSpeedKts)}
+              </span>
+              <span className="text-xs text-on-surface-variant">kts</span>
+            </div>
+            <span className="text-[10px] text-on-surface-variant">
+              {windDir} · Peak {Math.round(ranked.peakWindSpeedKts)}
+            </span>
+          </div>
+
+          <div
+            className={`rounded-xl p-3 transition-colors ${
+              sortMode === "roi"
+                ? "bg-primary/10 ring-1 ring-primary/30"
+                : "bg-surface-container"
+            }`}
+          >
+            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
+              Score
+            </span>
+            <div className="flex items-baseline gap-1">
+              <span className="text-2xl font-headline font-bold text-primary">
+                {(ranked.windScore / 10).toFixed(1)}
+              </span>
+            </div>
+            <div className="h-1 bg-surface-container-highest rounded-full overflow-hidden mt-1">
+              <div
+                className="h-full bg-primary rounded-full"
+                style={{ width: `${ranked.windScore}%` }}
+              />
+            </div>
+          </div>
+
+          <div
+            className={`rounded-xl p-3 transition-colors ${
+              sortMode === "cost"
+                ? "bg-tertiary/10 ring-1 ring-tertiary/30"
+                : "bg-surface-container"
+            }`}
+          >
+            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
+              Est. Cost
+            </span>
+            <div className="flex items-baseline gap-1">
+              <span className="text-2xl font-headline font-bold">
+                ${Math.round(cost / 100) * 100}
+              </span>
+            </div>
+            <span className="text-[10px] text-on-surface-variant">
+              {tripDays} nights
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-sm text-primary">
+            waves
+          </span>
+          <span className="text-xs text-on-surface-variant">
+            {ranked.spot.conditions
+              .map((c: string) => c.charAt(0).toUpperCase() + c.slice(1))
+              .join(" & ")}
+          </span>
+          <span className="w-1 h-1 bg-outline-variant rounded-full" />
+          <span className="material-symbols-outlined text-sm text-primary">
+            air
+          </span>
+          <span className="text-xs text-on-surface-variant">
+            {Math.round(ranked.avgWindSpeedKts)}-
+            {Math.round(ranked.peakWindSpeedKts)} kts
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function SkeletonCard() {
+  return (
+    <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 overflow-hidden animate-pulse">
+      <div className="h-1 bg-surface-container" />
+      <div className="p-6 space-y-4">
+        <div className="flex justify-between">
+          <div className="space-y-2">
+            <div className="h-6 w-40 bg-surface-container rounded" />
+            <div className="h-3 w-24 bg-surface-container rounded" />
+          </div>
+          <div className="h-8 w-20 bg-surface-container rounded-lg" />
+        </div>
+        <div className="grid grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-20 bg-surface-container rounded-xl" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function DealsClient({ spots }: DealsClientProps) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { forecasts, loading, error } = useWindData();
+  const { location } = useGeolocation();
+  const [sortMode, setSortMode] = useState<SortMode>("roi");
+
+  const city = searchParams.get("city") || "";
+  const departStr = searchParams.get("depart") || "";
+  const returnStr = searchParams.get("return") || "";
+
+  const departDate = departStr ? new Date(departStr) : null;
+  const returnDate = returnStr ? new Date(returnStr) : null;
+
+  const tripDays =
+    departDate && returnDate
+      ? Math.max(
+          1,
+          Math.round(
+            (returnDate.getTime() - departDate.getTime()) /
+              (1000 * 60 * 60 * 24)
+          )
+        )
+      : 7;
+
+  const rankedSpots = useMemo(() => {
+    if (!forecasts) return [];
+    return rankSpots(spots, forecasts, departDate, location);
+  }, [spots, forecasts, departDate, location]);
+
+  // Sort based on selected mode
+  const sortedSpots = useMemo(() => {
+    const list = [...rankedSpots];
+    switch (sortMode) {
+      case "wind":
+        return list.sort((a, b) => b.windScore - a.windScore);
+      case "cost":
+        return list.sort(
+          (a, b) =>
+            estimateTripCost(a.spot, tripDays) -
+            estimateTripCost(b.spot, tripDays)
+        );
+      case "roi":
+      default:
+        return list.sort((a, b) => {
+          const roiA = a.compositeScore / estimateTripCost(a.spot, tripDays);
+          const roiB = b.compositeScore / estimateTripCost(b.spot, tripDays);
+          return roiB - roiA;
+        });
+    }
+  }, [rankedSpots, sortMode, tripDays]);
+
+  return (
+    <>
+      <TopNav />
+
+      <main className="pt-20 pb-16 min-h-screen">
+        {/* Header */}
+        <div className="px-6 md:px-12 py-8 relative overflow-hidden">
+          <div className="absolute -top-20 -right-20 w-80 h-80 bg-primary/10 blur-[100px] rounded-full" />
+
+          <button
+            onClick={() => router.back()}
+            className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary transition-colors mb-6"
+          >
+            <span className="material-symbols-outlined text-sm">
+              arrow_back
+            </span>
+            Back to search
+          </button>
+
+          <h1 className="text-4xl md:text-5xl font-headline font-bold tracking-tighter mb-3">
+            {city ? (
+              <>
+                Deals from{" "}
+                <span className="text-primary italic">{city}</span>
+              </>
+            ) : (
+              <>
+                Best <span className="text-primary italic">wind deals</span>
+              </>
+            )}
+          </h1>
+
+          {departStr && returnStr && (
+            <p className="text-on-surface-variant text-lg">
+              {formatDisplayDate(departStr)} —{" "}
+              {formatDisplayDate(returnStr)}
+              <span className="text-outline ml-2">
+                · {tripDays} {tripDays === 1 ? "night" : "nights"}
+              </span>
+            </p>
+          )}
+
+          <div className="flex items-center gap-3 mt-4">
+            <span className="text-[10px] uppercase tracking-widest font-bold text-outline">
+              {loading
+                ? "Loading..."
+                : `${rankedSpots.length} spots ranked by wind + value`}
+            </span>
+          </div>
+        </div>
+
+        {/* Sort Filter Bar */}
+        <div className="px-6 md:px-12 mb-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <span className="text-[10px] uppercase tracking-widest font-bold text-outline">
+              Sort By
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {SORT_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  onClick={() => setSortMode(opt.value)}
+                  className={`px-5 py-2.5 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all flex items-center gap-2 ${
+                    sortMode === opt.value
+                      ? "border-2 border-primary bg-primary/10 text-primary"
+                      : "border border-outline-variant/30 bg-surface-container-highest/20 text-on-surface-variant hover:bg-surface-container-highest/40"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-sm">
+                    {opt.icon}
+                  </span>
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Error */}
+        {error && (
+          <div className="px-6 md:px-12 mb-6">
+            <div className="rounded-xl bg-error-container/20 border border-error/30 p-4 text-sm text-error">
+              Failed to load wind data. Please try refreshing.
+            </div>
+          </div>
+        )}
+
+        {/* Results */}
+        <div className="px-6 md:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {loading
+              ? Array.from({ length: 6 }).map((_, i) => (
+                  <SkeletonCard key={i} />
+                ))
+              : sortedSpots.map((ranked, i) => (
+                  <DealCard
+                    key={ranked.spot.id}
+                    ranked={ranked}
+                    tripDays={tripDays}
+                    rank={i + 1}
+                    sortMode={sortMode}
+                  />
+                ))}
+          </div>
+
+          {!loading && rankedSpots.length === 0 && (
+            <div className="text-center py-20">
+              <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
+                cloud_off
+              </span>
+              <p className="text-on-surface-variant text-lg">
+                No wind data available for these dates.
+              </p>
+            </div>
+          )}
+        </div>
+      </main>
+
+      <Footer />
+    </>
+  );
+}

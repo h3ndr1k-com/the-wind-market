@@ -1,8 +1,20 @@
 export type WaterCondition = "flat" | "wave" | "chop";
 export type SkillLevel = "beginner" | "intermediate" | "advanced";
 
+export interface KiteLocation {
+  slug: string;
+  name: string;
+  country: string;
+  lat: number;
+  lon: number;
+  nearestAirport: string;
+  description: string;
+  bestMonths: number[];
+}
+
 export interface KiteSpot {
   id: string;
+  locationSlug: string;
   name: string;
   country: string;
   lat: number;
@@ -66,9 +78,17 @@ export interface MockFlight {
   bookingUrl: string;
 }
 
+export interface RankedLocation {
+  location: KiteLocation;
+  bestSpot: RankedSpot;
+  spotCount: number;
+  avgWindSpeedKts: number;
+  compositeScore: number;
+}
+
 export interface MockHotel {
   id: string;
-  spotId: string;
+  locationSlug: string;
   name: string;
   distanceToSpotKm: number;
   pricePerNightUsd: number;
@@ -77,6 +97,11 @@ export interface MockHotel {
   reviewCount: number;
   amenities: string[];
   bookingUrl: string;
+}
+
+export interface TripSearch {
+  departDate: Date;
+  returnDate: Date;
 }
 
 export type SeasonLabel = "Prime" | "Shoulder" | "Off Season";

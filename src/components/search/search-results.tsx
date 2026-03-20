@@ -6,10 +6,20 @@ import { formatDate } from "@/lib/utils";
 import { SpotCard } from "@/components/spots/spot-card";
 import { SpotCardSkeleton } from "@/components/ui/loading-skeleton";
 
+type FilterTab = "wind" | "nearest" | "cheapest" | "luxury";
+
+const FILTER_TABS: { key: FilterTab; label: string }[] = [
+  { key: "wind", label: "Best Wind" },
+  { key: "nearest", label: "Nearest" },
+  { key: "cheapest", label: "Cheapest" },
+  { key: "luxury", label: "Most Luxurious" },
+];
+
 interface SearchResultsProps {
   results: RankedSpot[];
   loading: boolean;
   searchDate: Date;
+  returnDate?: Date;
   hasLocation: boolean;
 }
 
@@ -17,22 +27,45 @@ export function SearchResults({
   results,
   loading,
   searchDate,
+  returnDate,
   hasLocation,
 }: SearchResultsProps) {
   const [showAll, setShowAll] = useState(false);
+  const [activeFilter, setActiveFilter] = useState<FilterTab>("wind");
   const displayed = showAll ? results : results.slice(0, 6);
+
+  const dateLabel = returnDate
+    ? `${formatDate(searchDate)} — ${formatDate(returnDate)}`
+    : formatDate(searchDate);
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
       <div className="mb-8">
         <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
-          Best spots for {formatDate(searchDate)}
+          Best spots for {dateLabel}
         </h2>
         <p className="text-sm text-slate-500 mt-1">
           {hasLocation
             ? "Ranked by wind quality + proximity to you"
             : "Ranked by wind quality"}
         </p>
+      </div>
+
+      {/* Filter tabs */}
+      <div className="flex gap-2 mb-8 overflow-x-auto pb-1">
+        {FILTER_TABS.map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveFilter(tab.key)}
+            className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+              activeFilter === tab.key
+                ? "bg-kite-500 text-white shadow-sm"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {loading ? (

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { KiteSpot, HourlyWind, RankedSpot } from "@/types";
-import { REGIONS } from "@/lib/spots-data";
-import { rankSpots } from "@/lib/scoring";
-import { SpotCard } from "./spot-card";
+import { KiteSpot, KiteLocation, HourlyWind, RankedLocation } from "@/types";
+import { KITE_LOCATIONS, REGIONS } from "@/lib/spots-data";
+import { rankLocations } from "@/lib/scoring";
+import { LocationCard } from "@/components/locations/location-card";
 import { SpotCardSkeleton } from "@/components/ui/loading-skeleton";
 
 interface DestinationBrowserProps {
@@ -18,18 +18,31 @@ export function DestinationBrowser({ spots, forecasts }: DestinationBrowserProps
   const [activeRegion, setActiveRegion] = useState("All");
   const [showAll, setShowAll] = useState(false);
 
-  const filteredSpots = useMemo(() => {
-    if (activeRegion === "All") return spots;
+  // Build spots-by-location map
+  const spotsByLocation = useMemo(() => {
+    const map = new Map<string, KiteSpot[]>();
+    for (const spot of spots) {
+      const existing = map.get(spot.locationSlug) || [];
+      existing.push(spot);
+      map.set(spot.locationSlug, existing);
+    }
+    return map;
+  }, [spots]);
+
+  // Filter locations by region
+  const filteredLocations = useMemo(() => {
+    if (activeRegion === "All") return KITE_LOCATIONS;
     const countries = REGIONS[activeRegion] || [];
-    return spots.filter((s) => countries.includes(s.country));
-  }, [spots, activeRegion]);
+    return KITE_LOCATIONS.filter((l) => countries.includes(l.country));
+  }, [activeRegion]);
 
-  const rankedSpots: RankedSpot[] = useMemo(() => {
+  // Rank locations by best child spot's wind
+  const rankedLocations: RankedLocation[] = useMemo(() => {
     if (!forecasts) return [];
-    return rankSpots(filteredSpots, forecasts, null, null);
-  }, [filteredSpots, forecasts]);
+    return rankLocations(filteredLocations, spotsByLocation, forecasts, null, null);
+  }, [filteredLocations, spotsByLocation, forecasts]);
 
-  const displayed = showAll ? rankedSpots : rankedSpots.slice(0, 6);
+  const displayed = showAll ? rankedLocations : rankedLocations.slice(0, 6);
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
@@ -38,7 +51,7 @@ export function DestinationBrowser({ spots, forecasts }: DestinationBrowserProps
           Explore Kite Destinations
         </h2>
         <p className="text-sm text-slate-500 mt-1">
-          Browse spots by region, ranked by current wind conditions
+          Browse destinations by region, ranked by current wind conditions
         </p>
       </div>
 
@@ -62,32 +75,32 @@ export function DestinationBrowser({ spots, forecasts }: DestinationBrowserProps
         ))}
       </div>
 
-      {/* Spot grid */}
+      {/* Location grid */}
       {!forecasts ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.from({ length: 6 }).map((_, i) => (
             <SpotCardSkeleton key={i} />
           ))}
         </div>
-      ) : rankedSpots.length === 0 ? (
+      ) : rankedLocations.length === 0 ? (
         <div className="text-center py-12">
-          <p className="text-slate-500">No spots found for this region.</p>
+          <p className="text-slate-500">No destinations found for this region.</p>
         </div>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {displayed.map((ranked, i) => (
-              <SpotCard key={ranked.spot.id} ranked={ranked} rank={i + 1} />
+              <LocationCard key={ranked.location.slug} ranked={ranked} rank={i + 1} />
             ))}
           </div>
 
-          {!showAll && rankedSpots.length > 6 && (
+          {!showAll && rankedLocations.length > 6 && (
             <div className="text-center mt-8">
               <button
                 onClick={() => setShowAll(true)}
                 className="px-6 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:border-kite-400 hover:text-kite-600 transition-colors"
               >
-                See more destinations ({rankedSpots.length - 6} more)
+                See more destinations ({rankedLocations.length - 6} more)
               </button>
             </div>
           )}

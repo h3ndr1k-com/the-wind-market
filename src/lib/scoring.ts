@@ -1,4 +1,4 @@
-import { KiteSpot, HourlyWind, RankedSpot, UserLocation, SeasonLabel, SixMonthOpportunity } from "@/types";
+import { KiteSpot, KiteLocation, HourlyWind, RankedSpot, RankedLocation, UserLocation, SeasonLabel, SixMonthOpportunity } from "@/types";
 
 export interface DayForecast {
   date: string; // "YYYY-MM-DD"
@@ -172,6 +172,39 @@ export function rankSpots(
       peakWindSpeedKts: wind.peakSpeedKts,
       dominantDirection: wind.dominantDirection,
       forecast: filtered,
+    };
+  });
+
+  return ranked.sort((a, b) => b.compositeScore - a.compositeScore);
+}
+
+export function rankLocations(
+  locations: KiteLocation[],
+  spotsByLocation: Map<string, KiteSpot[]>,
+  forecasts: Map<string, HourlyWind[]>,
+  targetDate: Date | null,
+  userLocation: UserLocation | null
+): RankedLocation[] {
+  const ranked = locations.map((location) => {
+    const spots = spotsByLocation.get(location.slug) || [];
+    const rankedSpots = rankSpots(spots, forecasts, targetDate, userLocation);
+    const bestSpot = rankedSpots[0] ?? {
+      spot: spots[0],
+      windScore: 0,
+      proximityScore: 50,
+      compositeScore: 0,
+      avgWindSpeedKts: 0,
+      peakWindSpeedKts: 0,
+      dominantDirection: 0,
+      forecast: [],
+    };
+
+    return {
+      location,
+      bestSpot,
+      spotCount: spots.length,
+      avgWindSpeedKts: bestSpot.avgWindSpeedKts,
+      compositeScore: bestSpot.compositeScore,
     };
   });
 
