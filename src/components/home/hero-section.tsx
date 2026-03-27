@@ -1,27 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { KiteSpot } from "@/types";
 import { SportToggle } from "@/components/ui/sport-toggle";
+import { SearchWindow } from "@/components/search/search-window";
 
-export function HeroSection() {
-  const router = useRouter();
-  const [departCity, setDepartCity] = useState("");
-  const [departDate, setDepartDate] = useState("");
-  const [returnDate, setReturnDate] = useState("");
+interface HeroSectionProps {
+  spots?: KiteSpot[];
+}
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!departDate || !returnDate) return;
-
-    const params = new URLSearchParams();
-    if (departCity) params.set("city", departCity);
-    params.set("depart", departDate);
-    params.set("return", returnDate);
-
-    router.push(`/deals?${params.toString()}`);
-  }
-
+export function HeroSection({ spots = [] }: HeroSectionProps) {
   return (
     <section className="px-6 md:px-12 mb-20 relative overflow-hidden">
       <div className="max-w-5xl relative z-10">
@@ -30,7 +17,7 @@ export function HeroSection() {
           <span className="text-primary italic">deal</span> for your{" "}
           <span className="text-tertiary">wind</span>
         </h1>
-        
+
         <div className="mb-8 flex justify-start">
           <SportToggle />
         </div>
@@ -41,65 +28,7 @@ export function HeroSection() {
           session time and savings.
         </p>
 
-        <form
-          onSubmit={handleSubmit}
-          className="glass-card p-2 rounded-xl flex flex-col md:flex-row gap-2 max-w-5xl"
-        >
-          <div className="flex-1 flex items-center px-4 py-3 bg-surface-bright/40 rounded-lg border border-tertiary/30">
-            <span className="material-symbols-outlined text-tertiary mr-3">
-              flight_takeoff
-            </span>
-            <input
-              type="text"
-              placeholder="Departure City"
-              value={departCity}
-              onChange={(e) => setDepartCity(e.target.value)}
-              className="bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline w-full font-medium outline-none"
-            />
-          </div>
-
-          <div className="w-full md:w-56 flex items-center px-4 py-3 bg-surface-bright/40 rounded-lg border border-tertiary/30">
-            <span className="material-symbols-outlined text-tertiary mr-3">
-              calendar_today
-            </span>
-            <div className="flex flex-col w-full">
-              <span className="text-[10px] uppercase font-bold text-tertiary leading-none mb-1">
-                Departure
-              </span>
-              <input
-                type="date"
-                value={departDate}
-                onChange={(e) => setDepartDate(e.target.value)}
-                className="bg-transparent border-none focus:ring-0 text-on-surface p-0 w-full font-medium text-sm outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="w-full md:w-56 flex items-center px-4 py-3 bg-surface-bright/40 rounded-lg border border-tertiary/30">
-            <span className="material-symbols-outlined text-tertiary mr-3">
-              event_repeat
-            </span>
-            <div className="flex flex-col w-full">
-              <span className="text-[10px] uppercase font-bold text-tertiary leading-none mb-1">
-                Return
-              </span>
-              <input
-                type="date"
-                value={returnDate}
-                onChange={(e) => setReturnDate(e.target.value)}
-                className="bg-transparent border-none focus:ring-0 text-on-surface p-0 w-full font-medium text-sm outline-none"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold px-8 py-3 rounded-lg hover:opacity-90 transition-all flex items-center justify-center gap-2"
-          >
-            <span>FIND DEALS</span>
-            <span className="material-symbols-outlined text-sm">payments</span>
-          </button>
-        </form>
+        <SearchWindow spots={spots} />
       </div>
 
       {/* Background glow effects */}

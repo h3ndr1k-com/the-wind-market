@@ -108,6 +108,52 @@ export interface TripSearch {
   returnDate: Date;
 }
 
+// --- Search Window Types ---
+
+export type DestinationType = "spot" | "country" | "region" | "world";
+export type DateMode = "fixed" | "flex";
+export type Region =
+  | "North America"
+  | "Caribbean"
+  | "Central America"
+  | "South America"
+  | "Europe"
+  | "Africa"
+  | "Middle East"
+  | "Asia"
+  | "Oceania";
+
+export interface SearchFilters {
+  // Basic
+  departure: string;
+  destinationType: DestinationType;
+  destinationValue: string; // spot slug, country name, or region
+  dateMode: DateMode;
+  departDate: string;
+  returnDate: string;
+  tripLength: number | null; // days, for flex mode
+
+  // Alert
+  alertEnabled: boolean;
+  minRoi: number | null;
+
+  // Advanced — Kite
+  waterFlat: boolean;
+  waterWave: boolean;
+  skillBeginner: boolean;
+  skillIntermediate: boolean;
+  skillAdvanced: boolean;
+  minWindSpeed: number | null;
+  minRidingTimePct: number | null;
+
+  // Advanced — Flight
+  maxStops: number | null;
+  maxDurationHrs: number | null;
+  maxPriceUsd: number | null;
+  preferredAirlines: string[];
+  maxTripLength: number | null;
+}
+
 
 // --- Community Types ---
 

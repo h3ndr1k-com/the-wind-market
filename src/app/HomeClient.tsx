@@ -36,7 +36,7 @@ export function HomeClient({ spots }: HomeClientProps) {
       <TopNav />
 
       <main className="pt-24 pb-32">
-        <HeroSection />
+        <HeroSection spots={spots} />
 
         {error && (
           <div className="px-6 md:px-12 mb-8">
