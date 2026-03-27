@@ -14,7 +14,7 @@ import { StarRating } from "@/components/ui/star-rating";
 import { WindRose } from "@/components/spots/wind-rose";
 import { ForecastTable } from "@/components/spots/forecast-table";
 import { SportToggle } from "@/components/ui/sport-toggle";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 const MONTH_NAMES_SHORT = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -75,6 +75,8 @@ interface SpotDetailProps {
 export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
   const { sportMode } = useSportMode();
   const days = useMemo(() => groupForecastByDay(hourly, sportMode), [hourly, sportMode]);
+  
+  const [roseDayIndex, setRoseDayIndex] = useState<number>(-1);
 
   const today = new Date().toISOString().split("T")[0];
   const todayForecast = days.find((d) => d.date === today) ?? days[0];
@@ -130,6 +132,35 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
   const windDir = todayForecast
     ? degreesToCardinal(todayForecast.dominantDirection)
     : "N/A";
+
+  // Calculate stats for the fat staked bar
+  const quiverBuckets = useMemo(() => {
+    const KITE_BUCKETS = [
+      { label: "8m", minKts: 20, maxKts: 99, colorClass: "bg-tertiary" },
+      { label: "12m", minKts: 15, maxKts: 19.9, colorClass: "bg-primary" },
+      { label: "15m", minKts: 12, maxKts: 14.9, colorClass: "bg-outline border-y border-r border-outline-variant/30" },
+    ];
+    const WING_BUCKETS = [
+      { label: "4m", minKts: 20, maxKts: 99, colorClass: "bg-tertiary" },
+      { label: "5m", minKts: 15, maxKts: 19.9, colorClass: "bg-primary" },
+      { label: "7m", minKts: 10, maxKts: 14.9, colorClass: "bg-outline border-y border-r border-outline-variant/30" },
+    ];
+    return sportMode === "wing" ? WING_BUCKETS : KITE_BUCKETS;
+  }, [sportMode]);
+
+  const quiverStats = useMemo(() => {
+    // We base the bar on the next 7 days daytime hours
+    const daytime = recentDays.flatMap(d => d.daytime.length > 0 ? d.daytime : d.all);
+    const totalDaytime = daytime.length;
+    if (totalDaytime === 0) return quiverBuckets.map(b => ({ ...b, pct: 0 }));
+
+    return quiverBuckets.map(b => {
+      const count = daytime.filter(h => h.windSpeedKts >= b.minKts && h.windSpeedKts <= b.maxKts).length;
+      return { ...b, pct: (count / totalDaytime) * 100 };
+    });
+  }, [recentDays, quiverBuckets]);
+
+  const hourlyForRose = roseDayIndex === -1 ? hourly : days[roseDayIndex]?.all || hourly;
 
   return (
     <>
@@ -238,85 +269,85 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
 
           {/* Score Breakdown */}
           <section className="grid md:grid-cols-2 gap-6">
-            {/* Riding Time */}
-            <div className="bg-surface-container-low p-8 rounded-xl border border-outline-variant/10">
-              <div className="flex justify-between items-end mb-8">
+            {/* Riding Time & Quiver & Wind Rose */}
+            <div className="bg-surface-container-low p-6 md:p-8 rounded-xl border border-outline-variant/10 md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
+              <div className="flex flex-col h-full justify-between md:col-span-3">
                 <div>
-                  <h3 className="font-headline text-2xl font-bold">
-                    Riding Time
-                  </h3>
-                  <p className="text-on-surface-variant text-sm">
-                    Next 7 days · {sportMode === "wing" ? "10+" : "15+"}kts hours
-                  </p>
+                  <div className="mb-0">
+                    <div className="flex justify-between items-end mb-4">
+                      <h3 className="font-headline text-lg font-bold uppercase tracking-widest text-on-surface-variant">
+                        Total Riding Time
+                      </h3>
+                      <div className="text-right">
+                        <span className="text-3xl font-headline font-bold text-primary">
+                          ~{recentDays.length > 0 ? Math.round(kiteableHours / recentDays.length) : 0}
+                        </span>
+                        <span className="text-sm text-on-surface-variant ml-1">hrs / day</span>
+                      </div>
+                    </div>
+
+                    <div className="w-full">
+                      <div className="flex justify-between text-[10px] font-bold text-on-surface-variant mb-2">
+                        <span>0%</span>
+                        <span>100%</span>
+                      </div>
+                      <div className="flex h-5 w-full rounded-[4px] overflow-hidden bg-surface-container-highest ring-1 ring-outline-variant/20 shadow-inner">
+                        {quiverStats.map((stat, i) => (
+                          <div 
+                            key={i}
+                            className={`h-full ${stat.colorClass} border-r border-surface-dim/30 last:border-r-0`}
+                            style={{ width: `${stat.pct}%` }} 
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-4xl font-headline font-bold text-primary">
-                    ~{kiteableHours}
-                  </span>
-                  <span className="text-sm text-on-surface-variant ml-1">hrs</span>
-                  <p className="text-xs text-on-surface-variant mt-0.5">
-                    {sportMode === "wing" ? "wing" : "kite"} time
-                  </p>
+
+                <div className="pt-8 border-t border-outline-variant/10">
+                  <QuiverRecommendation hourly={hourly} />
                 </div>
               </div>
 
-              <div className="space-y-6 mb-8">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
-                    <span>Reliability</span>
-                    <span className="text-primary">{reliableDays}/{recentDays.length} days rideable</span>
-                  </div>
-                  <div className="h-1 bg-surface-container-highest w-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary"
-                      style={{ width: `${reliabilityPct}%` }}
-                    />
-                  </div>
+              {/* Wind Rose — blown up and interactive */}
+              <div className="flex flex-col items-center justify-center md:col-span-2 h-full min-h-[300px]">
+                <div className="scale-110 origin-center mb-10">
+                  <WindRose hourly={hourlyForRose} size={280} />
                 </div>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
-                    <span>Strength</span>
+                
+                {/* 14-Day Toggle Slider */}
+                <div className="w-full max-w-[260px] pb-2">
+                  <div className="flex justify-between items-center w-full text-[10px] font-bold uppercase tracking-widest mb-3" style={{ fontFeatureSettings: "'tnum'" }}>
+                    <button 
+                      onClick={() => setRoseDayIndex(-1)}
+                      className={`transition-colors ${roseDayIndex === -1 ? "text-primary border-b-2 border-primary pb-0.5" : "text-on-surface-variant hover:text-on-surface"}`}
+                    >
+                      14-Day
+                    </button>
                     <span className="text-primary">
-                      {minSpeed}-{maxSpeed}kts
+                      {roseDayIndex !== -1 && days[roseDayIndex] ? new Date(days[roseDayIndex].date).toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'}) : ''}
                     </span>
+                    <button 
+                      onClick={() => setRoseDayIndex(days.length - 1)}
+                      className={`text-on-surface-variant hover:text-on-surface transition-colors ${roseDayIndex === days.length - 1 ? 'text-primary' : ''}`}
+                    >
+                      Day {days.length}
+                    </button>
                   </div>
-                  <div className="h-1 bg-surface-container-highest w-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary"
-                      style={{
-                        width: `${Math.min(100, (meanSpeed / 30) * 100)}%`,
-                      }}
-                    />
-                  </div>
+                  <input 
+                    type="range"
+                    min={-1}
+                    max={days.length - 1}
+                    value={roseDayIndex}
+                    onChange={(e) => setRoseDayIndex(Number(e.target.value))}
+                    className="w-full accent-primary cursor-grab active:cursor-grabbing"
+                  />
                 </div>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
-                    <span>Consistency</span>
-                    <span className="text-primary">
-                      {consistencyPct >= 80
-                        ? "Steady"
-                        : consistencyPct >= 50
-                          ? "Variable"
-                          : "Gusty"}
-                    </span>
-                  </div>
-                  <div className="h-1 bg-surface-container-highest w-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary"
-                      style={{ width: `${consistencyPct}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Wind Rose — full width on mobile, side on desktop */}
-              <div className="flex justify-center">
-                <WindRose hourly={hourly} size={240} />
               </div>
             </div>
 
             {/* Trip Score */}
-            <div className="bg-surface-container-low p-8 rounded-xl border border-outline-variant/10">
+            <div className="bg-surface-container-low p-8 rounded-xl border border-outline-variant/10 md:col-span-2 max-w-3xl mx-auto w-full">
               <div className="flex justify-between items-end mb-8">
                 <div>
                   <h3 className="font-headline text-2xl font-bold">
@@ -380,10 +411,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
               </div>
             </div>
 
-            {/* Quiver Recommendation */}
-            <div className="md:col-span-2">
-              <QuiverRecommendation hourly={hourly} />
-            </div>
+
           </section>
 
           {/* Conditions */}

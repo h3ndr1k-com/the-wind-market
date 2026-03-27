@@ -133,24 +133,24 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
         </div>
       </div>
 
-      <div className="bg-surface-container-low rounded-2xl overflow-hidden">
+      <div className="rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-left border-separate" style={{ borderSpacing: "0 12px" }}>
             <thead>
-              <tr className="bg-surface-container text-[10px] uppercase tracking-widest text-outline font-bold">
+              <tr className="text-[10px] uppercase tracking-widest text-tertiary font-bold">
                 <th className="px-8 py-4 w-16">Rank</th>
                 <th className="px-8 py-4">Destination</th>
                 <th className="px-8 py-4">Profile</th>
-                <th className="px-8 py-4">Wind Index</th>
+                <th className="px-8 py-4">Trip Score</th>
                 <th className="px-8 py-4">Trip Cost</th>
-                <th className="px-8 py-4 text-right">Trip Score</th>
+                <th className="px-8 py-4 text-right">Value Rating</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/20">
+            <tbody className="">
               {loading
                 ? Array.from({ length: 3 }).map((_, i) => (
-                    <tr key={i} className="animate-pulse">
-                      <td className="px-8 py-6">
+                    <tr key={i} className="animate-pulse bg-surface-container-low shadow-sm">
+                      <td className="px-8 py-6 rounded-l-2xl">
                         <div className="h-5 w-8 bg-surface-container rounded" />
                       </td>
                       <td className="px-8 py-6">
@@ -165,7 +165,7 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
                       <td className="px-8 py-6">
                         <div className="h-5 w-16 bg-surface-container rounded" />
                       </td>
-                      <td className="px-8 py-6">
+                      <td className="px-8 py-6 rounded-r-2xl">
                         <div className="h-5 w-20 bg-surface-container rounded ml-auto" />
                       </td>
                     </tr>
@@ -183,10 +183,10 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
                     return (
                       <tr
                         key={ranked.spot.id}
-                        className="hover:bg-surface-container-high/30 transition-colors group cursor-pointer"
+                        className="bg-surface-container-low hover:bg-surface-container transition-colors group cursor-pointer shadow-sm"
                       >
                         <td
-                          className={`px-8 py-6 font-headline font-bold italic ${
+                          className={`px-8 py-6 rounded-l-2xl font-headline font-bold italic ${
                             i === 0 ? "text-primary" : "text-on-surface-variant"
                           }`}
                         >
@@ -241,10 +241,10 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
                             </div>
                           </div>
                         </td>
-                        <td className="px-8 py-6 font-medium">
+                        <td className="px-8 py-6 font-medium text-on-surface">
                           ${tripCost.toLocaleString()}
                         </td>
-                        <td className="px-8 py-6 text-right">
+                        <td className="px-8 py-6 text-right rounded-r-2xl">
                           <div className="flex justify-end">
                             <TripStarRating score={roiPercent / 20} showNumeric />
                           </div>

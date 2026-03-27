@@ -16,26 +16,26 @@ interface DayColumn {
 }
 
 function getWindSpeedColor(kts: number): string {
-  if (kts < 10) return "rgba(148, 163, 184, 0.25)"; // muted slate
-  if (kts < 15) return "rgba(179, 217, 232, 0.5)"; // light blue
-  if (kts < 20) return "rgba(91, 184, 212, 0.6)"; // cyan
-  if (kts < 25) return "rgba(212, 168, 67, 0.6)"; // wind gold
-  if (kts < 30) return "rgba(196, 101, 58, 0.65)"; // terracotta
-  return "rgba(139, 26, 26, 0.7)"; // deep red
+  if (kts < 10) return "rgba(100, 116, 139, 0.35)"; // slate
+  if (kts < 15) return "rgba(56, 189, 248, 0.7)"; // sky blue
+  if (kts < 20) return "rgba(6, 182, 212, 0.8)"; // cyan
+  if (kts < 25) return "rgba(245, 158, 11, 0.85)"; // amber
+  if (kts < 30) return "rgba(234, 88, 12, 0.9)"; // orange
+  return "rgba(220, 38, 38, 0.95)"; // red
 }
 
 function getWindSpeedTextColor(kts: number): string {
-  if (kts < 10) return "rgba(148, 163, 184, 0.8)";
+  if (kts < 10) return "rgba(148, 163, 184, 0.9)";
   return "#fff";
 }
 
 function getGustColor(kts: number): string {
-  if (kts < 10) return "rgba(148, 163, 184, 0.15)";
-  if (kts < 15) return "rgba(179, 217, 232, 0.3)";
-  if (kts < 20) return "rgba(91, 184, 212, 0.35)";
-  if (kts < 25) return "rgba(212, 168, 67, 0.35)";
-  if (kts < 30) return "rgba(196, 101, 58, 0.4)";
-  return "rgba(139, 26, 26, 0.45)";
+  if (kts < 10) return "rgba(100, 116, 139, 0.2)";
+  if (kts < 15) return "rgba(56, 189, 248, 0.45)";
+  if (kts < 20) return "rgba(6, 182, 212, 0.55)";
+  if (kts < 25) return "rgba(245, 158, 11, 0.55)";
+  if (kts < 30) return "rgba(234, 88, 12, 0.6)";
+  return "rgba(220, 38, 38, 0.65)";
 }
 
 function getKiteSizeBadgeColor(kts: number): string {
@@ -59,6 +59,32 @@ function getPrecipColor(mm: number): string {
   if (mm < 0.5) return "rgba(148, 163, 184, 0.3)";
   if (mm < 2) return "rgba(96, 165, 250, 0.4)";
   return "rgba(59, 130, 246, 0.5)";
+}
+
+// Moon phase calculation (Conway's method — accurate to ~1 day)
+function getMoonPhase(dateStr: string): { emoji: string; label: string } {
+  const d = new Date(dateStr + "T12:00:00Z");
+  const year = d.getUTCFullYear();
+  const month = d.getUTCMonth() + 1;
+  const day = d.getUTCDate();
+
+  // Simplified lunation calculation
+  const lp = 2551443; // lunar period in seconds
+  const known = new Date(2000, 0, 6, 18, 14, 0).getTime() / 1000; // known new moon
+  const target = d.getTime() / 1000;
+  const phase = ((target - known) % lp) / lp;
+  const normalised = phase < 0 ? phase + 1 : phase;
+  const dayInCycle = normalised * 29.53;
+
+  if (dayInCycle < 1.85) return { emoji: "\u{1F311}", label: "New" };
+  if (dayInCycle < 5.53) return { emoji: "\u{1F312}", label: "Waxing Cr" };
+  if (dayInCycle < 9.22) return { emoji: "\u{1F313}", label: "First Q" };
+  if (dayInCycle < 12.91) return { emoji: "\u{1F314}", label: "Waxing Gib" };
+  if (dayInCycle < 16.61) return { emoji: "\u{1F315}", label: "Full" };
+  if (dayInCycle < 20.30) return { emoji: "\u{1F316}", label: "Waning Gib" };
+  if (dayInCycle < 23.99) return { emoji: "\u{1F317}", label: "Last Q" };
+  if (dayInCycle < 27.68) return { emoji: "\u{1F318}", label: "Waning Cr" };
+  return { emoji: "\u{1F311}", label: "New" };
 }
 
 // Parse kite size to just the number for display
@@ -338,6 +364,29 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                   );
                 })
               )}
+            </tr>
+
+            {/* Moon phase row — one per day, spans all intervals */}
+            <tr>
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-[10px] text-on-surface-variant uppercase tracking-wider font-medium whitespace-nowrap">
+                Moon
+              </td>
+              {days.map((day, dayIdx) => {
+                const moon = getMoonPhase(day.date);
+                return day.hours.map((_, hourIdx) => (
+                  <td
+                    key={colId(dayIdx, hourIdx)}
+                    className={`px-0.5 py-1 text-center min-w-[44px] ${
+                      hourIdx === 0 ? "border-l border-outline-variant/20" : ""
+                    } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
+                    onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
+                  >
+                    {hourIdx === Math.floor(day.hours.length / 2) ? (
+                      <span title={moon.label} className="text-sm">{moon.emoji}</span>
+                    ) : null}
+                  </td>
+                ));
+              })}
             </tr>
           </tbody>
         </table>

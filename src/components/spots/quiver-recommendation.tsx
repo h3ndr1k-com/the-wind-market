@@ -3,6 +3,7 @@
 import { HourlyWind } from "@/types";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useMemo } from "react";
+import { KiteIcon, WingIcon } from "@/components/ui/icons";
 
 interface QuiverRecommendationProps {
   hourly: HourlyWind[];
@@ -17,15 +18,15 @@ interface Bucket {
 }
 
 const KITE_BUCKETS: Bucket[] = [
-  { label: "8m", minKts: 20, maxKts: 99, colorClass: "bg-orange-500", bgClass: "bg-orange-500/10" },
-  { label: "12m", minKts: 15, maxKts: 19.9, colorClass: "bg-yellow-400", bgClass: "bg-yellow-400/10" },
-  { label: "15m", minKts: 12, maxKts: 14.9, colorClass: "bg-emerald-500", bgClass: "bg-emerald-500/10" },
+  { label: "8m", minKts: 20, maxKts: 99, colorClass: "bg-tertiary", bgClass: "" },
+  { label: "12m", minKts: 15, maxKts: 19.9, colorClass: "bg-primary", bgClass: "" },
+  { label: "15m", minKts: 12, maxKts: 14.9, colorClass: "bg-outline", bgClass: "" },
 ];
 
 const WING_BUCKETS: Bucket[] = [
-  { label: "4m", minKts: 20, maxKts: 99, colorClass: "bg-orange-500", bgClass: "bg-orange-500/10" },
-  { label: "5m", minKts: 15, maxKts: 19.9, colorClass: "bg-yellow-400", bgClass: "bg-yellow-400/10" },
-  { label: "7m", minKts: 10, maxKts: 14.9, colorClass: "bg-emerald-500", bgClass: "bg-emerald-500/10" },
+  { label: "4m", minKts: 20, maxKts: 99, colorClass: "bg-tertiary", bgClass: "" },
+  { label: "5m", minKts: 15, maxKts: 19.9, colorClass: "bg-primary", bgClass: "" },
+  { label: "7m", minKts: 10, maxKts: 14.9, colorClass: "bg-outline", bgClass: "" },
 ];
 
 export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
@@ -58,9 +59,13 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
   const hasData = stats.some(s => s.count > 0);
 
   return (
-    <div className="bg-surface-container-low p-8 rounded-xl border border-outline-variant/10">
+    <div className="w-full">
       <div className="flex items-center gap-3 mb-6">
-        <span className="material-symbols-outlined text-primary">kitesurfing</span>
+        {sportMode === "wing" ? (
+          <WingIcon className="w-8 h-8 text-primary" />
+        ) : (
+          <KiteIcon className="w-8 h-8 text-primary" />
+        )}
         <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
           Recommended Quiver
         </h3>
@@ -73,10 +78,11 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
           {stats.map((stat, i) => (
             <div key={i} className="flex items-center gap-4">
               <div className="w-12 shrink-0 flex flex-col items-center gap-1">
-                {/* We use a simple material icon to represent the kite/wing */}
-                <span className={`material-symbols-outlined text-2xl ${stat.count > 0 ? "text-primary" : "text-outline-variant"}`}>
-                  {sportMode === "wing" ? "paragliding" : "kitesurfing"}
-                </span>
+                {sportMode === "wing" ? (
+                  <WingIcon className={`w-6 h-6 ${stat.count > 0 ? "text-primary" : "text-outline-variant"}`} />
+                ) : (
+                  <KiteIcon className={`w-8 h-8 ${stat.count > 0 ? "text-primary" : "text-outline-variant"}`} />
+                )}
                 <span className="text-xs font-bold text-on-surface uppercase tracking-wider">{stat.label}</span>
               </div>
               

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSportMode } from "@/components/providers/sport-mode-provider";
+import { KiteIcon, WingIcon } from "@/components/ui/icons";
 
 export function SportToggle() {
   const { sportMode, setSportMode } = useSportMode();
@@ -15,7 +16,7 @@ export function SportToggle() {
             : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest/50"
         }`}
       >
-        <span>🪁</span>
+        <KiteIcon className="w-5 h-5" />
         <span>Kite</span>
       </button>
       <button
@@ -26,7 +27,7 @@ export function SportToggle() {
             : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest/50"
         }`}
       >
-        <span>🪂</span>
+        <WingIcon className="w-5 h-5" />
         <span>Wing Foil</span>
       </button>
     </div>

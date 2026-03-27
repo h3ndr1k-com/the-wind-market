@@ -11,7 +11,7 @@ export function Card({ children, className = "", onClick, hover = true }: CardPr
   return (
     <div
       onClick={onClick}
-      className={`rounded-xl border border-outline bg-surface-bright shadow-sm ${
+      className={`rounded-xl border border-tertiary/30 bg-surface-bright shadow-sm ${
         hover ? "card-hover" : ""
       } ${onClick ? "cursor-pointer" : ""} ${className}`}
     >

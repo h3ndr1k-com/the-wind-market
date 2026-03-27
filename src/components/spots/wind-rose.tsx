@@ -12,11 +12,11 @@ const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 
 // Speed bands: [min, max, color, label]
 const SPEED_BANDS: [number, number, string, string][] = [
-  [0, 10, "#E8E2D6", "<10"],       // Salt — calm
-  [10, 15, "#B3D9E8", "10-14"],    // light blue — wing territory
-  [15, 20, "#D4A843", "15-19"],    // Wind Gold — light kite
-  [20, 25, "#C4653A", "20-24"],    // Terracotta — prime kite
-  [25, 50, "#8B1A1A", "25+"],      // deep red — strong
+  [0, 10, "var(--color-surface-container-high)", "<10"],
+  [10, 15, "var(--color-outline)", "10-14"],
+  [15, 20, "var(--color-primary)", "15-19"],
+  [20, 25, "var(--color-tertiary)", "20-24"],
+  [25, 50, "var(--color-error)", "25+"],
 ];
 
 interface DirectionBucket {

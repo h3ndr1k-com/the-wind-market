@@ -35,7 +35,7 @@ export function HeroSection() {
           <SportToggle />
         </div>
 
-        <p className="text-lg text-on-surface-variant max-w-xl mb-10 leading-relaxed">
+        <p className="text-lg text-on-surface/90 max-w-xl mb-10 leading-relaxed">
           Find the best wind for your money. We track wind consistency, local
           costs, and water conditions across 450+ global spots to maximize your
           session time and savings.
@@ -43,10 +43,10 @@ export function HeroSection() {
 
         <form
           onSubmit={handleSubmit}
-          className="glass-card p-2 rounded-xl flex flex-col md:flex-row gap-2 max-w-5xl outline outline-1 outline-outline-variant/15"
+          className="glass-card p-2 rounded-xl flex flex-col md:flex-row gap-2 max-w-5xl"
         >
-          <div className="flex-1 flex items-center px-4 py-3 bg-surface-container-highest/30 rounded-lg">
-            <span className="material-symbols-outlined text-outline mr-3">
+          <div className="flex-1 flex items-center px-4 py-3 bg-surface-bright/40 rounded-lg border border-tertiary/30">
+            <span className="material-symbols-outlined text-tertiary mr-3">
               flight_takeoff
             </span>
             <input
@@ -58,12 +58,12 @@ export function HeroSection() {
             />
           </div>
 
-          <div className="w-full md:w-56 flex items-center px-4 py-3 bg-surface-container-highest/30 rounded-lg">
-            <span className="material-symbols-outlined text-outline mr-3">
+          <div className="w-full md:w-56 flex items-center px-4 py-3 bg-surface-bright/40 rounded-lg border border-tertiary/30">
+            <span className="material-symbols-outlined text-tertiary mr-3">
               calendar_today
             </span>
             <div className="flex flex-col w-full">
-              <span className="text-[10px] uppercase font-bold text-outline leading-none mb-1">
+              <span className="text-[10px] uppercase font-bold text-tertiary leading-none mb-1">
                 Departure
               </span>
               <input
@@ -75,12 +75,12 @@ export function HeroSection() {
             </div>
           </div>
 
-          <div className="w-full md:w-56 flex items-center px-4 py-3 bg-surface-container-highest/30 rounded-lg">
-            <span className="material-symbols-outlined text-outline mr-3">
+          <div className="w-full md:w-56 flex items-center px-4 py-3 bg-surface-bright/40 rounded-lg border border-tertiary/30">
+            <span className="material-symbols-outlined text-tertiary mr-3">
               event_repeat
             </span>
             <div className="flex flex-col w-full">
-              <span className="text-[10px] uppercase font-bold text-outline leading-none mb-1">
+              <span className="text-[10px] uppercase font-bold text-tertiary leading-none mb-1">
                 Return
               </span>
               <input

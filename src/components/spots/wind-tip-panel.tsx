@@ -1,49 +1,60 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { HourlyWind, KiteSpot } from "@/types";
-import { findBestWindow, recommendKiteSize, BestWindow } from "@/lib/scoring";
-import { useSportMode } from "@/components/providers/sport-mode-provider";
+import { useState, useRef, useEffect } from "react";
+import { KiteSpot } from "@/types";
 
 interface WindTipPanelProps {
   spot: KiteSpot;
-  hourly: HourlyWind[];
+  hourly: unknown[];
 }
 
-function formatTimeAgo(): string {
-  // Deterministic: data is from the last fetch, show relative freshness
-  const minutes = Math.floor(Math.random() * 30) + 5;
-  if (minutes < 60) return `${minutes}m ago`;
-  return `${Math.floor(minutes / 60)}h ago`;
+interface ChatMessage {
+  role: "assistant" | "user";
+  text: string;
 }
 
-function getWaterLabel(conditions: string[]): string {
-  if (conditions.includes("flat")) return "Flat";
-  if (conditions.includes("chop")) return "Choppy";
-  if (conditions.includes("wave")) return "Wave";
-  return "Mixed";
+function getGreeting(spot: KiteSpot): string {
+  return `Hey! I'm your Wind AI for ${spot.name}. Ask me anything — best time to go, what kite size to bring, local tips, you name it.`;
 }
 
-export function WindTipPanel({ spot, hourly }: WindTipPanelProps) {
+export function WindTipPanel({ spot }: WindTipPanelProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
-  const { sportMode } = useSportMode();
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+    { role: "assistant", text: getGreeting(spot) },
+  ]);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const bestWindow = useMemo(
-    () => findBestWindow(hourly, sportMode),
-    [hourly, sportMode]
-  );
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
-  const freshness = useMemo(() => formatTimeAgo(), []);
+  if (isDismissed) return null;
 
-  if (isDismissed || !bestWindow) return null;
+  function handleSend() {
+    const trimmed = input.trim();
+    if (!trimmed) return;
 
-  const sportLabel = sportMode === "wing" ? "Wing" : "Kite";
-  const waterLabel = getWaterLabel(spot.conditions);
+    setMessages((prev) => [...prev, { role: "user", text: trimmed }]);
+    setInput("");
+
+    // Placeholder response — will be replaced with real AI backend
+    setTimeout(() => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          text: `Wind AI for ${spot.name} is coming soon! Once connected, I'll be able to answer questions about conditions, forecasts, gear recommendations, and local tips.`,
+        },
+      ]);
+    }, 600);
+  }
 
   return (
     <>
-      {/* Backdrop when expanded */}
+      {/* Backdrop when expanded on mobile */}
       {isExpanded && (
         <div
           className="fixed inset-0 bg-on-surface/40 z-40 md:hidden"
@@ -61,13 +72,24 @@ export function WindTipPanel({ spot, hourly }: WindTipPanelProps) {
       >
         <div
           className={`
-            mx-4 md:mx-0 rounded-2xl overflow-hidden
-            bg-surface-container-low border border-outline-variant/20
-            shadow-[0_-8px_32px_rgba(0,0,0,0.12)]
-            md:shadow-none md:rounded-xl
+            relative mx-4 md:mx-0 rounded-2xl overflow-hidden
+            bg-surface-dim border border-primary/30
+            shadow-[0_0_40px_rgba(0,113,227,0.15)]
+            md:rounded-2xl
             transition-all duration-300
           `}
         >
+          {/* AI Warping Plasma Background */}
+          <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 mix-blend-screen opacity-80">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] animate-spin [animation-duration:20s]">
+              <div className="absolute top-0 left-1/4 w-[50%] h-[50%] bg-primary/40 rounded-full blur-[50px]" />
+              <div className="absolute bottom-1/4 right-0 w-[60%] h-[60%] bg-tertiary/30 rounded-full blur-[60px]" />
+              <div className="absolute top-1/2 left-0 w-[40%] h-[40%] bg-cyan-500/30 rounded-full blur-[40px]" />
+            </div>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] animate-spin [animation-duration:15s] [animation-direction:reverse]">
+              <div className="absolute top-1/4 right-1/4 w-[40%] h-[40%] bg-blue-400/30 rounded-full blur-[40px]" />
+            </div>
+          </div>
           {/* Drag handle (mobile only) */}
           <div
             className="flex justify-center pt-3 pb-1 cursor-pointer md:hidden"
@@ -76,139 +98,100 @@ export function WindTipPanel({ spot, hourly }: WindTipPanelProps) {
             <div className="w-10 h-1 rounded-full bg-outline-variant/40" />
           </div>
 
-          {/* Tab row */}
-          <div className="flex items-center border-b border-outline-variant/15 px-5">
-            <button
-              className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-on-surface-variant/60 hover:text-on-surface transition-colors"
-              onClick={() => setIsExpanded(false)}
+          {/* Header */}
+          <div className="relative z-10 flex items-center justify-between px-5 py-4 border-b border-primary/20 bg-surface-container-low/40 backdrop-blur-xl">
+            <div
+              className="flex items-center gap-2 cursor-pointer md:cursor-default"
+              onClick={() => !isExpanded && setIsExpanded(true)}
             >
-              Forecast
-            </button>
-            <button
-              className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-primary border-b-2 border-primary"
-            >
-              Wind AI
-            </button>
-            <button
-              className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-on-surface-variant/60 hover:text-on-surface transition-colors"
-            >
-              Details
-            </button>
-            <div className="flex-1" />
+              <span className="text-primary text-lg">&#10022;</span>
+              <span className="text-sm font-bold text-on-surface uppercase tracking-wider">
+                Wind AI
+              </span>
+                <span className="relative flex h-2 w-2 ml-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500 shadow-[0_0_8px_rgba(6,182,212,0.8)]" />
+                </span>
+              </div>
             <button
               onClick={() => setIsDismissed(true)}
               className="p-1 text-on-surface-variant/40 hover:text-on-surface transition-colors md:hidden"
-              aria-label="Dismiss wind tip"
+              aria-label="Dismiss Wind AI"
             >
               <span className="material-symbols-outlined text-lg">close</span>
             </button>
           </div>
 
           {/* Collapsed preview — tap to expand on mobile */}
-          <div
-            className={`px-5 pt-4 ${isExpanded ? "pb-2" : "pb-5"} cursor-pointer md:cursor-default`}
-            onClick={() => !isExpanded && setIsExpanded(true)}
-          >
-            {/* Header */}
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-primary text-lg">&#10022;</span>
-              <span className="text-sm font-bold text-on-surface uppercase tracking-wider">
-                Wind Tip
-              </span>
-              <span className="text-on-surface-variant/40 text-xs">&#8226;</span>
-              <div className="flex items-center gap-1.5">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                </span>
-                <span className="text-xs text-on-surface-variant/60">
-                  Updated {freshness}
-                </span>
-              </div>
-            </div>
-
-            {/* Main tip text */}
-            <p className="text-on-surface text-[15px] leading-relaxed">
-              Best window:{" "}
-              <span className="font-bold text-primary">
-                {bestWindow.day} {bestWindow.startHour}h&ndash;{bestWindow.endHour}h
-              </span>
-            </p>
-            <p className="text-on-surface text-[15px] leading-relaxed mt-1">
-              Expected:{" "}
-              <span className="font-mono font-bold text-primary">
-                {bestWindow.minWindKts}&ndash;{bestWindow.maxWindKts} kts
-              </span>{" "}
-              <span className="text-on-surface-variant">{bestWindow.direction}</span>
-              {" "}&mdash; bring your{" "}
-              <span className="font-bold">{bestWindow.recommendedSize}</span>.
-            </p>
-
-            {!isExpanded && (
-              <div className="flex items-center gap-1 mt-2 text-xs text-primary/60 md:hidden">
-                <span>Tap for more</span>
+          {!isExpanded && (
+            <div
+              className="relative z-10 px-5 py-4 cursor-pointer md:hidden bg-surface-container-low/20 backdrop-blur-sm"
+              onClick={() => setIsExpanded(true)}
+            >
+              <p className="text-sm text-on-surface-variant">
+                Ask about {spot.name} conditions...
+              </p>
+              <div className="flex items-center gap-1 mt-1 text-xs text-primary/60">
+                <span>Tap to chat</span>
                 <span className="material-symbols-outlined text-sm">expand_less</span>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          {/* Expanded section */}
           <div
             className={`
-              overflow-hidden transition-all duration-300 ease-out
-              ${isExpanded ? "max-h-96 opacity-100" : "max-h-0 opacity-0 md:max-h-96 md:opacity-100"}
+              relative z-10 overflow-hidden transition-all duration-300 ease-out bg-surface-container-low/20 backdrop-blur-md
+              ${isExpanded ? "max-h-[60vh] opacity-100" : "max-h-0 opacity-0 md:max-h-[400px] md:opacity-100"}
             `}
           >
-            <div className="px-5 pb-5 space-y-4">
-              {/* Condition pills */}
-              <div className="flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-xs font-medium text-on-surface border border-outline-variant/15">
-                  <span className="material-symbols-outlined text-sm text-primary">waves</span>
-                  Water: {waterLabel}
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-xs font-medium text-on-surface border border-outline-variant/15">
-                  <span className="material-symbols-outlined text-sm text-primary">air</span>
-                  {bestWindow.direction} wind
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container text-xs font-medium text-on-surface border border-outline-variant/15">
-                  <span className="material-symbols-outlined text-sm text-primary">kitesurfing</span>
-                  {bestWindow.recommendedSize}
-                </span>
-              </div>
+            {/* Messages */}
+            <div className="px-5 py-5 space-y-4 overflow-y-auto max-h-[calc(60vh-80px)] md:max-h-[320px]">
+              {messages.map((msg, i) => (
+                <div
+                  key={i}
+                  className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                >
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed backdrop-blur-md border shadow-lg ${
+                      msg.role === "user"
+                        ? "bg-primary/80 text-on-primary rounded-br-sm border-primary/50"
+                        : "bg-surface-dim/70 text-on-surface rounded-bl-sm border-primary/20"
+                    }`}
+                  >
+                    {msg.role === "assistant" && (
+                      <span className="text-primary text-xs mr-1">&#10022;</span>
+                    )}
+                    {msg.text}
+                  </div>
+                </div>
+              ))}
+              <div ref={messagesEndRef} />
+            </div>
 
-              {/* Detailed breakdown */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="bg-surface-container rounded-lg p-3 text-center">
-                  <p className="text-xs text-on-surface-variant uppercase tracking-wider mb-1">Avg Wind</p>
-                  <p className="font-mono text-lg font-bold text-primary">{bestWindow.avgWindKts}</p>
-                  <p className="text-[10px] text-on-surface-variant">kts</p>
-                </div>
-                <div className="bg-surface-container rounded-lg p-3 text-center">
-                  <p className="text-xs text-on-surface-variant uppercase tracking-wider mb-1">Window</p>
-                  <p className="font-mono text-lg font-bold text-on-surface">
-                    {bestWindow.endHour - bestWindow.startHour}h
-                  </p>
-                  <p className="text-[10px] text-on-surface-variant">duration</p>
-                </div>
-                <div className="bg-surface-container rounded-lg p-3 text-center">
-                  <p className="text-xs text-on-surface-variant uppercase tracking-wider mb-1">Direction</p>
-                  <p className="text-lg font-bold text-on-surface">{bestWindow.direction}</p>
-                  <p className="text-[10px] text-on-surface-variant">dominant</p>
-                </div>
-              </div>
-
-              {/* Ask AI prompt (teaser for future) */}
-              <div className="flex items-center gap-3 bg-surface-container rounded-xl p-3 border border-outline-variant/10">
-                <span className="text-primary text-lg">&#10022;</span>
+            <div className="px-5 pb-5 pt-2">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSend();
+                }}
+                className="flex items-center gap-3 bg-surface-dim/80 backdrop-blur-xl rounded-xl p-2 border border-primary/30 shadow-[0_0_15px_rgba(0,113,227,0.1)] focus-within:border-primary focus-within:shadow-[0_0_20px_rgba(0,113,227,0.25)] transition-all"
+              >
                 <input
+                  ref={inputRef}
                   type="text"
-                  placeholder={`Ask about ${spot.name} conditions...`}
-                  className="flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/40 outline-none"
-                  readOnly
-                  onClick={() => {/* Future: open AI chat */}}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={`Ask about ${spot.name}...`}
+                  className="flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/50 outline-none px-2 font-medium"
                 />
-                <span className="material-symbols-outlined text-primary/40 text-xl">send</span>
-              </div>
+                <button
+                  type="submit"
+                  disabled={!input.trim()}
+                  className="p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-30 disabled:cursor-default"
+                >
+                  <span className="material-symbols-outlined text-xl">send</span>
+                </button>
+              </form>
             </div>
           </div>
         </div>
