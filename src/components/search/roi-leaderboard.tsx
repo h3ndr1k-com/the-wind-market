@@ -38,7 +38,7 @@ export function RoiLeaderboard({ results }: RoiLeaderboardProps) {
             </thead>
             <tbody className="divide-y divide-outline-variant text-on-surface">
               {top.map((ranked, i) => {
-                const minKts = sportMode === "wing" ? 10 : 15;
+                const minKts = sportMode === "wing" ? 12 : 15;
                 const kiteableHours = ranked.forecast.filter((h) => h.windSpeedKts >= minKts).length;
                 const badgeClass = windQualityBg(ranked.avgWindSpeedKts);
                 return (

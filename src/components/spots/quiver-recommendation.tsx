@@ -9,10 +9,47 @@ interface QuiverRecommendationProps {
   hourly: HourlyWind[];
 }
 
-// Kite size recommendation based on rider weight and wind speed.
-// Uses a simplified power-to-weight model:
-//   ideal kite area ≈ (rider_weight_kg / wind_speed_kts²) × constant
-// The constant is calibrated so a 75kg rider at 18kts → ~10m kite.
+// ── Kite size lookup table ──
+// Reference sizes for a 70kg rider at various wind speeds.
+// Source: common industry sizing charts, calibrated to user feedback.
+const KITE_TABLE_70KG: [number, number][] = [
+  // [windKts, kiteSize_m]
+  [12, 15],
+  [15, 12],
+  [19, 10],
+  [22, 9],
+  [25, 8],
+  [28, 7],
+  [32, 6],
+  [36, 5],
+];
+
+// Wing reference for 70kg
+const WING_TABLE_70KG: [number, number][] = [
+  [12, 7],
+  [15, 6],
+  [18, 5],
+  [22, 4.5],
+  [25, 4],
+  [30, 3.5],
+  [35, 3],
+];
+
+function interpolateTable(table: [number, number][], windKts: number): number {
+  if (windKts <= table[0][0]) return table[0][1];
+  if (windKts >= table[table.length - 1][0]) return table[table.length - 1][1];
+
+  for (let i = 0; i < table.length - 1; i++) {
+    const [w1, s1] = table[i];
+    const [w2, s2] = table[i + 1];
+    if (windKts >= w1 && windKts < w2) {
+      const t = (windKts - w1) / (w2 - w1);
+      return s1 + t * (s2 - s1);
+    }
+  }
+  return table[table.length - 1][1];
+}
+
 function recommendKiteSizeForWeight(
   windKts: number,
   weightKg: number,
@@ -20,19 +57,19 @@ function recommendKiteSizeForWeight(
 ): number {
   if (windKts <= 0) return 0;
 
+  const table = sport === "wing" ? WING_TABLE_70KG : KITE_TABLE_70KG;
+  const baseSize = interpolateTable(table, windKts);
+
+  // Scale by weight ratio — heavier rider needs proportionally more sail area
+  const scaled = baseSize * (weightKg / 70);
+
   if (sport === "wing") {
-    // Wing sizing: roughly wing_area ≈ weight * factor / wind²
-    // Calibrated: 80kg @ 18kts → 5m wing
-    const raw = (weightKg * 1620) / (windKts * windKts);
-    // Clamp to realistic wing sizes (2-8m)
-    return Math.max(2, Math.min(8, Math.round(raw * 2) / 2));
+    // Round to nearest 0.5m, clamp 2-8m
+    return Math.max(2, Math.min(8, Math.round(scaled * 2) / 2));
   }
 
-  // Kite sizing: kite_area ≈ weight * factor / wind²
-  // Calibrated: 75kg @ 18kts → 10m kite
-  const raw = (weightKg * 2430) / (windKts * windKts);
-  // Round to nearest whole number, clamp to realistic sizes (5-19m)
-  return Math.max(5, Math.min(19, Math.round(raw)));
+  // Kite: round to nearest whole meter, clamp 5-19m
+  return Math.max(5, Math.min(19, Math.round(scaled)));
 }
 
 interface KiteRec {
@@ -40,7 +77,7 @@ interface KiteRec {
   windRange: string;
   minKts: number;
   maxKts: number;
-  pct: number; // % of daytime hours in this range
+  pct: number;
   isPrimary: boolean;
 }
 
@@ -49,13 +86,12 @@ function buildQuiver(
   weightKg: number,
   sport: "kite" | "wing"
 ): KiteRec[] {
-  // Get daytime hours
   const daytime = hourly.filter((h) => {
     const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
     return hour >= 8 && hour <= 18;
   });
 
-  const minRideable = sport === "wing" ? 10 : 12;
+  const minRideable = sport === "wing" ? 12 : 12;
   const rideable = daytime.filter((h) => h.windSpeedKts >= minRideable);
   if (rideable.length === 0) return [];
 
@@ -66,13 +102,11 @@ function buildQuiver(
     sizeMap.set(size, (sizeMap.get(size) || 0) + 1);
   }
 
-  // Sort by frequency (most used first)
-  const sorted = [...sizeMap.entries()].sort((a, b) => b[1] - a[1]);
+  // Sort by size descending (biggest kite = lightest wind first)
+  const sorted = [...sizeMap.entries()].sort((a, b) => b[0] - a[0]);
 
-  // Group adjacent sizes and build recommendations
   const recs: KiteRec[] = [];
   for (const [size, count] of sorted) {
-    // Find wind range for this size
     const hoursForSize = rideable.filter(
       (h) => recommendKiteSizeForWeight(h.windSpeedKts, weightKg, sport) === size
     );
@@ -90,14 +124,16 @@ function buildQuiver(
     });
   }
 
-  // Mark the most-used as primary
-  if (recs.length > 0) recs[0].isPrimary = true;
+  // Mark the one with the highest % as primary
+  if (recs.length > 0) {
+    const maxIdx = recs.reduce((best, r, i) => (r.pct > recs[best].pct ? i : best), 0);
+    recs[maxIdx].isPrimary = true;
+  }
 
-  // Only show top 3-4 most relevant sizes
   return recs.slice(0, 4);
 }
 
-const WEIGHT_PRESETS = [60, 70, 75, 80, 85, 90, 100];
+const WEIGHT_PRESETS = [60, 70, 80, 90, 100];
 
 export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
   const { sportMode } = useSportMode();
@@ -109,7 +145,7 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
   );
 
   const hasData = recs.length > 0;
-  const unit = sportMode === "wing" ? "m wing" : "m";
+  const unit = sportMode === "wing" ? "m" : "m";
 
   return (
     <div className="w-full">
@@ -125,41 +161,43 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
         </h3>
       </div>
 
-      {/* Weight input */}
-      <div className="mb-5">
-        <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-2">
-          Your Weight
-        </label>
-        <div className="flex items-center gap-3">
-          <div className="flex gap-1.5 flex-wrap">
-            {WEIGHT_PRESETS.map((w) => (
-              <button
-                key={w}
-                onClick={() => setWeightKg(w)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                  weightKg === w
-                    ? "bg-primary text-on-primary"
-                    : "bg-surface-container text-on-surface-variant hover:text-on-surface border border-outline-variant/20"
-                }`}
-              >
-                {w}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <input
-              type="number"
-              min={40}
-              max={150}
-              value={weightKg}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                if (v >= 40 && v <= 150) setWeightKg(v);
-              }}
-              className="w-14 bg-surface-container border border-outline-variant/30 rounded-lg px-2 py-1.5 text-xs font-mono font-bold text-on-surface text-center outline-none focus:border-primary"
-            />
-            <span className="text-xs text-on-surface-variant font-medium">kg</span>
-          </div>
+      {/* Weight slider */}
+      <div className="mb-6">
+        <div className="flex items-center justify-between mb-2">
+          <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider">
+            Rider Weight
+          </label>
+          <span className="text-sm font-mono font-bold text-primary">
+            {weightKg} kg
+          </span>
+        </div>
+
+        {/* Range slider */}
+        <input
+          type="range"
+          min={40}
+          max={120}
+          step={1}
+          value={weightKg}
+          onChange={(e) => setWeightKg(Number(e.target.value))}
+          className="w-full h-2 rounded-full appearance-none cursor-pointer bg-surface-container-highest accent-primary [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:shadow-primary/30 [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-on-primary"
+        />
+
+        {/* Preset buttons */}
+        <div className="flex justify-between mt-2">
+          {WEIGHT_PRESETS.map((w) => (
+            <button
+              key={w}
+              onClick={() => setWeightKg(w)}
+              className={`px-2 py-1 rounded text-[10px] font-bold transition-colors ${
+                weightKg === w
+                  ? "text-primary"
+                  : "text-on-surface-variant/50 hover:text-on-surface-variant"
+              }`}
+            >
+              {w}
+            </button>
+          ))}
         </div>
       </div>
 

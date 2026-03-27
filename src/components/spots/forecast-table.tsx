@@ -202,7 +202,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
               {days.map((day, dayIdx) =>
                 day.hours.map((h, hourIdx) => {
                   const kts = h?.windSpeedKts ?? 0;
-                  const minKts = sportMode === "wing" ? 10 : 15;
+                  const minKts = sportMode === "wing" ? 12 : 15;
                   const sizeStr = h ? recommendKiteSize(kts, sportMode) : "";
                   const sizeNum = kiteSizeNumber(sizeStr);
                   const showBadge = kts >= minKts;

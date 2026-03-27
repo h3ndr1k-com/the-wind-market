@@ -13,7 +13,9 @@ export interface DayForecast {
 import { haversineDistance, clamp, degreesToCardinal } from "./utils";
 
 function scoreWindSpeed(avgKts: number, sportMode: "kite" | "wing" = "kite"): number {
-  const effectiveKts = sportMode === "wing" ? avgKts + 5 : avgKts;
+  // Wing foiling has a lower usable range but NOT a flat +5 bonus.
+  // Wings can ride lighter wind (~12kts) but sweet spot is still 15-25kts.
+  const effectiveKts = sportMode === "wing" ? avgKts + 2 : avgKts;
   if (effectiveKts < 8) return 0;
   if (effectiveKts < 12) return 10 + ((effectiveKts - 8) / 4) * 30;
   if (effectiveKts < 15) return 40 + ((effectiveKts - 12) / 3) * 30;
@@ -146,7 +148,7 @@ export function groupForecastByDay(hourly: HourlyWind[], sportMode: "kite" | "wi
       });
       const source = daytime.length > 0 ? daytime : all;
       const wind = scoreWind(source, sportMode);
-      const minKts = sportMode === "wing" ? 10 : 15;
+      const minKts = sportMode === "wing" ? 12 : 15;
       const kiteableHours = daytime.filter((h) => h.windSpeedKts >= minKts).length;
       return { date, daytime, all, kiteableHours, ...wind };
     });
@@ -311,7 +313,7 @@ export function findBestWindow(
   sportMode: "kite" | "wing" = "kite",
   windowSize: number = 4
 ): BestWindow | null {
-  const minKts = sportMode === "wing" ? 10 : 15;
+  const minKts = sportMode === "wing" ? 12 : 15;
 
   // Filter to daytime hours only (8-18)
   const daytime = hourly.filter((h) => {

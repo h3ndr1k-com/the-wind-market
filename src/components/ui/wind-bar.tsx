@@ -23,7 +23,7 @@ export function WindBar({ hourlyData, compact = false, maxBars = 24 }: WindBarPr
   if (data.length === 0) return null;
 
   const maxSpeed = Math.max(...data.map((h) => h.windSpeedKts), 30);
-  const minKts = sportMode === "wing" ? 10 : 15;
+  const minKts = sportMode === "wing" ? 12 : 15;
   const kiteableHours = data.filter((h) => h.windSpeedKts >= minKts).length;
   const barHeight = compact ? "h-8" : "h-12";
 
