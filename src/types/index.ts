@@ -133,10 +133,6 @@ export interface SearchFilters {
   returnDate: string;
   tripLength: number | null; // days, for flex mode
 
-  // Alert
-  alertEnabled: boolean;
-  minRoi: number | null;
-
   // Advanced — Kite
   waterFlat: boolean;
   waterWave: boolean;

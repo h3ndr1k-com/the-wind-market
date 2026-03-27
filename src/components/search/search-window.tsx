@@ -30,8 +30,6 @@ const DEFAULT_FILTERS: SearchFilters = {
   departDate: "",
   returnDate: "",
   tripLength: null,
-  alertEnabled: false,
-  minRoi: null,
   waterFlat: false,
   waterWave: false,
   skillBeginner: false,
@@ -297,39 +295,6 @@ export function SearchWindow({ spots }: SearchWindowProps) {
             )}
           </div>
 
-          {/* Set Alert row */}
-          <div className="flex items-center gap-4 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={filters.alertEnabled}
-                onChange={(e) => update({ alertEnabled: e.target.checked })}
-                className="w-4 h-4 rounded border-outline-variant accent-primary"
-              />
-              <span className="text-xs font-bold uppercase tracking-wider text-on-surface">
-                Set Alert
-              </span>
-            </label>
-            {filters.alertEnabled && (
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase font-bold text-tertiary tracking-wider">
-                  Min ROI
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  max={10}
-                  step={0.1}
-                  placeholder="e.g. 7.0"
-                  value={filters.minRoi ?? ""}
-                  onChange={(e) =>
-                    update({ minRoi: e.target.value ? Number(e.target.value) : null })
-                  }
-                  className="bg-surface-container rounded-md px-2 py-1 w-20 text-sm font-mono font-medium text-on-surface outline-none border border-outline-variant/30"
-                />
-              </div>
-            )}
-          </div>
         </div>
 
         {/* ─── ADVANCED — KITE ─── */}
@@ -341,7 +306,7 @@ export function SearchWindow({ spots }: SearchWindowProps) {
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-primary text-lg">kitesurfing</span>
               <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
-                Advanced — Kite
+                More Kite Options
               </span>
             </div>
             <span
@@ -472,7 +437,7 @@ export function SearchWindow({ spots }: SearchWindowProps) {
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-primary text-lg">flight</span>
               <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
-                Advanced — Flight
+                More Flight Options
               </span>
             </div>
             <span

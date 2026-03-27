@@ -10,11 +10,10 @@ import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { groupForecastByDay } from "@/lib/scoring";
 import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
 import { WindTipPanel } from "@/components/spots/wind-tip-panel";
-import { StarRating } from "@/components/ui/star-rating";
 import { WindRose } from "@/components/spots/wind-rose";
 import { ForecastTable } from "@/components/spots/forecast-table";
 import { SportToggle } from "@/components/ui/sport-toggle";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const MONTH_NAMES_SHORT = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -73,9 +72,13 @@ interface SpotDetailProps {
 }
 
 export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   const { sportMode } = useSportMode();
   const days = useMemo(() => groupForecastByDay(hourly, sportMode), [hourly, sportMode]);
-  
+
   const [roseDayIndex, setRoseDayIndex] = useState<number>(-1);
 
   const today = new Date().toISOString().split("T")[0];
@@ -93,10 +96,6 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
 
   // Reliability: % of days with score >= 60
   const reliableDays = recentDays.filter((d) => d.score >= 60).length;
-  const reliabilityPct =
-    recentDays.length > 0
-      ? Math.round((reliableDays / recentDays.length) * 100)
-      : 0;
 
   // Consistency: based on stddev of speeds
   const speeds = recentDays.map((d) => d.avgSpeedKts);
@@ -108,14 +107,11 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
         speeds.length
       : 0;
   const stdev = Math.sqrt(variance);
-  const consistencyPct = Math.min(100, Math.max(20, Math.round(100 - stdev * 5)));
 
   // Speed range
   const minSpeed = speeds.length > 0 ? Math.round(Math.min(...speeds)) : 0;
   const maxSpeed = speeds.length > 0 ? Math.round(Math.max(...speeds)) : 0;
 
-  // ROI score (simulated)
-  const roiScore = Math.min(9.9, Number(windScore) * 0.85 + 1.5).toFixed(1);
 
   // Riding time %
   const totalDaytimeHours = recentDays.reduce(
@@ -128,37 +124,17 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
       ? Math.round((kiteableHours / totalDaytimeHours) * 100)
       : 0;
 
+  // 3-star rating: combination of flight cost, wind amount, and riding capability
+  const costFactor = 4 - price.display.length; // Budget=3, Moderate=2, Premium=1
+  const windFactor = Math.min(3, Number(windScore) * 0.3); // Map 0-10 to 0-3
+  const ridingFactor = (ridingPct / 100) * 3;
+  const tripScore3Star = Math.min(3, (costFactor + windFactor + ridingFactor) / 3);
+
   // Wind direction label
   const windDir = todayForecast
     ? degreesToCardinal(todayForecast.dominantDirection)
     : "N/A";
 
-  // Calculate stats for the fat staked bar
-  const quiverBuckets = useMemo(() => {
-    const KITE_BUCKETS = [
-      { label: "8m", minKts: 20, maxKts: 99, colorClass: "bg-tertiary" },
-      { label: "12m", minKts: 15, maxKts: 19.9, colorClass: "bg-primary" },
-      { label: "15m", minKts: 12, maxKts: 14.9, colorClass: "bg-outline border-y border-r border-outline-variant/30" },
-    ];
-    const WING_BUCKETS = [
-      { label: "4m", minKts: 20, maxKts: 99, colorClass: "bg-tertiary" },
-      { label: "5m", minKts: 15, maxKts: 19.9, colorClass: "bg-primary" },
-      { label: "7m", minKts: 10, maxKts: 14.9, colorClass: "bg-outline border-y border-r border-outline-variant/30" },
-    ];
-    return sportMode === "wing" ? WING_BUCKETS : KITE_BUCKETS;
-  }, [sportMode]);
-
-  const quiverStats = useMemo(() => {
-    // We base the bar on the next 7 days daytime hours
-    const daytime = recentDays.flatMap(d => d.daytime.length > 0 ? d.daytime : d.all);
-    const totalDaytime = daytime.length;
-    if (totalDaytime === 0) return quiverBuckets.map(b => ({ ...b, pct: 0 }));
-
-    return quiverBuckets.map(b => {
-      const count = daytime.filter(h => h.windSpeedKts >= b.minKts && h.windSpeedKts <= b.maxKts).length;
-      return { ...b, pct: (count / totalDaytime) * 100 };
-    });
-  }, [recentDays, quiverBuckets]);
 
   const hourlyForRose = roseDayIndex === -1 ? hourly : days[roseDayIndex]?.all || hourly;
 
@@ -274,31 +250,76 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
               <div className="flex flex-col h-full justify-between md:col-span-3">
                 <div>
                   <div className="mb-0">
-                    <div className="flex justify-between items-end mb-4">
-                      <h3 className="font-headline text-lg font-bold uppercase tracking-widest text-on-surface-variant">
-                        Total Riding Time
-                      </h3>
-                      <div className="text-right">
-                        <span className="text-3xl font-headline font-bold text-primary">
-                          ~{recentDays.length > 0 ? Math.round(kiteableHours / recentDays.length) : 0}
-                        </span>
-                        <span className="text-sm text-on-surface-variant ml-1">hrs / day</span>
+                    <div className="flex justify-between items-start mb-6">
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-headline text-lg font-bold uppercase tracking-widest text-on-surface-variant">
+                            Trip Score
+                          </h3>
+                          <div className="flex items-center">
+                            {[1, 2, 3].map((star) => {
+                              const roundedScore = Math.round(tripScore3Star * 2) / 2;
+                              const isFull = roundedScore >= star;
+                              const isHalf = roundedScore === star - 0.5;
+                              
+                              return (
+                                <span 
+                                  key={star}
+                                  className={`material-symbols-outlined text-[18px] ${
+                                    isFull || isHalf ? "text-tertiary" : "text-outline-variant/30"
+                                  }`}
+                                  style={{ fontVariationSettings: isFull || isHalf ? "'FILL' 1" : "'FILL' 0" }}
+                                >
+                                  {isHalf ? 'star_half' : 'star'}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        <p className="text-xs text-on-surface-variant">Combined value rating</p>
                       </div>
                     </div>
 
-                    <div className="w-full">
-                      <div className="flex justify-between text-[10px] font-bold text-on-surface-variant mb-2">
-                        <span>0%</span>
-                        <span>100%</span>
-                      </div>
-                      <div className="flex h-5 w-full rounded-[4px] overflow-hidden bg-surface-container-highest ring-1 ring-outline-variant/20 shadow-inner">
-                        {quiverStats.map((stat, i) => (
-                          <div 
-                            key={i}
-                            className={`h-full ${stat.colorClass} border-r border-surface-dim/30 last:border-r-0`}
-                            style={{ width: `${stat.pct}%` }} 
+                    <div className="space-y-6">
+                      {/* Riding Time - Replaced with Gradient */}
+                      <div className="space-y-3">
+                        <div className="flex justify-between items-end">
+                          <span className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">
+                            Total Riding Time
+                          </span>
+                          <span className="text-xl font-headline font-bold text-on-surface">
+                            ~{kiteableHours}
+                            <span className="text-xs text-on-surface-variant ml-1">
+                              hrs
+                            </span>
+                          </span>
+                        </div>
+                        <div className="relative h-4 w-full rounded-full overflow-hidden bg-surface-container-highest ring-1 ring-outline-variant/10 shadow-inner">
+                          <div className="absolute inset-0 riding-time-gradient opacity-60" />
+                          <div
+                            className="absolute top-0 bottom-0 w-1.5 bg-on-surface shadow-[0_0_10px_currentColor] z-10 rounded-full dark:shadow-[0_0_10px_rgba(255,255,255,0.8)]"
+                            style={{ left: `${ridingPct}%` }}
                           />
-                        ))}
+                          <div className="absolute inset-0 bg-on-surface/15" />
+                        </div>
+                      </div>
+
+                      {/* Flight Cost */}
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
+                          <span className="text-on-surface-variant tracking-widest font-bold">FLIGHT COST</span>
+                          <span className="text-tertiary font-bold tracking-widest">
+                            {price.display.length <= 1 ? "BUDGET" : price.display.length === 2 ? "MODERATE" : "PREMIUM"}
+                          </span>
+                        </div>
+                        <div className="h-1.5 bg-surface-container-highest w-full rounded-full overflow-hidden shadow-inner flex">
+                          <div
+                            className={`h-full bg-tertiary rounded-full`}
+                            style={{
+                              width: `${(4 - price.display.length) * 33.33}%`,
+                            }}
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -345,72 +366,6 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                 </div>
               </div>
             </div>
-
-            {/* Trip Score */}
-            <div className="bg-surface-container-low p-8 rounded-xl border border-outline-variant/10 md:col-span-2 max-w-3xl mx-auto w-full">
-              <div className="flex justify-between items-end mb-8">
-                <div>
-                  <h3 className="font-headline text-2xl font-bold">
-                    Trip Score
-                  </h3>
-                  <p className="text-on-surface-variant text-sm">
-                    Overall trip quality
-                  </p>
-                </div>
-                <StarRating score={Number(roiScore) / 2} size="md" showNumeric />
-              </div>
-              <div className="space-y-6">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
-                    <span>Flight Cost</span>
-                    <span className="text-tertiary">
-                      {price.display.length <= 1 ? "Budget" : price.display.length === 2 ? "Moderate" : "Premium"}
-                    </span>
-                  </div>
-                  <div className="h-1 bg-surface-container-highest w-full overflow-hidden">
-                    <div
-                      className="h-full bg-tertiary"
-                      style={{
-                        width: `${100 - price.display.length * 20}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
-                    <span>Accommodation</span>
-                    <span className="text-tertiary">Premium Value</span>
-                  </div>
-                  <div className="h-1 bg-surface-container-highest w-full overflow-hidden">
-                    <div className="h-full bg-tertiary" style={{ width: "85%" }} />
-                  </div>
-                </div>
-
-                {/* Riding Time */}
-                <div className="space-y-3 pt-2">
-                  <div className="flex justify-between items-end">
-                    <span className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">
-                      Riding Time
-                    </span>
-                    <span className="text-xl font-headline font-bold text-on-surface">
-                      ~{kiteableHours}
-                      <span className="text-xs text-on-surface-variant ml-1">
-                        hrs
-                      </span>
-                    </span>
-                  </div>
-                  <div className="relative h-4 w-full rounded-full overflow-hidden bg-surface-container-highest ring-1 ring-outline-variant/10">
-                    <div className="absolute inset-0 riding-time-gradient opacity-60" />
-                    <div
-                      className="absolute top-0 bottom-0 w-1.5 bg-on-surface shadow-[0_0_10px_currentColor] z-10 rounded-full dark:shadow-[0_0_10px_rgba(255,255,255,0.8)]"
-                      style={{ left: `${ridingPct}%` }}
-                    />
-                    <div className="absolute inset-0 bg-on-surface/15" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
 
           </section>
 
