@@ -1,9 +1,20 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { KiteSpot, KiteLocation } from "@/types";
-import { DayForecast } from "@/lib/scoring";
+import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
 import { getSpotImage } from "@/lib/spot-images";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { useSportMode } from "@/components/providers/sport-mode-provider";
+import { groupForecastByDay } from "@/lib/scoring";
+import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
+import { WindTipPanel } from "@/components/spots/wind-tip-panel";
+import { StarRating } from "@/components/ui/star-rating";
+import { WindRose } from "@/components/spots/wind-rose";
+import { ForecastTable } from "@/components/spots/forecast-table";
+import { SportToggle } from "@/components/ui/sport-toggle";
+import { useMemo } from "react";
 
 const MONTH_NAMES_SHORT = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -57,11 +68,14 @@ function getBestSeasonLabel(spot: KiteSpot): string {
 
 interface SpotDetailProps {
   spot: KiteSpot;
-  days: DayForecast[];
+  hourly: HourlyWind[];
   location?: KiteLocation | null;
 }
 
-export function SpotDetail({ spot, days, location }: SpotDetailProps) {
+export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
+  const { sportMode } = useSportMode();
+  const days = useMemo(() => groupForecastByDay(hourly, sportMode), [hourly, sportMode]);
+
   const today = new Date().toISOString().split("T")[0];
   const todayForecast = days.find((d) => d.date === today) ?? days[0];
   const skillLabel = getSkillLabel(spot);
@@ -123,7 +137,7 @@ export function SpotDetail({ spot, days, location }: SpotDetailProps) {
       <header className="fixed top-0 w-full z-50 bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-6 h-16">
         <div className="flex items-center gap-4">
           <Link
-            href={location ? `/locations/${location.slug}` : "/"}
+            href="/"
             className="text-primary hover:opacity-80 transition-opacity"
           >
             <span className="material-symbols-outlined">arrow_back</span>
@@ -132,9 +146,9 @@ export function SpotDetail({ spot, days, location }: SpotDetailProps) {
             Spot Details
           </h1>
         </div>
-        <button className="text-primary hover:opacity-80 transition-opacity">
+        <div className="flex items-center gap-3"><ThemeToggle /><button className="text-primary hover:opacity-80 transition-opacity">
           <span className="material-symbols-outlined">favorite</span>
-        </button>
+        </button></div>
       </header>
 
       <main className="pb-32">
@@ -189,7 +203,7 @@ export function SpotDetail({ spot, days, location }: SpotDetailProps) {
                 <span className="text-2xl font-headline font-semibold text-primary">
                   {price.display}
                 </span>
-                <span className="text-on-surface-variant/40 text-2xl font-headline font-semibold">
+                <span className="text-on-surface-variant/50 text-2xl font-headline font-semibold">
                   {price.dim}
                 </span>
               </div>
@@ -214,136 +228,105 @@ export function SpotDetail({ spot, days, location }: SpotDetailProps) {
             </div>
           </section>
 
+          {/* Sport Toggle */}
+          <div className="flex items-center justify-between">
+            <SportToggle />
+            <span className="text-xs text-on-surface-variant">
+              Next 7 days · {minSpeed}-{maxSpeed} kts avg
+            </span>
+          </div>
+
           {/* Score Breakdown */}
           <section className="grid md:grid-cols-2 gap-6">
-            {/* Wind Score */}
+            {/* Riding Time */}
             <div className="bg-surface-container-low p-8 rounded-xl border border-outline-variant/10">
               <div className="flex justify-between items-end mb-8">
                 <div>
                   <h3 className="font-headline text-2xl font-bold">
-                    Wind Score
+                    Riding Time
                   </h3>
                   <p className="text-on-surface-variant text-sm">
-                    Precision Performance Data
+                    Next 7 days · {sportMode === "wing" ? "10+" : "15+"}kts hours
                   </p>
                 </div>
-                <span className="text-4xl font-headline font-bold text-primary italic">
-                  {windScore}
-                </span>
+                <div className="text-right">
+                  <span className="text-4xl font-headline font-bold text-primary">
+                    ~{kiteableHours}
+                  </span>
+                  <span className="text-sm text-on-surface-variant ml-1">hrs</span>
+                  <p className="text-xs text-on-surface-variant mt-0.5">
+                    {sportMode === "wing" ? "wing" : "kite"} time
+                  </p>
+                </div>
               </div>
 
-              <div className="flex flex-col md:flex-row gap-8 items-center md:items-start">
-                <div className="flex-1 w-full space-y-6">
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
-                      <span>Reliability</span>
-                      <span className="text-primary">{reliabilityPct}%</span>
-                    </div>
-                    <div className="h-1 bg-surface-container-highest w-full overflow-hidden">
-                      <div
-                        className="h-full bg-primary"
-                        style={{ width: `${reliabilityPct}%` }}
-                      />
-                    </div>
+              <div className="space-y-6 mb-8">
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
+                    <span>Reliability</span>
+                    <span className="text-primary">{reliableDays}/{recentDays.length} days rideable</span>
                   </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
-                      <span>Strength</span>
-                      <span className="text-primary">
-                        {minSpeed}-{maxSpeed}kts
-                      </span>
-                    </div>
-                    <div className="h-1 bg-surface-container-highest w-full overflow-hidden">
-                      <div
-                        className="h-full bg-primary"
-                        style={{
-                          width: `${Math.min(100, (meanSpeed / 30) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
-                      <span>Consistency</span>
-                      <span className="text-primary">
-                        {consistencyPct >= 80
-                          ? "Steady"
-                          : consistencyPct >= 50
-                            ? "Variable"
-                            : "Gusty"}
-                      </span>
-                    </div>
-                    <div className="h-1 bg-surface-container-highest w-full overflow-hidden">
-                      <div
-                        className="h-full bg-primary"
-                        style={{ width: `${consistencyPct}%` }}
-                      />
-                    </div>
+                  <div className="h-1 bg-surface-container-highest w-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary"
+                      style={{ width: `${reliabilityPct}%` }}
+                    />
                   </div>
                 </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
+                    <span>Strength</span>
+                    <span className="text-primary">
+                      {minSpeed}-{maxSpeed}kts
+                    </span>
+                  </div>
+                  <div className="h-1 bg-surface-container-highest w-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary"
+                      style={{
+                        width: `${Math.min(100, (meanSpeed / 30) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
+                    <span>Consistency</span>
+                    <span className="text-primary">
+                      {consistencyPct >= 80
+                        ? "Steady"
+                        : consistencyPct >= 50
+                          ? "Variable"
+                          : "Gusty"}
+                    </span>
+                  </div>
+                  <div className="h-1 bg-surface-container-highest w-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary"
+                      style={{ width: `${consistencyPct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
 
-                {/* Wind Rose */}
-                <div className="relative w-32 h-32 shrink-0 bg-[radial-gradient(circle,rgba(59,130,246,0.1)_0%,transparent_70%)] rounded-full flex items-center justify-center border border-primary/20">
-                  <div className="absolute inset-0 flex items-center justify-center text-[8px] text-on-surface-variant/40 font-bold tracking-tighter uppercase">
-                    <span className="absolute top-1">N</span>
-                    <span className="absolute right-1">E</span>
-                    <span className="absolute bottom-1">S</span>
-                    <span className="absolute left-1">W</span>
-                  </div>
-                  <svg
-                    className="w-24 h-24"
-                    viewBox="0 0 100 100"
-                    style={{
-                      transform: `rotate(${todayForecast ? todayForecast.dominantDirection - 45 : 0}deg)`,
-                    }}
-                  >
-                    <path
-                      className="fill-primary/40 stroke-primary/60"
-                      d="M 50 50 L 50 10 A 40 40 0 0 1 90 50 Z"
-                      strokeWidth="1"
-                    />
-                    <path
-                      className="fill-tertiary/20 stroke-tertiary/40"
-                      d="M 50 50 L 90 50 A 40 40 0 0 1 50 90 Z"
-                      strokeWidth="1"
-                    />
-                    <path
-                      className="fill-error/20 stroke-error/40"
-                      d="M 50 50 L 10 50 A 40 40 0 0 1 50 10 Z"
-                      strokeWidth="1"
-                    />
-                    <circle className="fill-primary" cx="50" cy="50" r="2" />
-                    <line
-                      className="stroke-primary"
-                      strokeLinecap="round"
-                      strokeWidth="3"
-                      x1="50"
-                      x2="75"
-                      y1="50"
-                      y2="25"
-                    />
-                  </svg>
-                  <span className="absolute -bottom-6 text-[10px] font-bold text-primary uppercase tracking-widest">
-                    Wind Rose
-                  </span>
-                </div>
+              {/* Wind Rose — full width on mobile, side on desktop */}
+              <div className="flex justify-center">
+                <WindRose hourly={hourly} size={240} />
               </div>
             </div>
 
-            {/* ROI Score */}
+            {/* Trip Score */}
             <div className="bg-surface-container-low p-8 rounded-xl border border-outline-variant/10">
               <div className="flex justify-between items-end mb-8">
                 <div>
                   <h3 className="font-headline text-2xl font-bold">
-                    ROI Score
+                    Trip Score
                   </h3>
                   <p className="text-on-surface-variant text-sm">
-                    Adventure Value Analysis
+                    Overall trip quality
                   </p>
                 </div>
-                <span className="text-4xl font-headline font-bold text-tertiary italic">
-                  {roiScore}
-                </span>
+                <StarRating score={Number(roiScore) / 2} size="md" showNumeric />
               </div>
               <div className="space-y-6">
                 <div className="space-y-2">
@@ -376,25 +359,30 @@ export function SpotDetail({ spot, days, location }: SpotDetailProps) {
                 <div className="space-y-3 pt-2">
                   <div className="flex justify-between items-end">
                     <span className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">
-                      Total Riding Time
+                      Riding Time
                     </span>
-                    <span className="text-xl font-headline font-bold text-white">
-                      {ridingPct}
+                    <span className="text-xl font-headline font-bold text-on-surface">
+                      ~{kiteableHours}
                       <span className="text-xs text-on-surface-variant ml-1">
-                        %
+                        hrs
                       </span>
                     </span>
                   </div>
-                  <div className="relative h-4 w-full rounded-full overflow-hidden bg-surface-container-highest ring-1 ring-white/5">
+                  <div className="relative h-4 w-full rounded-full overflow-hidden bg-surface-container-highest ring-1 ring-outline-variant/10">
                     <div className="absolute inset-0 riding-time-gradient opacity-60" />
                     <div
-                      className="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)] z-10 rounded-full"
+                      className="absolute top-0 bottom-0 w-1.5 bg-on-surface shadow-[0_0_10px_currentColor] z-10 rounded-full dark:shadow-[0_0_10px_rgba(255,255,255,0.8)]"
                       style={{ left: `${ridingPct}%` }}
                     />
-                    <div className="absolute inset-0 bg-black/20" />
+                    <div className="absolute inset-0 bg-on-surface/15" />
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Quiver Recommendation */}
+            <div className="md:col-span-2">
+              <QuiverRecommendation hourly={hourly} />
             </div>
           </section>
 
@@ -451,9 +439,9 @@ export function SpotDetail({ spot, days, location }: SpotDetailProps) {
             </div>
           </section>
 
-          {/* 14-Day Forecast */}
-          <section className="bg-surface-container-low p-8 rounded-xl border border-outline-variant/10">
-            <div className="flex items-center gap-3 mb-6">
+          {/* 14-Day Forecast — Windy-style table */}
+          <section>
+            <div className="flex items-center gap-3 mb-4">
               <span className="material-symbols-outlined text-primary">
                 calendar_today
               </span>
@@ -461,73 +449,13 @@ export function SpotDetail({ spot, days, location }: SpotDetailProps) {
                 14-Day Forecast
               </h3>
             </div>
-
-            {days.length === 0 ? (
-              <p className="text-on-surface-variant text-sm">
-                No forecast data available.
-              </p>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                {days.slice(0, 14).map((day) => {
-                  const date = new Date(day.date + "T12:00:00Z");
-                  const dayName = date.toLocaleDateString("en-US", {
-                    weekday: "short",
-                    timeZone: "UTC",
-                  });
-                  const dateStr = date.toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    timeZone: "UTC",
-                  });
-                  const isGood = day.score >= 60;
-
-                  return (
-                    <div
-                      key={day.date}
-                      className={`rounded-xl p-4 flex flex-col gap-2 border ${
-                        isGood
-                          ? "border-primary/30 bg-primary/5"
-                          : "border-outline-variant/10 bg-surface-container"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-xs font-semibold text-on-surface-variant uppercase">
-                            {dayName}
-                          </p>
-                          <p className="text-[10px] text-outline">{dateStr}</p>
-                        </div>
-                        {isGood && (
-                          <span className="material-symbols-outlined text-sm text-primary">
-                            check_circle
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-2xl font-bold font-headline">
-                          {Math.round(day.avgSpeedKts)}
-                        </span>
-                        <span className="text-xs text-on-surface-variant">
-                          kts
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-on-surface-variant">
-                        {degreesToCardinal(day.dominantDirection)} &middot;{" "}
-                        {day.kiteableHours}h
-                      </div>
-                      {/* Mini bar */}
-                      <div className="h-1 bg-surface-container-highest rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${isGood ? "bg-primary" : "bg-outline"}`}
-                          style={{ width: `${Math.min(100, day.score)}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            <ForecastTable hourly={hourly} sportMode={sportMode} />
           </section>
+
+          {/* Wind AI Tip — inline on desktop */}
+          <div className="hidden md:block">
+            <WindTipPanel spot={spot} hourly={hourly} />
+          </div>
 
           {/* Description */}
           <section className="relative py-8">
@@ -545,6 +473,11 @@ export function SpotDetail({ spot, days, location }: SpotDetailProps) {
         </div>
       </main>
 
+      {/* Wind AI Tip — floating panel on mobile */}
+      <div className="md:hidden">
+        <WindTipPanel spot={spot} hourly={hourly} />
+      </div>
+
       {/* Book CTA */}
       <div className="fixed bottom-24 left-1/2 -translate-x-1/2 w-full px-6 max-w-xl z-50">
         <button className="w-full h-14 bg-gradient-to-r from-primary to-primary-container rounded-xl flex items-center justify-center gap-3 shadow-2xl shadow-primary/20 active:scale-[0.98] transition-all group">
@@ -558,7 +491,7 @@ export function SpotDetail({ spot, days, location }: SpotDetailProps) {
       </div>
 
       {/* Bottom Nav */}
-      <nav className="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-3 bg-surface-dim z-50 border-t border-on-surface/10 shadow-[0_-4px_24px_rgba(0,0,0,0.4)]">
+      <nav className="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-3 bg-surface-dim z-50 border-t border-outline-variant/20 shadow-[0_-4px_24px_rgba(0,0,0,0.08)]">
         <Link
           href="/"
           className="flex flex-col items-center justify-center text-primary bg-primary/10 rounded-xl px-3 py-1"

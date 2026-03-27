@@ -44,7 +44,7 @@ export function windQualityLabel(speedKts: number): string {
 }
 
 export function windQualityColor(speedKts: number): string {
-  if (speedKts < 8) return "text-slate-400";
+  if (speedKts < 8) return "text-on-surface-variant";
   if (speedKts < 12) return "text-sky-500";
   if (speedKts < 20) return "text-emerald-500";
   if (speedKts < 30) return "text-amber-500";
@@ -52,7 +52,7 @@ export function windQualityColor(speedKts: number): string {
 }
 
 export function windQualityBg(speedKts: number): string {
-  if (speedKts < 8) return "bg-slate-100 text-slate-600";
+  if (speedKts < 8) return "bg-surface-container text-on-surface-variant";
   if (speedKts < 12) return "bg-sky-100 text-sky-700";
   if (speedKts < 20) return "bg-emerald-100 text-emerald-700";
   if (speedKts < 30) return "bg-amber-100 text-amber-700";

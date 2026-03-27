@@ -3,14 +3,14 @@
 function Skeleton({ className = "" }: { className?: string }) {
   return (
     <div
-      className={`animate-pulse rounded-lg bg-slate-200 ${className}`}
+      className={`animate-pulse rounded-lg bg-surface-container-high ${className}`}
     />
   );
 }
 
 export function HeroCardSkeleton() {
   return (
-    <div className="rounded-2xl bg-white/10 backdrop-blur-md p-6 space-y-3">
+    <div className="rounded-2xl bg-surface-bright/10 backdrop-blur-md p-6 space-y-3">
       <Skeleton className="h-4 w-16 !bg-white/20" />
       <Skeleton className="h-6 w-32 !bg-white/20" />
       <Skeleton className="h-10 w-20 !bg-white/20" />
@@ -21,7 +21,7 @@ export function HeroCardSkeleton() {
 
 export function SpotCardSkeleton() {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+    <div className="rounded-xl border border-outline bg-surface-bright p-5 space-y-3">
       <Skeleton className="h-5 w-36" />
       <Skeleton className="h-4 w-24" />
       <div className="flex gap-3 items-end">

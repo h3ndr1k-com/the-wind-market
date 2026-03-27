@@ -21,8 +21,7 @@ export default async function SpotPage({
 
   const forecasts = await fetchAllWindForecasts([spot]);
   const hourly = forecasts.get(spot.id) ?? [];
-  const days = groupForecastByDay(hourly);
   const location = spot.locationSlug ? getLocationBySlug(spot.locationSlug) : null;
 
-  return <SpotDetail spot={spot} days={days} location={location} />;
+  return <SpotDetail spot={spot} hourly={hourly} location={location} />;
 }

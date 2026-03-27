@@ -56,7 +56,7 @@ function SkeletonCard() {
         <div className="h-3 w-24 bg-surface-container-low rounded mb-2" />
         <div className="h-7 w-36 bg-surface-container-low rounded" />
       </div>
-      <div className="flex items-center justify-between pt-4 border-t border-outline-variant/10">
+      <div className="flex items-center justify-between pt-4 border-t border-outline-variant/20">
         <div className="h-6 w-16 bg-surface-container-low rounded" />
         <div className="h-6 w-20 bg-surface-container-low rounded" />
       </div>
@@ -140,7 +140,7 @@ export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-4 border-t border-outline-variant/10">
+                <div className="flex items-center justify-between pt-4 border-t border-outline-variant/20">
                   <div className="flex items-baseline gap-1">
                     <span className="text-xl font-bold font-headline">
                       {Math.round(ranked.avgWindSpeedKts)}

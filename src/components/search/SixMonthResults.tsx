@@ -37,8 +37,8 @@ export function SixMonthResults({ opportunities }: SixMonthResultsProps) {
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-slate-900">Best opportunities in the next 6 months</h2>
-        <p className="text-slate-500 mt-1 text-sm">
+        <h2 className="text-2xl font-bold text-on-surface">Best opportunities in the next 6 months</h2>
+        <p className="text-on-surface-variant mt-1 text-sm">
           {opportunities.length} prime and shoulder-season windows — ranked by wind quality and proximity.
         </p>
       </div>
@@ -54,7 +54,7 @@ export function SixMonthResults({ opportunities }: SixMonthResultsProps) {
               className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                 region === r
                   ? "bg-kite-500 text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"
               }`}
             >
               {r}
@@ -63,7 +63,7 @@ export function SixMonthResults({ opportunities }: SixMonthResultsProps) {
         </div>
 
         {/* Divider */}
-        <div className="w-px bg-slate-200 self-stretch mx-1" />
+        <div className="w-px bg-surface-container-high self-stretch mx-1" />
 
         {/* Season filter */}
         {(["All", "Prime", "Shoulder"] as const).map((s) => (
@@ -77,7 +77,7 @@ export function SixMonthResults({ opportunities }: SixMonthResultsProps) {
                   : s === "Shoulder"
                   ? "bg-amber-500 text-white"
                   : "bg-slate-700 text-white"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"
             }`}
           >
             {s === "All" ? "All seasons" : s}
@@ -87,7 +87,7 @@ export function SixMonthResults({ opportunities }: SixMonthResultsProps) {
 
       {/* Results grid */}
       {shown.length === 0 ? (
-        <div className="text-center py-16 text-slate-400">
+        <div className="text-center py-16 text-on-surface-variant">
           <p className="text-lg font-medium">No matches for this filter</p>
           <p className="text-sm mt-1">Try a different region or season.</p>
         </div>
@@ -103,7 +103,7 @@ export function SixMonthResults({ opportunities }: SixMonthResultsProps) {
       )}
 
       {filtered.length > 24 && (
-        <p className="text-center text-sm text-slate-400 mt-6">
+        <p className="text-center text-sm text-on-surface-variant mt-6">
           Showing top 24 of {filtered.length} opportunities
         </p>
       )}

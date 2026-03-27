@@ -5,6 +5,7 @@ import { RankedSpot } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { SpotCard } from "@/components/spots/spot-card";
 import { SpotCardSkeleton } from "@/components/ui/loading-skeleton";
+import { SportToggle } from "@/components/ui/sport-toggle";
 
 type FilterTab = "wind" | "nearest" | "cheapest" | "luxury";
 
@@ -40,15 +41,18 @@ export function SearchResults({
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
-      <div className="mb-8">
-        <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
-          Best spots for {dateLabel}
-        </h2>
-        <p className="text-sm text-slate-500 mt-1">
-          {hasLocation
-            ? "Ranked by wind quality + proximity to you"
-            : "Ranked by wind quality"}
-        </p>
+      <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl md:text-3xl font-bold text-on-surface">
+            Best spots for {dateLabel}
+          </h2>
+          <p className="text-sm text-on-surface-variant mt-1">
+            {hasLocation
+              ? "Ranked by wind quality + proximity to you"
+              : "Ranked by wind quality"}
+          </p>
+        </div>
+        <SportToggle />
       </div>
 
       {/* Filter tabs */}
@@ -60,7 +64,7 @@ export function SearchResults({
             className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
               activeFilter === tab.key
                 ? "bg-kite-500 text-white shadow-sm"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"
             }`}
           >
             {tab.label}
@@ -76,7 +80,7 @@ export function SearchResults({
         </div>
       ) : results.length === 0 ? (
         <div className="text-center py-12">
-          <p className="text-slate-500">No wind data available for this date.</p>
+          <p className="text-on-surface-variant">No wind data available for this date.</p>
         </div>
       ) : (
         <>
@@ -90,7 +94,7 @@ export function SearchResults({
             <div className="text-center mt-8">
               <button
                 onClick={() => setShowAll(true)}
-                className="px-6 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:border-kite-400 hover:text-kite-600 transition-colors"
+                className="px-6 py-2.5 rounded-xl border border-outline text-sm font-medium text-on-surface-variant hover:border-kite-400 hover:text-kite-600 transition-colors"
               >
                 Show all {results.length} spots
               </button>

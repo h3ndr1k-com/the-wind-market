@@ -1,94 +1,167 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* === Material Design 3 Dark Theme === */
-  --color-surface-dim: #0e131e;
-  --color-surface: #0e131e;
-  --color-surface-bright: #343946;
-  --color-surface-container-lowest: #090e19;
-  --color-surface-container-low: #171b27;
-  --color-surface-container: #1b1f2b;
-  --color-surface-container-high: #252a36;
-  --color-surface-container-highest: #303541;
-  --color-surface-variant: #303541;
-  --color-surface-tint: #adc6ff;
-
-  --color-primary: #adc6ff;
-  --color-primary-container: #4d8eff;
-  --color-primary-fixed: #d8e2ff;
-  --color-primary-fixed-dim: #adc6ff;
-  --color-on-primary: #002e6a;
-  --color-on-primary-container: #00285d;
-  --color-on-primary-fixed: #001a42;
-  --color-on-primary-fixed-variant: #004395;
-  --color-inverse-primary: #005ac2;
-
-  --color-secondary: #bcc7de;
-  --color-secondary-container: #3e495d;
-  --color-secondary-fixed: #d8e3fb;
-  --color-secondary-fixed-dim: #bcc7de;
-  --color-on-secondary: #263143;
-  --color-on-secondary-container: #aeb9d0;
-  --color-on-secondary-fixed: #111c2d;
-  --color-on-secondary-fixed-variant: #3c475a;
-
-  --color-tertiary: #89ceff;
-  --color-tertiary-container: #009ada;
-  --color-tertiary-fixed: #c9e6ff;
-  --color-tertiary-fixed-dim: #89ceff;
-  --color-on-tertiary: #00344d;
-  --color-on-tertiary-container: #002d43;
-  --color-on-tertiary-fixed: #001e2f;
-  --color-on-tertiary-fixed-variant: #004c6e;
-
-  --color-error: #ffb4ab;
-  --color-error-container: #93000a;
-  --color-on-error: #690005;
-  --color-on-error-container: #ffdad6;
-
-  --color-on-surface: #dee2f2;
-  --color-on-surface-variant: #c2c6d6;
-  --color-on-background: #dee2f2;
-  --color-background: #0e131e;
-  --color-inverse-surface: #dee2f2;
-  --color-inverse-on-surface: #2b303c;
-
-  --color-outline: #8c909f;
-  --color-outline-variant: #424754;
-
-  /* Wind quality colors (kept from original) */
-  --color-wind-light: #94a3b8;
-  --color-wind-good: #22c55e;
-  --color-wind-strong: #f59e0b;
-  --color-wind-extreme: #ef4444;
-
   /* Fonts */
   --font-headline: "Space Grotesk", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, sans-serif;
+
+  /* Wind quality colors (shared across themes) - kept vivid for contrast */
+  --color-wind-light: #86868b;
+  --color-wind-good: #34c759;
+  --color-wind-strong: #ff9f0a;
+  --color-wind-extreme: #ff453a;
+
+  /* === Default Theme (Dark Mode) === */
+  /* Apple dark mode uses deep blacks and very subtle grays */
+  --color-surface-dim: #000000;
+  --color-surface: #000000;
+  --color-surface-bright: #1c1c1e;
+  --color-surface-container-lowest: #000000;
+  --color-surface-container-low: #1c1c1e;
+  --color-surface-container: #1c1c1e; /* Card background */
+  --color-surface-container-high: #2c2c2e;
+  --color-surface-container-highest: #3a3a3c;
+  --color-surface-variant: #1c1c1e;
+  --color-surface-tint: #2997ff;
+
+  --color-primary: #2997ff; /* Apple dark mode blue */
+  --color-primary-container: #0040dd;
+  --color-primary-fixed: #0071e3;
+  --color-primary-fixed-dim: #2997ff;
+  --color-on-primary: #ffffff;
+  --color-on-primary-container: #ffffff;
+  --color-on-primary-fixed: #ffffff;
+  --color-on-primary-fixed-variant: #ffffff;
+  --color-inverse-primary: #0071e3;
+
+  --color-secondary: #2c2c2e;
+  --color-secondary-container: #3a3a3c;
+  --color-secondary-fixed: #3a3a3c;
+  --color-secondary-fixed-dim: #2c2c2e;
+  --color-on-secondary: #ffffff;
+  --color-on-secondary-container: #f5f5f7;
+  --color-on-secondary-fixed: #ffffff;
+  --color-on-secondary-fixed-variant: #f5f5f7;
+
+  --color-tertiary: #5e5ce6;
+  --color-tertiary-container: #3634a3;
+  --color-tertiary-fixed: #3634a3;
+  --color-tertiary-fixed-dim: #5e5ce6;
+  --color-on-tertiary: #ffffff;
+  --color-on-tertiary-container: #ffffff;
+  --color-on-tertiary-fixed: #ffffff;
+  --color-on-tertiary-fixed-variant: #ffffff;
+
+  --color-error: #ff453a;
+  --color-error-container: #ff453a;
+  --color-on-error: #ffffff;
+  --color-on-error-container: #ffffff;
+
+  --color-on-surface: #f5f5f7; /* Crisp white text, not blowing out */
+  --color-on-surface-variant: #86868b; /* Apple muted gray */
+  --color-on-background: #f5f5f7;
+  --color-background: #000000;
+  --color-inverse-surface: #f5f5f7;
+  --color-inverse-on-surface: #1d1d1f;
+
+  --color-outline: #38383a;
+  --color-outline-variant: #424245;
+}
+
+/* === Light Theme === */
+html.light {
+  /* Apple light mode uses crisp whites and very light gray backgrounds */
+  --color-surface-dim: #f2f2f7;
+  --color-surface: #ffffff;
+  --color-surface-bright: #ffffff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #ffffff;
+  --color-surface-container: #ffffff; /* Card background */
+  --color-surface-container-high: #f2f2f7;
+  --color-surface-container-highest: #e5e5ea;
+  --color-surface-variant: #ffffff;
+  --color-surface-tint: #0071e3;
+
+  --color-primary: #0071e3; /* Apple light mode blue */
+  --color-primary-container: #d2e4f9;
+  --color-primary-fixed: #0071e3;
+  --color-primary-fixed-dim: #005bb5;
+  --color-on-primary: #ffffff;
+  --color-on-primary-container: #001a42;
+  --color-on-primary-fixed: #ffffff;
+  --color-on-primary-fixed-variant: #ffffff;
+  --color-inverse-primary: #2997ff;
+
+  --color-secondary: #f2f2f7;
+  --color-secondary-container: #e5e5ea;
+  --color-secondary-fixed: #e5e5ea;
+  --color-secondary-fixed-dim: #d2d2d7;
+  --color-on-secondary: #1d1d1f;
+  --color-on-secondary-container: #1d1d1f;
+  --color-on-secondary-fixed: #1d1d1f;
+  --color-on-secondary-fixed-variant: #1d1d1f;
+
+  --color-tertiary: #5856d6;
+  --color-tertiary-container: #e3e1fc;
+  --color-tertiary-fixed: #e3e1fc;
+  --color-tertiary-fixed-dim: #5856d6;
+  --color-on-tertiary: #ffffff;
+  --color-on-tertiary-container: #1b1a6b;
+  --color-on-tertiary-fixed: #1b1a6b;
+  --color-on-tertiary-fixed-variant: #1d1d1f;
+
+  --color-error: #ff3b30;
+  --color-error-container: #ffeceb;
+  --color-on-error: #ffffff;
+  --color-on-error-container: #410002;
+
+  --color-on-surface: #1d1d1f; /* Absolute crisp black/dark gray */
+  --color-on-surface-variant: #86868b;
+  --color-on-background: #1d1d1f;
+  --color-background: #f2f2f7; /* Very light cool gray for main background */
+  --color-inverse-surface: #1c1c1e;
+  --color-inverse-on-surface: #f5f5f7;
+
+  --color-outline: #c6c6c8;
+  --color-outline-variant: #e5e5ea;
 }
 
 body {
+  color-scheme: dark;
   background: var(--color-surface-dim);
   color: var(--color-on-surface);
   font-family: var(--font-body);
+  /* Perfect text rendering for that Apple look */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+html.light body {
+  color-scheme: light;
 }
 
 @layer components {
-  .glass-card {
-    background: rgba(48, 53, 65, 0.4);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+  .glass-card, .glass-panel {
+    background: rgba(30, 30, 30, 0.65);
+    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
-  .glass-panel {
-    background: rgba(48, 53, 65, 0.4);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+  html.light .glass-card,
+  html.light .glass-panel {
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
   }
   .text-glow {
-    text-shadow: 0 0 15px rgba(173, 198, 255, 0.4);
+    text-shadow: 0 0 16px rgba(41, 151, 255, 0.4);
+  }
+  html.light .text-glow {
+    text-shadow: 0 0 16px rgba(0, 113, 227, 0.2);
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;

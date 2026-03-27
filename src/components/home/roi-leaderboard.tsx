@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { RankedSpot } from "@/types";
+import { StarRating as TripStarRating } from "@/components/ui/star-rating";
 
 interface RoiLeaderboardProps {
   spots: RankedSpot[];
@@ -123,7 +124,7 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
               }`}
             >
               {mode === "value"
-                ? "Value ROI"
+                ? "Trip Score"
                 : mode === "difficulty"
                   ? "Difficulty"
                   : "User Rating"}
@@ -142,10 +143,10 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
                 <th className="px-8 py-4">Profile</th>
                 <th className="px-8 py-4">Wind Index</th>
                 <th className="px-8 py-4">Trip Cost</th>
-                <th className="px-8 py-4 text-right">Value Score</th>
+                <th className="px-8 py-4 text-right">Trip Score</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/10">
+            <tbody className="divide-y divide-outline-variant/20">
               {loading
                 ? Array.from({ length: 3 }).map((_, i) => (
                     <tr key={i} className="animate-pulse">
@@ -244,15 +245,9 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
                           ${tripCost.toLocaleString()}
                         </td>
                         <td className="px-8 py-6 text-right">
-                          <span
-                            className={`font-bold px-3 py-1 rounded-lg ${
-                              i === 0
-                                ? "text-tertiary bg-tertiary/10"
-                                : "text-on-surface-variant bg-surface-variant"
-                            }`}
-                          >
-                            {roiPercent}% ROI
-                          </span>
+                          <div className="flex justify-end">
+                            <TripStarRating score={roiPercent / 20} showNumeric />
+                          </div>
                         </td>
                       </tr>
                     );

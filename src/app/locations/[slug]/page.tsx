@@ -25,7 +25,7 @@ export default async function LocationPage({
     <LocationDetail
       location={location}
       spots={spots}
-      forecasts={forecasts}
+      forecasts={Object.fromEntries(forecasts)}
       hotels={hotels}
     />
   );

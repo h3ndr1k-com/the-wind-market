@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { SportToggle } from "@/components/ui/sport-toggle";
 
 export function HeroSection() {
   const router = useRouter();
@@ -29,8 +30,13 @@ export function HeroSection() {
           <span className="text-primary italic">deal</span> for your{" "}
           <span className="text-tertiary">wind</span>
         </h1>
+        
+        <div className="mb-8 flex justify-start">
+          <SportToggle />
+        </div>
+
         <p className="text-lg text-on-surface-variant max-w-xl mb-10 leading-relaxed">
-          Plan your perfect kite holiday. We track wind consistency, local
+          Find the best wind for your money. We track wind consistency, local
           costs, and water conditions across 450+ global spots to maximize your
           session time and savings.
         </p>
@@ -64,7 +70,7 @@ export function HeroSection() {
                 type="date"
                 value={departDate}
                 onChange={(e) => setDepartDate(e.target.value)}
-                className="bg-transparent border-none focus:ring-0 text-on-surface p-0 w-full font-medium text-sm outline-none [color-scheme:dark]"
+                className="bg-transparent border-none focus:ring-0 text-on-surface p-0 w-full font-medium text-sm outline-none"
               />
             </div>
           </div>
@@ -81,7 +87,7 @@ export function HeroSection() {
                 type="date"
                 value={returnDate}
                 onChange={(e) => setReturnDate(e.target.value)}
-                className="bg-transparent border-none focus:ring-0 text-on-surface p-0 w-full font-medium text-sm outline-none [color-scheme:dark]"
+                className="bg-transparent border-none focus:ring-0 text-on-surface p-0 w-full font-medium text-sm outline-none"
               />
             </div>
           </div>

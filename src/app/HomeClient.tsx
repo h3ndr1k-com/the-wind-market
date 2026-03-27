@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { KiteSpot } from "@/types";
 import { rankSpots } from "@/lib/scoring";
+import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { TopNav } from "@/components/layout/top-nav";
@@ -21,10 +22,12 @@ export function HomeClient({ spots }: HomeClientProps) {
   const { forecasts, loading, error } = useWindData();
   const { location } = useGeolocation();
 
+  const { sportMode } = useSportMode();
+
   const rankedSpots = useMemo(() => {
     if (!forecasts) return [];
-    return rankSpots(spots, forecasts, null, location);
-  }, [spots, forecasts, location]);
+    return rankSpots(spots, forecasts, null, location, sportMode);
+  }, [spots, forecasts, location, sportMode]);
 
   const trendingSpots = rankedSpots.slice(0, 6);
 

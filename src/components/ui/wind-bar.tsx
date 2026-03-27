@@ -1,6 +1,7 @@
 "use client";
 
 import { HourlyWind } from "@/types";
+import { useSportMode } from "@/components/providers/sport-mode-provider";
 
 interface WindBarProps {
   hourlyData: HourlyWind[];
@@ -9,7 +10,7 @@ interface WindBarProps {
 }
 
 function barColor(speedKts: number): string {
-  if (speedKts < 8) return "bg-slate-300";
+  if (speedKts < 8) return "bg-surface-container-highest";
   if (speedKts < 12) return "bg-sky-400";
   if (speedKts < 20) return "bg-emerald-400";
   if (speedKts < 30) return "bg-amber-400";
@@ -17,11 +18,13 @@ function barColor(speedKts: number): string {
 }
 
 export function WindBar({ hourlyData, compact = false, maxBars = 24 }: WindBarProps) {
+  const { sportMode } = useSportMode();
   const data = hourlyData.slice(0, maxBars);
   if (data.length === 0) return null;
 
   const maxSpeed = Math.max(...data.map((h) => h.windSpeedKts), 30);
-  const kiteableHours = data.filter((h) => h.windSpeedKts >= 12).length;
+  const minKts = sportMode === "wing" ? 10 : 15;
+  const kiteableHours = data.filter((h) => h.windSpeedKts >= minKts).length;
   const barHeight = compact ? "h-8" : "h-12";
 
   return (
@@ -40,8 +43,8 @@ export function WindBar({ hourlyData, compact = false, maxBars = 24 }: WindBarPr
         })}
       </div>
       {!compact && (
-        <p className="text-xs text-slate-500 mt-1">
-          {kiteableHours} kiteable {kiteableHours === 1 ? "hour" : "hours"}
+        <p className="text-xs text-on-surface-variant mt-1">
+          {kiteableHours} {sportMode === "wing" ? "wing" : "kite"} {kiteableHours === 1 ? "hour" : "hours"}
         </p>
       )}
     </div>

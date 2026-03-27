@@ -10,6 +10,7 @@ import { useGeolocation } from "@/hooks/useGeolocation";
 import { degreesToCardinal } from "@/lib/utils";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
+import { StarRating } from "@/components/ui/star-rating";
 
 type SortMode = "roi" | "wind" | "cost";
 
@@ -66,7 +67,7 @@ function estimateTripCost(spot: KiteSpot, days: number): number {
 }
 
 const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
-  { value: "roi", label: "ROI Score", icon: "trending_up" },
+  { value: "roi", label: "Trip Score", icon: "trending_up" },
   { value: "wind", label: "Wind Score", icon: "air" },
   { value: "cost", label: "Lowest Cost", icon: "payments" },
 ];
@@ -118,15 +119,7 @@ function DealCard({
             </div>
           </div>
 
-          <div
-            className={`px-3 py-1.5 rounded-lg text-sm font-bold ${
-              rank <= 3
-                ? "bg-tertiary/10 text-tertiary"
-                : "bg-surface-variant text-on-surface-variant"
-            }`}
-          >
-            {roiPercent}% ROI
-          </div>
+          <StarRating score={roiPercent / 20} showNumeric />
         </div>
 
         <div className="grid grid-cols-3 gap-4 mb-4">

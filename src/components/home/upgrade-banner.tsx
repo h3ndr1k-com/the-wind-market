@@ -1,7 +1,7 @@
 export function UpgradeBanner() {
   return (
     <section className="px-6 md:px-12 mb-12">
-      <div className="bg-gradient-to-br from-surface-container-high to-surface-container-low rounded-3xl p-8 flex flex-col md:flex-row justify-between items-center gap-8 border border-outline-variant/10">
+      <div className="bg-gradient-to-br from-surface-container-high to-surface-container-low rounded-3xl p-8 flex flex-col md:flex-row justify-between items-center gap-8 border border-outline-variant/20">
         <div className="flex flex-col md:flex-row items-center gap-6">
           <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center">
             <span className="material-symbols-outlined text-4xl text-primary">

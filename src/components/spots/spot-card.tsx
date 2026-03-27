@@ -28,9 +28,9 @@ export function SpotCard({ ranked, rank }: SpotCardProps) {
             {rank && (
               <span className="text-xs font-bold text-kite-500">#{rank}</span>
             )}
-            <h3 className="text-lg font-bold text-slate-900">{spot.name}</h3>
+            <h3 className="text-lg font-bold text-on-surface">{spot.name}</h3>
           </div>
-          <p className="text-sm text-slate-500">{spot.country}</p>
+          <p className="text-sm text-on-surface-variant">{spot.country}</p>
         </div>
         <div className="text-right">
           <span
@@ -44,10 +44,10 @@ export function SpotCard({ ranked, rank }: SpotCardProps) {
       {/* Wind stats */}
       <div className="flex items-end gap-4">
         <div>
-          <span className="text-3xl font-bold text-slate-900">
+          <span className="text-3xl font-bold text-on-surface">
             {Math.round(avgWindSpeedKts)}
           </span>
-          <span className="text-sm text-slate-500 ml-1">kts avg</span>
+          <span className="text-sm text-on-surface-variant ml-1">kts avg</span>
         </div>
         <div className="flex items-center gap-1.5 mb-1">
           <WindIndicator
@@ -55,10 +55,10 @@ export function SpotCard({ ranked, rank }: SpotCardProps) {
             speedKts={avgWindSpeedKts}
             size="sm"
           />
-          <span className="text-sm text-slate-600">{cardinal}</span>
+          <span className="text-sm text-on-surface-variant">{cardinal}</span>
         </div>
         <div className="mb-1">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-on-surface-variant">
             Gusts {Math.round(peakWindSpeedKts)} kts
           </p>
         </div>
@@ -78,19 +78,19 @@ export function SpotCard({ ranked, rank }: SpotCardProps) {
       </div>
 
       {/* Description */}
-      <p className="text-sm text-slate-500 line-clamp-2">{spot.description}</p>
+      <p className="text-sm text-on-surface-variant line-clamp-2">{spot.description}</p>
 
       {/* Score */}
-      <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-        <span className="text-xs text-slate-400">Match score</span>
+      <div className="flex items-center justify-between pt-1 border-t border-outline-variant">
+        <span className="text-xs text-on-surface-variant">Match score</span>
         <div className="flex items-center gap-2">
-          <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div className="w-20 h-1.5 bg-surface-container rounded-full overflow-hidden">
             <div
               className="h-full bg-kite-500 rounded-full"
               style={{ width: `${compositeScore}%` }}
             />
           </div>
-          <span className="text-xs font-semibold text-slate-600">{compositeScore}%</span>
+          <span className="text-xs font-semibold text-on-surface-variant">{compositeScore}%</span>
         </div>
       </div>
     </Card>

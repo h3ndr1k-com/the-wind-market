@@ -14,7 +14,7 @@ interface HeroSpotCardProps {
 const RANK_LABELS = ["", "1st", "2nd", "3rd"];
 
 function windBadgeStyle(speedKts: number): string {
-  if (speedKts < 8) return "bg-white/20 text-white/60";
+  if (speedKts < 8) return "bg-surface-bright/20 text-white/60";
   if (speedKts < 12) return "bg-sky-400/30 text-sky-100";
   if (speedKts < 20) return "bg-emerald-400/30 text-emerald-100";
   if (speedKts < 30) return "bg-amber-400/30 text-amber-100";
@@ -28,7 +28,7 @@ export function HeroSpotCard({ spot, rank }: HeroSpotCardProps) {
 
   return (
     <Link href={`/spots/${spot.spot.id}`} className="block">
-    <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 p-5 md:p-6 flex flex-col gap-3 hover:bg-white/20 transition-colors cursor-pointer">
+    <div className="rounded-2xl bg-surface-bright/10 backdrop-blur-md border border-white/20 p-5 md:p-6 flex flex-col gap-3 hover:bg-surface-bright/20 transition-colors cursor-pointer">
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-white/70 uppercase tracking-wider">
           {RANK_LABELS[rank]}

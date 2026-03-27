@@ -16,7 +16,7 @@ export async function GET() {
 
     return NextResponse.json({ forecasts: data });
   } catch (error) {
-    console.error("Wind API error:", error);
+    console.error("Wind API error:", error instanceof Error ? error.message : "Unknown error");
     return NextResponse.json(
       { error: "Failed to fetch wind data" },
       { status: 500 }

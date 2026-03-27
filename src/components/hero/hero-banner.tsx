@@ -14,7 +14,7 @@ export function HeroBanner({ spots, loading }: HeroBannerProps) {
     <section className="relative bg-gradient-to-br from-kite-950 via-kite-800 to-kite-600 overflow-hidden">
       {/* Decorative background elements */}
       <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-10 left-10 w-72 h-72 rounded-full bg-white blur-3xl" />
+        <div className="absolute top-10 left-10 w-72 h-72 rounded-full bg-surface-bright blur-3xl" />
         <div className="absolute bottom-10 right-10 w-96 h-96 rounded-full bg-kite-400 blur-3xl" />
       </div>
 
@@ -24,7 +24,7 @@ export function HeroBanner({ spots, loading }: HeroBannerProps) {
             Where&apos;s the wind?
           </h1>
           <p className="text-lg md:text-xl text-white/60 max-w-2xl mx-auto">
-            Live conditions at 25+ kite spots worldwide. Find your next session.
+            Live conditions at 25+ wind sport spots worldwide. Find your next session.
           </p>
         </div>
 

@@ -13,8 +13,8 @@ export function HotelCard({ hotel }: HotelCardProps) {
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="font-semibold text-slate-900 truncate">{hotel.name}</h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h3 className="font-semibold text-on-surface truncate">{hotel.name}</h3>
+          <p className="text-xs text-on-surface-variant mt-0.5">
             {hotel.distanceToSpotKm} km from nearest spot
           </p>
         </div>
@@ -39,14 +39,14 @@ export function HotelCard({ hotel }: HotelCardProps) {
             </svg>
           ))}
         </div>
-        <span className="text-xs font-medium text-slate-600">{hotel.rating}</span>
-        <span className="text-xs text-slate-400">({hotel.reviewCount} reviews)</span>
+        <span className="text-xs font-medium text-on-surface-variant">{hotel.rating}</span>
+        <span className="text-xs text-on-surface-variant">({hotel.reviewCount} reviews)</span>
       </div>
 
       {/* Price */}
-      <p className="text-lg font-bold text-slate-900">
+      <p className="text-lg font-bold text-on-surface">
         ${hotel.pricePerNightUsd}
-        <span className="text-xs font-normal text-slate-500"> / night</span>
+        <span className="text-xs font-normal text-on-surface-variant"> / night</span>
       </p>
 
       {/* Amenities */}
@@ -54,7 +54,7 @@ export function HotelCard({ hotel }: HotelCardProps) {
         {hotel.amenities.slice(0, 4).map((amenity) => (
           <span
             key={amenity}
-            className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full"
+            className="text-xs bg-surface-container text-on-surface-variant px-2 py-0.5 rounded-full"
           >
             {amenity}
           </span>
@@ -64,7 +64,7 @@ export function HotelCard({ hotel }: HotelCardProps) {
       {/* Book button placeholder */}
       <button
         disabled
-        className="mt-auto w-full py-2 rounded-lg bg-slate-100 text-sm font-medium text-slate-400 cursor-not-allowed"
+        className="mt-auto w-full py-2 rounded-lg bg-surface-container text-sm font-medium text-on-surface-variant cursor-not-allowed"
       >
         Book — coming soon
       </button>

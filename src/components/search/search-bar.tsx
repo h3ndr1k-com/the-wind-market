@@ -67,15 +67,15 @@ export function SearchBar({
 
   return (
     <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 z-10">
-      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-2 md:p-3">
+      <div className="bg-surface-bright rounded-2xl shadow-xl border border-outline p-2 md:p-3">
         <div className="flex flex-col sm:flex-row items-stretch" ref={calendarRef}>
           {/* Location */}
           <button
             onClick={onLocationToggle}
-            className="flex items-center gap-2 px-4 py-3 rounded-xl hover:bg-slate-50 transition-colors text-left sm:border-r border-slate-200 min-w-0 sm:min-w-[200px]"
+            className="flex items-center gap-2 px-4 py-3 rounded-xl hover:bg-surface-container-low transition-colors text-left sm:border-r border-outline min-w-0 sm:min-w-[200px]"
           >
             <svg
-              className={`w-5 h-5 flex-shrink-0 ${userLocation ? "text-kite-500" : "text-slate-400"}`}
+              className={`w-5 h-5 flex-shrink-0 ${userLocation ? "text-kite-500" : "text-on-surface-variant"}`}
               fill="none"
               viewBox="0 0 24 24"
               strokeWidth={1.5}
@@ -93,40 +93,40 @@ export function SearchBar({
               />
             </svg>
             {locationLoading ? (
-              <span className="text-sm text-slate-400">Detecting...</span>
+              <span className="text-sm text-on-surface-variant">Detecting...</span>
             ) : nearestAirport ? (
               <div className="min-w-0">
-                <p className="text-xs text-slate-400 leading-tight">From</p>
-                <p className="text-sm font-medium text-slate-900 truncate">
+                <p className="text-xs text-on-surface-variant leading-tight">From</p>
+                <p className="text-sm font-medium text-on-surface truncate">
                   {nearestAirport.code} — {nearestAirport.city}
                 </p>
               </div>
             ) : (
               <div className="min-w-0">
-                <p className="text-xs text-slate-400 leading-tight">From</p>
+                <p className="text-xs text-on-surface-variant leading-tight">From</p>
                 <p className="text-sm font-medium text-kite-600">Use my location</p>
               </div>
             )}
           </button>
 
           {/* Depart date */}
-          <div className="relative flex-1 sm:border-r border-slate-200">
+          <div className="relative flex-1 sm:border-r border-outline">
             <button
               onClick={() => setActiveCalendar(activeCalendar === "depart" ? null : "depart")}
-              className="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 transition-colors"
+              className="w-full text-left px-4 py-3 rounded-xl hover:bg-surface-container-low transition-colors"
             >
-              <p className="text-xs text-slate-400 leading-tight">Depart</p>
+              <p className="text-xs text-on-surface-variant leading-tight">Depart</p>
               {departDate ? (
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm font-medium text-on-surface">
                   {format(departDate, "EEE, MMM d")}
                 </p>
               ) : (
-                <p className="text-sm text-slate-400">Pick a date</p>
+                <p className="text-sm text-on-surface-variant">Pick a date</p>
               )}
             </button>
 
             {activeCalendar === "depart" && (
-              <div className="absolute top-full left-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 p-3 z-50">
+              <div className="absolute top-full left-0 mt-2 bg-surface-bright rounded-xl shadow-2xl border border-outline p-3 z-50">
                 <DayPicker
                   mode="single"
                   selected={departDate}
@@ -143,23 +143,23 @@ export function SearchBar({
           </div>
 
           {/* Return date */}
-          <div className="relative flex-1 sm:border-r border-slate-200">
+          <div className="relative flex-1 sm:border-r border-outline">
             <button
               onClick={() => setActiveCalendar(activeCalendar === "return" ? null : "return")}
-              className="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 transition-colors"
+              className="w-full text-left px-4 py-3 rounded-xl hover:bg-surface-container-low transition-colors"
             >
-              <p className="text-xs text-slate-400 leading-tight">Return</p>
+              <p className="text-xs text-on-surface-variant leading-tight">Return</p>
               {returnDate ? (
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm font-medium text-on-surface">
                   {format(returnDate, "EEE, MMM d")}
                 </p>
               ) : (
-                <p className="text-sm text-slate-400">Pick a date</p>
+                <p className="text-sm text-on-surface-variant">Pick a date</p>
               )}
             </button>
 
             {activeCalendar === "return" && (
-              <div className="absolute top-full left-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 p-3 z-50">
+              <div className="absolute top-full left-0 mt-2 bg-surface-bright rounded-xl shadow-2xl border border-outline p-3 z-50">
                 <DayPicker
                   mode="single"
                   selected={returnDate}

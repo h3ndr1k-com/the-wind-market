@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface TopNavProps {
   activeTab?: "explore" | "destinations" | "community";
@@ -9,8 +10,8 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
     <nav className="fixed top-0 w-full z-50 bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-6 py-4">
       <Link href="/" className="flex items-center gap-2">
         <span className="material-symbols-outlined text-primary">waves</span>
-        <span className="text-2xl font-black text-primary tracking-widest uppercase font-headline">
-          OCEANIC
+        <span className="text-xl font-black text-primary tracking-wide uppercase font-headline">
+          The Wind Market
         </span>
       </Link>
 
@@ -36,7 +37,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           Destinations
         </Link>
         <Link
-          href="/"
+          href="/community"
           className={`font-medium transition-opacity hover:opacity-80 ${
             activeTab === "community"
               ? "text-primary"
@@ -48,6 +49,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
       </div>
 
       <div className="flex items-center gap-3">
+        <ThemeToggle />
         <button className="p-2 text-on-surface-variant hover:text-primary transition-colors">
           <span className="material-symbols-outlined">search</span>
         </button>

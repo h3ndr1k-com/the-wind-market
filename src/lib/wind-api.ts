@@ -4,12 +4,14 @@ const CACHE = new Map<string, { data: Map<string, HourlyWind[]>; timestamp: numb
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
 
 function parseResponse(response: OpenMeteoResponse): HourlyWind[] {
-  const { time, wind_speed_10m, wind_direction_10m, wind_gusts_10m } = response.hourly;
+  const { time, wind_speed_10m, wind_direction_10m, wind_gusts_10m, temperature_2m, precipitation } = response.hourly;
   return time.map((t, i) => ({
     time: t,
     windSpeedKts: Math.round(wind_speed_10m[i] * 10) / 10,
     windDirectionDeg: wind_direction_10m[i],
     gustSpeedKts: Math.round(wind_gusts_10m[i] * 10) / 10,
+    temperatureC: temperature_2m ? Math.round(temperature_2m[i]) : undefined,
+    precipitationMm: precipitation ? Math.round(precipitation[i] * 10) / 10 : undefined,
   }));
 }
 
@@ -17,7 +19,7 @@ async function fetchSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.searchParams.set("latitude", spot.lat.toString());
   url.searchParams.set("longitude", spot.lon.toString());
-  url.searchParams.set("hourly", "wind_speed_10m,wind_direction_10m,wind_gusts_10m");
+  url.searchParams.set("hourly", "wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation");
   url.searchParams.set("wind_speed_unit", "kn");
   url.searchParams.set("forecast_days", "16");
   url.searchParams.set("timezone", "UTC");
@@ -37,7 +39,7 @@ async function fetchBatch(spots: KiteSpot[]): Promise<Map<string, HourlyWind[]>>
       const forecast = await fetchSpotForecast(spot);
       results.set(spot.id, forecast);
     } catch (err) {
-      console.error(`Failed to fetch forecast for ${spot.name}:`, err);
+      console.error(`Failed to fetch forecast for ${spot.name}:`, err instanceof Error ? err.message : "Unknown error");
       results.set(spot.id, []);
     }
   });

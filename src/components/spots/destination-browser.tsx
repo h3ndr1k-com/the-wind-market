@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { KiteSpot, KiteLocation, HourlyWind, RankedLocation } from "@/types";
 import { KITE_LOCATIONS, REGIONS } from "@/lib/spots-data";
 import { rankLocations } from "@/lib/scoring";
+import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { LocationCard } from "@/components/locations/location-card";
 import { SpotCardSkeleton } from "@/components/ui/loading-skeleton";
 
@@ -36,21 +37,23 @@ export function DestinationBrowser({ spots, forecasts }: DestinationBrowserProps
     return KITE_LOCATIONS.filter((l) => countries.includes(l.country));
   }, [activeRegion]);
 
+  const { sportMode } = useSportMode();
+
   // Rank locations by best child spot's wind
   const rankedLocations: RankedLocation[] = useMemo(() => {
     if (!forecasts) return [];
-    return rankLocations(filteredLocations, spotsByLocation, forecasts, null, null);
-  }, [filteredLocations, spotsByLocation, forecasts]);
+    return rankLocations(filteredLocations, spotsByLocation, forecasts, null, null, sportMode);
+  }, [filteredLocations, spotsByLocation, forecasts, sportMode]);
 
   const displayed = showAll ? rankedLocations : rankedLocations.slice(0, 6);
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
       <div className="mb-8">
-        <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
-          Explore Kite Destinations
+        <h2 className="text-2xl md:text-3xl font-bold text-on-surface">
+          Explore Destinations
         </h2>
-        <p className="text-sm text-slate-500 mt-1">
+        <p className="text-sm text-on-surface-variant mt-1">
           Browse destinations by region, ranked by current wind conditions
         </p>
       </div>
@@ -67,7 +70,7 @@ export function DestinationBrowser({ spots, forecasts }: DestinationBrowserProps
             className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
               activeRegion === region
                 ? "bg-kite-500 text-white"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"
             }`}
           >
             {region}
@@ -84,7 +87,7 @@ export function DestinationBrowser({ spots, forecasts }: DestinationBrowserProps
         </div>
       ) : rankedLocations.length === 0 ? (
         <div className="text-center py-12">
-          <p className="text-slate-500">No destinations found for this region.</p>
+          <p className="text-on-surface-variant">No destinations found for this region.</p>
         </div>
       ) : (
         <>
@@ -98,7 +101,7 @@ export function DestinationBrowser({ spots, forecasts }: DestinationBrowserProps
             <div className="text-center mt-8">
               <button
                 onClick={() => setShowAll(true)}
-                className="px-6 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:border-kite-400 hover:text-kite-600 transition-colors"
+                className="px-6 py-2.5 rounded-xl border border-outline text-sm font-medium text-on-surface-variant hover:border-kite-400 hover:text-kite-600 transition-colors"
               >
                 See more destinations ({rankedLocations.length - 6} more)
               </button>

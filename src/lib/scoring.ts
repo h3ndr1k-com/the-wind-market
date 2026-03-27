@@ -10,15 +10,16 @@ export interface DayForecast {
   dominantDirection: number;
   kiteableHours: number;
 }
-import { haversineDistance, clamp } from "./utils";
+import { haversineDistance, clamp, degreesToCardinal } from "./utils";
 
-function scoreWindSpeed(avgKts: number): number {
-  if (avgKts < 8) return 0;
-  if (avgKts < 12) return 10 + ((avgKts - 8) / 4) * 30;
-  if (avgKts < 15) return 40 + ((avgKts - 12) / 3) * 30;
-  if (avgKts <= 25) return 80 + ((Math.min(avgKts, 22) - 15) / 7) * 20;
-  if (avgKts <= 30) return 100 - ((avgKts - 25) / 5) * 40;
-  return Math.max(20, 60 - ((avgKts - 30) / 10) * 40);
+function scoreWindSpeed(avgKts: number, sportMode: "kite" | "wing" = "kite"): number {
+  const effectiveKts = sportMode === "wing" ? avgKts + 5 : avgKts;
+  if (effectiveKts < 8) return 0;
+  if (effectiveKts < 12) return 10 + ((effectiveKts - 8) / 4) * 30;
+  if (effectiveKts < 15) return 40 + ((effectiveKts - 12) / 3) * 30;
+  if (effectiveKts <= 25) return 80 + ((Math.min(effectiveKts, 22) - 15) / 7) * 20;
+  if (effectiveKts <= 30) return 100 - ((effectiveKts - 25) / 5) * 40;
+  return Math.max(20, 60 - ((effectiveKts - 30) / 10) * 40);
 }
 
 function scoreConsistency(speeds: number[]): number {
@@ -58,7 +59,7 @@ function dominantDirection(directions: number[]): number {
   return Math.round(avg);
 }
 
-export function scoreWind(hourly: HourlyWind[]): {
+export function scoreWind(hourly: HourlyWind[], sportMode: "kite" | "wing" = "kite"): {
   score: number;
   avgSpeedKts: number;
   peakSpeedKts: number;
@@ -75,7 +76,7 @@ export function scoreWind(hourly: HourlyWind[]): {
   const avgSpeed = speeds.reduce((a, b) => a + b, 0) / speeds.length;
   const peakSpeed = Math.max(...speeds);
 
-  const speedScore = scoreWindSpeed(avgSpeed);
+  const speedScore = scoreWindSpeed(avgSpeed, sportMode);
   const consistencyScore = scoreConsistency(speeds);
   const gustScore = scoreGustFactor(speeds, gusts);
 
@@ -127,7 +128,7 @@ function filterDaytimeHours(hourly: HourlyWind[], targetDate: Date | null): Hour
   });
 }
 
-export function groupForecastByDay(hourly: HourlyWind[]): DayForecast[] {
+export function groupForecastByDay(hourly: HourlyWind[], sportMode: "kite" | "wing" = "kite"): DayForecast[] {
   const dayMap = new Map<string, HourlyWind[]>();
 
   for (const h of hourly) {
@@ -144,8 +145,9 @@ export function groupForecastByDay(hourly: HourlyWind[]): DayForecast[] {
         return hour >= 8 && hour <= 18;
       });
       const source = daytime.length > 0 ? daytime : all;
-      const wind = scoreWind(source);
-      const kiteableHours = daytime.filter((h) => h.windSpeedKts >= 12).length;
+      const wind = scoreWind(source, sportMode);
+      const minKts = sportMode === "wing" ? 10 : 15;
+      const kiteableHours = daytime.filter((h) => h.windSpeedKts >= minKts).length;
       return { date, daytime, all, kiteableHours, ...wind };
     });
 }
@@ -154,12 +156,13 @@ export function rankSpots(
   spots: KiteSpot[],
   forecasts: Map<string, HourlyWind[]>,
   targetDate: Date | null,
-  userLocation: UserLocation | null
+  userLocation: UserLocation | null,
+  sportMode: "kite" | "wing" = "kite"
 ): RankedSpot[] {
   const ranked = spots.map((spot) => {
     const allHourly = forecasts.get(spot.id) || [];
     const filtered = filterDaytimeHours(allHourly, targetDate);
-    const wind = scoreWind(filtered);
+    const wind = scoreWind(filtered, sportMode);
     const proximity = scoreProximity(spot, userLocation);
     const composite = Math.round(wind.score * 0.75 + proximity * 0.25);
 
@@ -183,11 +186,12 @@ export function rankLocations(
   spotsByLocation: Map<string, KiteSpot[]>,
   forecasts: Map<string, HourlyWind[]>,
   targetDate: Date | null,
-  userLocation: UserLocation | null
+  userLocation: UserLocation | null,
+  sportMode: "kite" | "wing" = "kite"
 ): RankedLocation[] {
   const ranked = locations.map((location) => {
     const spots = spotsByLocation.get(location.slug) || [];
-    const rankedSpots = rankSpots(spots, forecasts, targetDate, userLocation);
+    const rankedSpots = rankSpots(spots, forecasts, targetDate, userLocation, sportMode);
     const bestSpot = rankedSpots[0] ?? {
       spot: spots[0],
       windScore: 0,
@@ -272,4 +276,100 @@ export function rankSpotsForSixMonths(
   }
 
   return opportunities.sort((a, b) => b.compositeScore - a.compositeScore);
+}
+
+export interface BestWindow {
+  day: string;        // "Saturday"
+  date: string;       // "2026-03-28"
+  startHour: number;
+  endHour: number;
+  avgWindKts: number;
+  minWindKts: number;
+  maxWindKts: number;
+  direction: string;  // "NE"
+  recommendedSize: string;
+}
+
+export function recommendKiteSize(windKts: number, sportMode: "kite" | "wing" = "kite"): string {
+  if (sportMode === "wing") {
+    if (windKts >= 25) return "3.5m wing";
+    if (windKts >= 20) return "4m wing";
+    if (windKts >= 15) return "5m wing";
+    if (windKts >= 10) return "6m wing";
+    return "7m+ wing";
+  }
+  if (windKts >= 28) return "7m";
+  if (windKts >= 22) return "9m";
+  if (windKts >= 18) return "10m";
+  if (windKts >= 15) return "12m";
+  if (windKts >= 12) return "14m";
+  return "17m+";
+}
+
+export function findBestWindow(
+  hourly: HourlyWind[],
+  sportMode: "kite" | "wing" = "kite",
+  windowSize: number = 4
+): BestWindow | null {
+  const minKts = sportMode === "wing" ? 10 : 15;
+
+  // Filter to daytime hours only (8-18)
+  const daytime = hourly.filter((h) => {
+    const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+    return hour >= 8 && hour <= 18;
+  });
+
+  if (daytime.length < windowSize) return null;
+
+  let bestAvg = 0;
+  let bestStart = 0;
+
+  for (let i = 0; i <= daytime.length - windowSize; i++) {
+    const window = daytime.slice(i, i + windowSize);
+    // All hours must be from the same day
+    const day0 = window[0].time.split("T")[0];
+    const dayLast = window[window.length - 1].time.split("T")[0];
+    if (day0 !== dayLast) continue;
+
+    // All hours must be rideable
+    const allRideable = window.every((h) => h.windSpeedKts >= minKts);
+    if (!allRideable) continue;
+
+    const avg = window.reduce((s, h) => s + h.windSpeedKts, 0) / windowSize;
+    // Prefer wind in the "sweet spot" (18-25 for kite, 12-20 for wing)
+    const optMin = sportMode === "wing" ? 12 : 18;
+    const optMax = sportMode === "wing" ? 20 : 25;
+    const sweetSpotBonus = avg >= optMin && avg <= optMax ? 10 : 0;
+
+    if (avg + sweetSpotBonus > bestAvg) {
+      bestAvg = avg + sweetSpotBonus;
+      bestStart = i;
+    }
+  }
+
+  if (bestAvg === 0) return null;
+
+  const window = daytime.slice(bestStart, bestStart + windowSize);
+  const speeds = window.map((h) => h.windSpeedKts);
+  const directions = window.map((h) => h.windDirectionDeg);
+  const avgWind = speeds.reduce((a, b) => a + b, 0) / speeds.length;
+  const dir = dominantDirection(directions);
+  const startHour = parseInt(window[0].time.split("T")[1].split(":")[0], 10);
+  const endHour = parseInt(window[window.length - 1].time.split("T")[1].split(":")[0], 10) + 1;
+
+  const dateStr = window[0].time.split("T")[0];
+  const date = new Date(dateStr + "T12:00:00Z");
+  const dayName = date.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+
+  return {
+    day: dayName,
+    date: dateStr,
+    startHour,
+    endHour,
+    avgWindKts: Math.round(avgWind),
+    minWindKts: Math.round(Math.min(...speeds)),
+    maxWindKts: Math.round(Math.max(...speeds)),
+    direction: degreesToCardinal(dir),
+    recommendedSize: recommendKiteSize(avgWind, sportMode),
+  };
 }

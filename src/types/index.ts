@@ -31,6 +31,8 @@ export interface HourlyWind {
   windSpeedKts: number;
   windDirectionDeg: number;
   gustSpeedKts: number;
+  temperatureC?: number;
+  precipitationMm?: number;
 }
 
 export interface SpotForecast {
@@ -62,6 +64,8 @@ export interface OpenMeteoResponse {
     wind_speed_10m: number[];
     wind_direction_10m: number[];
     wind_gusts_10m: number[];
+    temperature_2m?: number[];
+    precipitation?: number[];
   };
 }
 
@@ -102,6 +106,50 @@ export interface MockHotel {
 export interface TripSearch {
   departDate: Date;
   returnDate: Date;
+}
+
+
+// --- Community Types ---
+
+export interface CommunityUser {
+  id: string;
+  name: string;
+  skillLevel: SkillLevel;
+  homeBase: string;
+  spotsVisited: string[];
+  sessionsCount: number;
+  memberSince: string;
+  bio: string;
+}
+
+export interface SpotReview {
+  id: string;
+  spotId: string;
+  userId: string;
+  rating: number;
+  windConditions: {
+    avgWindKts: number;
+    direction: string;
+    gusty: boolean;
+  };
+  waterCondition: WaterCondition;
+  visitDate: string;
+  title: string;
+  body: string;
+  helpful: number;
+  createdAt: string;
+}
+
+export type ActivityType = "review" | "check_in" | "trip_planned";
+
+export interface ActivityFeedItem {
+  id: string;
+  type: ActivityType;
+  userId: string;
+  spotId: string;
+  timestamp: string;
+  reviewId?: string;
+  message?: string;
 }
 
 export type SeasonLabel = "Prime" | "Shoulder" | "Off Season";
