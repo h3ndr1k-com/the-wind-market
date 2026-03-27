@@ -149,7 +149,7 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
             <tbody className="">
               {loading
                 ? Array.from({ length: 3 }).map((_, i) => (
-                    <tr key={i} className="animate-pulse bg-surface-container-low shadow-sm">
+                    <tr key={i} className="animate-pulse bg-surface-container shadow-sm border border-outline-variant/10">
                       <td className="px-8 py-6 rounded-l-2xl">
                         <div className="h-5 w-8 bg-surface-container rounded" />
                       </td>
@@ -183,7 +183,7 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
                     return (
                       <tr
                         key={ranked.spot.id}
-                        className="bg-surface-container-low hover:bg-surface-container transition-colors group cursor-pointer shadow-sm"
+                        className="bg-surface-container hover:bg-surface-container-high transition-colors group cursor-pointer shadow-sm border border-outline-variant/10"
                       >
                         <td
                           className={`px-8 py-6 rounded-l-2xl font-headline font-bold italic ${

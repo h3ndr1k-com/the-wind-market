@@ -246,7 +246,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           {/* Score Breakdown */}
           <section className="grid md:grid-cols-2 gap-6">
             {/* Riding Time & Quiver & Wind Rose */}
-            <div className="bg-surface-container-low p-6 md:p-8 rounded-xl border border-outline-variant/10 md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
+            <div className="bg-surface-container p-6 md:p-8 rounded-xl border border-outline-variant/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
               <div className="flex flex-col h-full justify-between md:col-span-3">
                 <div>
                   <div className="mb-0">
@@ -371,7 +371,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
 
           {/* Conditions */}
           <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-surface-container p-6 rounded-xl flex items-start gap-4">
+            <div className="bg-surface-container p-6 rounded-xl flex items-start gap-4 border border-outline-variant/20 shadow-sm">
               <div className="bg-primary/10 p-3 rounded-lg">
                 <span className="material-symbols-outlined text-primary">
                   waves
@@ -389,7 +389,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
               </div>
             </div>
 
-            <div className="bg-surface-container p-6 rounded-xl flex items-start gap-4">
+            <div className="bg-surface-container p-6 rounded-xl flex items-start gap-4 border border-outline-variant/20 shadow-sm">
               <div className="bg-primary/10 p-3 rounded-lg">
                 <span className="material-symbols-outlined text-primary">
                   air
@@ -405,7 +405,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
               </div>
             </div>
 
-            <div className="bg-surface-container p-6 rounded-xl flex items-start gap-4">
+            <div className="bg-surface-container p-6 rounded-xl flex items-start gap-4 border border-outline-variant/20 shadow-sm">
               <div className="bg-primary/10 p-3 rounded-lg">
                 <span className="material-symbols-outlined text-primary">
                   calendar_month
