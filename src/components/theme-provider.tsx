@@ -31,7 +31,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     root.classList.remove("dark", "light");
     root.classList.add(theme);
     root.style.colorScheme = theme;
-    root.style.background = theme === "dark" ? "#0e131e" : "#f8f9ff";
     localStorage.setItem("theme", theme);
   }, [theme, mounted]);
 
