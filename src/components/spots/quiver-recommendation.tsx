@@ -73,8 +73,21 @@ interface QuiverRec {
   size: number;
   label: string;
   windRange: string;
-  pct: number; // % of rideable hours covered
+  pct: number; // % of daytime forecast hours that fall in this bracket
 }
+
+// Fixed wind brackets — each always produces a distinct kite size at any rider weight.
+// `refWindKts` is the wind speed used to compute the bracket's kite size. Using the LOW
+// end of each bracket sizes you up for the lightest wind you'll see in that band,
+// which is generally how riders pick a kite (you'd rather be slightly overpowered
+// than under).
+// TODO(hendrik): confirm these brackets feel right. Defaults below produce
+//   14m / 10m / 8m at 70kg, 15m / 11m / 9m at 80kg.
+const WIND_BRACKETS = [
+  { label: "Light wind",  minKts: 12, maxKts: 18, refWindKts: 12 },
+  { label: "Medium wind", minKts: 18, maxKts: 24, refWindKts: 18 },
+  { label: "Strong wind", minKts: 24, maxKts: 99, refWindKts: 24 },
+];
 
 function buildQuiver(
   hourly: HourlyWind[],
@@ -87,131 +100,25 @@ function buildQuiver(
     return hour >= 8 && hour <= 18;
   });
 
-  const minRideable = 12;
-  const rideable = daytime.filter((h) => h.windSpeedKts >= minRideable);
-  if (rideable.length === 0) return [];
+  if (daytime.length === 0) return [];
 
-  const winds = rideable.map((h) => h.windSpeedKts);
-  const minWind = Math.min(...winds);
-  const maxWind = Math.max(...winds);
-
-  // Calculate exact sizes for the wind extremes
-  const sizeForLight = sizeForWind(minWind, weightKg, sport);
-  const sizeForStrong = sizeForWind(maxWind, weightKg, sport);
-
-  // Snap to standard sizes
-  const bigKite = snapToStandard(sizeForLight, sport); // light wind = bigger kite
-  const smallKite = snapToStandard(sizeForStrong, sport); // strong wind = smaller kite
-
-  if (bigKite === smallKite) {
-    // Narrow wind range — one kite does it all
-    return [{
-      size: bigKite,
-      label: "All-round",
-      windRange: `${Math.round(minWind)}–${Math.round(maxWind)} kts`,
-      pct: 100,
-    }];
-  }
-
-  // Check if there's a meaningful gap that needs a mid kite
-  const sizes = sport === "wing" ? STANDARD_WING_SIZES : STANDARD_KITE_SIZES;
-
-  const stepsApart = Math.abs(sizes.indexOf(bigKite) - sizes.indexOf(smallKite));
-
-  if (stepsApart <= 1) {
-    // Adjacent sizes — recommend both
-    return buildTwoKiteRecs(rideable, daytime.length, weightKg, sport, bigKite, smallKite);
-  }
-
-  // Wide range — pick a mid kite
-  const midExact = sizeForWind((minWind + maxWind) / 2, weightKg, sport);
-  let midKite = snapToStandard(midExact, sport);
-
-  // Make sure mid is actually between big and small
-  if (midKite >= bigKite) midKite = sizes[sizes.indexOf(bigKite) - 1] ?? bigKite;
-  if (midKite <= smallKite) midKite = sizes[sizes.indexOf(smallKite) + 1] ?? smallKite;
-
-  // If mid collapsed to one of the extremes, just do two kites
-  if (midKite === bigKite || midKite === smallKite || midKite < smallKite || midKite > bigKite) {
-    return buildTwoKiteRecs(rideable, daytime.length, weightKg, sport, bigKite, smallKite);
-  }
-
-  // Three kites
-  return buildThreeKiteRecs(rideable, daytime.length, weightKg, sport, bigKite, midKite, smallKite);
-}
-
-function buildTwoKiteRecs(
-  rideable: HourlyWind[],
-  totalDaytime: number,
-  weightKg: number,
-  sport: "kite" | "wing",
-  bigKite: number,
-  smallKite: number
-): QuiverRec[] {
-  const midpoint = (bigKite + smallKite) / 2;
-  const bigHours = rideable.filter((h) => sizeForWind(h.windSpeedKts, weightKg, sport) >= midpoint);
-  const smallHours = rideable.filter((h) => sizeForWind(h.windSpeedKts, weightKg, sport) < midpoint);
-
-  const recs: QuiverRec[] = [];
-  if (bigHours.length > 0) {
-    const winds = bigHours.map((h) => h.windSpeedKts);
-    recs.push({
-      size: bigKite,
-      label: "Light wind",
-      windRange: `${Math.round(Math.min(...winds))}–${Math.round(Math.max(...winds))} kts`,
-      pct: Math.round((bigHours.length / totalDaytime) * 100),
-    });
-  }
-  if (smallHours.length > 0) {
-    const winds = smallHours.map((h) => h.windSpeedKts);
-    recs.push({
-      size: smallKite,
-      label: "Strong wind",
-      windRange: `${Math.round(Math.min(...winds))}–${Math.round(Math.max(...winds))} kts`,
-      pct: Math.round((smallHours.length / totalDaytime) * 100),
-    });
-  }
-  return recs;
-}
-
-function buildThreeKiteRecs(
-  rideable: HourlyWind[],
-  totalDaytime: number,
-  weightKg: number,
-  sport: "kite" | "wing",
-  bigKite: number,
-  midKite: number,
-  smallKite: number
-): QuiverRec[] {
-  const upperThreshold = (bigKite + midKite) / 2;
-  const lowerThreshold = (midKite + smallKite) / 2;
-
-  const bigHours = rideable.filter((h) => sizeForWind(h.windSpeedKts, weightKg, sport) >= upperThreshold);
-  const midHours = rideable.filter((h) => {
-    const s = sizeForWind(h.windSpeedKts, weightKg, sport);
-    return s < upperThreshold && s >= lowerThreshold;
+  return WIND_BRACKETS.map((bracket) => {
+    const hoursInBracket = daytime.filter(
+      (h) => h.windSpeedKts >= bracket.minKts && h.windSpeedKts < bracket.maxKts
+    );
+    const exactSize = sizeForWind(bracket.refWindKts, weightKg, sport);
+    const size = snapToStandard(exactSize, sport);
+    const rangeLabel =
+      bracket.maxKts >= 99
+        ? `${bracket.minKts}+ kts`
+        : `${bracket.minKts}–${bracket.maxKts} kts`;
+    return {
+      size,
+      label: bracket.label,
+      windRange: rangeLabel,
+      pct: Math.round((hoursInBracket.length / daytime.length) * 100),
+    };
   });
-  const smallHours = rideable.filter((h) => sizeForWind(h.windSpeedKts, weightKg, sport) < lowerThreshold);
-
-  const recs: QuiverRec[] = [];
-  const groups = [
-    { hours: bigHours, size: bigKite, label: "Light wind" },
-    { hours: midHours, size: midKite, label: "Medium wind" },
-    { hours: smallHours, size: smallKite, label: "Strong wind" },
-  ];
-
-  for (const g of groups) {
-    if (g.hours.length > 0) {
-      const winds = g.hours.map((h) => h.windSpeedKts);
-      recs.push({
-        size: g.size,
-        label: g.label,
-        windRange: `${Math.round(Math.min(...winds))}–${Math.round(Math.max(...winds))} kts`,
-        pct: Math.round((g.hours.length / totalDaytime) * 100),
-      });
-    }
-  }
-  return recs;
 }
 
 const WEIGHT_PRESETS = [60, 70, 80, 90, 100];
@@ -226,6 +133,11 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
   );
 
   const hasData = recs.length > 0;
+  // Highlight the bracket with the most forecast hours (the kite you'll use most).
+  const primaryIdx = recs.reduce(
+    (best, rec, i, arr) => (rec.pct > arr[best].pct ? i : best),
+    0
+  );
   const SportIcon = sportMode === "wing" ? WingIcon : KiteIcon;
 
   return (
@@ -238,36 +150,47 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
         </h3>
       </div>
 
-      {/* Weight slider */}
+      {/* Weight stepper */}
       <div className="mb-6">
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider">
-            Rider Weight
-          </label>
-          <span className="text-sm font-mono font-bold text-primary">
-            {weightKg} kg
-          </span>
+        <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-2">
+          Rider Weight
+        </label>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-label="Decrease weight"
+            onClick={() => setWeightKg((w) => Math.max(40, w - 1))}
+            className="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface font-bold text-xl flex items-center justify-center hover:bg-primary/10 active:scale-95 transition"
+          >
+            −
+          </button>
+          <div className="flex-1 text-center">
+            <span className="text-3xl font-headline font-bold text-primary tabular-nums">
+              {weightKg}
+            </span>
+            <span className="text-sm text-on-surface-variant ml-1">kg</span>
+          </div>
+          <button
+            type="button"
+            aria-label="Increase weight"
+            onClick={() => setWeightKg((w) => Math.min(120, w + 1))}
+            className="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface font-bold text-xl flex items-center justify-center hover:bg-primary/10 active:scale-95 transition"
+          >
+            +
+          </button>
         </div>
 
-        <input
-          type="range"
-          min={40}
-          max={120}
-          step={1}
-          value={weightKg}
-          onChange={(e) => setWeightKg(Number(e.target.value))}
-          className="w-full h-2 rounded-full appearance-none cursor-pointer bg-surface-container-highest accent-primary [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:shadow-primary/30 [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-on-primary"
-        />
-
-        <div className="flex justify-between mt-2">
+        <div className="flex justify-between mt-3 gap-1">
           {WEIGHT_PRESETS.map((w) => (
             <button
               key={w}
+              type="button"
               onClick={() => setWeightKg(w)}
-              className={`px-2 py-1 rounded text-[10px] font-bold transition-colors ${
+              className={`flex-1 px-2 py-1.5 rounded-md text-[11px] font-bold transition-colors ${
                 weightKg === w
-                  ? "text-primary"
-                  : "text-on-surface-variant/50 hover:text-on-surface-variant"
+                  ? "bg-primary/15 text-primary"
+                  : "text-on-surface-variant/60 hover:text-on-surface-variant hover:bg-surface-container"
               }`}
             >
               {w}
@@ -276,67 +199,76 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
         </div>
       </div>
 
-      {/* Recommendation */}
+      {/* Recommendation — one main kite + also-bring suggestions */}
       {!hasData ? (
         <p className="text-sm text-on-surface-variant">
           Not enough wind in the forecast for riding.
         </p>
-      ) : (
-        <div className="space-y-3">
-          {recs.map((rec, i) => (
-            <div
-              key={rec.size}
-              className={`flex items-center gap-4 p-4 rounded-xl transition-colors ${
-                i === 0
-                  ? "bg-primary/10 border border-primary/30"
-                  : "bg-surface-container border border-outline-variant/10"
-              }`}
-            >
-              {/* Size */}
-              <div className="w-14 shrink-0 text-center">
-                <span
-                  className={`text-2xl font-headline font-bold block ${
-                    i === 0 ? "text-primary" : "text-on-surface"
-                  }`}
-                >
-                  {rec.size}
+      ) : (() => {
+        const mainRec = recs[primaryIdx];
+        const alsoBring = recs
+          .map((r, i) => ({ r, i }))
+          .filter(({ r, i }) => i !== primaryIdx && r.pct >= 10);
+
+        return (
+          <div>
+            {/* Main kite — hero block */}
+            <div className="flex items-center gap-4 p-5 rounded-xl bg-primary/10 border border-primary/30">
+              <div className="w-16 shrink-0 text-center">
+                <span className="text-3xl font-headline font-bold text-primary block leading-none">
+                  {mainRec.size}
                 </span>
                 <span className="text-[10px] uppercase font-bold text-on-surface-variant">
                   m²
                 </span>
               </div>
-
-              {/* Details */}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className={`text-xs font-bold uppercase tracking-wider ${
-                    i === 0 ? "text-primary" : "text-on-surface-variant"
-                  }`}>
-                    {rec.label}
-                  </span>
-                  <span className="text-xs font-mono text-on-surface-variant">
-                    {rec.windRange}
-                  </span>
+                <div className="text-[10px] uppercase font-bold text-primary tracking-wider mb-1">
+                  Main kite
                 </div>
-                {/* Usage bar */}
-                <div className="flex items-center gap-2">
-                  <div className="h-2 flex-1 bg-surface-container-highest rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-700 ease-out ${
-                        i === 0 ? "bg-primary" : "bg-outline"
-                      }`}
-                      style={{ width: `${rec.pct}%` }}
-                    />
-                  </div>
-                  <span className="text-xs font-bold w-9 text-right text-on-surface-variant">
-                    {rec.pct}%
-                  </span>
+                <div className="text-sm text-on-surface leading-snug">
+                  Covers <span className="font-bold">{mainRec.pct}%</span> of
+                  your riding · {mainRec.windRange}
                 </div>
               </div>
             </div>
-          ))}
-        </div>
-      )}
+
+            {/* Also-bring suggestions */}
+            {alsoBring.length > 0 && (
+              <div className="mt-4">
+                <div className="text-[10px] uppercase font-bold text-tertiary tracking-wider mb-2">
+                  Also bring
+                </div>
+                <div className="space-y-2">
+                  {alsoBring.map(({ r }) => {
+                    const reason =
+                      r.size > mainRec.size
+                        ? "for light days"
+                        : "if it spikes";
+                    return (
+                      <div
+                        key={r.size + r.label}
+                        className="flex items-center gap-3 px-3 py-2 rounded-lg bg-surface-container border border-outline-variant/10"
+                      >
+                        <span className="font-headline font-bold text-on-surface w-10 text-center">
+                          {r.size}
+                          <span className="text-[9px] text-on-surface-variant ml-0.5">m²</span>
+                        </span>
+                        <span className="text-xs text-on-surface-variant flex-1">
+                          {reason} · {r.windRange}
+                        </span>
+                        <span className="text-[11px] font-mono font-bold text-on-surface-variant">
+                          {r.pct}%
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       <p className="text-xs text-on-surface-variant mt-4 uppercase tracking-wider">
         Based on {weightKg}kg rider · forecast daytime wind
