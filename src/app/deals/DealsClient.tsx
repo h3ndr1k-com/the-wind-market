@@ -240,9 +240,56 @@ export function DealsClient({ spots }: DealsClientProps) {
   const { location } = useGeolocation();
   const [sortMode, setSortMode] = useState<SortMode>("roi");
 
-  const city = searchParams.get("city") || "";
+  const city = searchParams.get("city") || searchParams.get("from") || "";
   const departStr = searchParams.get("depart") || "";
   const returnStr = searchParams.get("return") || "";
+
+  // Filters from search window (see search-window.tsx handleSearch)
+  const minWind = searchParams.get("min_wind")
+    ? Number(searchParams.get("min_wind"))
+    : null;
+  const waterConditions = (searchParams.get("water") || "")
+    .split(",")
+    .filter(Boolean); // e.g. ["flat"], ["wave"], ["flat","wave"]
+  const skillLevels = (searchParams.get("skill") || "")
+    .split(",")
+    .filter(Boolean);
+
+  /**
+   * Decides whether a ranked spot should be shown given the user's filters.
+   *
+   * TODO (design decision — see comments in DealsClient for trade-offs):
+   *   1. minWind: compare against avgWindSpeedKts, peakWindSpeedKts, or
+   *      "has at least N kiteable hours at >= minWind" (check ranked.forecast)?
+   *   2. waterConditions: require ANY overlap with spot.conditions (inclusive)
+   *      or require EVERY selected condition to be present (strict)?
+   *   3. skillLevels: same question — any overlap vs. all required?
+   *
+   * Return true to keep the spot in the deals list, false to drop it.
+   */
+  function matchesFilters(ranked: RankedSpot): boolean {
+    // Wind: average across the window must clear the minimum
+    if (minWind != null && ranked.avgWindSpeedKts < minWind) return false;
+
+    // Water: every selected condition must be present on the spot
+    // (pick "flat" → spot must have flat; pick both → spot must have both)
+    if (
+      waterConditions.length > 0 &&
+      !waterConditions.every((c) => ranked.spot.conditions.includes(c))
+    ) {
+      return false;
+    }
+
+    // Skill: every selected level must be supported by the spot
+    if (
+      skillLevels.length > 0 &&
+      !skillLevels.every((s) => ranked.spot.skillLevels.includes(s))
+    ) {
+      return false;
+    }
+
+    return true;
+  }
 
   const departDate = departStr ? new Date(departStr) : null;
   const returnDate = returnStr ? new Date(returnStr) : null;
@@ -265,7 +312,7 @@ export function DealsClient({ spots }: DealsClientProps) {
 
   // Sort based on selected mode
   const sortedSpots = useMemo(() => {
-    const list = [...rankedSpots];
+    const list = rankedSpots.filter(matchesFilters);
     switch (sortMode) {
       case "wind":
         return list.sort((a, b) => b.windScore - a.windScore);
@@ -397,6 +444,21 @@ export function DealsClient({ spots }: DealsClientProps) {
               </span>
               <p className="text-on-surface-variant text-lg">
                 No wind data available for these dates.
+              </p>
+            </div>
+          )}
+
+          {!loading && rankedSpots.length > 0 && sortedSpots.length === 0 && (
+            <div className="text-center py-20">
+              <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
+                filter_alt_off
+              </span>
+              <p className="text-on-surface-variant text-lg mb-2">
+                No spots match your filters.
+              </p>
+              <p className="text-sm text-outline">
+                Try lowering the minimum wind speed or loosening water /
+                skill requirements.
               </p>
             </div>
           )}
