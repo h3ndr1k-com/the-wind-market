@@ -59,7 +59,7 @@ Requirements already delivered and live on Vercel. Listed here so traceability d
 
 ## v1 Requirements
 
-Requirements for the next committed milestone: **Phase 2 — Flight Price Integration**. Each maps to one of the Phase 2-A through Phase 2-D sub-phases defined in the roadmap.
+Requirements for the next committed milestone: **Phase 2 — Flight Price Integration**. Each maps to one of the Phase 2.1 through Phase 2.4 sub-phases defined in the roadmap.
 
 ### Flight API Integration (FLAPI)
 
@@ -69,7 +69,7 @@ Requirements for the next committed milestone: **Phase 2 — Flight Price Integr
 - [ ] **FLAPI-04**: Cache stores only `{ amount, currency, deepLinkUrl, flightOfferId, lastTicketingDate }` — never the full Amadeus offer
 - [ ] **FLAPI-05**: On Amadeus error, cache stores a negative result with reason for TTL duration to prevent retry storms
 - [ ] **FLAPI-06**: OAuth2 token refresh is handled by the SDK; no custom token cache
-- [ ] **FLAPI-07**: All 25 `nearest_airport` IATA codes in `spots-data.ts` are audited against Amadeus Airport Search before Phase 2-C launch
+- [ ] **FLAPI-07**: All 25 `nearest_airport` IATA codes in `spots-data.ts` are audited against Amadeus Airport Search before Phase 2.3 launch
 - [ ] **FLAPI-08**: Sandbox is used in development; production credentials must be wired and verified before any public URL is shared externally
 
 ### API Route & Validation (ROUTE)
@@ -86,7 +86,7 @@ Requirements for the next committed milestone: **Phase 2 — Flight Price Integr
 
 - [ ] **RATE-01**: `src/lib/flight-rate-limiter.ts` implements an in-memory sliding-window limiter (20 req/min per IP)
 - [ ] **RATE-02**: Rate limiter is applied inside the route handler (not Next.js middleware) to avoid Vercel Hobby billing cost
-- [ ] **RATE-03**: Rate limiting is live BEFORE the Phase 2-A endpoint is deployed
+- [ ] **RATE-03**: Rate limiting is live BEFORE the Phase 2.1 endpoint is deployed
 - [ ] **RATE-04**: Page load must not fetch prices for all 25 spots — fetch top 8 by wind score, lazy-load on scroll/hover
 - [ ] **RATE-05**: Origin airport input on the client is debounced at ≥ 600 ms before triggering a price fetch
 - [ ] **RATE-06**: Monthly Amadeus quota usage is observable (simple counter logged server-side) so quota exhaustion is diagnosable
@@ -215,64 +215,64 @@ Explicit exclusions with reasons. Prevents re-adding later under pressure.
 
 ## Traceability
 
-Maps each v1 requirement to its phase. Populated during roadmap creation. Phase numbering uses the 2-A / 2-B / 2-C / 2-D sub-phase structure from `research/SUMMARY.md`.
+Maps each v1 requirement to its phase. Phase numbering uses the 2.1 / 2.2 / 2.3 / 2.4 sub-phase structure from `ROADMAP.md`.
 
 | Requirement | Phase | Status |
 |---|---|---|
-| FLAPI-01 | Phase 2-A | Pending |
-| FLAPI-02 | Phase 2-A | Pending |
-| FLAPI-03 | Phase 2-A | Pending |
-| FLAPI-04 | Phase 2-A | Pending |
-| FLAPI-05 | Phase 2-A | Pending |
-| FLAPI-06 | Phase 2-A | Pending |
-| FLAPI-07 | Phase 2-C | Pending |
-| FLAPI-08 | Phase 2-D | Pending |
-| ROUTE-01 | Phase 2-A | Pending |
-| ROUTE-02 | Phase 2-A | Pending |
-| ROUTE-03 | Phase 2-A | Pending |
-| ROUTE-04 | Phase 2-A | Pending |
-| ROUTE-05 | Phase 2-A | Pending |
-| ROUTE-06 | Phase 2-A | Pending |
-| ROUTE-07 | Phase 2-A | Pending |
-| RATE-01 | Phase 2-A | Pending |
-| RATE-02 | Phase 2-A | Pending |
-| RATE-03 | Phase 2-A | Pending |
-| RATE-04 | Phase 2-C | Pending |
-| RATE-05 | Phase 2-B | Pending |
-| RATE-06 | Phase 2-A | Pending |
-| HOOK-01 | Phase 2-B | Pending |
-| HOOK-02 | Phase 2-B | Pending |
-| HOOK-03 | Phase 2-B | Pending |
-| HOOK-04 | Phase 2-B | Pending |
-| UI-01 | Phase 2-B | Pending |
-| UI-02 | Phase 2-B | Pending |
-| UI-03 | Phase 2-C | Pending |
-| UI-04 | Phase 2-C | Pending |
-| UI-05 | Phase 2-C | Pending |
-| UI-06 | Phase 2-C | Pending |
-| UI-07 | Phase 2-C | Pending |
-| UI-08 | Phase 2-C | Pending |
-| RANK-01 | Phase 2-C | Pending |
-| RANK-02 | Phase 2-C | Pending |
-| RANK-03 | Phase 2-C | Pending |
-| RANK-04 | Phase 2-C | Pending |
-| RANK-05 | Phase 2-C | Pending |
-| RANK-06 | Phase 2-C | Pending |
-| FAIL-01 | Phase 2-B | Pending |
-| FAIL-02 | Phase 2-B | Pending |
-| FAIL-03 | Phase 2-C | Pending |
-| FAIL-04 | Phase 2-B | Pending |
-| SEC-01 | Phase 2-D | Pending |
-| SEC-02 | Phase 2-A | Pending |
-| SEC-03 | Phase 2-A | Pending |
-| SEC-04 | Phase 2-A | Pending |
-| OBS-01 | Phase 2-A | Pending |
-| OBS-02 | Phase 2-C | Pending |
-| OBS-03 | Phase 2-C | Pending |
-| LAUNCH-01 | Phase 2-D | Pending |
-| LAUNCH-02 | Phase 2-D | Pending |
-| LAUNCH-03 | Phase 2-D | Pending |
-| LAUNCH-04 | Phase 2-D | Pending |
+| FLAPI-01 | Phase 2.1 | Pending |
+| FLAPI-02 | Phase 2.1 | Pending |
+| FLAPI-03 | Phase 2.1 | Pending |
+| FLAPI-04 | Phase 2.1 | Pending |
+| FLAPI-05 | Phase 2.1 | Pending |
+| FLAPI-06 | Phase 2.1 | Pending |
+| FLAPI-07 | Phase 2.3 | Pending |
+| FLAPI-08 | Phase 2.4 | Pending |
+| ROUTE-01 | Phase 2.1 | Pending |
+| ROUTE-02 | Phase 2.1 | Pending |
+| ROUTE-03 | Phase 2.1 | Pending |
+| ROUTE-04 | Phase 2.1 | Pending |
+| ROUTE-05 | Phase 2.1 | Pending |
+| ROUTE-06 | Phase 2.1 | Pending |
+| ROUTE-07 | Phase 2.1 | Pending |
+| RATE-01 | Phase 2.1 | Pending |
+| RATE-02 | Phase 2.1 | Pending |
+| RATE-03 | Phase 2.1 | Pending |
+| RATE-04 | Phase 2.3 | Pending |
+| RATE-05 | Phase 2.2 | Pending |
+| RATE-06 | Phase 2.1 | Pending |
+| HOOK-01 | Phase 2.2 | Pending |
+| HOOK-02 | Phase 2.2 | Pending |
+| HOOK-03 | Phase 2.2 | Pending |
+| HOOK-04 | Phase 2.2 | Pending |
+| UI-01 | Phase 2.2 | Pending |
+| UI-02 | Phase 2.2 | Pending |
+| UI-03 | Phase 2.3 | Pending |
+| UI-04 | Phase 2.3 | Pending |
+| UI-05 | Phase 2.3 | Pending |
+| UI-06 | Phase 2.3 | Pending |
+| UI-07 | Phase 2.3 | Pending |
+| UI-08 | Phase 2.3 | Pending |
+| RANK-01 | Phase 2.3 | Pending |
+| RANK-02 | Phase 2.3 | Pending |
+| RANK-03 | Phase 2.3 | Pending |
+| RANK-04 | Phase 2.3 | Pending |
+| RANK-05 | Phase 2.3 | Pending |
+| RANK-06 | Phase 2.3 | Pending |
+| FAIL-01 | Phase 2.2 | Pending |
+| FAIL-02 | Phase 2.2 | Pending |
+| FAIL-03 | Phase 2.3 | Pending |
+| FAIL-04 | Phase 2.2 | Pending |
+| SEC-01 | Phase 2.4 | Pending |
+| SEC-02 | Phase 2.1 | Pending |
+| SEC-03 | Phase 2.1 | Pending |
+| SEC-04 | Phase 2.1 | Pending |
+| OBS-01 | Phase 2.1 | Pending |
+| OBS-02 | Phase 2.3 | Pending |
+| OBS-03 | Phase 2.3 | Pending |
+| LAUNCH-01 | Phase 2.4 | Pending |
+| LAUNCH-02 | Phase 2.4 | Pending |
+| LAUNCH-03 | Phase 2.4 | Pending |
+| LAUNCH-04 | Phase 2.4 | Pending |
 
 **Coverage:**
 - v1 requirements: 53 total
@@ -282,4 +282,4 @@ Maps each v1 requirement to its phase. Populated during roadmap creation. Phase 
 ---
 
 *Requirements defined: 2026-04-09*
-*Last updated: 2026-04-09 after initial definition*
+*Last updated: 2026-04-09 after roadmap creation (phase notation updated to 2.1/2.2/2.3/2.4)*
