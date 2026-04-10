@@ -29,6 +29,12 @@ RATE-01, RATE-02, RATE-03, RATE-06,
 SEC-02, SEC-03, SEC-04,
 OBS-01
 
+**Plans:** 3 plans across 2 waves
+
+- [ ] 02.1-01-PLAN.md — Types foundation + in-memory rate limiter (Wave 1)
+- [ ] 02.1-02-PLAN.md — Middleware allowlist + Zod on wind route + .env.example (Wave 1, parallel)
+- [ ] 02.1-03-PLAN.md — Amadeus wrapper + cache + GET /api/flights/price route (Wave 2)
+
 **Deliverables:**
 - `src/app/api/flights/price/route.ts` — new GET endpoint
 - `src/lib/flight-api.ts` — Amadeus SDK wrapper with in-memory cache (10-min TTL)
@@ -277,3 +283,4 @@ User-submitted spot reviews, community spot additions with moderation, social fe
 ---
 
 *Roadmap created: 2026-04-09*
+*Phase 2.1 plans added: 2026-04-08*
