@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getAllSpots, getSpotBySlug } from "@/lib/spots-db";
 import { getLocationBySlug } from "@/lib/locations-data-helpers";
@@ -23,5 +24,9 @@ export default async function SpotPage({
   const hourly = forecasts.get(spot.id) ?? [];
   const location = spot.locationSlug ? getLocationBySlug(spot.locationSlug) : null;
 
-  return <SpotDetail spot={spot} hourly={hourly} location={location} />;
+  return (
+    <Suspense>
+      <SpotDetail spot={spot} hourly={hourly} location={location} />
+    </Suspense>
+  );
 }

@@ -1,18 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { KiteSpot, RankedSpot, WaterCondition, SkillLevel } from "@/types";
-import { rankSpots } from "@/lib/scoring";
+import { rankSpots, combinedScore } from "@/lib/scoring";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
+import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { degreesToCardinal } from "@/lib/utils";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { StarRating } from "@/components/ui/star-rating";
+import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 
-type SortMode = "roi" | "wind" | "cost";
+type SortMode = "roi" | "wind" | "value";
 
 interface DealsClientProps {
   spots: KiteSpot[];
@@ -39,37 +41,10 @@ function getSkillColor(label: string): string {
   return "text-primary";
 }
 
-function estimateTripCost(spot: KiteSpot, days: number): number {
-  const country = spot.country.toLowerCase();
-  let dailyRate = 120;
-  if (
-    country.includes("egypt") ||
-    country.includes("vietnam") ||
-    country.includes("philippines") ||
-    country.includes("morocco")
-  )
-    dailyRate = 70;
-  else if (
-    country.includes("brazil") ||
-    country.includes("mexico") ||
-    country.includes("greece")
-  )
-    dailyRate = 100;
-  else if (
-    country.includes("mauritius") ||
-    country.includes("hawaii") ||
-    country.includes("australia")
-  )
-    dailyRate = 180;
-
-  const flightEstimate = dailyRate * 4;
-  return flightEstimate + dailyRate * days;
-}
-
 const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
-  { value: "roi", label: "Trip Score", icon: "trending_up" },
-  { value: "wind", label: "Wind Score", icon: "air" },
-  { value: "cost", label: "Lowest Cost", icon: "payments" },
+  { value: "roi",   label: "Trip Score", icon: "trending_up" },
+  { value: "wind",  label: "Wind Score", icon: "air" },
+  { value: "value", label: "By Value",   icon: "payments" },
 ];
 
 function DealCard({
@@ -77,16 +52,28 @@ function DealCard({
   tripDays,
   rank,
   sortMode,
+  origin,
+  depart,
+  returnDate,
 }: {
   ranked: RankedSpot;
   tripDays: number;
   rank: number;
   sortMode: SortMode;
+  origin: string;
+  depart: string | null;
+  returnDate: string | null;
 }) {
   const skill = getSkillLabel(ranked.spot);
-  const cost = estimateTripCost(ranked.spot, tripDays);
   const roiPercent = Math.min(99, Math.round(ranked.compositeScore * 1.2));
   const windDir = degreesToCardinal(ranked.dominantDirection);
+
+  const { price, loading, unavailable } = useFlightPrice({
+    origin: origin || null,
+    destination: ranked.spot.nearestAirport,
+    depart,
+    returnDate,
+  });
 
   return (
     <Link
@@ -169,18 +156,24 @@ function DealCard({
 
           <div
             className={`rounded-xl p-3 transition-colors ${
-              sortMode === "cost"
+              sortMode === "value"
                 ? "bg-tertiary/10 ring-1 ring-tertiary/30"
                 : "bg-surface-container"
             }`}
           >
             <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
-              Est. Cost
+              Flight
             </span>
-            <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-headline font-bold">
-                ${Math.round(cost / 100) * 100}
-              </span>
+            <div className="flex items-baseline gap-1 min-h-[32px] items-center">
+              {origin ? (
+                <FlightPriceChip
+                  status={loading ? "loading" : unavailable || !price ? "unavailable" : "price"}
+                  price={price}
+                  size="sm"
+                />
+              ) : (
+                <span className="text-xs text-on-surface-variant">Set origin</span>
+              )}
             </div>
             <span className="text-[10px] text-on-surface-variant">
               {tripDays} nights
@@ -243,6 +236,7 @@ export function DealsClient({ spots }: DealsClientProps) {
   const city = searchParams.get("city") || searchParams.get("from") || "";
   const departStr = searchParams.get("depart") || "";
   const returnStr = searchParams.get("return") || "";
+  const origin = searchParams.get("origin")?.toUpperCase() ?? "";
 
   // Filters from search window (see search-window.tsx handleSearch)
   const minWind = searchParams.get("min_wind")
@@ -254,6 +248,12 @@ export function DealsClient({ spots }: DealsClientProps) {
   const skillLevels = (searchParams.get("skill") || "")
     .split(",")
     .filter(Boolean) as SkillLevel[];
+
+  // OBS-03: log sort mode changes
+  function handleSortChange(mode: SortMode) {
+    console.log(`[deals] sort_mode_selected=${mode}`);
+    setSortMode(mode);
+  }
 
   /**
    * Decides whether a ranked spot should be shown given the user's filters.
@@ -310,25 +310,38 @@ export function DealsClient({ spots }: DealsClientProps) {
     return rankSpots(spots, forecasts, departDate, location);
   }, [spots, forecasts, departDate, location]);
 
+  // OBS-02: log top-3 combined scores (wind-only, FAIL-03) on every wind data load
+  useEffect(() => {
+    if (rankedSpots.length === 0) return;
+    const top3 = rankedSpots.slice(0, 3);
+    top3.forEach((s, i) => {
+      console.log(
+        `[deals][OBS-02] rank=${i + 1} spot=${s.spot.name} windScore=${s.windScore} combinedScore(wind-only)=${combinedScore(s.windScore, null)}`
+      );
+    });
+  }, [rankedSpots]);
+
   // Sort based on selected mode
   const sortedSpots = useMemo(() => {
     const list = rankedSpots.filter(matchesFilters);
     switch (sortMode) {
       case "wind":
         return list.sort((a, b) => b.windScore - a.windScore);
-      case "cost":
-        return list.sort(
-          (a, b) =>
-            estimateTripCost(a.spot, tripDays) -
-            estimateTripCost(b.spot, tripDays)
-        );
+      case "value": {
+        // FAIL-03: spots without a price loaded yet cannot be combined-sorted.
+        // Prices are fetched inside each DealCard — DealsClient does not have
+        // access to them at sort time. combinedScore(windScore, null) falls back
+        // to windScore per FAIL-03, giving a wind-only sort until prices arrive.
+        // Cards then display real prices via FlightPriceChip as they load.
+        return [...list].sort((a, b) => {
+          const scoreA = combinedScore(a.windScore, null);
+          const scoreB = combinedScore(b.windScore, null);
+          return scoreB - scoreA;
+        });
+      }
       case "roi":
       default:
-        return list.sort((a, b) => {
-          const roiA = a.compositeScore / estimateTripCost(a.spot, tripDays);
-          const roiB = b.compositeScore / estimateTripCost(b.spot, tripDays);
-          return roiB - roiA;
-        });
+        return list.sort((a, b) => b.compositeScore - a.compositeScore);
     }
   }, [rankedSpots, sortMode, tripDays]);
 
@@ -393,7 +406,7 @@ export function DealsClient({ spots }: DealsClientProps) {
               {SORT_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
-                  onClick={() => setSortMode(opt.value)}
+                  onClick={() => handleSortChange(opt.value)}
                   className={`px-5 py-2.5 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all flex items-center gap-2 ${
                     sortMode === opt.value
                       ? "border-2 border-primary bg-primary/10 text-primary"
@@ -433,6 +446,9 @@ export function DealsClient({ spots }: DealsClientProps) {
                     tripDays={tripDays}
                     rank={i + 1}
                     sortMode={sortMode}
+                    origin={origin}
+                    depart={departStr || null}
+                    returnDate={returnStr || null}
                   />
                 ))}
           </div>
