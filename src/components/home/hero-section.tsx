@@ -6,9 +6,11 @@ import { SearchWindow } from "@/components/search/search-window";
 
 interface HeroSectionProps {
   spots?: KiteSpot[];
+  origin: string;
+  onOriginChange: (iata: string) => void;
 }
 
-export function HeroSection({ spots = [] }: HeroSectionProps) {
+export function HeroSection({ spots = [], origin, onOriginChange }: HeroSectionProps) {
   return (
     <section className="px-6 md:px-12 mb-20 relative overflow-hidden">
       <div className="max-w-5xl relative z-10">
@@ -28,7 +30,7 @@ export function HeroSection({ spots = [] }: HeroSectionProps) {
           session time and savings.
         </p>
 
-        <SearchWindow spots={spots} />
+        <SearchWindow spots={spots} origin={origin} onOriginChange={onOriginChange} />
       </div>
 
       {/* Background glow effects */}

@@ -2,12 +2,44 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { RankedSpot } from "@/types";
+import { RankedSpot, KiteSpot } from "@/types";
 import { StarRating as TripStarRating } from "@/components/ui/star-rating";
+import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 
 interface RoiLeaderboardProps {
   spots: RankedSpot[];
   loading: boolean;
+  // New optional price props
+  origin?: string;
+  depart?: string | null;
+  returnDate?: string | null;
+}
+
+function PriceCell({
+  spot,
+  origin,
+  depart,
+  returnDate,
+}: {
+  spot: KiteSpot;
+  origin: string;
+  depart: string | null;
+  returnDate: string | null;
+}) {
+  const { price, loading, unavailable } = useFlightPrice({
+    origin,
+    destination: spot.nearestAirport,
+    depart,
+    returnDate,
+  });
+  return (
+    <FlightPriceChip
+      status={loading ? "loading" : unavailable || !price ? "unavailable" : "price"}
+      price={price}
+      size="sm"
+    />
+  );
 }
 
 type SortMode = "value" | "difficulty" | "rating";
@@ -88,7 +120,7 @@ function StarRating({ rating }: { rating: number }) {
   return <div className="flex">{stars}</div>;
 }
 
-export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
+export function RoiLeaderboard({ spots, loading, origin, depart, returnDate }: RoiLeaderboardProps) {
   const [sortMode, setSortMode] = useState<SortMode>("value");
 
   // Take top 5 spots
@@ -143,6 +175,7 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
                 <th className="px-8 py-4">Profile</th>
                 <th className="px-8 py-4">Trip Score</th>
                 <th className="px-8 py-4">Trip Cost</th>
+                {origin && <th className="px-8 py-4">Flight</th>}
                 <th className="px-8 py-4 text-right">Value Rating</th>
               </tr>
             </thead>
@@ -165,6 +198,11 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
                       <td className="px-8 py-6">
                         <div className="h-5 w-16 bg-surface-container rounded" />
                       </td>
+                      {origin && (
+                        <td className="px-8 py-6">
+                          <div className="h-5 w-20 bg-surface-container rounded" />
+                        </td>
+                      )}
                       <td className="px-8 py-6 rounded-r-2xl">
                         <div className="h-5 w-20 bg-surface-container rounded ml-auto" />
                       </td>
@@ -244,6 +282,16 @@ export function RoiLeaderboard({ spots, loading }: RoiLeaderboardProps) {
                         <td className="px-8 py-6 font-medium text-on-surface">
                           ${tripCost.toLocaleString()}
                         </td>
+                        {origin && (
+                          <td className="px-8 py-6">
+                            <PriceCell
+                              spot={ranked.spot}
+                              origin={origin}
+                              depart={depart ?? null}
+                              returnDate={returnDate ?? null}
+                            />
+                          </td>
+                        )}
                         <td className="px-8 py-6 text-right rounded-r-2xl">
                           <div className="flex justify-end">
                             <TripStarRating score={roiPercent / 20} showNumeric />

@@ -7,14 +7,26 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { WindIndicator } from "@/components/ui/wind-indicator";
 import { WindBar } from "@/components/ui/wind-bar";
+import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 
 interface SpotCardProps {
   ranked: RankedSpot;
   rank?: number;
+  // New optional price props — all absent = Phase 1 identical rendering
+  origin?: string;
+  depart?: string | null;
+  returnDate?: string | null;
 }
 
-export function SpotCard({ ranked, rank }: SpotCardProps) {
+export function SpotCard({ ranked, rank, origin, depart, returnDate }: SpotCardProps) {
   const { spot, avgWindSpeedKts, peakWindSpeedKts, dominantDirection, forecast, compositeScore } = ranked;
+  const { price, loading, unavailable } = useFlightPrice({
+    origin: origin || null,
+    destination: spot.nearestAirport,
+    depart: depart ?? null,
+    returnDate: returnDate ?? null,
+  });
   const label = windQualityLabel(avgWindSpeedKts);
   const cardinal = degreesToCardinal(dominantDirection);
 
@@ -63,6 +75,15 @@ export function SpotCard({ ranked, rank }: SpotCardProps) {
           </p>
         </div>
       </div>
+
+      {/* Flight price chip — only shown when origin is set */}
+      {origin && (
+        <FlightPriceChip
+          status={loading ? "loading" : unavailable || !price ? "unavailable" : "price"}
+          price={price}
+          size="sm"
+        />
+      )}
 
       {/* Wind bar chart */}
       <WindBar hourlyData={forecast} />

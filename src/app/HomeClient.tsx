@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { KiteSpot } from "@/types";
 import { rankSpots } from "@/lib/scoring";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
+import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
@@ -21,8 +23,11 @@ interface HomeClientProps {
 export function HomeClient({ spots }: HomeClientProps) {
   const { forecasts, loading, error } = useWindData();
   const { location } = useGeolocation();
-
   const { sportMode } = useSportMode();
+  const { origin, setOrigin } = useOriginAirport();
+  const searchParams = useSearchParams();
+  const departStr = searchParams.get("depart") ?? null;
+  const returnStr = searchParams.get("return") ?? null;
 
   const rankedSpots = useMemo(() => {
     if (!forecasts) return [];
@@ -36,7 +41,7 @@ export function HomeClient({ spots }: HomeClientProps) {
       <TopNav />
 
       <main className="pt-24 pb-32">
-        <HeroSection spots={spots} />
+        <HeroSection spots={spots} origin={origin} onOriginChange={setOrigin} />
 
         {error && (
           <div className="px-6 md:px-12 mb-8">
@@ -47,7 +52,13 @@ export function HomeClient({ spots }: HomeClientProps) {
         )}
 
         <TrendingSpots spots={trendingSpots} loading={loading} />
-        <RoiLeaderboard spots={rankedSpots} loading={loading} />
+        <RoiLeaderboard
+          spots={rankedSpots}
+          loading={loading}
+          origin={origin}
+          depart={departStr}
+          returnDate={returnStr}
+        />
         <UpgradeBanner />
       </main>
 

@@ -46,9 +46,11 @@ const DEFAULT_FILTERS: SearchFilters = {
 
 interface SearchWindowProps {
   spots: KiteSpot[];
+  origin: string;
+  onOriginChange: (iata: string) => void;
 }
 
-export function SearchWindow({ spots }: SearchWindowProps) {
+export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProps) {
   const router = useRouter();
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
   const [showKiteAdvanced, setShowKiteAdvanced] = useState(false);
@@ -71,6 +73,7 @@ export function SearchWindow({ spots }: SearchWindowProps) {
   function handleSearch() {
     const params = new URLSearchParams();
     if (filters.departure) params.set("from", filters.departure);
+    if (origin) params.set("origin", origin);
     params.set("dest_type", filters.destinationType);
     if (filters.destinationValue) params.set("dest", filters.destinationValue);
     params.set("date_mode", filters.dateMode);
@@ -112,6 +115,24 @@ export function SearchWindow({ spots }: SearchWindowProps) {
           <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant mb-4">
             Search
           </h3>
+
+          {/* Origin Airport (IATA) */}
+          <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+            <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
+            <div className="flex-1">
+              <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
+                Your Airport (IATA)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. AMS, JFK, LHR"
+                value={origin}
+                onChange={(e) => onOriginChange(e.target.value.toUpperCase().slice(0, 3))}
+                maxLength={3}
+                className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none uppercase"
+              />
+            </div>
+          </div>
 
           {/* Row 1: Departure + Destination */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
