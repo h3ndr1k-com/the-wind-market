@@ -107,22 +107,22 @@ Requirements for the next committed milestone: **Phase 2 — Flight Price Integr
 - [ ] **UI-05**: `SpotDetail` page has a "Flights from [origin]" section with a Skyscanner deep-link "Book" CTA
 - [ ] **UI-06**: "Book" CTA on every surface deep-links to Skyscanner with pre-filled search params (no Amadeus link)
 - [x] **UI-07**: RoiLeaderboard accepts an optional `flightPrices` map and shows a price column when present
-- [ ] **UI-08**: `/deals` page replaces the dummy `estimatedCost` with real `FlightPriceChip` values
+- [x] **UI-08**: `/deals` page replaces the dummy `estimatedCost` with real `FlightPriceChip` values
 
 ### Combined Scoring (RANK)
 
 - [ ] **RANK-01**: `combinedScore(windScore, priceScore)` function added to `src/lib/scoring.ts` — 60% wind / 40% price default weighting
 - [ ] **RANK-02**: `rankSpots` is NOT mutated; combined-score ranking is a separate function/return shape
-- [ ] **RANK-03**: Every ranked card shows BOTH components visibly (e.g. "Wind 82 · from EUR 210") — no opaque combined score
+- [x] **RANK-03**: Every ranked card shows BOTH components visibly (e.g. "Wind 82 · from EUR 210") — no opaque combined score
 - [ ] **RANK-04**: Price per kiteable hour (`round_trip_price / kiteable_hours`) is derivable and displayed on spot detail as a secondary metric; guard against divide-by-zero
 - [ ] **RANK-05**: Normalization: both components are scaled to `[0,1]` before combining to prevent scale mismatch
-- [ ] **RANK-06**: `/deals` supports a "by value" sort mode (combined score) in addition to the existing "by wind" and "by ROI" modes
+- [x] **RANK-06**: `/deals` supports a "by value" sort mode (combined score) in addition to the existing "by wind" and "by ROI" modes
 
 ### Graceful Degradation (FAIL)
 
 - [ ] **FAIL-01**: When the flight API is unavailable, every wind-only view renders exactly as in Phase 1
 - [ ] **FAIL-02**: `<FlightPriceChip />` in "price unavailable" state is unobtrusive (small muted label, no red error)
-- [ ] **FAIL-03**: Combined-score rank falls back to wind-only rank when any spot has no price
+- [x] **FAIL-03**: Combined-score rank falls back to wind-only rank when any spot has no price
 - [ ] **FAIL-04**: No global loading spinner blocks the wind forecast on flight data
 
 ### Security Hardening (SEC)
@@ -135,8 +135,8 @@ Requirements for the next committed milestone: **Phase 2 — Flight Price Integr
 ### Observability (OBS)
 
 - [ ] **OBS-01**: Amadeus call count is logged per request (`[amadeus] call#=N origin=X dest=Y cache_hit=bool latency_ms=N`)
-- [ ] **OBS-02**: Combined-score calculation is logged server-side for the top-3 spots on every search so ranking can be debugged post-launch
-- [ ] **OBS-03**: `/deals` sort-mode selection is logged client-side (console-level is sufficient for Phase 2) so we can learn which sort users prefer
+- [x] **OBS-02**: Combined-score calculation is logged server-side for the top-3 spots on every search so ranking can be debugged post-launch
+- [x] **OBS-03**: `/deals` sort-mode selection is logged client-side (console-level is sufficient for Phase 2) so we can learn which sort users prefer
 
 ### Pre-Launch Hardening (LAUNCH)
 
@@ -251,24 +251,24 @@ Maps each v1 requirement to its phase. Phase numbering uses the 2.1 / 2.2 / 2.3 
 | UI-05 | Phase 2.3 | Pending |
 | UI-06 | Phase 2.3 | Pending |
 | UI-07 | Phase 2.3 | Complete |
-| UI-08 | Phase 2.3 | Pending |
+| UI-08 | Phase 2.3 | Complete |
 | RANK-01 | Phase 2.3 | Pending |
 | RANK-02 | Phase 2.3 | Pending |
-| RANK-03 | Phase 2.3 | Pending |
+| RANK-03 | Phase 2.3 | Complete |
 | RANK-04 | Phase 2.3 | Pending |
 | RANK-05 | Phase 2.3 | Pending |
-| RANK-06 | Phase 2.3 | Pending |
+| RANK-06 | Phase 2.3 | Complete |
 | FAIL-01 | Phase 2.2 | Pending |
 | FAIL-02 | Phase 2.2 | Pending |
-| FAIL-03 | Phase 2.3 | Pending |
+| FAIL-03 | Phase 2.3 | Complete |
 | FAIL-04 | Phase 2.2 | Pending |
 | SEC-01 | Phase 2.4 | Pending |
 | SEC-02 | Phase 2.1 | Pending |
 | SEC-03 | Phase 2.1 | Pending |
 | SEC-04 | Phase 2.1 | Pending |
 | OBS-01 | Phase 2.1 | Pending |
-| OBS-02 | Phase 2.3 | Pending |
-| OBS-03 | Phase 2.3 | Pending |
+| OBS-02 | Phase 2.3 | Complete |
+| OBS-03 | Phase 2.3 | Complete |
 | LAUNCH-01 | Phase 2.4 | Pending |
 | LAUNCH-02 | Phase 2.4 | Pending |
 | LAUNCH-03 | Phase 2.4 | Pending |

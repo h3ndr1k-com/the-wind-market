@@ -158,12 +158,12 @@ OBS-02, OBS-03
 - User-adjustable wind/price weight slider (v2 requirement ADJ-01)
 - Date-flexibility price suggestions (v2 requirement FLEX-01)
 
-**Plans:** 4 plans across 3 waves
+**Plans:** 2/4 plans executed
 
 Plans:
 - [ ] 02.3-01-PLAN.md — IATA audit (spots-data.ts) + combinedScore() pure function (Wave 1)
 - [x] 02.3-02-PLAN.md — SearchWindow origin field + HomeClient origin wiring + SpotCard chip + RoiLeaderboard price column (Wave 2)
-- [ ] 02.3-03-PLAN.md — DealsClient combined sort + real FlightPriceChip + OBS-02/03 logs (Wave 3)
+- [x] 02.3-03-PLAN.md — DealsClient combined sort + real FlightPriceChip + OBS-02/03 logs (Wave 3)
 - [ ] 02.3-04-PLAN.md — SpotDetail flights section + Skyscanner Book CTA + price/kiteable-hour (Wave 3)
 
 ---
