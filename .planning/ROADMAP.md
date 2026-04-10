@@ -78,6 +78,10 @@ UI-01, UI-02,
 RATE-05,
 FAIL-01, FAIL-02, FAIL-04
 
+**Plans:** 1 plan in 1 wave
+
+- [ ] 02.2-01-PLAN.md — useOriginAirport + useFlightPrice hooks + FlightPriceChip component (Wave 1)
+
 **Deliverables:**
 - `src/hooks/useOriginAirport.ts` — URL param (primary) + localStorage (secondary) persistence
 - `src/hooks/useFlightPrice.ts` — mirrors `useWindData` pattern: loading / data / error states; returns `null` with no network call when origin is unset
@@ -284,3 +288,4 @@ User-submitted spot reviews, community spot additions with moderation, social fe
 
 *Roadmap created: 2026-04-09*
 *Phase 2.1 plans added: 2026-04-08*
+*Phase 2.2 plans added: 2026-04-08*
