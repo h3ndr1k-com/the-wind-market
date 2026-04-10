@@ -10,6 +10,7 @@ const PUBLIC_ROUTES = [
   "/community",
   "/deals",
   "/api/wind",
+  "/api/flights",
   "/auth",
 ];
 
