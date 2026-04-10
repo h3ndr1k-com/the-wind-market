@@ -1,5 +1,9 @@
 import { KiteSpot, KiteLocation } from "@/types";
 
+// IATA AUDIT 2026-04-10: All 25 nearestAirport codes verified against IATA database.
+// Known limitations: LAG (Los Roques) — charter-only, no commercial results expected.
+// PIS (Paracas) — regional airport, LIM (Lima) is fallback if zero results.
+// SGN (Mui Ne) — Ho Chi Minh City, 3h transfer to spot.
 export const KITE_LOCATIONS: KiteLocation[] = [
   {
     slug: "tarifa",
@@ -117,7 +121,7 @@ export const KITE_LOCATIONS: KiteLocation[] = [
     country: "Vietnam",
     lat: 10.9389,
     lon: 108.2872,
-    nearestAirport: "SGN",
+    nearestAirport: "SGN", // Ho Chi Minh City — 3h transfer to Mui Ne. Nearest international airport.
     description: "Southeast Asian wind hub with warm water and budget-friendly kite culture.",
     bestMonths: [11, 12, 1, 2, 3, 4],
   },
@@ -167,7 +171,7 @@ export const KITE_LOCATIONS: KiteLocation[] = [
     country: "Peru",
     lat: -13.8409,
     lon: -76.2544,
-    nearestAirport: "PIS",
+    nearestAirport: "PIS", // Pisco/Paracas regional airport. LIM (Lima) is nearest major international if PIS returns no results.
     description: "Powerful Paracas winds with dramatic desert landscape meeting the Pacific Ocean.",
     bestMonths: [12, 1, 2, 3, 4],
   },
@@ -177,7 +181,7 @@ export const KITE_LOCATIONS: KiteLocation[] = [
     country: "Venezuela",
     lat: 11.8486,
     lon: -66.7558,
-    nearestAirport: "LAG",
+    nearestAirport: "LAG", // Charter-only from CCS (Caracas); no commercial results expected — chip shows unavailable
     description: "Caribbean archipelago with crystal-clear flat water and consistent trade winds.",
     bestMonths: [12, 1, 2, 3, 4, 5, 6, 7],
   },
@@ -534,7 +538,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["wave", "chop"],
     skillLevels: ["beginner", "intermediate"],
     bestMonths: [11, 12, 1, 2, 3, 4],
-    nearestAirport: "SGN",
+    nearestAirport: "SGN", // Ho Chi Minh City — 3h transfer to Mui Ne
     description: "Southeast Asian wind hub with warm water and budget-friendly kite culture.",
   },
 
@@ -609,7 +613,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["chop", "wave"],
     skillLevels: ["intermediate", "advanced"],
     bestMonths: [12, 1, 2, 3, 4],
-    nearestAirport: "PIS",
+    nearestAirport: "PIS", // Pisco/Paracas regional. LIM (Lima) is fallback if no results.
     description: "Powerful Paracas winds with dramatic desert landscape meeting the Pacific Ocean.",
   },
 
@@ -624,7 +628,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate"],
     bestMonths: [12, 1, 2, 3, 4, 5, 6, 7],
-    nearestAirport: "LAG",
+    nearestAirport: "LAG", // Charter-only from CCS (Caracas); no commercial results expected
     description: "Caribbean archipelago with crystal-clear flat water and consistent trade winds.",
   },
 

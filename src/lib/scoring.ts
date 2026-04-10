@@ -375,3 +375,49 @@ export function findBestWindow(
     recommendedSize: recommendKiteSize(avgWind, sportMode),
   };
 }
+
+// --- Combined Wind × Price Score (Phase 2.3) ---
+
+// Price affordability brackets: converts raw EUR price to [0, 100].
+// Cheaper flights → higher affordability score.
+const PRICE_BRACKETS: [number, number, number, number][] = [
+  //  [maxPrice, affordStart, affordEnd]  (linear interpolation within bracket)
+  //  priceEur < 200   → 100
+  //  priceEur 200–400 → 100 → 75
+  //  priceEur 400–800 → 75 → 40
+  //  priceEur > 800   → 20
+];
+
+function priceToAffordability(priceEur: number): number {
+  if (priceEur < 200) return 100;
+  if (priceEur <= 400) return 100 - ((priceEur - 200) / 200) * 25; // 100 → 75
+  if (priceEur <= 800) return 75 - ((priceEur - 400) / 400) * 35;  // 75 → 40
+  return 20;
+}
+
+/**
+ * Combines a wind score [0–100] with an affordability score derived from
+ * a round-trip flight price. Returns a value in [0, 100].
+ *
+ * When priceEur is null (FAIL-03: price unknown), returns windScore unchanged.
+ * windWeight defaults to 0.6 (60% wind, 40% price) per RANK-01.
+ */
+export function combinedScore(
+  windScore: number,
+  priceEur: number | null,
+  windWeight: number = 0.6
+): number {
+  // FAIL-03: no price data → return wind score only
+  if (priceEur === null || priceEur === undefined) {
+    return Math.round(clamp(windScore, 0, 100));
+  }
+
+  const affordability = priceToAffordability(priceEur);
+
+  // Normalize both to [0, 1] before combining (RANK-05)
+  const windNorm = clamp(windScore, 0, 100) / 100;
+  const priceNorm = clamp(affordability, 0, 100) / 100;
+
+  const combined = (windNorm * windWeight + priceNorm * (1 - windWeight)) * 100;
+  return Math.round(clamp(combined, 0, 100));
+}
