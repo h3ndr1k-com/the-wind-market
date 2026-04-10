@@ -207,3 +207,29 @@ export interface SixMonthOpportunity {
   seasonLabel: SeasonLabel;
   estimatedKiteableDays: number;
 }
+
+// --- Flight Price Types (Phase 2.1) ---
+
+export interface FlightPrice {
+  amount: string;           // e.g. "342.00" — string to preserve decimal precision
+  currency: string;         // ISO 4217, e.g. "EUR"
+  isRoundTrip: boolean;
+  deepLinkUrl: string;      // Skyscanner URL, pre-built — no API key needed
+  flightOfferId: string;    // Amadeus offer ID — required for Phase 3 booking upgrade
+  lastTicketingDate: string | null; // ISO date from Amadeus — null when unavailable
+}
+
+export interface FlightPriceQuery {
+  origin: string;           // IATA airport code, e.g. "AMS"
+  destination: string;      // IATA airport code, e.g. "FUE"
+  depart: string;           // YYYY-MM-DD
+  returnDate?: string;      // YYYY-MM-DD, omit for one-way
+  adults?: number;          // 1-9, default 1
+  currency?: string;        // ISO 4217, default "EUR"
+}
+
+export interface CombinedRankedSpot extends RankedSpot {
+  flightPrice: FlightPrice | null;
+  flightPriceLoading: boolean;
+  combinedScore: number;    // from combinedScore() in scoring.ts (Phase 2.3)
+}
