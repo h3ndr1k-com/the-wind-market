@@ -1,0 +1,85 @@
+"use client";
+
+import React from "react";
+import { FlightPrice } from "@/types";
+
+type ChipStatus = "loading" | "unavailable" | "price";
+
+interface FlightPriceChipProps {
+  status: ChipStatus;
+  price?: FlightPrice | null;
+  size?: "sm" | "md";
+  className?: string;
+}
+
+const ALLOWED_DOMAINS = [
+  "https://www.kiwi.com",
+  "https://www.skyscanner.net",
+];
+
+export function FlightPriceChip({
+  status,
+  price,
+  size = "sm",
+  className = "",
+}: FlightPriceChipProps): React.ReactElement | null {
+  // Loading: skeleton pill with animate-pulse, no text
+  if (status === "loading") {
+    return (
+      <div
+        className={`animate-pulse rounded-full bg-surface-container-high ${
+          size === "sm" ? "h-4 w-20" : "h-5 w-28"
+        } ${className}`}
+      />
+    );
+  }
+
+  // Unavailable: muted em-dash pill, no red, no error text
+  if (status === "unavailable") {
+    return (
+      <span
+        className={`inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 ${
+          size === "sm" ? "text-xs" : "text-sm"
+        } text-on-surface-variant ${className}`}
+      >
+        —
+      </span>
+    );
+  }
+
+  // Price: "from approx. EUR 210"
+  if (status === "price" && price) {
+    const displayAmount = Math.round(parseFloat(price.amount));
+    const label = `from approx. ${price.currency} ${displayAmount}`;
+    const sizeClass = size === "sm" ? "text-xs" : "text-sm";
+
+    // Validate deep link URL before rendering as href (T-2.2-03)
+    const isSafeUrl =
+      price.deepLinkUrl &&
+      ALLOWED_DOMAINS.some((d) => price.deepLinkUrl.startsWith(d));
+
+    if (isSafeUrl) {
+      return (
+        <a
+          href={price.deepLinkUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 ${sizeClass} text-on-surface hover:bg-surface-container-high transition-colors ${className}`}
+        >
+          <span className="text-primary font-medium">{label}</span>
+        </a>
+      );
+    }
+
+    return (
+      <span
+        className={`inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 ${sizeClass} text-on-surface ${className}`}
+      >
+        <span className="text-primary font-medium">{label}</span>
+      </span>
+    );
+  }
+
+  // FAIL-04: status="price" but no price data → render nothing (no gap, no spinner)
+  return null;
+}

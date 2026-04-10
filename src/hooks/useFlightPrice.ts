@@ -1,0 +1,106 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { FlightPrice } from "@/types";
+
+interface UseFlightPriceOptions {
+  origin: string | null | undefined;
+  destination: string;
+  depart: string | null;
+  returnDate?: string | null;
+  adults?: number;
+  currency?: string;
+}
+
+interface UseFlightPriceResult {
+  price: FlightPrice | null;
+  loading: boolean;
+  error: string | null;
+  unavailable: boolean;
+}
+
+const DEBOUNCE_MS = 600;
+
+export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResult {
+  const [price, setPrice] = useState<FlightPrice | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    // FAIL-01: missing origin → immediate null return, zero network requests
+    if (!opts.origin || !opts.depart) {
+      setPrice(null);
+      setLoading(false);
+      setError(null);
+      setUnavailable(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+
+    const timeoutId = setTimeout(async () => {
+      try {
+        const url = new URL("/api/flights/price", window.location.origin);
+        url.searchParams.set("origin", opts.origin!.toUpperCase());
+        url.searchParams.set("destination", opts.destination.toUpperCase());
+        url.searchParams.set("depart", opts.depart!);
+        if (opts.returnDate) url.searchParams.set("return", opts.returnDate);
+        url.searchParams.set("adults", String(opts.adults ?? 1));
+        url.searchParams.set("currency", opts.currency ?? "EUR");
+
+        const res = await fetch(url.toString());
+        if (cancelled) return;
+
+        const json = await res.json();
+
+        if (!res.ok) {
+          setError(json.error ?? `API returned ${res.status}`);
+          setPrice(null);
+          setUnavailable(false);
+          return;
+        }
+
+        if (json.amount === null || json.amount === undefined) {
+          // API returned 200 but no results
+          setPrice(null);
+          setUnavailable(true);
+          setError(null);
+        } else {
+          setPrice({
+            amount: String(json.amount),
+            currency: json.currency,
+            isRoundTrip: !!opts.returnDate,
+            deepLinkUrl: json.deepLinkUrl ?? "",
+            flightOfferId: "",
+            lastTicketingDate: null,
+          });
+          setUnavailable(false);
+          setError(null);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Failed to fetch price");
+        setPrice(null);
+        setUnavailable(false);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }, DEBOUNCE_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+    };
+  }, [
+    opts.origin,
+    opts.destination,
+    opts.depart,
+    opts.returnDate,
+    opts.adults,
+    opts.currency,
+  ]);
+
+  return { price, loading, error, unavailable };
+}
