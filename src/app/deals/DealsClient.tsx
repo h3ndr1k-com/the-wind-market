@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { KiteSpot, RankedSpot } from "@/types";
+import { KiteSpot, RankedSpot, WaterCondition, SkillLevel } from "@/types";
 import { rankSpots } from "@/lib/scoring";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -250,10 +250,10 @@ export function DealsClient({ spots }: DealsClientProps) {
     : null;
   const waterConditions = (searchParams.get("water") || "")
     .split(",")
-    .filter(Boolean); // e.g. ["flat"], ["wave"], ["flat","wave"]
+    .filter(Boolean) as WaterCondition[];
   const skillLevels = (searchParams.get("skill") || "")
     .split(",")
-    .filter(Boolean);
+    .filter(Boolean) as SkillLevel[];
 
   /**
    * Decides whether a ranked spot should be shown given the user's filters.
