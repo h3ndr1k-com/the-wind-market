@@ -162,7 +162,7 @@ OBS-02, OBS-03
 
 Plans:
 - [ ] 02.3-01-PLAN.md — IATA audit (spots-data.ts) + combinedScore() pure function (Wave 1)
-- [ ] 02.3-02-PLAN.md — SearchWindow origin field + HomeClient origin wiring + SpotCard chip + RoiLeaderboard price column (Wave 2)
+- [x] 02.3-02-PLAN.md — SearchWindow origin field + HomeClient origin wiring + SpotCard chip + RoiLeaderboard price column (Wave 2)
 - [ ] 02.3-03-PLAN.md — DealsClient combined sort + real FlightPriceChip + OBS-02/03 logs (Wave 3)
 - [ ] 02.3-04-PLAN.md — SpotDetail flights section + Skyscanner Book CTA + price/kiteable-hour (Wave 3)
 

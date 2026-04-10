@@ -87,7 +87,7 @@ Requirements for the next committed milestone: **Phase 2 — Flight Price Integr
 - [ ] **RATE-01**: `src/lib/flight-rate-limiter.ts` implements an in-memory sliding-window limiter (20 req/min per IP)
 - [ ] **RATE-02**: Rate limiter is applied inside the route handler (not Next.js middleware) to avoid Vercel Hobby billing cost
 - [ ] **RATE-03**: Rate limiting is live BEFORE the Phase 2.1 endpoint is deployed
-- [ ] **RATE-04**: Page load must not fetch prices for all 25 spots — fetch top 8 by wind score, lazy-load on scroll/hover
+- [x] **RATE-04**: Page load must not fetch prices for all 25 spots — fetch top 8 by wind score, lazy-load on scroll/hover
 - [ ] **RATE-05**: Origin airport input on the client is debounced at ≥ 600 ms before triggering a price fetch
 - [ ] **RATE-06**: Monthly Amadeus quota usage is observable (simple counter logged server-side) so quota exhaustion is diagnosable
 
@@ -102,11 +102,11 @@ Requirements for the next committed milestone: **Phase 2 — Flight Price Integr
 
 - [ ] **UI-01**: `<FlightPriceChip />` component renders three states: loading skeleton, "price unavailable", and "from approx. EUR X"
 - [ ] **UI-02**: Price is always prefixed with "from approx." to set expectations about informational accuracy
-- [ ] **UI-03**: Origin airport input added to `SearchWindow` component
-- [ ] **UI-04**: `SpotCard` conditionally renders `<FlightPriceChip />` when origin is set; wind-only rendering is pixel-identical to Phase 1 when origin is null
+- [x] **UI-03**: Origin airport input added to `SearchWindow` component
+- [x] **UI-04**: `SpotCard` conditionally renders `<FlightPriceChip />` when origin is set; wind-only rendering is pixel-identical to Phase 1 when origin is null
 - [ ] **UI-05**: `SpotDetail` page has a "Flights from [origin]" section with a Skyscanner deep-link "Book" CTA
 - [ ] **UI-06**: "Book" CTA on every surface deep-links to Skyscanner with pre-filled search params (no Amadeus link)
-- [ ] **UI-07**: RoiLeaderboard accepts an optional `flightPrices` map and shows a price column when present
+- [x] **UI-07**: RoiLeaderboard accepts an optional `flightPrices` map and shows a price column when present
 - [ ] **UI-08**: `/deals` page replaces the dummy `estimatedCost` with real `FlightPriceChip` values
 
 ### Combined Scoring (RANK)
@@ -237,7 +237,7 @@ Maps each v1 requirement to its phase. Phase numbering uses the 2.1 / 2.2 / 2.3 
 | RATE-01 | Phase 2.1 | Pending |
 | RATE-02 | Phase 2.1 | Pending |
 | RATE-03 | Phase 2.1 | Pending |
-| RATE-04 | Phase 2.3 | Pending |
+| RATE-04 | Phase 2.3 | Complete |
 | RATE-05 | Phase 2.2 | Pending |
 | RATE-06 | Phase 2.1 | Pending |
 | HOOK-01 | Phase 2.2 | Pending |
@@ -246,11 +246,11 @@ Maps each v1 requirement to its phase. Phase numbering uses the 2.1 / 2.2 / 2.3 
 | HOOK-04 | Phase 2.2 | Pending |
 | UI-01 | Phase 2.2 | Pending |
 | UI-02 | Phase 2.2 | Pending |
-| UI-03 | Phase 2.3 | Pending |
-| UI-04 | Phase 2.3 | Pending |
+| UI-03 | Phase 2.3 | Complete |
+| UI-04 | Phase 2.3 | Complete |
 | UI-05 | Phase 2.3 | Pending |
 | UI-06 | Phase 2.3 | Pending |
-| UI-07 | Phase 2.3 | Pending |
+| UI-07 | Phase 2.3 | Complete |
 | UI-08 | Phase 2.3 | Pending |
 | RANK-01 | Phase 2.3 | Pending |
 | RANK-02 | Phase 2.3 | Pending |

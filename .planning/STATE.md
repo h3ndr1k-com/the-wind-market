@@ -1,3 +1,19 @@
+---
+gsd_state_version: 1.0
+milestone: v1.0
+milestone_name: milestone
+status: executing
+stopped_at: Completed 02.3-02-PLAN.md
+last_updated: "2026-04-10T21:10:42.620Z"
+last_activity: 2026-04-10
+progress:
+  total_phases: 3
+  completed_phases: 0
+  total_plans: 8
+  completed_plans: 2
+  percent: 25
+---
+
 # Project State
 
 ## Project Reference
@@ -5,20 +21,21 @@
 See: `.planning/PROJECT.md` (updated 2026-04-09)
 
 **Core value:** The best wind for your money — Kite App must answer "where should I go and how much will it cost?" in one screen for a kite surfer.
-**Current focus:** v2 — Flight Price Integration (Phase 2.1 first)
+**Current focus:** Phase 02.1 — server-foundation
 
 ## Current Position
 
-Phase: 2.1 of 2.4 (Server Foundation)
-Plan: 0 of N (not yet planned)
-Status: Ready to plan
-Last activity: 2026-04-09 — Project initialization complete (PROJECT.md, REQUIREMENTS.md, ROADMAP.md, research synthesis)
+Phase: 02.1 (server-foundation) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
+Last activity: 2026-04-10
 
 Progress: [██░░░░░░░░] 20% (Phase 1 shipped, Phase 2.1–2.4 ahead)
 
 ## Performance Metrics
 
 **Velocity:**
+
 - Total plans completed: 0 (Phase 1 was shipped pre-GSD)
 - Average duration: —
 - Total execution time: —
@@ -34,6 +51,7 @@ Progress: [██░░░░░░░░] 20% (Phase 1 shipped, Phase 2.1–2.4
 | 2.4 Hardening | — | — | — |
 
 **Recent Trend:** N/A — first GSD-tracked phase ahead.
+| Phase 02.3 P02 | 25 | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -46,6 +64,8 @@ Full log in `.planning/PROJECT.md` Key Decisions table. Recent decisions affecti
 - **Dates-first primary flow (2026-04-09):** "I have dates, find spots" is the core flow; spot-first is secondary.
 - **In-memory cache first, Upstash later (2026-04-09):** Matches existing `wind-api.ts` pattern; Upstash is a named migration step when traffic warrants.
 - **Amadeus Self-Service, not Duffel (2026-04-09):** Free 2,000-call/month sandbox + single SDK upgrades to Phase 3 booking. Duffel has no free tier for search.
+- [Phase 02.3]: Each consumer (SpotCard, PriceCell) owns its own useFlightPrice call to avoid hooks-in-loop
+- [Phase 02.3]: Suspense boundary added to page.tsx for useSearchParams in Next.js App Router
 
 ### Pending Todos
 
@@ -63,6 +83,6 @@ Carried forward from `.planning/codebase/CONCERNS.md` and Phase 2 research (addr
 
 ## Session Continuity
 
-Last session: 2026-04-09
-Stopped at: `/gsd-new-project` completed — all init docs in place, ready to plan Phase 2.1.
-Resume file: None. Next action: `/gsd-plan-phase 2.1`.
+Last session: 2026-04-10T21:10:42.617Z
+Stopped at: Completed 02.3-02-PLAN.md
+Resume file: None
