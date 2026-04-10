@@ -104,8 +104,8 @@ Requirements for the next committed milestone: **Phase 2 — Flight Price Integr
 - [ ] **UI-02**: Price is always prefixed with "from approx." to set expectations about informational accuracy
 - [x] **UI-03**: Origin airport input added to `SearchWindow` component
 - [x] **UI-04**: `SpotCard` conditionally renders `<FlightPriceChip />` when origin is set; wind-only rendering is pixel-identical to Phase 1 when origin is null
-- [ ] **UI-05**: `SpotDetail` page has a "Flights from [origin]" section with a Skyscanner deep-link "Book" CTA
-- [ ] **UI-06**: "Book" CTA on every surface deep-links to Skyscanner with pre-filled search params (no Amadeus link)
+- [x] **UI-05**: `SpotDetail` page has a "Flights from [origin]" section with a Skyscanner deep-link "Book" CTA
+- [x] **UI-06**: "Book" CTA on every surface deep-links to Skyscanner with pre-filled search params (no Amadeus link)
 - [x] **UI-07**: RoiLeaderboard accepts an optional `flightPrices` map and shows a price column when present
 - [x] **UI-08**: `/deals` page replaces the dummy `estimatedCost` with real `FlightPriceChip` values
 
@@ -114,7 +114,7 @@ Requirements for the next committed milestone: **Phase 2 — Flight Price Integr
 - [ ] **RANK-01**: `combinedScore(windScore, priceScore)` function added to `src/lib/scoring.ts` — 60% wind / 40% price default weighting
 - [ ] **RANK-02**: `rankSpots` is NOT mutated; combined-score ranking is a separate function/return shape
 - [x] **RANK-03**: Every ranked card shows BOTH components visibly (e.g. "Wind 82 · from EUR 210") — no opaque combined score
-- [ ] **RANK-04**: Price per kiteable hour (`round_trip_price / kiteable_hours`) is derivable and displayed on spot detail as a secondary metric; guard against divide-by-zero
+- [x] **RANK-04**: Price per kiteable hour (`round_trip_price / kiteable_hours`) is derivable and displayed on spot detail as a secondary metric; guard against divide-by-zero
 - [ ] **RANK-05**: Normalization: both components are scaled to `[0,1]` before combining to prevent scale mismatch
 - [x] **RANK-06**: `/deals` supports a "by value" sort mode (combined score) in addition to the existing "by wind" and "by ROI" modes
 
@@ -248,14 +248,14 @@ Maps each v1 requirement to its phase. Phase numbering uses the 2.1 / 2.2 / 2.3 
 | UI-02 | Phase 2.2 | Pending |
 | UI-03 | Phase 2.3 | Complete |
 | UI-04 | Phase 2.3 | Complete |
-| UI-05 | Phase 2.3 | Pending |
-| UI-06 | Phase 2.3 | Pending |
+| UI-05 | Phase 2.3 | Complete |
+| UI-06 | Phase 2.3 | Complete |
 | UI-07 | Phase 2.3 | Complete |
 | UI-08 | Phase 2.3 | Complete |
 | RANK-01 | Phase 2.3 | Pending |
 | RANK-02 | Phase 2.3 | Pending |
 | RANK-03 | Phase 2.3 | Complete |
-| RANK-04 | Phase 2.3 | Pending |
+| RANK-04 | Phase 2.3 | Complete |
 | RANK-05 | Phase 2.3 | Pending |
 | RANK-06 | Phase 2.3 | Complete |
 | FAIL-01 | Phase 2.2 | Pending |
