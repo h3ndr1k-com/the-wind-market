@@ -31,9 +31,9 @@ OBS-01
 
 **Plans:** 3 plans across 2 waves
 
-- [ ] 02.1-01-PLAN.md — Types foundation + in-memory rate limiter (Wave 1)
-- [ ] 02.1-02-PLAN.md — Middleware allowlist + Zod on wind route + .env.example (Wave 1, parallel)
-- [ ] 02.1-03-PLAN.md — Amadeus wrapper + cache + GET /api/flights/price route (Wave 2)
+- [x] 02.1-01-PLAN.md — Types foundation + in-memory rate limiter (Wave 1)
+- [x] 02.1-02-PLAN.md — Middleware allowlist + Zod on wind route + .env.example (Wave 1, parallel)
+- [x] 02.1-03-PLAN.md — Amadeus wrapper + cache + GET /api/flights/price route (Wave 2)
 
 **Deliverables:**
 - `src/app/api/flights/price/route.ts` — new GET endpoint
