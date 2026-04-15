@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { KiteSpot, RankedSpot, WaterCondition, SkillLevel } from "@/types";
 import { rankSpots, combinedScore } from "@/lib/scoring";
+import { regionForCountry } from "@/lib/regions";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
@@ -248,6 +249,9 @@ export function DealsClient({ spots }: DealsClientProps) {
   const skillLevels = (searchParams.get("skill") || "")
     .split(",")
     .filter(Boolean) as SkillLevel[];
+  // Destination scope: "spot" | "country" | "region" | "world" (default: world)
+  const destType = searchParams.get("dest_type") || "world";
+  const destValue = searchParams.get("dest") || "";
 
   // OBS-03: log sort mode changes
   function handleSortChange(mode: SortMode) {
@@ -268,11 +272,21 @@ export function DealsClient({ spots }: DealsClientProps) {
    * Return true to keep the spot in the deals list, false to drop it.
    */
   function matchesFilters(ranked: RankedSpot): boolean {
-    // Wind: average across the window must clear the minimum
-    if (minWind != null && ranked.avgWindSpeedKts < minWind) return false;
+    // Destination scope: filter by spot / country / region (world = no filter)
+    if (destType === "spot" && destValue) {
+      if (ranked.spot.id !== destValue) return false;
+    } else if (destType === "country" && destValue) {
+      if (ranked.spot.country.toLowerCase() !== destValue.toLowerCase()) return false;
+    } else if (destType === "region" && destValue) {
+      if (regionForCountry(ranked.spot.country) !== destValue) return false;
+    }
+
+    // Wind: compare against PEAK wind, not average. A spot is "15+ kts" if it
+    // peaks there at any point in the forecast window — averaging 15+ every
+    // hour is a much stricter criterion and excludes real kite conditions.
+    if (minWind != null && ranked.peakWindSpeedKts < minWind) return false;
 
     // Water: every selected condition must be present on the spot
-    // (pick "flat" → spot must have flat; pick both → spot must have both)
     if (
       waterConditions.length > 0 &&
       !waterConditions.every((c) => ranked.spot.conditions.includes(c))
@@ -473,8 +487,9 @@ export function DealsClient({ spots }: DealsClientProps) {
                 No spots match your filters.
               </p>
               <p className="text-sm text-outline">
-                Try lowering the minimum wind speed or loosening water /
-                skill requirements.
+                {destType === "region" && destValue
+                  ? `No spots in ${destValue} yet — try a different region, or "Anywhere".`
+                  : "Try lowering the minimum wind speed, widening your destination, or loosening water/skill requirements."}
               </p>
             </div>
           )}
