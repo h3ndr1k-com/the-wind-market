@@ -281,23 +281,26 @@ export function DealsClient({ spots }: DealsClientProps) {
       if (regionForCountry(ranked.spot.country) !== destValue) return false;
     }
 
-    // Wind: compare against PEAK wind, not average. A spot is "15+ kts" if it
-    // peaks there at any point in the forecast window — averaging 15+ every
-    // hour is a much stricter criterion and excludes real kite conditions.
-    if (minWind != null && ranked.peakWindSpeedKts < minWind) return false;
+    // Wind: compare against PEAK wind in the target window. When there's no
+    // forecast data for the chosen date (peak = 0, target beyond 16-day horizon),
+    // skip the filter — otherwise every spot is excluded silently.
+    if (minWind != null && ranked.peakWindSpeedKts > 0 && ranked.peakWindSpeedKts < minWind) {
+      return false;
+    }
 
-    // Water: every selected condition must be present on the spot
+    // Water: OR semantics — spot needs ANY of the selected conditions.
+    // Checking both "flat" and "wave" means "show me spots that have either".
     if (
       waterConditions.length > 0 &&
-      !waterConditions.every((c) => ranked.spot.conditions.includes(c))
+      !waterConditions.some((c) => ranked.spot.conditions.includes(c))
     ) {
       return false;
     }
 
-    // Skill: every selected level must be supported by the spot
+    // Skill: OR semantics — spot supports ANY of the selected skill levels.
     if (
       skillLevels.length > 0 &&
-      !skillLevels.every((s) => ranked.spot.skillLevels.includes(s))
+      !skillLevels.some((s) => ranked.spot.skillLevels.includes(s))
     ) {
       return false;
     }
