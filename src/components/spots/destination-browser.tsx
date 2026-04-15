@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from "react";
 import { KiteSpot, KiteLocation, HourlyWind, RankedLocation } from "@/types";
-import { KITE_LOCATIONS, REGIONS } from "@/lib/spots-data";
+import { KITE_LOCATIONS } from "@/lib/spots-data";
+import { COUNTRY_TO_REGION, regionForCountry } from "@/lib/regions";
 import { rankLocations } from "@/lib/scoring";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { LocationCard } from "@/components/locations/location-card";
@@ -13,7 +14,12 @@ interface DestinationBrowserProps {
   forecasts: Map<string, HourlyWind[]> | null;
 }
 
-const ALL_REGIONS = ["All", ...Object.keys(REGIONS)];
+// Build the region list dynamically from the country → region map so adding
+// a country to regions.ts automatically makes its region filterable here.
+const ALL_REGIONS = [
+  "All",
+  ...Array.from(new Set(Object.values(COUNTRY_TO_REGION))).sort(),
+];
 
 export function DestinationBrowser({ spots, forecasts }: DestinationBrowserProps) {
   const [activeRegion, setActiveRegion] = useState("All");
@@ -33,8 +39,7 @@ export function DestinationBrowser({ spots, forecasts }: DestinationBrowserProps
   // Filter locations by region
   const filteredLocations = useMemo(() => {
     if (activeRegion === "All") return KITE_LOCATIONS;
-    const countries = REGIONS[activeRegion] || [];
-    return KITE_LOCATIONS.filter((l) => countries.includes(l.country));
+    return KITE_LOCATIONS.filter((l) => regionForCountry(l.country) === activeRegion);
   }, [activeRegion]);
 
   const { sportMode } = useSportMode();
