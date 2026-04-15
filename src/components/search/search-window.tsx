@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   SearchFilters,
@@ -50,11 +50,38 @@ interface SearchWindowProps {
   onOriginChange: (iata: string) => void;
 }
 
+const FILTERS_STORAGE_KEY = "kite_search_filters";
+
 export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProps) {
   const router = useRouter();
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
+  const [mounted, setMounted] = useState(false);
   const [showKiteAdvanced, setShowKiteAdvanced] = useState(false);
   const [showFlightAdvanced, setShowFlightAdvanced] = useState(false);
+
+  // Restore persisted filters on mount (SSR-safe: only touches localStorage client-side)
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(FILTERS_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored) as Partial<SearchFilters>;
+        setFilters((prev) => ({ ...prev, ...parsed }));
+      }
+    } catch {
+      // private mode or corrupted JSON — safe fallback to defaults
+    }
+    setMounted(true);
+  }, []);
+
+  // Persist filters whenever they change (skip before mount to avoid clobbering with defaults)
+  useEffect(() => {
+    if (!mounted) return;
+    try {
+      localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(filters));
+    } catch {
+      // private mode — fail silently; in-session state still works
+    }
+  }, [filters, mounted]);
 
   // Derive unique countries and spot names from data
   const countries = useMemo(
