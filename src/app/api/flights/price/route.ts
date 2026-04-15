@@ -97,6 +97,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
 
     // 5. Return successful response — shape matches ROUTE-06
+    // reason is included when the price is from mock data (LAUNCH-03 badge trigger)
     return NextResponse.json(
       {
         amount: price.amount,
@@ -104,6 +105,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         deepLinkUrl: price.deepLinkUrl,
         cachedAt,
         stale,
+        ...(reason === "mock" ? { reason: "mock" } : {}),
       },
       { status: 200 }
     );

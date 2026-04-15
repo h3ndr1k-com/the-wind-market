@@ -215,8 +215,9 @@ export interface FlightPrice {
   currency: string;         // ISO 4217, e.g. "EUR"
   isRoundTrip: boolean;
   deepLinkUrl: string;      // Skyscanner URL, pre-built — no API key needed
-  flightOfferId: string;    // Amadeus offer ID — required for Phase 3 booking upgrade
-  lastTicketingDate: string | null; // ISO date from Amadeus — null when unavailable
+  flightOfferId: string;    // Duffel offer ID — required for Phase 3 booking upgrade
+  lastTicketingDate: string | null; // ISO date — null when unavailable
+  isMock?: boolean;         // true when server returned mock price (no API token configured)
 }
 
 export interface FlightPriceQuery {

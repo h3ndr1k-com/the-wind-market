@@ -75,6 +75,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
             deepLinkUrl: json.deepLinkUrl ?? "",
             flightOfferId: "",
             lastTicketingDate: null,
+            isMock: json.reason === "mock",
           });
           setUnavailable(false);
           setError(null);
