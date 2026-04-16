@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { KiteSpot, RankedSpot, WaterCondition, SkillLevel } from "@/types";
-import { rankSpots, combinedScore } from "@/lib/scoring";
+import { rankSpots, combinedScore, kiteableHoursPct } from "@/lib/scoring";
 import { regionForCountry } from "@/lib/regions";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -56,6 +56,8 @@ function DealCard({
   origin,
   depart,
   returnDate,
+  maxPriceUsd,
+  ridePct,
 }: {
   ranked: RankedSpot;
   tripDays: number;
@@ -64,6 +66,8 @@ function DealCard({
   origin: string;
   depart: string | null;
   returnDate: string | null;
+  maxPriceUsd: number | null;
+  ridePct: number | null; // null when no forecast data for this spot
 }) {
   const skill = getSkillLabel(ranked.spot);
   const roiPercent = Math.min(99, Math.round(ranked.compositeScore * 1.2));
@@ -75,6 +79,15 @@ function DealCard({
     depart,
     returnDate,
   });
+
+  // Budget filter: hide card entirely when a max price is set and the loaded
+  // price exceeds it. Only meaningful when origin is set AND price is known.
+  // Priceless spots (unavailable = Duffel returned no offers) are hidden under
+  // any budget — user can't evaluate the deal if there's no price.
+  if (maxPriceUsd != null && origin) {
+    if (unavailable) return null;
+    if (price && parseFloat(price.amount) > maxPriceUsd) return null;
+  }
 
   return (
     <Link
@@ -129,6 +142,7 @@ function DealCard({
             </div>
             <span className="text-[10px] text-on-surface-variant">
               {windDir} · Peak {Math.round(ranked.peakWindSpeedKts)}
+              {ridePct != null && ridePct > 0 ? ` · ${ridePct}% ride` : ""}
             </span>
           </div>
 
@@ -243,6 +257,12 @@ export function DealsClient({ spots }: DealsClientProps) {
   const minWind = searchParams.get("min_wind")
     ? Number(searchParams.get("min_wind"))
     : null;
+  const minRide = searchParams.get("min_ride")
+    ? Number(searchParams.get("min_ride"))
+    : null;
+  const maxPriceUsd = searchParams.get("max_price")
+    ? Number(searchParams.get("max_price"))
+    : null;
   const waterConditions = (searchParams.get("water") || "")
     .split(",")
     .filter(Boolean) as WaterCondition[];
@@ -252,6 +272,21 @@ export function DealsClient({ spots }: DealsClientProps) {
   // Destination scope: "spot" | "country" | "region" | "world" (default: world)
   const destType = searchParams.get("dest_type") || "world";
   const destValue = searchParams.get("dest") || "";
+
+  // Default rideable threshold when the user hasn't specified a min wind.
+  // 12 kts is the standard kite minimum; wings can ride slightly lighter but
+  // we use the same value here for simplicity (can extend with sport-mode later).
+  const rideableThreshold = minWind ?? 12;
+
+  // Count active filters for the UI indicator — excludes the default "world" scope
+  // and origin (which is a free-text input, not a filter).
+  const activeFilterCount =
+    (minWind != null ? 1 : 0) +
+    (minRide != null ? 1 : 0) +
+    (maxPriceUsd != null ? 1 : 0) +
+    (waterConditions.length > 0 ? 1 : 0) +
+    (skillLevels.length > 0 ? 1 : 0) +
+    (destType !== "world" && destValue ? 1 : 0);
 
   // OBS-03: log sort mode changes
   function handleSortChange(mode: SortMode) {
@@ -286,6 +321,15 @@ export function DealsClient({ spots }: DealsClientProps) {
     // skip the filter — otherwise every spot is excluded silently.
     if (minWind != null && ranked.peakWindSpeedKts > 0 && ranked.peakWindSpeedKts < minWind) {
       return false;
+    }
+
+    // Kite time %: what fraction of daytime trip hours meet the wind threshold.
+    // Threshold = user's min wind (if set) else 12 kts default.
+    // Skip when we have no forecast data for this spot (avoids killing all spots
+    // when the target date is beyond the 16-day horizon).
+    if (minRide != null && ranked.forecast.length > 0) {
+      const pct = kiteableHoursPct(ranked.forecast, rideableThreshold);
+      if (pct < minRide) return false;
     }
 
     // Water: OR semantics — spot needs ANY of the selected conditions.
@@ -437,6 +481,31 @@ export function DealsClient({ spots }: DealsClientProps) {
                 </button>
               ))}
             </div>
+
+            {/* Active filter indicator with one-click Reset */}
+            {activeFilterCount > 0 && (
+              <div className="flex items-center gap-2 ml-auto">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary border border-primary/30 px-3 py-1.5 text-[11px] font-bold">
+                  <span className="size-1.5 rounded-full bg-primary" />
+                  {activeFilterCount} active{" "}
+                  {activeFilterCount === 1 ? "filter" : "filters"}
+                </span>
+                <button
+                  onClick={() => {
+                    // Clear the persisted search-window state too, so the home
+                    // search panel doesn't silently reapply old filters later.
+                    try {
+                      localStorage.removeItem("kite_search_filters");
+                    } catch {}
+                    router.push("/deals");
+                  }}
+                  className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors"
+                  title="Clear all filters and show worldwide results"
+                >
+                  Reset
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -466,6 +535,12 @@ export function DealsClient({ spots }: DealsClientProps) {
                     origin={origin}
                     depart={departStr || null}
                     returnDate={returnStr || null}
+                    maxPriceUsd={maxPriceUsd}
+                    ridePct={
+                      ranked.forecast.length > 0
+                        ? kiteableHoursPct(ranked.forecast, rideableThreshold)
+                        : null
+                    }
                   />
                 ))}
           </div>
@@ -487,12 +562,13 @@ export function DealsClient({ spots }: DealsClientProps) {
                 filter_alt_off
               </span>
               <p className="text-on-surface-variant text-lg mb-2">
-                No spots match your filters.
+                No spots match your {activeFilterCount} active{" "}
+                {activeFilterCount === 1 ? "filter" : "filters"}.
               </p>
               <p className="text-sm text-outline">
                 {destType === "region" && destValue
-                  ? `No spots in ${destValue} yet — try a different region, or "Anywhere".`
-                  : "Try lowering the minimum wind speed, widening your destination, or loosening water/skill requirements."}
+                  ? `No spots in ${destValue} yet — try a different region, or "Worldwide".`
+                  : "Try widening your destination, lowering the minimum wind speed or kite time %, raising the budget, or clearing water / skill requirements."}
               </p>
             </div>
           )}

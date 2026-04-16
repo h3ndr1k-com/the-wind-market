@@ -114,6 +114,18 @@ export function scoreProximity(
 
 function filterDaytimeHours(hourly: HourlyWind[], targetDate: Date | null): HourlyWind[] {
   if (targetDate) {
+    // If target is beyond the 16-day forecast horizon, fall back to using the
+    // full forecast window as a statistical proxy ("what's this spot usually
+    // like?") rather than filtering to a date with no data.
+    const now = new Date();
+    const horizonMs = 16 * 24 * 60 * 60 * 1000;
+    if (targetDate.getTime() - now.getTime() > horizonMs) {
+      return hourly.filter((h) => {
+        const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+        return hour >= 8 && hour <= 18;
+      });
+    }
+
     const dateStr = targetDate.toISOString().split("T")[0];
     return hourly.filter((h) => {
       const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
@@ -374,6 +386,24 @@ export function findBestWindow(
     direction: degreesToCardinal(dir),
     recommendedSize: recommendKiteSize(avgWind, sportMode),
   };
+}
+
+// --- Kiteable hours % ---
+// Returns the percentage of daytime forecast hours (8-18) where wind speed
+// meets or exceeds the threshold. Used by the /deals "min kite time %" filter.
+// If the user sets minWindKts=20, this is "what % of daytime hours had >= 20 kts".
+export function kiteableHoursPct(
+  forecast: HourlyWind[],
+  minWindKts: number = 12
+): number {
+  if (forecast.length === 0) return 0;
+  const daytime = forecast.filter((h) => {
+    const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+    return hour >= 8 && hour <= 18;
+  });
+  if (daytime.length === 0) return 0;
+  const rideable = daytime.filter((h) => h.windSpeedKts >= minWindKts).length;
+  return Math.round((rideable / daytime.length) * 100);
 }
 
 // --- Combined Wind × Price Score (Phase 2.3) ---
