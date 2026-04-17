@@ -12,7 +12,6 @@ import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
 import { WindTipPanel } from "@/components/spots/wind-tip-panel";
 import { WindRose } from "@/components/spots/wind-rose";
 import { ForecastTable } from "@/components/spots/forecast-table";
-import { SportToggle } from "@/components/ui/sport-toggle";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
@@ -391,9 +390,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             </div>
           </section>
 
-          {/* Sport Toggle */}
-          <div className="flex items-center justify-between">
-            <SportToggle />
+          <div className="flex items-center justify-end">
             <span className="text-xs text-on-surface-variant">
               Next 7 days · {minSpeed}-{maxSpeed} kts avg
             </span>

@@ -5,7 +5,6 @@ import { RankedSpot } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { SpotCard } from "@/components/spots/spot-card";
 import { SpotCardSkeleton } from "@/components/ui/loading-skeleton";
-import { SportToggle } from "@/components/ui/sport-toggle";
 
 type FilterTab = "wind" | "nearest" | "cheapest" | "luxury";
 
@@ -52,7 +51,6 @@ export function SearchResults({
               : "Ranked by wind quality"}
           </p>
         </div>
-        <SportToggle />
       </div>
 
       {/* Filter tabs */}

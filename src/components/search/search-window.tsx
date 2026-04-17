@@ -143,24 +143,6 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             Search
           </h3>
 
-          {/* Origin Airport (IATA) */}
-          <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
-            <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
-            <div className="flex-1">
-              <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                Your Airport (IATA)
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. AMS, JFK, LHR"
-                value={origin}
-                onChange={(e) => onOriginChange(e.target.value.toUpperCase().slice(0, 3))}
-                maxLength={3}
-                className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none uppercase"
-              />
-            </div>
-          </div>
-
           {/* Row 1: Departure + Destination */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Departure */}
@@ -503,6 +485,24 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             }`}
           >
             <div className="px-5 md:px-6 pb-5 space-y-3">
+              {/* Origin Airport (IATA) — drives flight-price lookups */}
+              <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+                <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
+                <div className="flex-1">
+                  <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
+                    Your Airport (IATA)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. AMS, JFK, YUL"
+                    value={origin}
+                    onChange={(e) => onOriginChange(e.target.value.toUpperCase().slice(0, 3))}
+                    maxLength={3}
+                    className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none uppercase"
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {/* Stops */}
                 <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
@@ -619,11 +619,11 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
         </div>
 
         {/* ─── SEARCH BUTTON ─── */}
-        <div className="p-5 md:p-6 border-t border-outline-variant/15">
+        <div className="p-5 md:p-6 border-t border-outline-variant/15 flex justify-center">
           <button
             onClick={handleSearch}
             disabled={!canSearch}
-            className="w-full bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold px-8 py-4 rounded-xl hover:opacity-90 transition-all flex items-center justify-center gap-3 disabled:opacity-40 disabled:cursor-not-allowed text-sm uppercase tracking-wider"
+            className="bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold px-10 py-4 rounded-xl hover:opacity-90 transition-all flex items-center justify-center gap-3 disabled:opacity-40 disabled:cursor-not-allowed text-sm uppercase tracking-wider"
           >
             <span className="material-symbols-outlined">search</span>
             <span>Find Deals</span>

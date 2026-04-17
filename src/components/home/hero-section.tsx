@@ -1,7 +1,6 @@
 "use client";
 
 import { KiteSpot } from "@/types";
-import { SportToggle } from "@/components/ui/sport-toggle";
 import { SearchWindow } from "@/components/search/search-window";
 
 interface HeroSectionProps {
@@ -19,10 +18,6 @@ export function HeroSection({ spots = [], origin, onOriginChange }: HeroSectionP
           <span className="text-primary italic">deal</span> for your{" "}
           <span className="text-tertiary">wind</span>
         </h1>
-
-        <div className="mb-8 flex justify-start">
-          <SportToggle />
-        </div>
 
         <p className="text-lg text-on-surface/90 max-w-xl mb-10 leading-relaxed">
           Find the best wind for your money. We track wind consistency, local
