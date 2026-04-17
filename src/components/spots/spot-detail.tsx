@@ -12,6 +12,7 @@ import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
 import { WindTipPanel } from "@/components/spots/wind-tip-panel";
 import { WindRose } from "@/components/spots/wind-rose";
 import { ForecastTable } from "@/components/spots/forecast-table";
+import { SportToggle } from "@/components/ui/sport-toggle";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
@@ -390,7 +391,11 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             </div>
           </section>
 
-          <div className="flex items-center justify-end">
+          {/* Sport toggle: switches between Kite and Wing Foil scoring tables
+              and kiteable-hour thresholds. Kept on the spot page only — it's
+              where the per-spot conditions actually matter to the rider. */}
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <SportToggle />
             <span className="text-xs text-on-surface-variant">
               Next 7 days · {minSpeed}-{maxSpeed} kts avg
             </span>
