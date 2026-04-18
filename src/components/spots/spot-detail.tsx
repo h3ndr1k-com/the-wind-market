@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
+import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
+import { directionVerdict } from "@/lib/direction";
 import { getSpotImage } from "@/lib/spot-images";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
@@ -286,10 +288,19 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
   const ridingFactor = (ridingPct / 100) * 3;
   const tripScore3Star = Math.min(3, (costFactor + windFactor + ridingFactor) / 3);
 
-  // Wind direction label
+  // Wind direction label + onshore/offshore verdict for this spot.
+  // `directionFromDeg` is where the wind is coming FROM (meteorology
+  // convention), which is what SPOT_DIRECTIONS is keyed to.
   const windDir = todayForecast
     ? degreesToCardinal(todayForecast.dominantDirection)
     : "N/A";
+  const dir = SPOT_DIRECTIONS[spot.id];
+  const verdict = todayForecast && dir
+    ? directionVerdict(
+        { usableDirections: dir.usableDirections, shoreNormalDeg: dir.shoreNormalDeg },
+        todayForecast.dominantDirection
+      )
+    : "unknown";
 
 
   const hourlyForRose = roseDayIndex === -1 ? hourly : days[roseDayIndex]?.all || hourly;
@@ -547,19 +558,61 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
               </div>
             </div>
 
-            <div className="bg-surface-container p-6 rounded-xl flex items-start gap-4 border border-outline-variant/20 shadow-sm">
-              <div className="bg-primary/10 p-3 rounded-lg">
-                <span className="material-symbols-outlined text-primary">
-                  air
+            <div
+              className={`p-6 rounded-xl flex items-start gap-4 border shadow-sm ${
+                verdict === "offshore"
+                  ? "bg-error-container/30 border-error/60"
+                  : verdict === "onshore"
+                    ? "bg-primary/5 border-primary/30"
+                    : "bg-surface-container border-outline-variant/20"
+              }`}
+            >
+              <div
+                className={`p-3 rounded-lg ${
+                  verdict === "offshore"
+                    ? "bg-error/15"
+                    : verdict === "onshore"
+                      ? "bg-primary/15"
+                      : "bg-primary/10"
+                }`}
+              >
+                <span
+                  className={`material-symbols-outlined ${
+                    verdict === "offshore" ? "text-error" : "text-primary"
+                  }`}
+                >
+                  {verdict === "offshore" ? "warning" : "air"}
                 </span>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="block text-on-surface-variant text-[10px] uppercase font-bold tracking-widest mb-1">
                   Wind Direction
                 </span>
-                <span className="text-lg font-headline font-semibold">
+                <span className="text-lg font-headline font-semibold block">
                   {windDir}
                 </span>
+                {verdict !== "unknown" && (
+                  <span
+                    className={`text-[10px] uppercase tracking-widest font-bold ${
+                      verdict === "offshore"
+                        ? "text-error"
+                        : verdict === "onshore"
+                          ? "text-primary"
+                          : "text-on-surface-variant"
+                    }`}
+                  >
+                    {verdict === "offshore"
+                      ? "Offshore — don't kite"
+                      : verdict === "onshore"
+                        ? "Onshore — safe"
+                        : "Side-shore"}
+                  </span>
+                )}
+                {dir && dir.confidence === "low" && (
+                  <span className="block text-[9px] text-on-surface-variant/60 mt-0.5">
+                    Direction data unverified
+                  </span>
+                )}
               </div>
             </div>
 

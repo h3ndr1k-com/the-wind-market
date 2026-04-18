@@ -1,6 +1,12 @@
 export type WaterCondition = "flat" | "wave" | "chop";
 export type SkillLevel = "beginner" | "intermediate" | "advanced";
 
+// 8-way compass buckets. Wind direction in meteorology = direction wind
+// BLOWS FROM. A spot's `usableDirections` is the set of compass buckets
+// that are onshore or side-on for that spot (i.e. the wind is safe / rideable).
+// Anything NOT in this list is effectively offshore from the spot.
+export type CompassDirection = "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW";
+
 export interface KiteLocation {
   slug: string;
   name: string;
@@ -24,6 +30,11 @@ export interface KiteSpot {
   bestMonths: number[];
   nearestAirport: string;
   description: string;
+  // Derived from OSM coastlines (script staged in .tmp/spot-directions.json).
+  // Optional so existing data without direction info keeps rendering.
+  shoreNormalDeg?: number;          // compass bearing water → land (0-359)
+  usableDirections?: CompassDirection[];
+  directionConfidence?: "high" | "medium" | "low" | "unknown";
 }
 
 export interface HourlyWind {
