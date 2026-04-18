@@ -1912,7 +1912,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "LPG",
     description: "OSM-imported kite spot at ADENAM, Argentina.",
   },
   {
@@ -1925,7 +1925,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "VDM",
     description: "OSM-imported kite spot at Deportes de Viento, Argentina.",
   },
   {
@@ -1938,7 +1938,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "BRC",
     description: "OSM-imported kite spot at Kitesurf, Argentina.",
   },
   {
@@ -1951,7 +1951,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "EZE",
     description: "OSM-imported kite spot at Lagunita de Chauipe, Argentina.",
   },
   {
@@ -1964,7 +1964,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "SST",
     description: "OSM-imported kite spot at Punta Rasa kitesurf spot, Argentina.",
   },
   {
@@ -1977,7 +1977,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "AUA",
     description: "OSM-imported kite spot at Alphakite, Aruba.",
   },
   {
@@ -1990,7 +1990,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "AUA",
     description: "OSM-imported kite spot at Escuela Kite Casa Paty, Aruba.",
   },
   {
@@ -2003,7 +2003,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "AUA",
     description: "OSM-imported kite spot at Escuela Ícaro, Aruba.",
   },
   {
@@ -2016,7 +2016,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "AUA",
     description: "OSM-imported kite spot at Fisherman's Hut, Aruba.",
   },
   {
@@ -2029,7 +2029,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "AUA",
     description: "OSM-imported kite spot at Gurkha, Aruba.",
   },
   {
@@ -2042,7 +2042,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "AUA",
     description: "OSM-imported kite spot at Puchi Kite, Aruba.",
   },
   {
@@ -2055,7 +2055,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "PER",
     description: "OSM-imported kite spot at WAKSA/AKSA kiting area, Australia.",
   },
   {
@@ -2068,7 +2068,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "INN",
     description: "OSM-imported kite spot at Tirolsail, Austria.",
   },
   {
@@ -2081,7 +2081,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "VIE",
     description: "OSM-imported kite spot at kite2fly, Austria.",
   },
   {
@@ -2094,7 +2094,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "VIE",
     description: "OSM-imported kite spot at kitesurfing.at, Austria.",
   },
   {
@@ -2107,7 +2107,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OST",
     description: "OSM-imported kite spot at Kitesurf spot, Belgium.",
   },
   {
@@ -2120,7 +2120,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "BON",
     description: "OSM-imported kite spot at JBay Kiteboarding Curacao, Bonaire.",
   },
   {
@@ -2133,7 +2133,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "FOR",
     description: "OSM-imported kite spot at Blue Wind, Brazil.",
   },
   {
@@ -2146,7 +2146,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "NAT",
     description: "OSM-imported kite spot at Dr. Wind, Brazil.",
   },
   {
@@ -2159,7 +2159,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "ROS",
     description: "OSM-imported kite spot at Infinite Ride, Brazil.",
   },
   {
@@ -2172,7 +2172,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "ROS",
     description: "OSM-imported kite spot at Infinite Ride, Brazil.",
   },
   {
@@ -2185,7 +2185,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "CAY",
     description: "OSM-imported kite spot at Kite Spot Kourou, Brazil.",
   },
   {
@@ -2198,7 +2198,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "POA",
     description: "OSM-imported kite spot at Kitesurf, Brazil.",
   },
   {
@@ -2211,7 +2211,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "LPG",
     description: "OSM-imported kite spot at Kitesurfing y windsurfing, Brazil.",
   },
   {
@@ -2224,7 +2224,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "FOR",
     description: "OSM-imported kite spot at Pousada Amarela, Brazil.",
   },
   {
@@ -2237,7 +2237,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "BZC",
     description: "OSM-imported kite spot at Praia Rasa, Brazil.",
   },
   {
@@ -2250,7 +2250,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "POA",
     description: "OSM-imported kite spot at Praia da Varzinha, Brazil.",
   },
   {
@@ -2263,7 +2263,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "BZC",
     description: "OSM-imported kite spot at Praia de Manguinhos, Brazil.",
   },
   {
@@ -2276,7 +2276,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "FOR",
     description: "OSM-imported kite spot at Praia do Cumbuco, Brazil.",
   },
   {
@@ -2289,7 +2289,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "PET",
     description: "OSM-imported kite spot at Pro Wind, Brazil.",
   },
   {
@@ -2302,7 +2302,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "LPG",
     description: "OSM-imported kite spot at Rotonda de Punta Lara Kite Spot, Brazil.",
   },
   {
@@ -2315,7 +2315,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "FLN",
     description: "OSM-imported kite spot at Ventus Wave, Brazil.",
   },
   {
@@ -2328,7 +2328,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "FOR",
     description: "OSM-imported kite spot at Vila Marola, Brazil.",
   },
   {
@@ -2341,7 +2341,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ARX",
     description: "OSM-imported kite spot at WindFun, Brazil.",
   },
   {
@@ -2354,7 +2354,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "YSU",
     description: "Popular Kiteboarding Location",
   },
   {
@@ -2367,7 +2367,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "TFS",
     description: "OSM-imported kite spot at AzulKiteboarding, Canary Islands.",
   },
   {
@@ -2380,7 +2380,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "TFS",
     description: "OSM-imported kite spot at PKS tenerife, Canary Islands.",
   },
   {
@@ -2393,7 +2393,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "FUE",
     description: "OSM-imported kite spot at Red Shark, Canary Islands.",
   },
   {
@@ -2406,7 +2406,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "TFS",
     description: "OSM-imported kite spot at tws, Canary Islands.",
   },
   {
@@ -2419,7 +2419,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "SID",
     description: "OSM-imported kite spot at Costa da Fragata, Cape Verde.",
   },
   {
@@ -2432,7 +2432,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "SID",
     description: "OSM-imported kite spot at Kite beach, Cape Verde.",
   },
   {
@@ -2445,7 +2445,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "BVC",
     description: "OSM-imported kite spot at Kitekriol, Cape Verde.",
   },
   {
@@ -2458,7 +2458,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "SID",
     description: "OSM-imported kite spot at Praia de Santa Maria, Cape Verde.",
   },
   {
@@ -2471,7 +2471,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "VXE",
     description: "OSM-imported kite spot at Praia de São Pedro, Cape Verde.",
   },
   {
@@ -2484,7 +2484,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "BAQ",
     description: "OSM-imported kite spot at Playa Puerto Velero, Colombia.",
   },
   {
@@ -2497,7 +2497,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "VRA",
     description: "OSM-imported kite spot at Escuela de Kiteboarding Caribbean Riders, Cuba.",
   },
   {
@@ -2510,7 +2510,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "CUR",
     description: "OSM-imported kite spot at Atlantis Beach, Curaçao.",
   },
   {
@@ -2523,7 +2523,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "CUR",
     description: "OSM-imported kite spot at Kiteboarding Bonaire, Curaçao.",
   },
   {
@@ -2536,7 +2536,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "PFO",
     description: "OSM-imported kite spot at Heaven Surfhouse, Cyprus.",
   },
   {
@@ -2549,7 +2549,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "PFO",
     description: "OSM-imported kite spot at Kiteflex, Cyprus.",
   },
   {
@@ -2562,7 +2562,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AKT",
     description: "OSM-imported kite spot at Kitehouse Cyprus, Cyprus.",
   },
   {
@@ -2575,7 +2575,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AKT",
     description: "OSM-imported kite spot at idrop.surf, Cyprus.",
   },
   {
@@ -2588,7 +2588,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BLL",
     description: "OSM-imported kite spot at Horsens Kite & Windsurf, Denmark.",
   },
   {
@@ -2601,7 +2601,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "EBJ",
     description: "OSM-imported kite spot at Kites & Coffee, Denmark.",
   },
   {
@@ -2614,7 +2614,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "STA",
     description: "OSM-imported kite spot at Kloster Surfspot, Denmark.",
   },
   {
@@ -2627,7 +2627,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "CPH",
     description: "Kitesurfing spot",
   },
   {
@@ -2640,7 +2640,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "HAD",
     description: "OSM-imported kite spot at Ringsegårds strand, Denmark.",
   },
   {
@@ -2653,7 +2653,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "HAD",
     description: "OSM-imported kite spot at Skrea Strand, Denmark.",
   },
   {
@@ -2666,7 +2666,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "STA",
     description: "OSM-imported kite spot at Westwid Nord, Denmark.",
   },
   {
@@ -2679,7 +2679,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "STA",
     description: "OSM-imported kite spot at Westwind Bork Havn, Denmark.",
   },
   {
@@ -2692,7 +2692,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "HRG",
     description: "OSM-imported kite spot at Kite Lagoon Golden Beach, Egypt.",
   },
   {
@@ -2705,7 +2705,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "EES",
     description: "OSM-imported kite spot at Kite Village, Egypt.",
   },
   {
@@ -2718,7 +2718,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "HRG",
     description: "Kitesurfing and Wingfoiling school, rental and shop in El Gouna, Egypt.",
   },
   {
@@ -2731,7 +2731,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "HRG",
     description: "OSM-imported kite spot at Paradise Kitesurf, Egypt.",
   },
   {
@@ -2744,7 +2744,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "CAI",
     description: "OSM-imported kite spot at نادى الكشافة البحرية . بالجيزة, Egypt.",
   },
   {
@@ -2757,7 +2757,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MRS",
     description: "OSM-imported kite spot at Absolute Kite Boarding, France.",
   },
   {
@@ -2770,7 +2770,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MPL",
     description: "OSM-imported kite spot at Axel'Air, France.",
   },
   {
@@ -2783,7 +2783,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MRS",
     description: "OSM-imported kite spot at Baie de Carteau, France.",
   },
   {
@@ -2796,7 +2796,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MEN",
     description: "OSM-imported kite spot at Base Nautique De Naussac, France.",
   },
   {
@@ -2809,7 +2809,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TLN",
     description: "OSM-imported kite spot at Catakite & Co, France.",
   },
   {
@@ -2822,7 +2822,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MPL",
     description: "OSM-imported kite spot at Cente Nautique Manuréva, France.",
   },
   {
@@ -2835,7 +2835,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MPL",
     description: "Ecole de kitesurf",
   },
   {
@@ -2848,7 +2848,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MPL",
     description: "Water Action Sport School",
   },
   {
@@ -2861,7 +2861,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "VAF",
     description: "Ecole de kitesurf et hydrofoil",
   },
   {
@@ -2874,7 +2874,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "DOL",
     description: "OSM-imported kite spot at Houlgate assise Kite, France.",
   },
   {
@@ -2887,7 +2887,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TLN",
     description: "OSM-imported kite spot at KifKite, France.",
   },
   {
@@ -2900,7 +2900,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BOD",
     description: "OSM-imported kite spot at Kite Area, France.",
   },
   {
@@ -2913,7 +2913,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "CFR",
     description: "OSM-imported kite spot at Kite-R Evolution, France.",
   },
   {
@@ -2926,7 +2926,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "CWL",
     description: "OSM-imported kite spot at Kite-Surf, France.",
   },
   {
@@ -2939,7 +2939,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BOD",
     description: "OSM-imported kite spot at KiteSurf and WindSurf, France.",
   },
   {
@@ -2952,7 +2952,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MEN",
     description: "Adapté aux vents S, SE . Navigation au vent des bouées jaunes . Réserve de pêche interdite à la navigation .",
   },
   {
@@ -2965,7 +2965,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TLN",
     description: "OSM-imported kite spot at Le Mérou - Kitesurf FFV-FFVL, France.",
   },
   {
@@ -2978,7 +2978,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MEN",
     description: "Adapté aux vents N, NO",
   },
   {
@@ -2991,7 +2991,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SBK",
     description: "OSM-imported kite spot at O Rider's, France.",
   },
   {
@@ -3004,7 +3004,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "EDM",
     description: "OSM-imported kite spot at Oceanplayers, France.",
   },
   {
@@ -3017,7 +3017,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LBY",
     description: "OSM-imported kite spot at Ride-All La Baule, France.",
   },
   {
@@ -3030,7 +3030,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BSL",
     description: "Zone de snowkite du Markstein, Plateau du Steinlebach, praticable par vents NE, E, W, NW . Vents dominants NE, SW (perturbé) .",
   },
   {
@@ -3043,7 +3043,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BSL",
     description: "Zone de snowkite du Markstein, Dôme du Treh, praticable par toutes orientations du vent . Vents dominants SW, NE .",
   },
   {
@@ -3056,7 +3056,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "NCE",
     description: "OSM-imported kite spot at Spot de Boscodon, France.",
   },
   {
@@ -3069,7 +3069,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MPL",
     description: "OSM-imported kite spot at Vague et Vent, France.",
   },
   {
@@ -3082,7 +3082,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "CFR",
     description: "Ecole de Voile : kitesurf, catamaran, dériveur, planche à voile, paddle et longe-côte",
   },
   {
@@ -3095,7 +3095,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TLN",
     description: "OSM-imported kite spot at Wing & Kite, France.",
   },
   {
@@ -3108,7 +3108,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LRT",
     description: "OSM-imported kite spot at You-Kite, France.",
   },
   {
@@ -3121,7 +3121,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "RYN",
     description: "OSM-imported kite spot at Zone de Décollage, France.",
   },
   {
@@ -3134,7 +3134,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MPL",
     description: "OSM-imported kite spot at Zone de Kite Surf, France.",
   },
   {
@@ -3147,7 +3147,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "UIP",
     description: "OSM-imported kite spot at École de Char à Voile Plein Ouest, France.",
   },
   {
@@ -3160,7 +3160,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "LBV",
     description: "OSM-imported kite spot at Papillon rouge, Gabon.",
   },
   {
@@ -3173,7 +3173,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "FNB",
     description: "OSM-imported kite spot at Boardway.org, Germany.",
   },
   {
@@ -3186,7 +3186,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GWT",
     description: "Drachen (große Auswahl an Lenkdrachen), Windspiele, Jonglierartikel, Geschenkartikel und Ausgefallenes für Kopf und Hand für Groß und Klein",
   },
   {
@@ -3199,7 +3199,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GWT",
     description: "OSM-imported kite spot at Drachenstrand, Germany.",
   },
   {
@@ -3212,7 +3212,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KSF",
     description: "OSM-imported kite spot at Drachenwiese, Germany.",
   },
   {
@@ -3225,7 +3225,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GRQ",
     description: "OSM-imported kite spot at Drachenwiese, Germany.",
   },
   {
@@ -3238,7 +3238,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "FKB",
     description: "Nicht-kommerzielles Steigenlassen von Drachen und vergleichbaren unmotorisierten Luftsportgeräten erlaubt.",
   },
   {
@@ -3251,7 +3251,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "FCN",
     description: "OSM-imported kite spot at Drachenwiese, Germany.",
   },
   {
@@ -3264,7 +3264,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GRQ",
     description: "OSM-imported kite spot at Drachenwiese, Germany.",
   },
   {
@@ -3277,7 +3277,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GRQ",
     description: "OSM-imported kite spot at Hoek van de Bant, Germany.",
   },
   {
@@ -3290,7 +3290,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MUC",
     description: "OSM-imported kite spot at KBC Kite Boarding Chiemsee e.V., Germany.",
   },
   {
@@ -3303,7 +3303,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GRQ",
     description: "OSM-imported kite spot at Kite-Surfen, Germany.",
   },
   {
@@ -3316,7 +3316,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KEL",
     description: "OSM-imported kite spot at KiteBoarding Fehmarn GmbH, Germany.",
   },
   {
@@ -3329,7 +3329,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MUC",
     description: "OSM-imported kite spot at Kiteboarding Chiemsee e.V., Germany.",
   },
   {
@@ -3342,7 +3342,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "NUE",
     description: "OSM-imported kite spot at Kitesurf Spot Westufer, Germany.",
   },
   {
@@ -3355,7 +3355,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "RLG",
     description: "OSM-imported kite spot at Kitesurfing Spot, Germany.",
   },
   {
@@ -3368,7 +3368,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "NUE",
     description: "OSM-imported kite spot at Kitesurfspot Ostufer, Germany.",
   },
   {
@@ -3381,7 +3381,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "FCN",
     description: "OSM-imported kite spot at Kitesurfzone Dornumersiel, Germany.",
   },
   {
@@ -3394,7 +3394,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MUC",
     description: "OSM-imported kite spot at Kitezone, Germany.",
   },
   {
@@ -3407,7 +3407,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KEL",
     description: "OSM-imported kite spot at Orther Bucht, Germany.",
   },
   {
@@ -3420,7 +3420,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MMX",
     description: "OSM-imported kite spot at Rügen Piraten, Germany.",
   },
   {
@@ -3433,7 +3433,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "PRG",
     description: "OSM-imported kite spot at Smeťák, Germany.",
   },
   {
@@ -3446,7 +3446,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "HAM",
     description: "OSM-imported kite spot at Stoked Zone, Germany.",
   },
   {
@@ -3459,7 +3459,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "FDH",
     description: "OSM-imported kite spot at Supswiss Kiteswiss, Germany.",
   },
   {
@@ -3472,7 +3472,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KEL",
     description: "OSM-imported kite spot at Surfer's Paradise, Germany.",
   },
   {
@@ -3485,7 +3485,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "HAJ",
     description: "OSM-imported kite spot at Surfer’s Paradise, Germany.",
   },
   {
@@ -3498,7 +3498,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KEL",
     description: "OSM-imported kite spot at Wassersport Charchulla, Germany.",
   },
   {
@@ -3511,7 +3511,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "WBG",
     description: "OSM-imported kite spot at Wassersport Holnis, Germany.",
   },
   {
@@ -3524,7 +3524,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KEL",
     description: "OSM-imported kite spot at Wassersport Schwedeneck, Germany.",
   },
   {
@@ -3537,7 +3537,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KEL",
     description: "OSM-imported kite spot at Wassersport Schwedeneck, Germany.",
   },
   {
@@ -3550,7 +3550,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GRQ",
     description: "OSM-imported kite spot at World of Wind, Germany.",
   },
   {
@@ -3563,7 +3563,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "CKZ",
     description: "OSM-imported kite spot at FlaminGokite, Greece.",
   },
   {
@@ -3576,7 +3576,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "JMK",
     description: "OSM-imported kite spot at Kite Mykonos, Greece.",
   },
   {
@@ -3589,7 +3589,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GPA",
     description: "OSM-imported kite spot at Kite Surfing, Greece.",
   },
   {
@@ -3602,7 +3602,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GPA",
     description: "OSM-imported kite spot at Kitesurf spot, Greece.",
   },
   {
@@ -3615,7 +3615,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KGS",
     description: "OSM-imported kite spot at Kitesurfing Kos, Greece.",
   },
   {
@@ -3628,7 +3628,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "RHO",
     description: "OSM-imported kite spot at Meltemi Kiteboarding, Greece.",
   },
   {
@@ -3641,7 +3641,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "RHO",
     description: "OSM-imported kite spot at Surf & Kite Theologos, Greece.",
   },
   {
@@ -3654,7 +3654,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "CKZ",
     description: "OSM-imported kite spot at Κέρος, Greece.",
   },
   {
@@ -3667,7 +3667,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "PTP",
     description: "OSM-imported kite spot at Blue Soley, Guadeloupe.",
   },
   {
@@ -3680,7 +3680,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "PTP",
     description: "OSM-imported kite spot at CNRBT, Guadeloupe.",
   },
   {
@@ -3693,7 +3693,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "PTP",
     description: "OSM-imported kite spot at Nova Kite, Guadeloupe.",
   },
   {
@@ -3706,7 +3706,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "PTP",
     description: "OSM-imported kite spot at Spot kitesurf Anse du Belley, Guadeloupe.",
   },
   {
@@ -3719,7 +3719,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "LOP",
     description: "OSM-imported kite spot at Ocean Addicts, Indonesia.",
   },
   {
@@ -3732,7 +3732,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "BND",
     description: "OSM-imported kite spot at محل تمرینات زمینی پاراگلایدر, Iran.",
   },
   {
@@ -3745,7 +3745,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "GSM",
     description: "OSM-imported kite spot at کلوپ آسمان قشم, Iran.",
   },
   {
@@ -3758,7 +3758,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "GSM",
     description: "OSM-imported kite spot at کلوپ آسمان قشم, Iran.",
   },
   {
@@ -3771,7 +3771,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "GSM",
     description: "OSM-imported kite spot at کلوپ آسمان قشم, Iran.",
   },
   {
@@ -3784,7 +3784,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "GSM",
     description: "OSM-imported kite spot at کلوپ آسمان قشم, Iran.",
   },
   {
@@ -3797,7 +3797,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "GSM",
     description: "OSM-imported kite spot at کلوپ آسمان قشم, Iran.",
   },
   {
@@ -3810,7 +3810,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "",
+    nearestAirport: "GSM",
     description: "OSM-imported kite spot at کلوپ آسمان قشم, Iran.",
   },
   {
@@ -3823,7 +3823,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "NOC",
     description: "OSM-imported kite spot at Pure Magic, Ireland.",
   },
   {
@@ -3836,7 +3836,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "VCE",
     description: "OSM-imported kite spot at Antica Boschettona ASD, Italy.",
   },
   {
@@ -3849,7 +3849,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BRI",
     description: "OSM-imported kite spot at Basty Surf, Italy.",
   },
   {
@@ -3862,7 +3862,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "VRN",
     description: "OSM-imported kite spot at BeeKite, Italy.",
   },
   {
@@ -3875,7 +3875,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OLB",
     description: "OSM-imported kite spot at Eole Figari, Italy.",
   },
   {
@@ -3888,7 +3888,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "FCO",
     description: "OSM-imported kite spot at Federazione Sportiva Kitesurf Italia, Italy.",
   },
   {
@@ -3901,7 +3901,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "REG",
     description: "OSM-imported kite spot at FreeSpirits, Italy.",
   },
   {
@@ -3914,7 +3914,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BGY",
     description: "OSM-imported kite spot at Jordan'Surf & Kitezoo, Italy.",
   },
   {
@@ -3927,7 +3927,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRS",
     description: "OSM-imported kite spot at Kite Life, Italy.",
   },
   {
@@ -3940,7 +3940,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "CAG",
     description: "OSM-imported kite spot at Kite Sardegna, Italy.",
   },
   {
@@ -3953,7 +3953,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GRS",
     description: "OSM-imported kite spot at Kite surf beach, Italy.",
   },
   {
@@ -3966,7 +3966,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRS",
     description: "OSM-imported kite spot at Kitelife, Italy.",
   },
   {
@@ -3979,7 +3979,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "CAG",
     description: "OSM-imported kite spot at Kitesurf Ogliastra, Italy.",
   },
   {
@@ -3992,7 +3992,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "VIP",
     description: "OSM-imported kite spot at Plage des Pins, Italy.",
   },
   {
@@ -4005,7 +4005,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OLB",
     description: "OSM-imported kite spot at Porto Liscia, Italy.",
   },
   {
@@ -4018,7 +4018,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AVB",
     description: "corsi di kite IKO PROGRESSION da maggio a settembre",
   },
   {
@@ -4031,7 +4031,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LCC",
     description: "OSM-imported kite spot at Salento Coast Ovest Kitesurf, Italy.",
   },
   {
@@ -4044,7 +4044,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BGY",
     description: "OSM-imported kite spot at Sportaction, Italy.",
   },
   {
@@ -4057,7 +4057,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "NCE",
     description: "OSM-imported kite spot at Spot de Kitesurf de Fréjus, Italy.",
   },
   {
@@ -4070,7 +4070,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "NCE",
     description: "OSM-imported kite spot at Spot de Kitesurf de Saint-Laurent Du Var, Italy.",
   },
   {
@@ -4083,7 +4083,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "NCE",
     description: "OSM-imported kite spot at Spot de Kitesurf du PalmBeach, Italy.",
   },
   {
@@ -4096,7 +4096,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GRS",
     description: "OSM-imported kite spot at Surf Relax, Italy.",
   },
   {
@@ -4109,7 +4109,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "MYD",
     description: "OSM-imported kite spot at Che Shale, Kenya.",
   },
   {
@@ -4122,7 +4122,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "MBA",
     description: "OSM-imported kite spot at pepea kite surfing, Kenya.",
   },
   {
@@ -4135,7 +4135,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "MBA",
     description: "OSM-imported kite spot at pepea kite surfing, Kenya.",
   },
   {
@@ -4148,7 +4148,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MLA",
     description: "OSM-imported kite spot at Free Way, Malta.",
   },
   {
@@ -4161,7 +4161,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "MRU",
     description: "OSM-imported kite spot at Kite Lagoon Le Morne, Mauritius.",
   },
   {
@@ -4174,7 +4174,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "RRG",
     description: "OSM-imported kite spot at Osmosis, Mauritius.",
   },
   {
@@ -4187,7 +4187,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "MRU",
     description: "Kitesurfing school -Windsurfing school",
   },
   {
@@ -4200,7 +4200,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TGD",
     description: "OSM-imported kite spot at Kiteriders Montenegro, Montenegro.",
   },
   {
@@ -4213,7 +4213,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "ESU",
     description: "OSM-imported kite spot at Ananas KiteSurfing, Morocco.",
   },
   {
@@ -4226,7 +4226,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "ESU",
     description: "OSM-imported kite spot at Ananas Kitesurfing, Morocco.",
   },
   {
@@ -4239,7 +4239,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "ESU",
     description: "Kitesurf & Surf School Watersports Center",
   },
   {
@@ -4252,7 +4252,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "ESU",
     description: "OSM-imported kite spot at Plage d'Essaouira, Morocco.",
   },
   {
@@ -4265,7 +4265,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "ESU",
     description: "OSM-imported kite spot at UCPA Horizon / Dreamkite, Morocco.",
   },
   {
@@ -4278,7 +4278,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "WOE",
     description: "OSM-imported kite spot at Baarland, Netherlands.",
   },
   {
@@ -4291,7 +4291,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "WOE",
     description: "OSM-imported kite spot at Breskens oost, Netherlands.",
   },
   {
@@ -4304,7 +4304,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "WOE",
     description: "OSM-imported kite spot at Cadzand-Bad Vlamingpolder, Netherlands.",
   },
   {
@@ -4317,7 +4317,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "WOE",
     description: "OSM-imported kite spot at Cadzand-bad west, Netherlands.",
   },
   {
@@ -4330,7 +4330,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "RTM",
     description: "OSM-imported kite spot at Grevelingendam, Netherlands.",
   },
   {
@@ -4343,7 +4343,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AMS",
     description: "OSM-imported kite spot at Hookipa Beach, Netherlands.",
   },
   {
@@ -4356,7 +4356,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AMS",
     description: "OSM-imported kite spot at IJmuiden, Netherlands.",
   },
   {
@@ -4369,7 +4369,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "WOE",
     description: "OSM-imported kite spot at Kaloot, Netherlands.",
   },
   {
@@ -4382,7 +4382,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LWR",
     description: "OSM-imported kite spot at Kitesurf Spot Hindeloopen, Netherlands.",
   },
   {
@@ -4395,7 +4395,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LEY",
     description: "OSM-imported kite spot at Kitesurf Spot Mirnser Klif, Netherlands.",
   },
   {
@@ -4408,7 +4408,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "WOE",
     description: "OSM-imported kite spot at Oesterdam, Netherlands.",
   },
   {
@@ -4421,7 +4421,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "WOE",
     description: "OSM-imported kite spot at Paulinapolder, Netherlands.",
   },
   {
@@ -4434,7 +4434,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "WOE",
     description: "OSM-imported kite spot at Put van Terneuzen, Netherlands.",
   },
   {
@@ -4447,7 +4447,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "RTM",
     description: "OSM-imported kite spot at Roompot, Netherlands.",
   },
   {
@@ -4460,7 +4460,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AMS",
     description: "OSM-imported kite spot at Schellinkhout, Netherlands.",
   },
   {
@@ -4473,7 +4473,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LWR",
     description: "OSM-imported kite spot at SoalSurf, Netherlands.",
   },
   {
@@ -4486,7 +4486,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AMS",
     description: "OSM-imported kite spot at Sports@Sea, Netherlands.",
   },
   {
@@ -4499,7 +4499,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "WOE",
     description: "OSM-imported kite spot at Strijenham, Netherlands.",
   },
   {
@@ -4512,7 +4512,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LWR",
     description: "Windsurfschule u. -verleih",
   },
   {
@@ -4525,7 +4525,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AMS",
     description: "OSM-imported kite spot at Wijk aan Zee Bunker, Netherlands.",
   },
   {
@@ -4538,7 +4538,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AMS",
     description: "OSM-imported kite spot at Wijk aan zee: Pier, Netherlands.",
   },
   {
@@ -4551,7 +4551,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "BEF",
     description: "OSM-imported kite spot at Kitesurf Corn Island, Nicaragua.",
   },
   {
@@ -4564,7 +4564,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "BEF",
     description: "OSM-imported kite spot at Kitesurf corn Island, Nicaragua.",
   },
   {
@@ -4577,7 +4577,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KRS",
     description: "OSM-imported kite spot at Bjellandstrand, Norway.",
   },
   {
@@ -4590,7 +4590,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AES",
     description: "OSM-imported kite spot at Blimssanden, Norway.",
   },
   {
@@ -4603,7 +4603,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AES",
     description: "OSM-imported kite spot at Blindheimsvikå, Norway.",
   },
   {
@@ -4616,7 +4616,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SVG",
     description: "OSM-imported kite spot at Borestranda, Norway.",
   },
   {
@@ -4629,7 +4629,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AES",
     description: "OSM-imported kite spot at Brusanden, Norway.",
   },
   {
@@ -4642,7 +4642,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Danmarkstranda, Norway.",
   },
   {
@@ -4655,7 +4655,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Engholmstranda/Langstranda, Norway.",
   },
   {
@@ -4668,7 +4668,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Feskjær, Norway.",
   },
   {
@@ -4681,7 +4681,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Fiskumvannet, Norway.",
   },
   {
@@ -4694,7 +4694,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SKN",
     description: "OSM-imported kite spot at Flatset, Norway.",
   },
   {
@@ -4707,7 +4707,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Framnes, Norway.",
   },
   {
@@ -4720,7 +4720,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRD",
     description: "OSM-imported kite spot at Frosta-Tautra, Norway.",
   },
   {
@@ -4733,7 +4733,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Fuglevik, Norway.",
   },
   {
@@ -4746,7 +4746,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Gillhusodden, Norway.",
   },
   {
@@ -4759,7 +4759,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AES",
     description: "OSM-imported kite spot at Gjerdsvika, Norway.",
   },
   {
@@ -4772,7 +4772,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TOS",
     description: "OSM-imported kite spot at Grøtfjord, Norway.",
   },
   {
@@ -4785,7 +4785,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KRS",
     description: "OSM-imported kite spot at Hamresanden, Norway.",
   },
   {
@@ -4798,7 +4798,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KRS",
     description: "OSM-imported kite spot at Haviksanden, Norway.",
   },
   {
@@ -4811,7 +4811,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Hvasser syd, Norway.",
   },
   {
@@ -4824,7 +4824,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Hvittensand, Norway.",
   },
   {
@@ -4837,7 +4837,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KRS",
     description: "OSM-imported kite spot at Høllen, Norway.",
   },
   {
@@ -4850,7 +4850,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Jomfruland, Norway.",
   },
   {
@@ -4863,7 +4863,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Karljohansvern, Norway.",
   },
   {
@@ -4876,7 +4876,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Kjærstranda, Norway.",
   },
   {
@@ -4889,7 +4889,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Kubukta, Norway.",
   },
   {
@@ -4902,7 +4902,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AES",
     description: "OSM-imported kite spot at Kvalneset, Norway.",
   },
   {
@@ -4915,7 +4915,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KRS",
     description: "OSM-imported kite spot at Kvavik, Norway.",
   },
   {
@@ -4928,7 +4928,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KRS",
     description: "OSM-imported kite spot at Kviljosanden, Norway.",
   },
   {
@@ -4941,7 +4941,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Langeby, Norway.",
   },
   {
@@ -4954,7 +4954,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TOS",
     description: "OSM-imported kite spot at Langnes, Norway.",
   },
   {
@@ -4967,7 +4967,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Lilleskagen, Norway.",
   },
   {
@@ -4980,7 +4980,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AES",
     description: "OSM-imported kite spot at Moloen, Norway.",
   },
   {
@@ -4993,7 +4993,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "NTB",
     description: "OSM-imported kite spot at Møsvatn, Norway.",
   },
   {
@@ -5006,7 +5006,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "NTB",
     description: "OSM-imported kite spot at Notodden, Norway.",
   },
   {
@@ -5019,7 +5019,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AES",
     description: "OSM-imported kite spot at Olmaneset, Norway.",
   },
   {
@@ -5032,7 +5032,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Omlidstranda, Norway.",
   },
   {
@@ -5045,7 +5045,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Omrestranda, Norway.",
   },
   {
@@ -5058,7 +5058,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AES",
     description: "OSM-imported kite spot at Osnessanden, Norway.",
   },
   {
@@ -5071,7 +5071,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OSL",
     description: "OSM-imported kite spot at Ramton, Norway.",
   },
   {
@@ -5084,7 +5084,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SVG",
     description: "OSM-imported kite spot at Randaberg, Norway.",
   },
   {
@@ -5097,7 +5097,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Refsnes, Norway.",
   },
   {
@@ -5110,7 +5110,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AES",
     description: "OSM-imported kite spot at Remøyholmen, Norway.",
   },
   {
@@ -5123,7 +5123,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Ringshaug, Norway.",
   },
   {
@@ -5136,7 +5136,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AES",
     description: "OSM-imported kite spot at Roaldsanden, Norway.",
   },
   {
@@ -5149,7 +5149,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KRS",
     description: "OSM-imported kite spot at Rota, Norway.",
   },
   {
@@ -5162,7 +5162,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Rørestrand, Norway.",
   },
   {
@@ -5175,7 +5175,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OSL",
     description: "OSM-imported kite spot at Røsholmstranda, Norway.",
   },
   {
@@ -5188,7 +5188,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SVG",
     description: "OSM-imported kite spot at Sande, Norway.",
   },
   {
@@ -5201,7 +5201,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AES",
     description: "OSM-imported kite spot at Sandvika, Norway.",
   },
   {
@@ -5214,7 +5214,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Sildebaugen, Norway.",
   },
   {
@@ -5227,7 +5227,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OSL",
     description: "OSM-imported kite spot at Sjøstrand, Norway.",
   },
   {
@@ -5240,7 +5240,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Skallevold, Norway.",
   },
   {
@@ -5253,7 +5253,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SVJ",
     description: "OSM-imported kite spot at Skrova, Norway.",
   },
   {
@@ -5266,7 +5266,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "HAU",
     description: "OSM-imported kite spot at Stavasanden, Norway.",
   },
   {
@@ -5279,7 +5279,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Storsand, Norway.",
   },
   {
@@ -5292,7 +5292,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRD",
     description: "OSM-imported kite spot at Storsand, Norway.",
   },
   {
@@ -5305,7 +5305,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OSL",
     description: "OSM-imported kite spot at Storøyodden, Norway.",
   },
   {
@@ -5318,7 +5318,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OSL",
     description: "OSM-imported kite spot at Svellet, Norway.",
   },
   {
@@ -5331,7 +5331,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "NTB",
     description: "OSM-imported kite spot at Sønstevatn, Norway.",
   },
   {
@@ -5344,7 +5344,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BDU",
     description: "OSM-imported kite spot at Takvatnet, Norway.",
   },
   {
@@ -5357,7 +5357,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Torkilstranda, Norway.",
   },
   {
@@ -5370,7 +5370,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Trubervika, Norway.",
   },
   {
@@ -5383,7 +5383,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Trulsestranda, Norway.",
   },
   {
@@ -5396,7 +5396,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Verket, Norway.",
   },
   {
@@ -5409,7 +5409,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRD",
     description: "OSM-imported kite spot at Vinnesanda, Norway.",
   },
   {
@@ -5422,7 +5422,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OSL",
     description: "OSM-imported kite spot at Vollen, Norway.",
   },
   {
@@ -5435,7 +5435,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "HAU",
     description: "OSM-imported kite spot at Åkrasanden, Norway.",
   },
   {
@@ -5448,7 +5448,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRF",
     description: "OSM-imported kite spot at Ørekroken, Norway.",
   },
   {
@@ -5461,7 +5461,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TRD",
     description: "OSM-imported kite spot at Øysand, Norway.",
   },
   {
@@ -5474,7 +5474,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "MPH",
     description: "OSM-imported kite spot at Jeepney Hostel and Kite Resort, Philippines.",
   },
   {
@@ -5487,7 +5487,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "POZ",
     description: "OSM-imported kite spot at AreaSports.pl, Poland.",
   },
   {
@@ -5500,7 +5500,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "PZY",
     description: "OSM-imported kite spot at Crazyfly, Poland.",
   },
   {
@@ -5513,7 +5513,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LCJ",
     description: "OSM-imported kite spot at Szkoła Wind&Kite, Poland.",
   },
   {
@@ -5526,7 +5526,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SZY",
     description: "OSM-imported kite spot at Wioska Surfów, Poland.",
   },
   {
@@ -5539,7 +5539,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GDN",
     description: "OSM-imported kite spot at iKite - Szkoła kite, Poland.",
   },
   {
@@ -5552,7 +5552,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "IAR",
     description: "OSM-imported kite spot at Cерф-кайт станции «BOARDSOUL», Russia.",
   },
   {
@@ -5565,7 +5565,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "VDS",
     description: "OSM-imported kite spot at Ekkerøy, Russia.",
   },
   {
@@ -5578,7 +5578,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "KGD",
     description: "Jėgos aitvarų ir buriavimo centras",
   },
   {
@@ -5591,7 +5591,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LED",
     description: "OSM-imported kite spot at TakeOffSurf, Russia.",
   },
   {
@@ -5604,7 +5604,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "TAY",
     description: "OSM-imported kite spot at Tamme küla Oru talu surfiplats, Russia.",
   },
   {
@@ -5617,7 +5617,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "RIX",
     description: "OSM-imported kite spot at boardside.lv, Russia.",
   },
   {
@@ -5630,7 +5630,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MRV",
     description: "OSM-imported kite spot at Кайтстанция «Унесённые ветром», Russia.",
   },
   {
@@ -5643,7 +5643,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "VKV",
     description: "OSM-imported kite spot at Спортивный клуб виндсерфинга и кайтинга, Russia.",
   },
   {
@@ -5669,7 +5669,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ZSE",
     description: "OSM-imported kite spot at Spot de kitesurfing de Saint-Pierre, Réunion.",
   },
   {
@@ -5682,7 +5682,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [11, 12, 1, 2, 3],
-    nearestAirport: "",
+    nearestAirport: "ROD",
     description: "OSM-imported kite spot at Witsand Kite Surfing, South Africa.",
   },
   {
@@ -5695,7 +5695,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "ROZ",
     description: "OSM-imported kite spot at Caños de Meca, Spain.",
   },
   {
@@ -5708,7 +5708,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BCN",
     description: "OSM-imported kite spot at Escola Garbi, Spain.",
   },
   {
@@ -5721,7 +5721,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "VGO",
     description: "OSM-imported kite spot at FeelViana, Spain.",
   },
   {
@@ -5734,7 +5734,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LIS",
     description: "OSM-imported kite spot at Fonte da Telha, Spain.",
   },
   {
@@ -5747,7 +5747,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BZR",
     description: "OSM-imported kite spot at Glisse & Kite, Spain.",
   },
   {
@@ -5760,7 +5760,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LIS",
     description: "OSM-imported kite spot at Katavento.pt, Spain.",
   },
   {
@@ -5773,7 +5773,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GRO",
     description: "OSM-imported kite spot at Kiteexperience, Spain.",
   },
   {
@@ -5786,7 +5786,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "PGF",
     description: "École Française de Kitesurf labellisée FFVL",
   },
   {
@@ -5799,7 +5799,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "PGF",
     description: "OSM-imported kite spot at Kitesurf Spot La Palme, Spain.",
   },
   {
@@ -5812,7 +5812,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GRO",
     description: "OSM-imported kite spot at Platja des les Dunes, Spain.",
   },
   {
@@ -5825,7 +5825,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "XRY",
     description: "OSM-imported kite spot at Playa de Los Lances, Spain.",
   },
   {
@@ -5838,7 +5838,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "XRY",
     description: "OSM-imported kite spot at Playa de Valdevaqueros, Spain.",
   },
   {
@@ -5851,7 +5851,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "VGO",
     description: "OSM-imported kite spot at Praia da Lanzada, Spain.",
   },
   {
@@ -5864,7 +5864,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "VGO",
     description: "OSM-imported kite spot at Praia do Cabedelo, Spain.",
   },
   {
@@ -5877,7 +5877,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "PGF",
     description: "OSM-imported kite spot at Sky Fly, Spain.",
   },
   {
@@ -5890,7 +5890,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OPO",
     description: "OSM-imported kite spot at Spot Mama Prada, Spain.",
   },
   {
@@ -5903,7 +5903,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "EAS",
     description: "OSM-imported kite spot at Sud Landes Kite, Spain.",
   },
   {
@@ -5916,7 +5916,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "PGF",
     description: "OSM-imported kite spot at SurfOne, Spain.",
   },
   {
@@ -5929,7 +5929,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AGP",
     description: "OSM-imported kite spot at Termiko, Spain.",
   },
   {
@@ -5942,7 +5942,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "GRO",
     description: "OSM-imported kite spot at eoliskite, Spain.",
   },
   {
@@ -5955,7 +5955,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ACJ",
     description: "OSM-imported kite spot at Cocodance Kite Resort, Sri Lanka.",
   },
   {
@@ -5968,7 +5968,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ACJ",
     description: "OSM-imported kite spot at De Silva Windresort, Sri Lanka.",
   },
   {
@@ -5981,7 +5981,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ACJ",
     description: "OSM-imported kite spot at Kite Beach Villa Kalpitiya, Sri Lanka.",
   },
   {
@@ -5994,7 +5994,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ACJ",
     description: "OSM-imported kite spot at Kitesurf Lanka lagoon shed, Sri Lanka.",
   },
   {
@@ -6007,7 +6007,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ACJ",
     description: "OSM-imported kite spot at Kitesurfing Lanka, Sri Lanka.",
   },
   {
@@ -6020,7 +6020,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ACJ",
     description: "OSM-imported kite spot at Srilankakite, Sri Lanka.",
   },
   {
@@ -6033,7 +6033,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ACJ",
     description: "OSM-imported kite spot at The Rascals lagoon shed, Sri Lanka.",
   },
   {
@@ -6046,7 +6046,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ACJ",
     description: "OSM-imported kite spot at Worldwide Kite lagoon shed, Sri Lanka.",
   },
   {
@@ -6059,7 +6059,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MMX",
     description: "OSM-imported kite spot at Robban's Sport & Surf, Sweden.",
   },
   {
@@ -6072,7 +6072,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ZNZ",
     description: "OSM-imported kite spot at KiteWorldWide, Tanzania.",
   },
   {
@@ -6085,7 +6085,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "ZNZ",
     description: "OSM-imported kite spot at Pilipili Uhuru Kite Zanzibar, Tanzania.",
   },
   {
@@ -6098,7 +6098,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "HHQ",
     description: "OSM-imported kite spot at Kite Cable Thailand, Thailand.",
   },
   {
@@ -6111,7 +6111,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "HKT",
     description: "OSM-imported kite spot at KiteZone Kitesurfing, Thailand.",
   },
   {
@@ -6124,7 +6124,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MPW",
     description: "OSM-imported kite spot at AquaLeto, Ukraine.",
   },
   {
@@ -6137,7 +6137,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AAQ",
     description: "OSM-imported kite spot at Kiteworld, Ukraine.",
   },
   {
@@ -6150,7 +6150,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SIP",
     description: "Уроки кайт-серфинга на пустом, частном пляже. Команда инструкторов с лицензией международной организации кайтсерфинга IKO. Выдаем официальные лицензии кайтеров. Учим на качественном новом снаряжении. Доступны услуги хранения и проката снаряжения.",
   },
   {
@@ -6163,7 +6163,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SIP",
     description: "Кайт станция и кайт школа ВиндЭкстрим занимается обучением кайтсерфингу и вингфойлу профессиональными инструкторами IKO. Прокат кайт оборудования. Кафе, трейлеры, палаточный отдых.",
   },
   {
@@ -6215,7 +6215,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MPW",
     description: "OSM-imported kite spot at Кайтстанция YeiskKite, Ukraine.",
   },
   {
@@ -6228,7 +6228,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "AAQ",
     description: "OSM-imported kite spot at Серф-Хата, Ukraine.",
   },
   {
@@ -6241,7 +6241,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MPW",
     description: "OSM-imported kite spot at Солнечный ветер, Ukraine.",
   },
   {
@@ -6254,7 +6254,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "PIK",
     description: "OSM-imported kite spot at Barassie, United Kingdom.",
   },
   {
@@ -6267,7 +6267,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "LPL",
     description: "OSM-imported kite spot at Kite zone, United Kingdom.",
   },
   {
@@ -6280,7 +6280,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "PIK",
     description: "South Beach or Troon Beach. Water Sports include Kitesufring, Windsurfing.",
   },
   {
@@ -6293,7 +6293,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "DUB",
     description: "OSM-imported kite spot at UCD Kitesurf, United Kingdom.",
   },
   {
@@ -6306,7 +6306,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "MSS",
     description: "OSM-imported kite spot at Aerosport, United States.",
   },
   {
@@ -6319,7 +6319,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OAK",
     description: "OSM-imported kite spot at Best Kiteboarding, United States.",
   },
   {
@@ -6332,7 +6332,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OAK",
     description: "OSM-imported kite spot at Boardsports, United States.",
   },
   {
@@ -6345,7 +6345,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "STS",
     description: "OSM-imported kite spot at Bodega Bay Surf Shack, United States.",
   },
   {
@@ -6358,7 +6358,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OGS",
     description: "OSM-imported kite spot at Britannia Watersport Beach, United States.",
   },
   {
@@ -6371,7 +6371,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SFO",
     description: "OSM-imported kite spot at Kite Launch 3rd Ave Upper, United States.",
   },
   {
@@ -6384,7 +6384,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SFO",
     description: "OSM-imported kite spot at Kite launch, United States.",
   },
   {
@@ -6397,7 +6397,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SFO",
     description: "OSM-imported kite spot at Kite launch 3rd Ave Lower, United States.",
   },
   {
@@ -6410,7 +6410,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BLI",
     description: "Good foil spot. Best in SW to W winds. Launch on meadow, walk to opening in riprap. In extreme negative tides, foilers can walk towards S towards deep water channel to access deep. No rocks except right at shore.",
   },
   {
@@ -6423,7 +6423,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OAK",
     description: "OSM-imported kite spot at Kitesurf Launch, United States.",
   },
   {
@@ -6436,7 +6436,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "BLI",
     description: "Shallow waters, great for learning on twintips. Works best with SW winds, positive but not extremely high tides.",
   },
   {
@@ -6449,7 +6449,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "SFO",
     description: "OSM-imported kite spot at Kitesurf launch, United States.",
   },
   {
@@ -6462,7 +6462,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "DLS",
     description: "OSM-imported kite spot at Kitesurf launch, United States.",
   },
   {
@@ -6475,7 +6475,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [5, 6, 7, 8, 9],
-    nearestAirport: "",
+    nearestAirport: "OAK",
     description: "OSM-imported kite spot at Kitesurf launch, United States.",
   },
   {
@@ -6488,7 +6488,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "DLI",
     description: "OSM-imported kite spot at Kitewell, Vietnam.",
   },
   {
@@ -6501,7 +6501,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "DLI",
     description: "OSM-imported kite spot at Surf Point, Vietnam.",
   },
   {
@@ -6514,7 +6514,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    nearestAirport: "",
+    nearestAirport: "DLI",
     description: "OSM-imported kite spot at Surf Point Vietnam, Vietnam.",
   },
 ];

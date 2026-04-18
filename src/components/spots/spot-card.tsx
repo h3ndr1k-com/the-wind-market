@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { RankedSpot } from "@/types";
 import { degreesToCardinal, windQualityLabel, windQualityBg } from "@/lib/utils";
+import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
+import { directionVerdict } from "@/lib/direction";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { WindIndicator } from "@/components/ui/wind-indicator";
@@ -29,6 +31,13 @@ export function SpotCard({ ranked, rank, origin, depart, returnDate }: SpotCardP
   });
   const label = windQualityLabel(avgWindSpeedKts);
   const cardinal = degreesToCardinal(dominantDirection);
+  const dir = SPOT_DIRECTIONS[spot.id];
+  const verdict = dir
+    ? directionVerdict(
+        { usableDirections: dir.usableDirections, shoreNormalDeg: dir.shoreNormalDeg },
+        dominantDirection
+      )
+    : "unknown";
 
   return (
     <Link href={`/spots/${spot.id}`} className="block group">
@@ -68,6 +77,11 @@ export function SpotCard({ ranked, rank, origin, depart, returnDate }: SpotCardP
             size="sm"
           />
           <span className="text-sm text-on-surface-variant">{cardinal}</span>
+          {verdict === "offshore" && (
+            <span className="text-[9px] font-bold uppercase tracking-wider text-error bg-error/15 rounded-full px-1.5 py-0.5">
+              Offshore
+            </span>
+          )}
         </div>
         <div className="mb-1">
           <p className="text-xs text-on-surface-variant">

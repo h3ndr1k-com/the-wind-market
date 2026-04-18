@@ -1,6 +1,8 @@
 import { KiteSpot, KiteLocation, HourlyWind, RankedSpot, RankedLocation, UserLocation, SeasonLabel, SixMonthOpportunity } from "@/types";
 import { SportMode } from "@/components/providers/sport-mode-provider";
 import { SPORT_CONFIG } from "@/lib/sport-config";
+import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
+import { directionVerdict, directionMultiplier } from "@/lib/direction";
 
 export interface DayForecast {
   date: string; // "YYYY-MM-DD"
@@ -201,6 +203,48 @@ export function isDayKiteable(day: DayForecast, minWindKts: number): boolean {
 }
 
 /**
+ * Direction-aware version. A day with plenty of wind but the wind is OFFSHORE
+ * at this spot is NOT kiteable — the rider gets blown out to sea. Returns the
+ * plain wind-hours check when the spot has no direction data (OSM imports).
+ */
+export function isDayKiteableAt(
+  day: DayForecast,
+  spotId: string,
+  minWindKts: number
+): boolean {
+  if (!isDayKiteable(day, minWindKts)) return false;
+  const dir = SPOT_DIRECTIONS[spotId];
+  if (!dir) return true; // no direction data — fall back to wind-only
+  const verdict = directionVerdict(
+    { usableDirections: dir.usableDirections, shoreNormalDeg: dir.shoreNormalDeg },
+    day.dominantDirection
+  );
+  return verdict !== "offshore";
+}
+
+/**
+ * Spot-level wind score multiplier based on today's dominant direction at the
+ * spot. Used to penalize a spot in ranking when the wind is blowing offshore.
+ * Returns 1.0 when we have no direction data (neutral — don't punish new OSM
+ * spots for missing curation).
+ */
+export function spotDirectionMultiplier(
+  spotId: string,
+  dominantWindDeg: number
+): number {
+  const dir = SPOT_DIRECTIONS[spotId];
+  if (!dir) return 1.0;
+  // Low-confidence (inland lakes, flagged lagoons) don't get penalized — the
+  // data might be wrong. UI still shows the warning; scoring stays neutral.
+  if (dir.confidence === "low" || dir.confidence === "unknown") return 1.0;
+  const verdict = directionVerdict(
+    { usableDirections: dir.usableDirections, shoreNormalDeg: dir.shoreNormalDeg },
+    dominantWindDeg
+  );
+  return directionMultiplier(verdict);
+}
+
+/**
  * Ranks spots over a multi-day trip window (flex or fixed dates).
  * Always returns every spot — callers shouldn't hard-filter by wind.
  * Instead, `kiteableDaysPct` lets the UI grade the spot honestly
@@ -227,18 +271,24 @@ export function rankSpotsForWindow(
     });
 
     const days = groupForecastByDay(windowHourly, sportMode);
-    const kiteableDays = days.filter((d) => isDayKiteable(d, minWindKts)).length;
+    // Direction-aware kiteable-day count: a day with offshore wind at this
+    // spot doesn't count, no matter how strong the wind.
+    const kiteableDays = days.filter((d) => isDayKiteableAt(d, spot.id, minWindKts)).length;
     const totalDays = days.length;
     const kiteableDaysPct =
       totalDays > 0 ? Math.round((kiteableDays / totalDays) * 100) : 0;
 
     const wind = scoreWind(windowHourly, sportMode);
+    // Penalize offshore dominant direction — drops the wind score when this
+    // spot's land orientation makes the wind unusable.
+    const dirMult = spotDirectionMultiplier(spot.id, wind.dominantDirection);
+    const adjustedWindScore = Math.round(wind.score * dirMult);
     const proximity = scoreProximity(spot, userLocation);
-    const composite = Math.round(wind.score * 0.75 + proximity * 0.25);
+    const composite = Math.round(adjustedWindScore * 0.75 + proximity * 0.25);
 
     return {
       spot,
-      windScore: wind.score,
+      windScore: adjustedWindScore,
       proximityScore: proximity,
       compositeScore: composite,
       avgWindSpeedKts: wind.avgSpeedKts,
@@ -272,12 +322,14 @@ export function rankSpots(
     const allHourly = forecasts.get(spot.id) || [];
     const filtered = filterDaytimeHours(allHourly, targetDate);
     const wind = scoreWind(filtered, sportMode);
+    const dirMult = spotDirectionMultiplier(spot.id, wind.dominantDirection);
+    const adjustedWindScore = Math.round(wind.score * dirMult);
     const proximity = scoreProximity(spot, userLocation);
-    const composite = Math.round(wind.score * 0.75 + proximity * 0.25);
+    const composite = Math.round(adjustedWindScore * 0.75 + proximity * 0.25);
 
     return {
       spot,
-      windScore: wind.score,
+      windScore: adjustedWindScore,
       proximityScore: proximity,
       compositeScore: composite,
       avgWindSpeedKts: wind.avgSpeedKts,
