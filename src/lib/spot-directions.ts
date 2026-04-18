@@ -11,15 +11,29 @@ export interface SpotDirection {
 }
 
 export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
+  // nearest coastline 7550 m away; found only at widened 20.0km search
+  "absolute-kite-boarding-france": { shoreNormalDeg: 219, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
+  "adenam-argentina": { shoreNormalDeg: 205, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
+  "alphakite-aruba": { shoreNormalDeg: 326, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   "alvor-algarve": { shoreNormalDeg: 96, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   "aruba-fishermans-huts": { shoreNormalDeg: 108, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   // nearest coastline 2254 m away
   "atins-main": { shoreNormalDeg: 184, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
+  "atlantis-beach-curacao": { shoreNormalDeg: 66, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
+  "axel-air-france": { shoreNormalDeg: 293, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
+  "azulkiteboarding-canary-islands": { shoreNormalDeg: 312, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
+  "baie-de-carteau-france": { shoreNormalDeg: 316, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   // spot on water side of coastline; flipped normal
   "balneario-tarifa": { shoreNormalDeg: 246, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 179689697; used inland water polygon fallback
+  "base-nautique-de-naussac-france": { shoreNormalDeg: 3, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "low" },
   // manual: lagoon spot; agent matched outer Gulf coast
   "bird-island-corpus": { shoreNormalDeg: 100, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
   "bloubergstrand-cape-town": { shoreNormalDeg: 48, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
+  // found only at widened 20.0km search
+  "blue-wind-brazil": { shoreNormalDeg: 195, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
+  // nearest coastline 4567 m away
+  "boardway-org-germany": { shoreNormalDeg: 238, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
   "bocas-main": { shoreNormalDeg: 45, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
   // found only at widened 20.0km search
   "bulabog-boracay": { shoreNormalDeg: 50, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
@@ -28,8 +42,13 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "cabo-vela-main": { shoreNormalDeg: 198, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 336114688; used inland water polygon fallback
   "campione-garda": { shoreNormalDeg: 152, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "low" },
+  "catakite-co-france": { shoreNormalDeg: 196, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
+  // nearest coastline 3626 m away
+  "cente-nautique-manureva-france": { shoreNormalDeg: 54, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   // nearest coastline 2018 m away
   "chalong-bay-phuket": { shoreNormalDeg: 295, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
+  // spot on water side of coastline; flipped normal
+  "costa-da-fragata-cape-verde": { shoreNormalDeg: 75, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
   // nearest coastline 6554 m away
   "cozumel-main": { shoreNormalDeg: 299, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
   // found only at widened 20.0km search
@@ -39,44 +58,125 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "dahab-main": { shoreNormalDeg: 237, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
   // manual: Dakhla kite launch is E side, facing W into lagoon
   "dakhla-lagoon": { shoreNormalDeg: 90, usableDirections: ["NE", "E", "SE", "S", "N"], confidence: "medium" },
+  "deportes-de-viento-argentina": { shoreNormalDeg: 321, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   // found only at widened 20.0km search
   "devils-bay-karpathos": { shoreNormalDeg: 46, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   "diani-main": { shoreNormalDeg: 295, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
+  // found only at widened 20.0km search
+  "dr-wind-brazil": { shoreNormalDeg: 155, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
+  "drachenhohle-germany": { shoreNormalDeg: 113, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
+  "drachenstrand-germany": { shoreNormalDeg: 7, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "high" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 150922020; used inland water polygon fallback
+  "drachenwiese-germany": { shoreNormalDeg: 102, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "low" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 76242200; used inland water polygon fallback
+  "drachenwiese-germany-2": { shoreNormalDeg: 94, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "low" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 105874707; used inland water polygon fallback
+  "drachenwiese-germany-3": { shoreNormalDeg: 123, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "low" },
+  // found only at widened 20.0km search
+  "drachenwiese-germany-5": { shoreNormalDeg: 117, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
+  "ecole-de-char-a-voile-plein-ouest-france": { shoreNormalDeg: 63, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 51749990; used inland water polygon fallback
+  "egypt": { shoreNormalDeg: 347, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "low" },
   // spot on water side of coastline; flipped normal
   "ekas-bay-lombok": { shoreNormalDeg: 214, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
   "el-gouna-main": { shoreNormalDeg: 228, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
   // found only at widened 20.0km search
   "emerald-sea-main": { shoreNormalDeg: 241, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
+  "escuela-de-kiteboarding-caribbean-riders-cuba": { shoreNormalDeg: 222, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
+  "escuela-icaro-aruba": { shoreNormalDeg: 322, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
+  "escuela-kite-casa-paty-aruba": { shoreNormalDeg: 322, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   "essaouira-main": { shoreNormalDeg: 70, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   // spot on water side of coastline; flipped normal
   "exmouth-gnaraloo": { shoreNormalDeg: 302, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
   // found only at widened 20.0km search
   "famara-lanzarote": { shoreNormalDeg: 188, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
+  // nearest coastline 5213 m away
+  "fildair-france": { shoreNormalDeg: 316, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
+  "fisherman-s-hut-aruba": { shoreNormalDeg: 79, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   // spot on water side of coastline; flipped normal
   "flag-beach-fuerteventura": { shoreNormalDeg: 106, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
+  "fluidw-france": { shoreNormalDeg: 287, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
   "guincho-beach": { shoreNormalDeg: 112, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
+  "gurkha-aruba": { shoreNormalDeg: 294, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
+  "heaven-surfhouse-cyprus": { shoreNormalDeg: 186, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
+  // spot on water side of coastline; flipped normal
+  "hoek-van-de-bant-germany": { shoreNormalDeg: 334, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 696480869; used inland water polygon fallback
   "hood-river-event-site": { shoreNormalDeg: 55, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "low" },
+  "horsens-kite-windsurf-denmark": { shoreNormalDeg: 336, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
+  "houlgate-assise-kite-france": { shoreNormalDeg: 133, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
   "hua-hin-main": { shoreNormalDeg: 231, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
+  "idrop-surf-cyprus": { shoreNormalDeg: 313, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   // spot on water side of coastline; flipped normal
   "ikei-okinawa": { shoreNormalDeg: 272, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 186981580; used inland water polygon fallback
+  "infinite-ride-brazil-2": { shoreNormalDeg: 183, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "low" },
   "islamorada-flats": { shoreNormalDeg: 107, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
+  "jbay-kiteboarding-curacao-bonaire": { shoreNormalDeg: 254, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
   "jericoacoara-main": { shoreNormalDeg: 153, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
   // spot on water side of coastline; flipped normal
   "jiquilisco-main": { shoreNormalDeg: 30, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   "kailua-oahu": { shoreNormalDeg: 204, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
   "kalpitiya-lagoon": { shoreNormalDeg: 249, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
   "kanaha-maui": { shoreNormalDeg: 173, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
+  // found only at widened 20.0km search
+  "kifkite-france": { shoreNormalDeg: 276, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
+  // nearest coastline 8172 m away; found only at widened 20.0km search
+  "kite-area-france": { shoreNormalDeg: 91, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 386218433; used inland water polygon fallback
+  "kite-beach-cape-verde": { shoreNormalDeg: 183, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "low" },
+  "kite-lagoon-golden-beach-egypt": { shoreNormalDeg: 182, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
+  // found only at widened 20.0km search
+  "kite-point-canada": { shoreNormalDeg: 19, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "medium" },
+  "kite-r-evolution-france": { shoreNormalDeg: 173, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
+  "kite-spot-kourou-brazil": { shoreNormalDeg: 232, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 315470274; used inland water polygon fallback
+  "kite-surf-france": { shoreNormalDeg: 10, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "low" },
+  "kite-surfen-germany": { shoreNormalDeg: 170, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
+  "kite-village-egypt": { shoreNormalDeg: 245, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
+  "kiteboarding-bonaire-curacao": { shoreNormalDeg: 66, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
+  "kiteboarding-fehmarn-gmbh-germany": { shoreNormalDeg: 38, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
+  "kiteflex-cyprus": { shoreNormalDeg: 18, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "high" },
+  // found only at widened 20.0km search
+  "kitehouse-cyprus-cyprus": { shoreNormalDeg: 315, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
+  "kitekriol-cape-verde": { shoreNormalDeg: 59, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
+  // found only at widened 20.0km search
+  "kitepower-el-gouna-kitesurfing-wingfoiling-egypt": { shoreNormalDeg: 254, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
+  "kites-coffee-denmark": { shoreNormalDeg: 58, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
+  "kitesurf-and-windsurf-france": { shoreNormalDeg: 50, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 34782218; used inland water polygon fallback
+  "kitesurf-brazil": { shoreNormalDeg: 201, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "low" },
+  // spot on water side of coastline; flipped normal; found only at widened 20.0km search
+  "kitesurf-spot-belgium": { shoreNormalDeg: 324, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 885697260; used inland water polygon fallback
+  "kitesurf-spot-westufer-germany": { shoreNormalDeg: 84, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "low" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 30357559; used inland water polygon fallback
+  "kitesurfing-at-austria": { shoreNormalDeg: 195, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "low" },
+  // found only at widened 20.0km search
+  "kitesurfing-spot-germany": { shoreNormalDeg: 119, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
+  // spot on water side of coastline; flipped normal
+  "kitesurfing-y-windsurfing-brazil": { shoreNormalDeg: 37, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
+  // spot on water side of coastline; flipped normal; found only at widened 20.0km search
+  "kitesurfzone-dornumersiel-germany": { shoreNormalDeg: 15, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "medium" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 413069503; used inland water polygon fallback
+  "kitezone-germany": { shoreNormalDeg: 318, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "low" },
   "klitmoller-main": { shoreNormalDeg: 113, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
+  "kloster-surfspot-denmark": { shoreNormalDeg: 19, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "high" },
   "kurnell-sydney": { shoreNormalDeg: 277, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 179689697; used inland water polygon fallback
+  "la-presqu-ile-france": { shoreNormalDeg: 135, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "low" },
   // found only at widened 20.0km search
   "la-ventana-main": { shoreNormalDeg: 297, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 645032700; used inland water polygon fallback
+  "lagunita-de-chauipe-argentina": { shoreNormalDeg: 145, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "low" },
   // spot on water side of coastline; flipped normal
   "lancelin-main": { shoreNormalDeg: 304, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
   // manual: E shore of lagoon; agent flipped inverted
   "langebaan-main": { shoreNormalDeg: 90, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
   // found only at widened 20.0km search
   "las-terrenas-main": { shoreNormalDeg: 183, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
+  // spot on water side of coastline; flipped normal
+  "le-merou-kitesurf-ffv-ffvl-france": { shoreNormalDeg: 142, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   // found only at widened 20.0km search
   "le-morne-lagoon": { shoreNormalDeg: 116, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal; found only at widened 20.0km search
@@ -92,6 +192,8 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "mana-fiji": { shoreNormalDeg: 348, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "medium" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 206974410; used inland water polygon fallback
   "marsa-alam-main": { shoreNormalDeg: 346, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "low" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 179689697; used inland water polygon fallback
+  "mas-d-armand-france": { shoreNormalDeg: 3, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "low" },
   "masirah-main": { shoreNormalDeg: 112, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   // spot on water side of coastline; flipped normal; found only at widened 20.0km search
   "mikri-vigla-naxos": { shoreNormalDeg: 255, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
@@ -99,24 +201,64 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "mui-ne-main": { shoreNormalDeg: 62, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 1199986634; used inland water polygon fallback
   "nicaragua-ometepe": { shoreNormalDeg: 238, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "low" },
+  // spot on water side of coastline; flipped normal
+  "nordhavnstippen-denmark": { shoreNormalDeg: 34, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
+  // nearest coastline 4461 m away
+  "o-rider-s-france": { shoreNormalDeg: 116, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   "obidos-lagoa": { shoreNormalDeg: 134, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
+  "oceanplayers-france": { shoreNormalDeg: 29, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
+  // spot on water side of coastline; flipped normal; found only at widened 20.0km search
+  "orther-bucht-germany": { shoreNormalDeg: 246, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
   "pagudpud-main": { shoreNormalDeg: 299, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
   "paje-main": { shoreNormalDeg: 86, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 708247349; used inland water polygon fallback
+  "papillon-rouge-gabon": { shoreNormalDeg: 289, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "low" },
   "paracas-main": { shoreNormalDeg: 47, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
+  "paradise-kitesurf-egypt": { shoreNormalDeg: 235, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
   "pigeon-point-tobago": { shoreNormalDeg: 236, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
+  "pks-tenerife-canary-islands": { shoreNormalDeg: 293, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
+  // spot on water side of coastline; flipped normal
+  "playa-puerto-velero-colombia": { shoreNormalDeg: 155, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   "port-douglas-main": { shoreNormalDeg: 207, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
   // spot on water side of coastline; flipped normal; found only at widened 20.0km search
   "porto-pollo-main-sardinia": { shoreNormalDeg: 267, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 654548508; used inland water polygon fallback
+  "pousada-amarela-brazil": { shoreNormalDeg: 29, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "low" },
   "pozo-izquierdo-gran-canaria": { shoreNormalDeg: 263, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 34782218; used inland water polygon fallback
+  "praia-da-varzinha-brazil": { shoreNormalDeg: 201, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "low" },
+  // spot on water side of coastline; flipped normal; found only at widened 20.0km search
+  "praia-de-manguinhos-brazil": { shoreNormalDeg: 22, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "medium" },
+  // spot on water side of coastline; flipped normal
+  "praia-de-santa-maria-cape-verde": { shoreNormalDeg: 130, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
+  // spot on water side of coastline; flipped normal
+  "praia-de-sao-pedro-cape-verde": { shoreNormalDeg: 206, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
+  // spot on water side of coastline; flipped normal; found only at widened 20.0km search
+  "praia-do-cumbuco-brazil": { shoreNormalDeg: 27, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
+  // spot on water side of coastline; flipped normal
+  "praia-rasa-brazil": { shoreNormalDeg: 63, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
   "prasonisi-rhodes": { shoreNormalDeg: 199, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
   // found only at widened 20.0km search
   "prea-main": { shoreNormalDeg: 180, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 547515966; used inland water polygon fallback
+  "pro-wind-brazil": { shoreNormalDeg: 112, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "low" },
   // found only at widened 20.0km search
   "psalidi-kos": { shoreNormalDeg: 234, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
+  "puchi-kite-aruba": { shoreNormalDeg: 319, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   "punta-diablo-main": { shoreNormalDeg: 285, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
+  // found only at widened 20.0km search
+  "punta-rasa-kitesurf-spot-argentina": { shoreNormalDeg: 79, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
+  "red-shark-canary-islands": { shoreNormalDeg: 207, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
+  // found only at widened 20.0km search
+  "ride-all-la-baule-france": { shoreNormalDeg: 353, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "medium" },
+  // spot on water side of coastline; flipped normal
+  "ringsegards-strand-denmark": { shoreNormalDeg: 249, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
+  // found only at widened 20.0km search
+  "rotonda-de-punta-lara-kite-spot-brazil": { shoreNormalDeg: 222, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
+  "rugen-piraten-germany": { shoreNormalDeg: 317, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   "safety-bay-perth": { shoreNormalDeg: 354, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "high" },
   "sal-rei-boa-vista": { shoreNormalDeg: 115, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
   "santa-maria-sal": { shoreNormalDeg: 340, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "high" },
@@ -124,8 +266,16 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "sanur-bali": { shoreNormalDeg: 179, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "low" },
   // spot on water side of coastline; flipped normal; found only at widened 20.0km search
   "silver-sands-barbados": { shoreNormalDeg: 194, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
+  // spot on water side of coastline; flipped normal
+  "skrea-strand-denmark": { shoreNormalDeg: 230, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 1124423493; used inland water polygon fallback
+  "snowkite-markstein-france": { shoreNormalDeg: 272, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "low" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 1311489652; used inland water polygon fallback
+  "snowkite-markstein-france-2": { shoreNormalDeg: 261, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "low" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 96256936; used inland water polygon fallback
   "sotavento-fuerteventura": { shoreNormalDeg: 205, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "low" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 136967614; used inland water polygon fallback
+  "stoked-zone-germany": { shoreNormalDeg: 221, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "low" },
   // nearest coastline 3399 m away
   "sumba-main": { shoreNormalDeg: 38, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   "sylt-main": { shoreNormalDeg: 93, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
@@ -133,12 +283,33 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "tahiti-main": { shoreNormalDeg: 197, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
   "tawharanui-main": { shoreNormalDeg: 359, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "high" },
   "tel-aviv-beach": { shoreNormalDeg: 125, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
+  // fallback water polygon; water-only feature (lagoon/lake?) way 26729012; used inland water polygon fallback
+  "tirolsail-austria": { shoreNormalDeg: 184, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "low" },
   // found only at widened 20.0km search
   "tulum-main": { shoreNormalDeg: 289, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
+  "tws-canary-islands": { shoreNormalDeg: 293, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
+  // found only at widened 20.0km search
+  "vague-et-vent-france": { shoreNormalDeg: 337, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
   // manual: agent matched distant coast 3km away; Tarifa main is N-facing
   "valdevaqueros-tarifa": { shoreNormalDeg: 10, usableDirections: ["W", "NW", "N", "NE", "E"], confidence: "medium" },
   // found only at widened 20.0km search
   "vasiliki-lefkada": { shoreNormalDeg: 106, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
+  // found only at widened 20.0km search
+  "ventus-wave-brazil": { shoreNormalDeg: 284, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
+  "vila-marola-brazil": { shoreNormalDeg: 241, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
+  // found only at widened 20.0km search
+  "voiles-de-nacre-france": { shoreNormalDeg: 202, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
+  "waksa-aksa-kiting-area-australia": { shoreNormalDeg: 91, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   // spot on water side of coastline; flipped normal
   "waves-obx": { shoreNormalDeg: 82, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
+  "westwid-nord-denmark": { shoreNormalDeg: 258, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
+  // found only at widened 20.0km search
+  "westwind-bork-havn-denmark": { shoreNormalDeg: 132, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
+  "windfun-brazil": { shoreNormalDeg: 217, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
+  "wing-kite-france": { shoreNormalDeg: 177, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
+  "you-kite-france": { shoreNormalDeg: 340, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "high" },
+  // spot on water side of coastline; flipped normal; found only at widened 20.0km search
+  "zone-de-decollage-france": { shoreNormalDeg: 204, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
+  // spot on water side of coastline; flipped normal
+  "zone-de-kite-surf-france": { shoreNormalDeg: 168, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
 };
