@@ -2,6 +2,7 @@
 
 import { HourlyWind } from "@/types";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
+import { SPORT_CONFIG } from "@/lib/sport-config";
 
 interface WindBarProps {
   hourlyData: HourlyWind[];
@@ -22,9 +23,9 @@ export function WindBar({ hourlyData, compact = false, maxBars = 24 }: WindBarPr
   const data = hourlyData.slice(0, maxBars);
   if (data.length === 0) return null;
 
+  const cfg = SPORT_CONFIG[sportMode];
   const maxSpeed = Math.max(...data.map((h) => h.windSpeedKts), 30);
-  const minKts = sportMode === "wing" ? 12 : 15;
-  const kiteableHours = data.filter((h) => h.windSpeedKts >= minKts).length;
+  const kiteableHours = data.filter((h) => h.windSpeedKts >= cfg.minKts).length;
   const barHeight = compact ? "h-8" : "h-12";
 
   return (
@@ -44,7 +45,7 @@ export function WindBar({ hourlyData, compact = false, maxBars = 24 }: WindBarPr
       </div>
       {!compact && (
         <p className="text-xs text-on-surface-variant mt-1">
-          {kiteableHours} {sportMode === "wing" ? "wing" : "kite"} {kiteableHours === 1 ? "hour" : "hours"}
+          {kiteableHours} {cfg.verb.replace("able", "")} {kiteableHours === 1 ? "hour" : "hours"}
         </p>
       )}
     </div>

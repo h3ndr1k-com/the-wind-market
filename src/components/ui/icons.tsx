@@ -42,3 +42,18 @@ export function WingIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+export function WindsurfIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      {/* Board */}
+      <ellipse cx="12" cy="20" rx="9" ry="1.3" />
+      {/* Mast */}
+      <path d="M 12 20 L 8 3" />
+      {/* Sail outline — curved leech */}
+      <path d="M 8 3 L 18 14 Q 16 8 13 4 Q 10.5 2.5 8 3" />
+      {/* Boom */}
+      <path d="M 10 11 L 17 13" strokeWidth="0.9" />
+    </svg>
+  );
+}

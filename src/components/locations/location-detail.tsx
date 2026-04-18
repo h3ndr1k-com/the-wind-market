@@ -150,7 +150,7 @@ export function LocationDetail({ location, spots, forecasts, hotels }: LocationD
                   {Math.round(bestToday.todayForecast.peakSpeedKts)} kts
                 </p>
                 <p className="text-xs text-white/50 mt-1">
-                  {bestToday.todayForecast.kiteableHours}h {sportMode === "wing" ? "wingable" : "kiteable"}
+                  {bestToday.todayForecast.kiteableHours}h {sportMode === "wing" ? "wingable" : sportMode === "windsurf" ? "sailable" : "kiteable"}
                 </p>
               </div>
             )}

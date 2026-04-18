@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { HourlyWind } from "@/types";
 import { recommendKiteSize } from "@/lib/scoring";
+import { SportMode } from "@/components/providers/sport-mode-provider";
+import { SPORT_CONFIG } from "@/lib/sport-config";
 
 // 3-hour intervals to display (matches Windy.app)
 const INTERVALS = [0, 3, 6, 9, 12, 15, 18, 21];
@@ -95,7 +97,7 @@ function kiteSizeNumber(sizeStr: string): string {
 
 interface ForecastTableProps {
   hourly: HourlyWind[];
-  sportMode?: "kite" | "wing";
+  sportMode?: SportMode;
 }
 
 export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps) {
@@ -202,7 +204,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
               {days.map((day, dayIdx) =>
                 day.hours.map((h, hourIdx) => {
                   const kts = h?.windSpeedKts ?? 0;
-                  const minKts = sportMode === "wing" ? 12 : 15;
+                  const minKts = SPORT_CONFIG[sportMode].minKts;
                   const sizeStr = h ? recommendKiteSize(kts, sportMode) : "";
                   const sizeNum = kiteSizeNumber(sizeStr);
                   const showBadge = kts >= minKts;

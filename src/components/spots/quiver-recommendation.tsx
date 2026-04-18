@@ -1,17 +1,19 @@
 "use client";
 
 import { HourlyWind } from "@/types";
-import { useSportMode } from "@/components/providers/sport-mode-provider";
+import { useSportMode, SportMode } from "@/components/providers/sport-mode-provider";
 import { useMemo, useState } from "react";
-import { KiteIcon, WingIcon } from "@/components/ui/icons";
+import { KiteIcon, WingIcon, WindsurfIcon } from "@/components/ui/icons";
 
 interface QuiverRecommendationProps {
   hourly: HourlyWind[];
 }
 
-// Standard kite sizes available on the market
+// Standard sizes available on the market per sport.
 const STANDARD_KITE_SIZES = [5, 6, 7, 8, 9, 10, 12, 14, 17];
 const STANDARD_WING_SIZES = [3, 3.5, 4, 4.5, 5, 5.5, 6, 7];
+// Freeride windsurf sail sizes — skips speed-sail specialty sizes <3.7.
+const STANDARD_WINDSURF_SIZES = [3.7, 4.2, 4.7, 5.0, 5.3, 5.8, 6.5, 7.0, 7.5, 8.5];
 
 // Reference sizing for 70kg rider
 const KITE_TABLE_70KG: [number, number][] = [
@@ -35,6 +37,20 @@ const WING_TABLE_70KG: [number, number][] = [
   [35, 3],
 ];
 
+// Windsurf freeride sail sizing — rough rule "weight in kg / 10 = sail m² at 15kt"
+// adjusted down as wind climbs. Numbers calibrated to common sizing charts
+// (Severne / Loft / Duotone freeride).
+const WINDSURF_TABLE_70KG: [number, number][] = [
+  [10, 8.5],
+  [13, 7.5],
+  [16, 6.5],
+  [20, 5.8],
+  [24, 5.3],
+  [28, 4.7],
+  [32, 4.2],
+  [36, 3.7],
+];
+
 function interpolateTable(table: [number, number][], windKts: number): number {
   if (windKts <= table[0][0]) return table[0][1];
   if (windKts >= table[table.length - 1][0]) return table[table.length - 1][1];
@@ -50,13 +66,24 @@ function interpolateTable(table: [number, number][], windKts: number): number {
   return table[table.length - 1][1];
 }
 
-function sizeForWind(windKts: number, weightKg: number, sport: "kite" | "wing"): number {
-  const table = sport === "wing" ? WING_TABLE_70KG : KITE_TABLE_70KG;
-  return interpolateTable(table, windKts) * (weightKg / 70);
+const TABLES: Record<SportMode, [number, number][]> = {
+  kite: KITE_TABLE_70KG,
+  wing: WING_TABLE_70KG,
+  windsurf: WINDSURF_TABLE_70KG,
+};
+
+const SIZE_SCALES: Record<SportMode, number[]> = {
+  kite: STANDARD_KITE_SIZES,
+  wing: STANDARD_WING_SIZES,
+  windsurf: STANDARD_WINDSURF_SIZES,
+};
+
+function sizeForWind(windKts: number, weightKg: number, sport: SportMode): number {
+  return interpolateTable(TABLES[sport], windKts) * (weightKg / 70);
 }
 
-function snapToStandard(exactSize: number, sport: "kite" | "wing"): number {
-  const sizes = sport === "wing" ? STANDARD_WING_SIZES : STANDARD_KITE_SIZES;
+function snapToStandard(exactSize: number, sport: SportMode): number {
+  const sizes = SIZE_SCALES[sport];
   let best = sizes[0];
   let bestDist = Math.abs(exactSize - best);
   for (const s of sizes) {
@@ -92,7 +119,7 @@ const WIND_BRACKETS = [
 function buildQuiver(
   hourly: HourlyWind[],
   weightKg: number,
-  sport: "kite" | "wing"
+  sport: SportMode
 ): QuiverRec[] {
   // Filter to daytime hours only
   const daytime = hourly.filter((h) => {
@@ -138,7 +165,7 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
     (best, rec, i, arr) => (rec.pct > arr[best].pct ? i : best),
     0
   );
-  const SportIcon = sportMode === "wing" ? WingIcon : KiteIcon;
+  const SportIcon = sportMode === "wing" ? WingIcon : sportMode === "windsurf" ? WindsurfIcon : KiteIcon;
 
   return (
     <div className="w-full">
@@ -224,7 +251,7 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-[10px] uppercase font-bold text-primary tracking-wider mb-1">
-                  Main kite
+                  {sportMode === "wing" ? "Main wing" : sportMode === "windsurf" ? "Main sail" : "Main kite"}
                 </div>
                 <div className="text-sm text-on-surface leading-snug">
                   Covers <span className="font-bold">{mainRec.pct}%</span> of

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { RankedSpot } from "@/types";
 import { degreesToCardinal, windQualityBg } from "@/lib/utils";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
+import { SPORT_CONFIG } from "@/lib/sport-config";
 
 interface RoiLeaderboardProps {
   results: RankedSpot[];
@@ -32,13 +33,13 @@ export function RoiLeaderboard({ results }: RoiLeaderboardProps) {
                 <th className="px-5 py-4 font-semibold">Destination</th>
                 <th className="px-5 py-4 font-semibold text-center">Avg Wind</th>
                 <th className="px-5 py-4 font-semibold text-center">Direction</th>
-                <th className="px-5 py-4 font-semibold text-center">{sportMode === 'wing' ? 'Wingable hrs' : 'Kiteable hrs'}</th>
+                <th className="px-5 py-4 font-semibold text-center">{sportMode === 'wing' ? 'Wingable hrs' : sportMode === 'windsurf' ? 'Sailable hrs' : 'Kiteable hrs'}</th>
                 <th className="px-5 py-4 font-semibold text-center">Wind Score</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant text-on-surface">
               {top.map((ranked, i) => {
-                const minKts = sportMode === "wing" ? 12 : 15;
+                const minKts = SPORT_CONFIG[sportMode].minKts;
                 const kiteableHours = ranked.forecast.filter((h) => h.windSpeedKts >= minKts).length;
                 const badgeClass = windQualityBg(ranked.avgWindSpeedKts);
                 return (

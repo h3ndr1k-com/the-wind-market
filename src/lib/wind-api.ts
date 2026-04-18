@@ -3,6 +3,33 @@ import { KiteSpot, HourlyWind, OpenMeteoResponse } from "@/types";
 const CACHE = new Map<string, { data: Map<string, HourlyWind[]>; timestamp: number }>();
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
 
+/**
+ * Picks the best-resolution Open-Meteo model for a given lat/lon.
+ *
+ * Default `best_match` is a global GFS-based blend (~25km grid, what Open-Meteo
+ * serves when no model is specified). Regional high-res models are dramatically
+ * more accurate for coastal wind:
+ *   - HRRR: NOAA, 3km, continental USA + southern Canada + northern Mexico
+ *   - ICON-D2: DWD, 2km, central/western Europe
+ *   - ICON-EU: DWD, 7km, extended Europe
+ *   - ECMWF IFS 0.25°: ECMWF, 25km global, generally more accurate than GFS
+ *
+ * `best_match` already internally blends these when available, but we name
+ * specific models to (a) lock in behavior and (b) fall back deterministically
+ * if Open-Meteo's routing changes. If a specific model errors (happens when a
+ * lat/lon is outside the model's grid), callers retry with `best_match`.
+ */
+function selectModel(lat: number, lon: number): string {
+  // HRRR: ~25N-50N, 125W-65W (CONUS + a bit)
+  if (lat >= 25 && lat <= 50 && lon >= -125 && lon <= -65) return "gfs_hrrr";
+  // ICON-D2: ~43N-58N, 2E-20E (DACH + neighbors, highest-res kite-relevant coverage in Europe)
+  if (lat >= 43 && lat <= 58 && lon >= 2 && lon <= 20) return "icon_d2";
+  // ICON-EU: ~29N-70N, -23W-45E (wider Europe incl. Tarifa, Fuerteventura, North Africa coast)
+  if (lat >= 29 && lat <= 70 && lon >= -23 && lon <= 45) return "icon_eu";
+  // Everywhere else: ECMWF — more accurate than GFS globally.
+  return "ecmwf_ifs025";
+}
+
 function parseResponse(response: OpenMeteoResponse): HourlyWind[] {
   const { time, wind_speed_10m, wind_direction_10m, wind_gusts_10m, temperature_2m, precipitation } = response.hourly;
   return time.map((t, i) => ({
@@ -15,16 +42,41 @@ function parseResponse(response: OpenMeteoResponse): HourlyWind[] {
   }));
 }
 
-async function fetchSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
+function buildForecastUrl(lat: number, lon: number, model: string | null): string {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
-  url.searchParams.set("latitude", spot.lat.toString());
-  url.searchParams.set("longitude", spot.lon.toString());
+  url.searchParams.set("latitude", lat.toString());
+  url.searchParams.set("longitude", lon.toString());
   url.searchParams.set("hourly", "wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation");
   url.searchParams.set("wind_speed_unit", "kn");
   url.searchParams.set("forecast_days", "16");
-  url.searchParams.set("timezone", "UTC");
+  // Spot-local times: `h.time` is "YYYY-MM-DDTHH:mm" in the spot's local zone.
+  // All downstream code filters daytime by splitting the hour out of the string,
+  // so this is the correct zone — using "UTC" previously mis-filtered daytime
+  // for any spot more than ~1h offset from UTC (Americas, Asia, Oceania).
+  url.searchParams.set("timezone", "auto");
+  if (model) url.searchParams.set("models", model);
+  return url.toString();
+}
 
-  const res = await fetch(url.toString());
+async function fetchSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
+  // Try a region-specific high-res model first; fall back to Open-Meteo's
+  // default blend if the model can't serve this point (outside grid, etc).
+  const preferred = selectModel(spot.lat, spot.lon);
+  try {
+    const res = await fetch(buildForecastUrl(spot.lat, spot.lon, preferred));
+    if (res.ok) {
+      const data: OpenMeteoResponse = await res.json();
+      // Some models return arrays with all-null values for out-of-grid points —
+      // treat that as a soft failure and fall back.
+      if (data.hourly?.wind_speed_10m?.some((v) => v !== null && v !== undefined)) {
+        return parseResponse(data);
+      }
+    }
+  } catch {
+    // swallow and fall back
+  }
+
+  const res = await fetch(buildForecastUrl(spot.lat, spot.lon, null));
   if (!res.ok) {
     throw new Error(`Open-Meteo request failed for ${spot.name}: ${res.status}`);
   }

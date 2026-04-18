@@ -1,4 +1,6 @@
 import { KiteSpot, KiteLocation, HourlyWind, RankedSpot, RankedLocation, UserLocation, SeasonLabel, SixMonthOpportunity } from "@/types";
+import { SportMode } from "@/components/providers/sport-mode-provider";
+import { SPORT_CONFIG } from "@/lib/sport-config";
 
 export interface DayForecast {
   date: string; // "YYYY-MM-DD"
@@ -12,16 +14,19 @@ export interface DayForecast {
 }
 import { haversineDistance, clamp, degreesToCardinal } from "./utils";
 
-function scoreWindSpeed(avgKts: number, sportMode: "kite" | "wing" = "kite"): number {
-  // Wing foiling has a lower usable range but NOT a flat +5 bonus.
-  // Wings can ride lighter wind (~12kts) but sweet spot is still 15-25kts.
-  const effectiveKts = sportMode === "wing" ? avgKts + 2 : avgKts;
+function scoreWindSpeed(avgKts: number, sportMode: SportMode = "kite"): number {
+  // Effective wind accounts for gear that pushes riders past raw wind speed
+  // (wing foils, windsurf planing gains on a reach). Windsurf itself has no
+  // bonus — planing helps speed but doesn't shift the comfort window.
+  const effectiveKts = avgKts + SPORT_CONFIG[sportMode].effectiveBonusKts;
+  // Windsurf tolerates strong wind much better than kite — scale the drop-off.
+  const tolerance = SPORT_CONFIG[sportMode].highTolerance;
   if (effectiveKts < 8) return 0;
   if (effectiveKts < 12) return 10 + ((effectiveKts - 8) / 4) * 30;
   if (effectiveKts < 15) return 40 + ((effectiveKts - 12) / 3) * 30;
   if (effectiveKts <= 25) return 80 + ((Math.min(effectiveKts, 22) - 15) / 7) * 20;
-  if (effectiveKts <= 30) return 100 - ((effectiveKts - 25) / 5) * 40;
-  return Math.max(20, 60 - ((effectiveKts - 30) / 10) * 40);
+  if (effectiveKts <= tolerance - 5) return 100 - ((effectiveKts - 25) / (tolerance - 30)) * 20;
+  return Math.max(20, 80 - ((effectiveKts - (tolerance - 5)) / 10) * 40);
 }
 
 function scoreConsistency(speeds: number[]): number {
@@ -61,7 +66,7 @@ function dominantDirection(directions: number[]): number {
   return Math.round(avg);
 }
 
-export function scoreWind(hourly: HourlyWind[], sportMode: "kite" | "wing" = "kite"): {
+export function scoreWind(hourly: HourlyWind[], sportMode: SportMode = "kite"): {
   score: number;
   avgSpeedKts: number;
   peakSpeedKts: number;
@@ -132,17 +137,17 @@ function filterDaytimeHours(hourly: HourlyWind[], targetDate: Date | null): Hour
       return h.time.startsWith(dateStr) && hour >= 8 && hour <= 18;
     });
   }
-  // "Right now" mode: next 48 hours, daytime only
-  const now = new Date();
-  const in48h = new Date(now.getTime() + 48 * 60 * 60 * 1000);
-  return hourly.filter((h) => {
-    const t = new Date(h.time);
-    const hour = t.getUTCHours();
-    return t >= now && t <= in48h && hour >= 8 && hour <= 18;
+  // "Right now" mode: today + next two days at the spot's local time,
+  // daytime hours only. `h.time` is spot-local (timezone=auto in wind-api.ts),
+  // so we slice by position (Open-Meteo returns today 00:00 onward) and filter
+  // by the local hour parsed from the string.
+  return hourly.slice(0, 72).filter((h) => {
+    const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+    return hour >= 8 && hour <= 18;
   });
 }
 
-export function groupForecastByDay(hourly: HourlyWind[], sportMode: "kite" | "wing" = "kite"): DayForecast[] {
+export function groupForecastByDay(hourly: HourlyWind[], sportMode: SportMode = "kite"): DayForecast[] {
   const dayMap = new Map<string, HourlyWind[]>();
 
   for (const h of hourly) {
@@ -160,10 +165,100 @@ export function groupForecastByDay(hourly: HourlyWind[], sportMode: "kite" | "wi
       });
       const source = daytime.length > 0 ? daytime : all;
       const wind = scoreWind(source, sportMode);
-      const minKts = sportMode === "wing" ? 12 : 15;
+      const minKts = SPORT_CONFIG[sportMode].minKts;
       const kiteableHours = daytime.filter((h) => h.windSpeedKts >= minKts).length;
       return { date, daytime, all, kiteableHours, ...wind };
     });
+}
+
+/**
+ * A "kiteable day" (per user decision: option B) requires at least
+ * MIN_KITEABLE_HOURS daytime hours at or above the wind threshold.
+ * Rationale: you don't fly somewhere for a one-hour gust — you need
+ * a real session window.
+ */
+export const MIN_KITEABLE_HOURS = 3;
+
+/**
+ * Maps kiteable-days % to a 0–5 star rating.
+ * Anchors (user-calibrated for a 2-week trip, scaled by %):
+ *   - 5 of 14 days  (≈ 36%)  → 1 star  (minimum viable trip)
+ *   - 13 of 14 days (≈ 93%)  → 5 stars (Epic)
+ * Linear between, clamped to [0, 5]. Below 36% still shown at 0–1 stars.
+ */
+export function ratingFromKiteablePct(pct: number): number {
+  const LOW = 35.7;
+  const HIGH = 92.8;
+  const stars = 1 + ((pct - LOW) / (HIGH - LOW)) * 4;
+  return Math.max(0, Math.min(5, stars));
+}
+
+export function isDayKiteable(day: DayForecast, minWindKts: number): boolean {
+  const qualifyingHours = day.daytime.filter(
+    (h) => h.windSpeedKts >= minWindKts
+  ).length;
+  return qualifyingHours >= MIN_KITEABLE_HOURS;
+}
+
+/**
+ * Ranks spots over a multi-day trip window (flex or fixed dates).
+ * Always returns every spot — callers shouldn't hard-filter by wind.
+ * Instead, `kiteableDaysPct` lets the UI grade the spot honestly
+ * (e.g. "only 1 of 14 days ≥ 20 kts → 1 star + explanation").
+ */
+export function rankSpotsForWindow(
+  spots: KiteSpot[],
+  forecasts: Map<string, HourlyWind[]>,
+  startDate: Date,
+  endDate: Date,
+  userLocation: UserLocation | null,
+  minWindKts: number,
+  sportMode: SportMode = "kite"
+): RankedSpot[] {
+  const startStr = startDate.toISOString().split("T")[0];
+  const endStr = endDate.toISOString().split("T")[0];
+
+  const ranked = spots.map((spot) => {
+    const allHourly = forecasts.get(spot.id) || [];
+    // Clip hourly data to the trip window (inclusive on both ends).
+    const windowHourly = allHourly.filter((h) => {
+      const d = h.time.split("T")[0];
+      return d >= startStr && d <= endStr;
+    });
+
+    const days = groupForecastByDay(windowHourly, sportMode);
+    const kiteableDays = days.filter((d) => isDayKiteable(d, minWindKts)).length;
+    const totalDays = days.length;
+    const kiteableDaysPct =
+      totalDays > 0 ? Math.round((kiteableDays / totalDays) * 100) : 0;
+
+    const wind = scoreWind(windowHourly, sportMode);
+    const proximity = scoreProximity(spot, userLocation);
+    const composite = Math.round(wind.score * 0.75 + proximity * 0.25);
+
+    return {
+      spot,
+      windScore: wind.score,
+      proximityScore: proximity,
+      compositeScore: composite,
+      avgWindSpeedKts: wind.avgSpeedKts,
+      peakWindSpeedKts: wind.peakSpeedKts,
+      dominantDirection: wind.dominantDirection,
+      forecast: windowHourly,
+      kiteableDays,
+      totalDays,
+      kiteableDaysPct,
+      minWindKts,
+    };
+  });
+
+  // Sort by kiteable-days % first (the user's actual question:
+  // "where can I reliably kite during my trip?"), tiebreak on compositeScore.
+  return ranked.sort((a, b) => {
+    const pctDiff = (b.kiteableDaysPct ?? 0) - (a.kiteableDaysPct ?? 0);
+    if (pctDiff !== 0) return pctDiff;
+    return b.compositeScore - a.compositeScore;
+  });
 }
 
 export function rankSpots(
@@ -171,7 +266,7 @@ export function rankSpots(
   forecasts: Map<string, HourlyWind[]>,
   targetDate: Date | null,
   userLocation: UserLocation | null,
-  sportMode: "kite" | "wing" = "kite"
+  sportMode: SportMode = "kite"
 ): RankedSpot[] {
   const ranked = spots.map((spot) => {
     const allHourly = forecasts.get(spot.id) || [];
@@ -201,7 +296,7 @@ export function rankLocations(
   forecasts: Map<string, HourlyWind[]>,
   targetDate: Date | null,
   userLocation: UserLocation | null,
-  sportMode: "kite" | "wing" = "kite"
+  sportMode: SportMode = "kite"
 ): RankedLocation[] {
   const ranked = locations.map((location) => {
     const spots = spotsByLocation.get(location.slug) || [];
@@ -304,13 +399,21 @@ export interface BestWindow {
   recommendedSize: string;
 }
 
-export function recommendKiteSize(windKts: number, sportMode: "kite" | "wing" = "kite"): string {
+export function recommendKiteSize(windKts: number, sportMode: SportMode = "kite"): string {
   if (sportMode === "wing") {
     if (windKts >= 25) return "3.5m wing";
     if (windKts >= 20) return "4m wing";
     if (windKts >= 15) return "5m wing";
     if (windKts >= 10) return "6m wing";
     return "7m+ wing";
+  }
+  if (sportMode === "windsurf") {
+    if (windKts >= 30) return "4.2m sail";
+    if (windKts >= 25) return "4.7m sail";
+    if (windKts >= 20) return "5.5m sail";
+    if (windKts >= 15) return "6.5m sail";
+    if (windKts >= 12) return "7.5m sail";
+    return "8.5m+ sail";
   }
   if (windKts >= 28) return "7m";
   if (windKts >= 22) return "9m";
@@ -322,10 +425,11 @@ export function recommendKiteSize(windKts: number, sportMode: "kite" | "wing" = 
 
 export function findBestWindow(
   hourly: HourlyWind[],
-  sportMode: "kite" | "wing" = "kite",
+  sportMode: SportMode = "kite",
   windowSize: number = 4
 ): BestWindow | null {
-  const minKts = sportMode === "wing" ? 12 : 15;
+  const cfg = SPORT_CONFIG[sportMode];
+  const minKts = cfg.minKts;
 
   // Filter to daytime hours only (8-18)
   const daytime = hourly.filter((h) => {
@@ -350,9 +454,8 @@ export function findBestWindow(
     if (!allRideable) continue;
 
     const avg = window.reduce((s, h) => s + h.windSpeedKts, 0) / windowSize;
-    // Prefer wind in the "sweet spot" (18-25 for kite, 12-20 for wing)
-    const optMin = sportMode === "wing" ? 12 : 18;
-    const optMax = sportMode === "wing" ? 20 : 25;
+    // Prefer wind in the sport's sweet spot
+    const [optMin, optMax] = cfg.sweetSpot;
     const sweetSpotBonus = avg >= optMin && avg <= optMax ? 10 : 0;
 
     if (avg + sweetSpotBonus > bestAvg) {

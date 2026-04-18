@@ -2,7 +2,13 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 
-export type SportMode = "kite" | "wing";
+export type SportMode = "kite" | "wing" | "windsurf";
+
+export const SPORT_MODES: SportMode[] = ["kite", "wing", "windsurf"];
+
+function isSportMode(v: unknown): v is SportMode {
+  return v === "kite" || v === "wing" || v === "windsurf";
+}
 
 interface SportModeContextProps {
   sportMode: SportMode;
@@ -18,8 +24,8 @@ export function SportModeProvider({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const stored = window.localStorage.getItem("sportMode") as SportMode;
-    if (stored === "kite" || stored === "wing") {
+    const stored = window.localStorage.getItem("sportMode");
+    if (isSportMode(stored)) {
       setSportModeState(stored);
     }
     setMounted(true);

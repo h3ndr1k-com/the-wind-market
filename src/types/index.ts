@@ -49,6 +49,11 @@ export interface RankedSpot {
   peakWindSpeedKts: number;
   dominantDirection: number;
   forecast: HourlyWind[];
+  // Filled in by rankSpotsForWindow (flex/fixed trip windows)
+  kiteableDays?: number;
+  totalDays?: number;
+  kiteableDaysPct?: number; // 0..100
+  minWindKts?: number; // threshold used to compute the above
 }
 
 export interface UserLocation {
@@ -233,4 +238,48 @@ export interface CombinedRankedSpot extends RankedSpot {
   flightPrice: FlightPrice | null;
   flightPriceLoading: boolean;
   combinedScore: number;    // from combinedScore() in scoring.ts (Phase 2.3)
+}
+
+// --- User Profile Types ---
+// Lives in localStorage in Phase 2; migrates to Supabase in v4.
+
+export type NotificationChannel = "email" | "sms";
+
+export type GearType = "kite" | "board" | "bar" | "harness" | "wetsuit";
+
+export interface NotificationPreferences {
+  channels: NotificationChannel[];
+  watchSpotIds: string[];           // spots to watch; [] means "use home base region"
+  watchAirport: string;             // IATA — used for flight-deal alerts
+  windThresholdKts: number;         // minimum "good wind" in knots
+  maxFlightPriceUsd: number | null; // null = any price is interesting
+}
+
+export interface FavoriteSpot {
+  spotId: string;
+  rating: number;                   // 1-5 stars
+  note: string;                     // personal memory / what they liked
+  visitedAt: string;                // ISO date (YYYY-MM-DD)
+}
+
+export interface GearItem {
+  id: string;
+  type: GearType;
+  brand: string;
+  model: string;
+  size: string;                     // e.g. "12m", "139cm"
+  favorite: boolean;
+}
+
+export interface UserProfile {
+  name: string;
+  skillLevel: SkillLevel;
+  bio: string;
+  homeBase: string;                 // city, country
+  homeAirport: string;              // IATA
+  email: string;
+  phone: string;
+  notifications: NotificationPreferences;
+  favoriteSpots: FavoriteSpot[];
+  gear: GearItem[];
 }

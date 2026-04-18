@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 interface TopNavProps {
-  activeTab?: "explore" | "destinations" | "community";
+  activeTab?: "explore" | "destinations" | "community" | "profile";
 }
 
 export function TopNav({ activeTab = "explore" }: TopNavProps) {
@@ -135,9 +135,17 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           )}
         </div>
 
-        <button className="p-2 text-on-surface-variant hover:text-primary transition-colors">
+        <Link
+          href="/profile"
+          className={`p-2 transition-colors ${
+            activeTab === "profile"
+              ? "text-primary"
+              : "text-on-surface-variant hover:text-primary"
+          }`}
+          aria-label="Profile"
+        >
           <span className="material-symbols-outlined">account_circle</span>
-        </button>
+        </Link>
       </div>
     </nav>
   );
