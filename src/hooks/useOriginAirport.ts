@@ -12,6 +12,15 @@ function readLocalStorage(): string {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored && IATA_RE.test(stored.toUpperCase())) return stored.toUpperCase();
+    // Fall back to the user's profile homeAirport if they've set one there.
+    // This makes /profile the single source of truth for new users: set
+    // your home airport once, it flows through every flight-price query.
+    const profileRaw = localStorage.getItem("kite_user_profile");
+    if (profileRaw) {
+      const profile = JSON.parse(profileRaw);
+      const home = (profile?.homeAirport || "").toUpperCase();
+      if (home && IATA_RE.test(home)) return home;
+    }
   } catch {}
   return "";
 }
