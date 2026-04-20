@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { RankedSpot } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
+import { getSpotImage } from "@/lib/spot-images";
 
 interface TrendingSpotsProps {
   spots: RankedSpot[];
@@ -47,18 +49,17 @@ function getScoreDotColor(score: number): string {
 
 function SkeletonCard() {
   return (
-    <div className="min-w-[280px] md:min-w-[320px] glass-card rounded-2xl p-6 animate-pulse">
-      <div className="flex justify-between items-start mb-10">
-        <div className="w-12 h-12 bg-surface-container-low rounded-xl" />
-        <div className="w-20 h-6 bg-surface-container-low rounded-full" />
-      </div>
-      <div className="mb-4">
-        <div className="h-3 w-24 bg-surface-container-low rounded mb-2" />
-        <div className="h-7 w-36 bg-surface-container-low rounded" />
-      </div>
-      <div className="flex items-center justify-between pt-4 border-t border-outline-variant/20">
-        <div className="h-6 w-16 bg-surface-container-low rounded" />
-        <div className="h-6 w-20 bg-surface-container-low rounded" />
+    <div className="min-w-[280px] md:min-w-[320px] glass-card rounded-2xl overflow-hidden animate-pulse">
+      <div className="h-40 w-full bg-surface-container-low" />
+      <div className="p-6 pt-5">
+        <div className="mb-4">
+          <div className="h-3 w-24 bg-surface-container-low rounded mb-2" />
+          <div className="h-7 w-36 bg-surface-container-low rounded" />
+        </div>
+        <div className="flex items-center justify-between pt-4 border-t border-outline-variant/20">
+          <div className="h-6 w-16 bg-surface-container-low rounded" />
+          <div className="h-6 w-20 bg-surface-container-low rounded" />
+        </div>
       </div>
     </div>
   );
@@ -91,15 +92,25 @@ export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
               <Link
                 key={ranked.spot.id}
                 href={`/spots/${ranked.spot.id}`}
-                className="min-w-[280px] md:min-w-[320px] glass-card rounded-2xl p-6 group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300"
+                className="min-w-[280px] md:min-w-[320px] glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
               >
-                <div className="flex justify-between items-start mb-10">
-                  <div className="w-12 h-12 bg-surface-container-low rounded-xl flex items-center justify-center text-primary">
-                    <span className="material-symbols-outlined">
-                      {getSpotIcon(i)}
-                    </span>
+                <div className="relative h-40 w-full bg-surface-container-low">
+                  <Image
+                    src={getSpotImage(ranked.spot.locationSlug)}
+                    alt={`${ranked.spot.name}, ${ranked.spot.country}`}
+                    fill
+                    sizes="(max-width: 768px) 280px, 320px"
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10" />
+                  <div className="absolute top-3 left-3">
+                    <div className="w-9 h-9 bg-surface-container/80 backdrop-blur-sm rounded-lg flex items-center justify-center text-primary">
+                      <span className="material-symbols-outlined text-[20px]">
+                        {getSpotIcon(i)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-col items-end gap-1">
+                  <div className="absolute top-3 right-3">
                     <div
                       className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase flex items-center gap-1 ${getScoreColor(ranked.windScore)}`}
                     >
@@ -111,6 +122,7 @@ export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
                   </div>
                 </div>
 
+                <div className="p-6 pt-5 flex-1 flex flex-col">
                 <div className="mb-4">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs text-on-surface-variant font-medium">
@@ -160,6 +172,7 @@ export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
                       navigation
                     </span>
                   </div>
+                </div>
                 </div>
               </Link>
             ))}
