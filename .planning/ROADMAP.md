@@ -170,35 +170,47 @@ Plans:
 
 ## Phase 2.4 — Hardening & Pre-Public Launch
 
-**Goal:** The app passes a security and accuracy gate — production Amadeus credentials are wired, all price surfaces carry correct disclaimers, no credentials leak into the client bundle, and graceful degradation is confirmed under simulated failure — making it safe to share any URL externally.
+> **Provider note (2026-04-23):** Plans and prose in this phase reference
+> Amadeus for historical reasons. The shipped provider is **Duffel** (via
+> a Kiwi Tequila interim pivot). Read every `AMADEUS_*` below as the
+> corresponding `DUFFEL_*` env var; swap wording during planning.
+
+**Goal:** The app passes a security and accuracy gate — production Duffel credentials are wired, all price surfaces carry correct disclaimers, no credentials leak into the client bundle, the combined wind × price sort actually sorts, and graceful degradation is confirmed under simulated failure — making it safe to share any URL externally.
 
 **Requirements covered:**
 FLAPI-08,
 SEC-01,
-LAUNCH-01, LAUNCH-02, LAUNCH-03, LAUNCH-04
+LAUNCH-01, LAUNCH-02, LAUNCH-03, LAUNCH-04,
+RANK-01, RANK-02, RANK-05 *(moved from 2.3 — bestPrice sort no-op)*
 
 **Deliverables:**
-- Production Amadeus credentials provisioned in Vercel env vars and tested against live price sanity checks
-- `kite-app/.env.example` confirms `AMADEUS_HOSTNAME=api.amadeus.com` for production
-- Post-build credential leak verification documented and passing
-- "Test prices" badge component visible in non-production builds (condition: `process.env.NODE_ENV !== 'production'`)
-- All 25 spot IATA codes confirmed passing with production Amadeus (any sandbox-only gaps addressed)
-- Graceful degradation confirmed: disabling Amadeus credentials and loading the app shows wind-only view identical to Phase 1 with "price unavailable" chips — no crashes, no blocked renders
+- Production Duffel credentials provisioned in Vercel env vars and tested against live price sanity checks
+- `kite-app/.env.example` confirms `DUFFEL_API_VERSION=v2` and instructs using a `duffel_live_*` token in production
+- Post-build credential leak verification documented and passing (grep for `duffel_test_`, `duffel_live_`, and any legacy `KIWI_`/`AMADEUS_` prefixes)
+- "Test prices" / demo badge visible whenever the server falls back to mock mode or runs against a test token
+- All spot IATA codes confirmed against production Duffel
+- Graceful degradation confirmed: disabling Duffel credentials shows wind-only view identical to Phase 1, no crashes
+- **bestPrice sort fix:** `DealsClient.tsx` and `home/roi-leaderboard.tsx` parent sort must re-order on loaded prices (not fall back to windScore). Requires lifting price state from per-card to parent via a price registry/context or callback — pick the lightest option during planning
+- **Stale allow-list cleanup:** drop `https://www.kiwi.com` from `ALLOWED_DOMAINS` in `src/components/ui/flight-price-chip.tsx` — no Kiwi URL is ever produced post-Duffel
 
 **Success criteria:**
-- `grep -r "AMADEUS_CLIENT_ID\|AMADEUS_CLIENT_SECRET\|your_client_id\|your_client_secret" .next/static/` after `npm run build` returns zero matches (SEC-01)
-- Loading the deployed Vercel production URL with a valid origin and dates shows a real price (not sandbox static value) that is in a plausible range for that route (e.g., AMS→FUE in June should not be EUR 0 or EUR 50,000) (LAUNCH-01)
-- Every price surface in production shows "from approx." prefix — manually check home page cards, deals page, and spot detail (LAUNCH-02)
-- A non-production build (e.g., `NODE_ENV=development npm run dev`) shows a visible "test prices" badge on at least one price surface (LAUNCH-03)
-- Spots with no valid IATA match show "flights unavailable" gracefully (no blank white area, no JS error in console) (LAUNCH-04)
-- Setting `AMADEUS_CLIENT_ID=""` and `AMADEUS_CLIENT_SECRET=""` in `.env.local` and running `npm run dev`, then loading the home page, shows the wind leaderboard and cards without any flight price content — no global spinner blocks the page, no React error boundary triggers (FAIL-01 confirmation)
+- `grep -rE "duffel_test_|duffel_live_|KIWI_TEQUILA_API_KEY|AMADEUS_CLIENT_" .next/static/` after `npm run build` returns zero matches (SEC-01)
+- Loading the deployed Vercel production URL with a valid origin and dates shows a live Duffel price (not mock) in a plausible range (e.g., AMS→FUE in June ≠ EUR 0 or EUR 50,000) (LAUNCH-01)
+- Every price surface shows "from approx." prefix — home cards, deals page, spot detail, trending row (LAUNCH-02)
+- Test/mock prices show a visible "demo" indicator on at least one surface whenever the test token or mock fallback is in play (LAUNCH-03)
+- Spots with no valid IATA match show "flights unavailable" gracefully (LAUNCH-04)
+- On `/deals`, clicking the "bestPrice" sort button re-orders cards by loaded price ascending (not by windScore). Confirm with 3+ cards where wind-rank and price-rank differ (RANK-01/02/05)
+- On the home-page ROI leaderboard, the "Best Price" sort mode re-orders the table rows by loaded price (not by windScore order)
+- Disabling Duffel credentials (`DUFFEL_ACCESS_TOKEN=""` in `.env.local`) and running `npm run dev` shows wind-only home page with no spinner, no React error (FAIL-01 confirmation)
+- `grep "kiwi.com" src/components/ui/flight-price-chip.tsx` returns no matches
 
 **Dependencies:** Phase 2.3
 
 **Risks:**
 - **P1 (BLOCKER):** The post-build grep for credentials is the final gate. Do not share any external URL until this passes.
-- **P4 (HIGH):** Switching from sandbox to production Amadeus may surface previously hidden IATA mismatches or quota differences. Build in a one-day soak with production credentials before external sharing.
-- Amadeus overage pricing above the free tier is not publicly listed — verify the per-call cost at account sign-up and set a monthly spending ceiling before enabling the production endpoint.
+- **P4 (HIGH):** Switching from test to production Duffel may surface hidden IATA mismatches or quota differences. Build in a one-day soak before external sharing.
+- **P6 (NEW):** Lifting price state for the sort fix risks re-rendering every card on any single price load. Use a price registry / debounced state, not a naive `useState` in the parent. Profile re-renders before shipping.
+- Duffel per-call pricing post-sandbox — verify the commercial rate and set a Vercel spend cap before enabling the production endpoint.
 
 **Out of scope for 2.4:**
 - Upstash Redis migration (future milestone trigger: real traffic)
@@ -206,6 +218,39 @@ LAUNCH-01, LAUNCH-02, LAUNCH-03, LAUNCH-04
 - Date-flexibility price comparisons (v2 FLEX-01)
 - In-app booking flow (v3 BOOK-*)
 - User accounts / Supabase (v2 ACCT-*)
+
+---
+
+## Phase 2.5 — Documentation Alignment & Retro Verification
+
+**Goal:** Close the paperwork gap surfaced by `/gsd-audit-milestone`. Plans, ROADMAP, REQUIREMENTS, and phase VERIFICATION.md files are consistent with the code actually shipped (Duffel provider, `calculateWindValueScore` function name), and Phase 02.2 and 02.3 get retrospective VERIFICATION.md reports derived from the integration checker's findings.
+
+**Requirements covered:** None directly — this phase closes audit traceability gaps, it doesn't deliver new product.
+
+**Deliverables:**
+- Global naming pass: replace "Amadeus" with "Duffel" (and mark Kiwi as an interim pivot) across `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md`, `.planning/PROJECT.md`, and existing plan docs — preserving the intent, not the prose
+- Global function name pass: replace `combinedScore` with `calculateWindValueScore` references in spec files; document the richer input contract (`{avgWindKts, rideableHoursPct, estimatedFlightCost}`) in REQUIREMENTS.md near RANK-01
+- Write `.planning/phases/02.2-client-hooks/02.2-VERIFICATION.md` retrospectively — paperwork-only; code is already integration-verified. Mark all Phase 2.2 REQs verified based on the integration report
+- Write `.planning/phases/02.3-ui-integration/02.3-VERIFICATION.md` retrospectively. Split RANK findings clearly: RANK-03/04/06 satisfied; RANK-01/02/05 carried to Phase 2.4
+- Update `REQUIREMENTS.md` traceability checkboxes per integration-checker findings (HOOK-01..04, UI-01/02, FAIL-01/02/04, RATE-05 flip `[ ]` → `[x]`)
+- Add a "Provider pivots" note block near the top of ROADMAP.md explaining Amadeus → Kiwi → Duffel with commit SHAs
+
+**Success criteria:**
+- `grep -RE "Amadeus|AMADEUS" .planning/` returns only historical/change-log references; no active prose claims Amadeus is the provider
+- `grep -R "combinedScore" .planning/` returns no matches in spec prose (only in retrospective change notes)
+- `.planning/phases/02.2-client-hooks/02.2-VERIFICATION.md` exists with `status: passed` (retrospective) and references integration-checker evidence
+- `.planning/phases/02.3-ui-integration/02.3-VERIFICATION.md` exists and clearly flags RANK-01/02/05 as deferred to 2.4
+- `/gsd-audit-milestone` re-run after 2.4 + 2.5 completion yields `status: passed`
+
+**Dependencies:** None (can run in parallel with 2.4 — no code conflicts)
+
+**Risks:**
+- **Low:** Risk of corrupting live spec during the global find/replace. Mitigation: do the edits in one commit per file so revert is cheap.
+
+**Out of scope for 2.5:**
+- Any code changes
+- New plans or requirements
+- Changes to archived milestone docs
 
 ---
 
@@ -266,12 +311,12 @@ User-submitted spot reviews, community spot additions with moderation, social fe
 | UI-06 | 2.3 | Pending |
 | UI-07 | 2.3 | Pending |
 | UI-08 | 2.3 | Pending |
-| RANK-01 | 2.3 | Pending |
-| RANK-02 | 2.3 | Pending |
-| RANK-03 | 2.3 | Pending |
-| RANK-04 | 2.3 | Pending |
-| RANK-05 | 2.3 | Pending |
-| RANK-06 | 2.3 | Pending |
+| RANK-01 | 2.4 | Pending (bestPrice sort no-op) |
+| RANK-02 | 2.4 | Pending (bestPrice sort no-op) |
+| RANK-03 | 2.3 | Complete |
+| RANK-04 | 2.3 | Complete |
+| RANK-05 | 2.4 | Pending (bestPrice sort no-op) |
+| RANK-06 | 2.3 | Complete |
 | FAIL-01 | 2.2 | Pending |
 | FAIL-02 | 2.2 | Pending |
 | FAIL-03 | 2.3 | Pending |
