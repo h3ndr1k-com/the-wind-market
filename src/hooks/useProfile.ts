@@ -48,6 +48,7 @@ function readProfile(): UserProfile {
 export function useProfile() {
   const [profile, setProfileState] = useState<UserProfile>(DEFAULT_PROFILE);
   const [mounted, setMounted] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
 
   useEffect(() => {
     setProfileState(readProfile());
@@ -60,6 +61,9 @@ export function useProfile() {
         const next = typeof update === "function" ? update(prev) : update;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          // Saved indicator: a timestamp consumers can watch to flash a "✓
+          // Saved" pill. Avoids the "does this actually save?" question.
+          setSavedAt(Date.now());
         } catch {}
         return next;
       });
@@ -74,5 +78,5 @@ export function useProfile() {
     } catch {}
   }, []);
 
-  return { profile, setProfile, resetProfile, mounted };
+  return { profile, setProfile, resetProfile, mounted, savedAt };
 }

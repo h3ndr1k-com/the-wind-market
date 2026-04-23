@@ -32,8 +32,9 @@ export function ProfileFavoriteSpots({ profile, onChange }: Props) {
       visitedAt: new Date().toISOString().slice(0, 10),
     };
     onChange({ favoriteSpots: [...profile.favoriteSpots, entry] });
+    // Keep the picker open so the user can add multiple spots in a row.
+    // Clearing the query resets the search field for the next pick.
     setQuery("");
-    setPicking(false);
   };
 
   const updateSpot = (idx: number, patch: Partial<FavoriteSpot>) => {

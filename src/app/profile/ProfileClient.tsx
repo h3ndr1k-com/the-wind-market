@@ -13,7 +13,9 @@ import { useProfile } from "@/hooks/useProfile";
 import { UserProfile } from "@/types";
 
 export function ProfileClient() {
-  const { profile, setProfile, resetProfile, mounted } = useProfile();
+  const { profile, setProfile, resetProfile, mounted, savedAt } = useProfile();
+  const recentlySaved =
+    savedAt != null && Date.now() - savedAt < 2500;
 
   const patch = (update: Partial<UserProfile>) =>
     setProfile((prev) => ({ ...prev, ...update }));
@@ -44,9 +46,23 @@ export function ProfileClient() {
 
       <main className="pt-24 pb-32">
         <div className="px-6 md:px-12 mb-8">
-          <h1 className="text-3xl md:text-4xl font-headline font-black text-on-surface mb-2">
-            Your Profile
-          </h1>
+          <div className="flex items-center justify-between flex-wrap gap-3 mb-2">
+            <h1 className="text-3xl md:text-4xl font-headline font-black text-on-surface">
+              Your Profile
+            </h1>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] uppercase tracking-widest font-bold transition-opacity duration-500 ${
+                recentlySaved
+                  ? "bg-primary/15 text-primary opacity-100"
+                  : "bg-surface-container text-on-surface-variant/70 opacity-80"
+              }`}
+            >
+              <span className="material-symbols-outlined text-sm">
+                {recentlySaved ? "check_circle" : "cloud_done"}
+              </span>
+              {recentlySaved ? "Saved" : "Auto-saves as you type"}
+            </span>
+          </div>
           <p className="text-sm text-on-surface-variant/70 max-w-xl">
             Set your home base, choose how you want to hear about great wind and
             cheap flights, and build a kite card other riders can find you by.

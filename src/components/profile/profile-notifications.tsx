@@ -75,7 +75,7 @@ export function ProfileNotifications({ profile, onChange }: Props) {
               step={1}
               value={notifications.windThresholdKts}
               onChange={(e) => setField("windThresholdKts", Number(e.target.value))}
-              className="flex-1"
+              className="flex-1 accent-primary cursor-grab active:cursor-grabbing"
             />
             <span className="text-sm font-bold text-primary w-14 text-right">
               {notifications.windThresholdKts} kt
