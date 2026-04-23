@@ -248,7 +248,7 @@ export interface FlightPriceQuery {
 export interface CombinedRankedSpot extends RankedSpot {
   flightPrice: FlightPrice | null;
   flightPriceLoading: boolean;
-  combinedScore: number;    // from combinedScore() in scoring.ts (Phase 2.3)
+  windValueStars: number; // from calculateWindValueScore() in scoring.ts
 }
 
 // --- User Profile Types ---
@@ -293,4 +293,17 @@ export interface UserProfile {
   notifications: NotificationPreferences;
   favoriteSpots: FavoriteSpot[];
   gear: GearItem[];
+}
+
+// Wind Value deal alerts (spec L117-126). Coexists with NotificationPreferences:
+// NotificationPreferences = per-spot/per-airport watch (what the profile screen
+// edits today). UserAlert = star-threshold deal alert fired from the results page
+// bell icon. Both migrate to Supabase in v4.
+export interface UserAlert {
+  id: string;
+  userId: string;
+  minWindValueStars: number;        // e.g. 4.0
+  regions?: string[];               // optional: ["Caribbean", "Africa"]
+  notifyOn: "email" | "push" | "both";
+  createdAt: Date;
 }

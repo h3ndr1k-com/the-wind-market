@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { RankedSpot } from "@/types";
 import { degreesToCardinal, windQualityLabel } from "@/lib/utils";
 import { WindIndicator } from "@/components/ui/wind-indicator";
 import { WindBar } from "@/components/ui/wind-bar";
+import { StarRating } from "@/components/ui/star-rating";
+import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 
 interface HeroSpotCardProps {
   spot: RankedSpot;
@@ -25,6 +28,15 @@ export function HeroSpotCard({ spot, rank }: HeroSpotCardProps) {
   const { avgWindSpeedKts, peakWindSpeedKts, dominantDirection, forecast } = spot;
   const label = windQualityLabel(avgWindSpeedKts);
   const cardinal = degreesToCardinal(dominantDirection);
+  const windValueScore = useMemo(
+    () =>
+      calculateWindValueScore({
+        avgWindKts: avgWindSpeedKts,
+        rideableHoursPct: kiteableHoursPct(forecast, 12),
+        estimatedFlightCost: null,
+      }),
+    [avgWindSpeedKts, forecast]
+  );
 
   return (
     <Link href={`/spots/${spot.spot.id}`} className="block">
@@ -65,6 +77,13 @@ export function HeroSpotCard({ spot, rank }: HeroSpotCardProps) {
             Gusts {Math.round(peakWindSpeedKts)} kts
           </p>
         </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <StarRating score={windValueScore.stars} size="sm" showNumeric />
+        <span className="text-[10px] uppercase tracking-widest font-bold text-white/60">
+          Wind Value
+        </span>
       </div>
 
       <WindBar hourlyData={forecast.slice(0, 12)} compact />

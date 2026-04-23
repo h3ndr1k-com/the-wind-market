@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { RankedSpot } from "@/types";
 import { degreesToCardinal, windQualityLabel, windQualityBg } from "@/lib/utils";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
@@ -9,8 +10,10 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { WindIndicator } from "@/components/ui/wind-indicator";
 import { WindBar } from "@/components/ui/wind-bar";
+import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
+import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 
 interface SpotCardProps {
   ranked: RankedSpot;
@@ -22,7 +25,7 @@ interface SpotCardProps {
 }
 
 export function SpotCard({ ranked, rank, origin, depart, returnDate }: SpotCardProps) {
-  const { spot, avgWindSpeedKts, peakWindSpeedKts, dominantDirection, forecast, compositeScore } = ranked;
+  const { spot, avgWindSpeedKts, peakWindSpeedKts, dominantDirection, forecast } = ranked;
   const { price, loading, unavailable } = useFlightPrice({
     origin: origin || null,
     destination: spot.nearestAirport,
@@ -38,6 +41,18 @@ export function SpotCard({ ranked, rank, origin, depart, returnDate }: SpotCardP
         dominantDirection
       )
     : "unknown";
+
+  // Wind Value: wind quality + (optional) flight cost. Feeds the flight amount
+  // from the already-loaded price — no extra Amadeus call.
+  const windValueScore = useMemo(() => {
+    const rideablePct = kiteableHoursPct(forecast, 12);
+    const flightCost = price ? parseFloat(price.amount) : null;
+    return calculateWindValueScore({
+      avgWindKts: avgWindSpeedKts,
+      rideableHoursPct: rideablePct,
+      estimatedFlightCost: flightCost,
+    });
+  }, [forecast, avgWindSpeedKts, price]);
 
   return (
     <Link href={`/spots/${spot.id}`} className="block group">
@@ -115,18 +130,9 @@ export function SpotCard({ ranked, rank, origin, depart, returnDate }: SpotCardP
       {/* Description */}
       <p className="text-sm text-on-surface-variant line-clamp-2">{spot.description}</p>
 
-      {/* Score */}
+      {/* Wind Value */}
       <div className="flex items-center justify-between pt-1 border-t border-outline-variant">
-        <span className="text-xs text-on-surface-variant">Match score</span>
-        <div className="flex items-center gap-2">
-          <div className="w-20 h-1.5 bg-surface-container rounded-full overflow-hidden">
-            <div
-              className="h-full bg-kite-500 rounded-full"
-              style={{ width: `${compositeScore}%` }}
-            />
-          </div>
-          <span className="text-xs font-semibold text-on-surface-variant">{compositeScore}%</span>
-        </div>
+        <WindValueBlock score={windValueScore} variant="compact" />
       </div>
     </Card>
     </Link>

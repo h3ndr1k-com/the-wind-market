@@ -6,13 +6,13 @@ import { formatDate } from "@/lib/utils";
 import { SpotCard } from "@/components/spots/spot-card";
 import { SpotCardSkeleton } from "@/components/ui/loading-skeleton";
 
-type FilterTab = "wind" | "nearest" | "cheapest" | "luxury";
+type FilterTab = "windValue" | "windOnly" | "bestPrice" | "nearest";
 
 const FILTER_TABS: { key: FilterTab; label: string }[] = [
-  { key: "wind", label: "Best Wind" },
+  { key: "windValue", label: "Wind Value" },
+  { key: "windOnly", label: "Wind Only" },
+  { key: "bestPrice", label: "Best Price" },
   { key: "nearest", label: "Nearest" },
-  { key: "cheapest", label: "Cheapest" },
-  { key: "luxury", label: "Most Luxurious" },
 ];
 
 interface SearchResultsProps {
@@ -31,7 +31,7 @@ export function SearchResults({
   hasLocation,
 }: SearchResultsProps) {
   const [showAll, setShowAll] = useState(false);
-  const [activeFilter, setActiveFilter] = useState<FilterTab>("wind");
+  const [activeFilter, setActiveFilter] = useState<FilterTab>("windValue");
   const displayed = showAll ? results : results.slice(0, 6);
 
   const dateLabel = returnDate

@@ -24,32 +24,92 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     { role: "assistant", text: getGreeting(spot) },
   ]);
+  const [isStreaming, setIsStreaming] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  useEffect(() => {
+    return () => abortRef.current?.abort();
+  }, []);
+
   if (isDismissed) return null;
 
-  function handleSend() {
+  async function handleSend() {
     const trimmed = input.trim();
-    if (!trimmed) return;
+    if (!trimmed || isStreaming) return;
 
-    setMessages((prev) => [...prev, { role: "user", text: trimmed }]);
+    const userMsg: ChatMessage = { role: "user", text: trimmed };
+    const history = [...messages, userMsg];
+
+    setMessages([...history, { role: "assistant", text: "" }]);
     setInput("");
+    setIsStreaming(true);
 
-    // Placeholder response — will be replaced with real AI backend
-    setTimeout(() => {
-      setMessages((prev) => [
-        ...prev,
-        {
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const res = await fetch("/api/wind-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          spotId: spot.id,
+          // Skip the initial greeting — it's UI-only, not part of the dialog.
+          messages: history.slice(1).map((m) => ({
+            role: m.role,
+            content: m.text,
+          })),
+        }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok || !res.body) {
+        const fallback =
+          res.status === 429
+            ? "Slow down a sec — too many questions in a short window. Try again in a minute."
+            : res.status === 503
+              ? "Wind AI isn't configured yet (missing API key on the server)."
+              : "Wind AI hit a snag. Try again?";
+        setMessages((prev) => {
+          const next = [...prev];
+          next[next.length - 1] = { role: "assistant", text: fallback };
+          return next;
+        });
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let acc = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        acc += decoder.decode(value, { stream: true });
+        setMessages((prev) => {
+          const next = [...prev];
+          next[next.length - 1] = { role: "assistant", text: acc };
+          return next;
+        });
+      }
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      setMessages((prev) => {
+        const next = [...prev];
+        next[next.length - 1] = {
           role: "assistant",
-          text: `Wind AI for ${spot.name} is coming soon! Once connected, I'll be able to answer questions about conditions, forecasts, gear recommendations, and local tips.`,
-        },
-      ]);
-    }, 600);
+          text: "Connection dropped before I could finish. Try again?",
+        };
+        return next;
+      });
+    } finally {
+      setIsStreaming(false);
+      abortRef.current = null;
+    }
   }
 
   return (
@@ -146,25 +206,38 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
           >
             {/* Messages */}
             <div className="px-5 py-5 space-y-4 overflow-y-auto max-h-[calc(60vh-80px)] md:max-h-[320px]">
-              {messages.map((msg, i) => (
-                <div
-                  key={i}
-                  className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                >
+              {messages.map((msg, i) => {
+                const isLast = i === messages.length - 1;
+                const showTypingDot =
+                  isStreaming && isLast && msg.role === "assistant" && msg.text.length === 0;
+                return (
                   <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed backdrop-blur-md border shadow-lg ${
-                      msg.role === "user"
-                        ? "bg-primary/80 text-on-primary rounded-br-sm border-primary/50"
-                        : "bg-surface-dim/70 text-on-surface rounded-bl-sm border-primary/20"
-                    }`}
+                    key={i}
+                    className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                   >
-                    {msg.role === "assistant" && (
-                      <span className="text-primary text-xs mr-1">&#10022;</span>
-                    )}
-                    {msg.text}
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed backdrop-blur-md border shadow-lg whitespace-pre-wrap ${
+                        msg.role === "user"
+                          ? "bg-primary/80 text-on-primary rounded-br-sm border-primary/50"
+                          : "bg-surface-dim/70 text-on-surface rounded-bl-sm border-primary/20"
+                      }`}
+                    >
+                      {msg.role === "assistant" && (
+                        <span className="text-primary text-xs mr-1">&#10022;</span>
+                      )}
+                      {showTypingDot ? (
+                        <span className="inline-flex gap-1 align-middle">
+                          <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse [animation-delay:150ms]" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse [animation-delay:300ms]" />
+                        </span>
+                      ) : (
+                        msg.text
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               <div ref={messagesEndRef} />
             </div>
 
@@ -181,12 +254,13 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder={`Ask about ${spot.name}...`}
-                  className="flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/50 outline-none px-2 font-medium"
+                  placeholder={isStreaming ? "Wind AI is typing..." : `Ask about ${spot.name}...`}
+                  disabled={isStreaming}
+                  className="flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/50 outline-none px-2 font-medium disabled:opacity-60"
                 />
                 <button
                   type="submit"
-                  disabled={!input.trim()}
+                  disabled={!input.trim() || isStreaming}
                   className="p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-30 disabled:cursor-default"
                 >
                   <span className="material-symbols-outlined text-xl">send</span>

@@ -252,11 +252,11 @@ Maps each v1 requirement to its phase. Phase numbering uses the 2.1 / 2.2 / 2.3 
 | UI-06 | Phase 2.3 | Complete |
 | UI-07 | Phase 2.3 | Complete |
 | UI-08 | Phase 2.3 | Complete |
-| RANK-01 | Phase 2.3 | Pending |
-| RANK-02 | Phase 2.3 | Pending |
+| RANK-01 | Phase 2.4 | Pending (bestPrice sort no-op — reassigned from 2.3 by /gsd-plan-milestone-gaps 2026-04-23) |
+| RANK-02 | Phase 2.4 | Pending (bestPrice sort no-op — reassigned from 2.3 by /gsd-plan-milestone-gaps 2026-04-23) |
 | RANK-03 | Phase 2.3 | Complete |
 | RANK-04 | Phase 2.3 | Complete |
-| RANK-05 | Phase 2.3 | Pending |
+| RANK-05 | Phase 2.4 | Pending (bestPrice sort no-op — reassigned from 2.3 by /gsd-plan-milestone-gaps 2026-04-23) |
 | RANK-06 | Phase 2.3 | Complete |
 | FAIL-01 | Phase 2.2 | Pending |
 | FAIL-02 | Phase 2.2 | Pending |
