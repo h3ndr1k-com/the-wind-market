@@ -412,8 +412,8 @@ export function DealsClient({ spots }: DealsClientProps) {
     return { start: today, end };
   }, [departDate, returnDate, searchParams]);
 
-  const rankedSpots = useMemo(() => {
-    if (!forecasts) return [];
+  const { rankedSpots, forecastUnavailable } = useMemo(() => {
+    if (!forecasts) return { rankedSpots: [] as RankedSpot[], forecastUnavailable: false };
     const ranked = rankSpotsForWindow(
       spots,
       forecasts,
@@ -422,13 +422,18 @@ export function DealsClient({ spots }: DealsClientProps) {
       location,
       rideableThreshold
     );
-    // Per user: minimum shown = 1★ floor (5/14 days ≈ 35.7% kiteable).
-    // Anything weaker is hidden, not just downranked. Keep "no data" spots
-    // (totalDays=0, e.g. date beyond 16-day horizon) visible — the UI
-    // indicates the no-data state separately.
-    return ranked.filter(
-      (r) => (r.totalDays ?? 0) === 0 || (r.kiteableDaysPct ?? 0) >= KITEABLE_MIN_PCT
+    // If NOT A SINGLE SPOT has usable forecast data, that's a service-level
+    // failure (Open-Meteo down, rate-limited, or cache poisoned). Surface it
+    // distinctly so the user doesn't blame their filters for an empty page.
+    const anySpotHasData = ranked.some((r) => (r.totalDays ?? 0) > 0);
+
+    // Hide both sub-floor spots AND spots with no usable forecast data (fetch
+    // failed or beyond 16-day horizon). A 0-kt card is never useful — better
+    // to omit it than to show a blank "0 kts" result that looks broken.
+    const filtered = ranked.filter(
+      (r) => (r.totalDays ?? 0) > 0 && (r.kiteableDaysPct ?? 0) >= KITEABLE_MIN_PCT
     );
+    return { rankedSpots: filtered, forecastUnavailable: !anySpotHasData };
   }, [spots, forecasts, tripWindow, location, rideableThreshold]);
 
   // OBS-02: log top-3 Wind Value stars on every wind data load
@@ -616,7 +621,22 @@ export function DealsClient({ spots }: DealsClientProps) {
                 ))}
           </div>
 
-          {!loading && rankedSpots.length === 0 && (
+          {!loading && forecastUnavailable && (
+            <div className="text-center py-20">
+              <span className="material-symbols-outlined text-5xl text-error mb-4 block">
+                cloud_off
+              </span>
+              <p className="text-on-surface text-lg mb-2">
+                Forecast service temporarily unavailable.
+              </p>
+              <p className="text-sm text-on-surface-variant">
+                Wind data is offline right now — please try again in a minute
+                or two.
+              </p>
+            </div>
+          )}
+
+          {!loading && !forecastUnavailable && rankedSpots.length === 0 && (
             <div className="text-center py-20">
               <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
                 cloud_off
