@@ -278,6 +278,8 @@ export function DealsClient({ spots }: DealsClientProps) {
   const { forecasts, loading, error } = useWindData();
   const { location } = useGeolocation();
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
+  // Paginate results: start at 10, "Load more" reveals the next 10.
+  const [visibleCount, setVisibleCount] = useState<number>(10);
 
   const city = searchParams.get("city") || searchParams.get("from") || "";
   const departStr = searchParams.get("depart") || "";
@@ -414,8 +416,21 @@ export function DealsClient({ spots }: DealsClientProps) {
 
   const { rankedSpots, forecastUnavailable } = useMemo(() => {
     if (!forecasts) return { rankedSpots: [] as RankedSpot[], forecastUnavailable: false };
+
+    // Cull low-quality noise BEFORE ranking: OSM-auto-imported points (lower
+    // confidence, often duplicates) and spots whose names contain non-Latin
+    // characters (we don't yet have transliteration/i18n — they render as
+    // unreadable script for the anglophone user). When/if we add i18n, drop
+    // the script check and keep a visible "ES / HE / JP" language pill.
+    const LATIN_NAME = /^[\x00-\x7F\u00C0-\u017F\u1E00-\u1EFF'’\-\s().,&/]+$/;
+    const curatedSpots = spots.filter(
+      (s) =>
+        !s.description.startsWith("OSM-imported") &&
+        LATIN_NAME.test(s.name)
+    );
+
     const ranked = rankSpotsForWindow(
-      spots,
+      curatedSpots,
       forecasts,
       tripWindow.start,
       tripWindow.end,
@@ -473,9 +488,27 @@ export function DealsClient({ spots }: DealsClientProps) {
         return list.sort((a, b) => b.windScore - a.windScore);
       case "windValue":
       default:
-        return list.sort((a, b) => windValueOf(b) - windValueOf(a));
+        // When two spots have meaningfully different Wind Value stars, stars
+        // win. When stars are near-tied (≤ 0.5 apart), prefer the closer
+        // spot — answers the user's ask: "from Montreal, Texas/Mexico should
+        // appear before Asia/Europe even if the far one has marginally more
+        // wind." Proximity still matters inside `windScore` via compositeScore,
+        // but the bucketing here makes it visible near the top of the list.
+        return list.sort((a, b) => {
+          const starsA = windValueOf(a);
+          const starsB = windValueOf(b);
+          const starDiff = starsB - starsA;
+          if (Math.abs(starDiff) > 0.5) return starDiff;
+          return b.proximityScore - a.proximityScore;
+        });
     }
   }, [rankedSpots, sortMode, rideableThreshold]);
+
+  // Reset pagination when filters or sort change — otherwise a user who
+  // scrolled to 30 on a big list silently keeps 30 showing after a new search.
+  useEffect(() => {
+    setVisibleCount(10);
+  }, [sortedSpots.length, sortMode]);
 
   return (
     <>
@@ -601,7 +634,7 @@ export function DealsClient({ spots }: DealsClientProps) {
               ? Array.from({ length: 6 }).map((_, i) => (
                   <SkeletonCard key={i} />
                 ))
-              : sortedSpots.map((ranked, i) => (
+              : sortedSpots.slice(0, visibleCount).map((ranked, i) => (
                   <DealCard
                     key={ranked.spot.id}
                     ranked={ranked}
@@ -620,6 +653,20 @@ export function DealsClient({ spots }: DealsClientProps) {
                   />
                 ))}
           </div>
+
+          {!loading && sortedSpots.length > visibleCount && (
+            <div className="flex flex-col items-center gap-2 mt-8">
+              <button
+                onClick={() => setVisibleCount((n) => n + 10)}
+                className="px-8 py-3 rounded-xl bg-primary/10 border-2 border-primary text-primary font-bold text-[11px] tracking-widest uppercase hover:bg-primary/20 transition-colors"
+              >
+                Show 10 more
+              </button>
+              <span className="text-[10px] uppercase tracking-widest text-outline">
+                {visibleCount} of {sortedSpots.length} spots
+              </span>
+            </div>
+          )}
 
           {!loading && forecastUnavailable && (
             <div className="text-center py-20">
