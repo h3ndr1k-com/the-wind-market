@@ -182,11 +182,18 @@ export function groupForecastByDay(hourly: HourlyWind[], sportMode: SportMode = 
 export const MIN_KITEABLE_HOURS = 3;
 
 /**
+ * Kiteable-days % → 1★ floor threshold. Used by /deals filter, not display.
+ * 5 of 14 days (≈ 36%) is the minimum viable trip.
+ */
+export const KITEABLE_MIN_PCT = 35.7;
+
+/**
  * Maps kiteable-days % to a 0–5 star rating.
  * Anchors (user-calibrated for a 2-week trip, scaled by %):
  *   - 5 of 14 days  (≈ 36%)  → 1 star  (minimum viable trip)
  *   - 13 of 14 days (≈ 93%)  → 5 stars (Epic)
- * Linear between, clamped to [0, 5]. Below 36% still shown at 0–1 stars.
+ * Linear between, clamped to [0, 5]. Because the anchors are percentages the
+ * curve works for any trip length without retuning.
  */
 export function ratingFromKiteablePct(pct: number): number {
   const LOW = 35.7;
@@ -561,48 +568,104 @@ export function kiteableHoursPct(
   return Math.round((rideable / daytime.length) * 100);
 }
 
-// --- Combined Wind × Price Score (Phase 2.3) ---
+// --- Wind Value Score ---
+// Single metric the whole app speaks in. Collapses the old Rating / $$$ /
+// Trip Score / numeric Score into one 1–5★ answer to:
+//   "How good is the wind at this spot, relative to what the flight costs?"
 
-// Price affordability brackets: converts raw EUR price to [0, 100].
-// Cheaper flights → higher affordability score.
-const PRICE_BRACKETS: [number, number, number, number][] = [
-  //  [maxPrice, affordStart, affordEnd]  (linear interpolation within bracket)
-  //  priceEur < 200   → 100
-  //  priceEur 200–400 → 100 → 75
-  //  priceEur 400–800 → 75 → 40
-  //  priceEur > 800   → 20
-];
+export const WIND_VALUE_WIND_WEIGHT = 0.6;   // wind quality share of blended score
+export const WIND_VALUE_PRICE_WEIGHT = 0.4;  // flight value share of blended score
 
-function priceToAffordability(priceEur: number): number {
-  if (priceEur < 200) return 100;
-  if (priceEur <= 400) return 100 - ((priceEur - 200) / 200) * 25; // 100 → 75
-  if (priceEur <= 800) return 75 - ((priceEur - 400) / 400) * 35;  // 75 → 40
-  return 20;
+export interface WindValueInput {
+  avgWindKts: number;                // avg wind over the trip/forecast window
+  rideableHoursPct: number;          // 0–100, % daytime hours at/over threshold
+  estimatedFlightCost?: number | null; // round-trip, EUR or USD; null = unknown
+  /**
+   * Optional. % of days in the trip window that are "kiteable"
+   * (≥3 daytime hours above the user's minWind threshold).
+   * When provided, wind quality uses the unified kiteable-days curve
+   * from `ratingFromKiteablePct` — same rating the deals page shows.
+   */
+  kiteableDaysPct?: number;
+}
+
+export interface WindValueScore {
+  stars: number;                     // 1.0–5.0, one decimal
+  windQualityStars: number;          // 0–5, the wind component
+  flightValueStars: number | null;   // 0–5, or null when price is unknown
+}
+
+// Wind quality anchors (per spec): 10 kts = 1★, 15 kts = 3★, 22 kts = 5★.
+// Linear between anchors; flat outside.
+function windSpeedToStars(avgKts: number): number {
+  if (avgKts <= 10) return 1;
+  if (avgKts < 15) return 1 + ((avgKts - 10) / 5) * 2;   // 10→1, 15→3
+  if (avgKts < 22) return 3 + ((avgKts - 15) / 7) * 2;   // 15→3, 22→5
+  return 5;
+}
+
+// Flight cost → 0–5 stars. Absolute thresholds (not percentile): one Amadeus
+// call per visible card, scales to thousands of spots, degrades gracefully
+// when a single price is missing. Anchors follow the prior EUR affordability
+// brackets — ~equivalent in USD at current FX for kite-trip budgeting.
+// < 200  → 5★ (rare steal)
+// 200–400 → 5★ → 4★
+// 400–800 → 4★ → 2★
+// > 800  → 1★
+function priceToFlightValueStars(cost: number): number {
+  if (cost < 200) return 5;
+  if (cost <= 400) return 5 - ((cost - 200) / 200) * 1;   // 5 → 4
+  if (cost <= 800) return 4 - ((cost - 400) / 400) * 2;   // 4 → 2
+  return 1;
 }
 
 /**
- * Combines a wind score [0–100] with an affordability score derived from
- * a round-trip flight price. Returns a value in [0, 100].
- *
- * When priceEur is null (FAIL-03: price unknown), returns windScore unchanged.
- * windWeight defaults to 0.6 (60% wind, 40% price) per RANK-01.
+ * Computes the Wind Value Score. When flight cost is unknown (common — prices
+ * are fetched per-card, often after first paint), the score falls back to wind
+ * quality alone so the UI never stalls.
  */
-export function combinedScore(
-  windScore: number,
-  priceEur: number | null,
-  windWeight: number = 0.6
-): number {
-  // FAIL-03: no price data → return wind score only
-  if (priceEur === null || priceEur === undefined) {
-    return Math.round(clamp(windScore, 0, 100));
+export function calculateWindValueScore(input: WindValueInput): WindValueScore {
+  // Wind quality: prefer the unified kiteable-days curve (same rating used on
+  // the deals page — 5/14 days → 1★, 13/14 → 5★). Falls back to the legacy
+  // avg-speed + rideable-hours logic when the caller hasn't supplied the pct.
+  let windQualityStars: number;
+  if (input.kiteableDaysPct != null) {
+    windQualityStars = ratingFromKiteablePct(input.kiteableDaysPct);
+  } else {
+    windQualityStars = windSpeedToStars(input.avgWindKts);
+    if (input.rideableHoursPct > 70) {
+      windQualityStars = Math.min(5, windQualityStars + 0.5);
+    }
+  }
+  windQualityStars = clamp(windQualityStars, 0, 5);
+
+  // Flight value: null when price unknown (graceful fallback per UI-06 pattern)
+  const hasPrice =
+    input.estimatedFlightCost !== null &&
+    input.estimatedFlightCost !== undefined &&
+    input.estimatedFlightCost > 0;
+
+  if (!hasPrice) {
+    return {
+      stars: Math.round(windQualityStars * 10) / 10,
+      windQualityStars: Math.round(windQualityStars * 10) / 10,
+      flightValueStars: null,
+    };
   }
 
-  const affordability = priceToAffordability(priceEur);
+  const flightValueStars = clamp(
+    priceToFlightValueStars(input.estimatedFlightCost as number),
+    0,
+    5
+  );
 
-  // Normalize both to [0, 1] before combining (RANK-05)
-  const windNorm = clamp(windScore, 0, 100) / 100;
-  const priceNorm = clamp(affordability, 0, 100) / 100;
+  const blended =
+    windQualityStars * WIND_VALUE_WIND_WEIGHT +
+    flightValueStars * WIND_VALUE_PRICE_WEIGHT;
 
-  const combined = (windNorm * windWeight + priceNorm * (1 - windWeight)) * 100;
-  return Math.round(clamp(combined, 0, 100));
+  return {
+    stars: Math.round(clamp(blended, 0, 5) * 10) / 10,
+    windQualityStars: Math.round(windQualityStars * 10) / 10,
+    flightValueStars: Math.round(flightValueStars * 10) / 10,
+  };
 }

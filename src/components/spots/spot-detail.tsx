@@ -9,12 +9,14 @@ import { directionVerdict } from "@/lib/direction";
 import { getSpotImage } from "@/lib/spot-images";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import { groupForecastByDay } from "@/lib/scoring";
+import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
+import type { DayForecast } from "@/lib/scoring";
 import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
 import { WindTipPanel } from "@/components/spots/wind-tip-panel";
 import { WindRose } from "@/components/spots/wind-rose";
 import { ForecastTable } from "@/components/spots/forecast-table";
 import { SportToggle } from "@/components/ui/sport-toggle";
+import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
@@ -42,27 +44,6 @@ function getSkillIcon(label: string): string {
   if (label === "Expert") return "skull";
   if (label === "Intermediate") return "trending_up";
   return "child_care";
-}
-
-function getPriceLevel(spot: KiteSpot): { display: string; dim: string } {
-  const country = spot.country.toLowerCase();
-  if (
-    country.includes("egypt") ||
-    country.includes("vietnam") ||
-    country.includes("philippines") ||
-    country.includes("morocco")
-  ) {
-    return { display: "$", dim: "$$$" };
-  }
-  if (
-    country.includes("brazil") ||
-    country.includes("mexico") ||
-    country.includes("greece") ||
-    country.includes("canary")
-  ) {
-    return { display: "$$", dim: "$$" };
-  }
-  return { display: "$$$", dim: "$" };
 }
 
 function getBestSeasonLabel(spot: KiteSpot): string {
@@ -228,6 +209,96 @@ function FlightsUI({ spot, kiteableHours }: FlightsUIProps) {
   );
 }
 
+// ---- WindValueForSpot -------------------------------------------------------
+// Reads min_wind from the URL (so the spot page's rating reflects the threshold
+// the user searched for on /deals) and computes kiteableDaysPct over the full
+// 14-day forecast. Wrapped in Suspense because useSearchParams requires it
+// when the parent page uses generateStaticParams.
+interface WindValueForSpotProps {
+  days: DayForecast[];
+  avgWindKts: number;
+  rideableHoursPct: number;
+}
+
+function WindValueForSpotContent({
+  days,
+  avgWindKts,
+  rideableHoursPct,
+}: WindValueForSpotProps) {
+  const searchParams = useSearchParams();
+  const minWindKts = searchParams.get("min_wind")
+    ? Math.max(1, Number(searchParams.get("min_wind")))
+    : 15;
+
+  const { score, kiteable, total, kiteableDaysPct } = useMemo(() => {
+    const k = days.filter((d) => isDayKiteable(d, minWindKts)).length;
+    const t = days.length;
+    const pct = t > 0 ? (k / t) * 100 : 0;
+    return {
+      score: calculateWindValueScore({
+        avgWindKts,
+        rideableHoursPct,
+        estimatedFlightCost: null,
+        kiteableDaysPct: pct,
+      }),
+      kiteable: k,
+      total: t,
+      kiteableDaysPct: pct,
+    };
+  }, [days, avgWindKts, rideableHoursPct, minWindKts]);
+
+  // Trigger the honest "not enough wind" message whenever the spot falls below
+  // the 1-star floor — same threshold /deals uses to hide spots. Shows either
+  // "No days ≥ X kts" (zero kiteable) or "Only N of M days ≥ X kts" (1–4 days
+  // of 14, i.e. below the 5-day minimum viable trip).
+  if (total > 0 && kiteableDaysPct < KITEABLE_MIN_PCT) {
+    return (
+      <div className="bg-surface-container p-6 rounded-xl border border-outline-variant/20 flex flex-col gap-3">
+        <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+          Wind Value
+        </span>
+        <p className="text-base text-on-surface">
+          {kiteable === 0 ? (
+            <>
+              No days ≥ <span className="font-semibold">{minWindKts} kts</span>{" "}
+              in the next {total}-day forecast.
+            </>
+          ) : (
+            <>
+              Only <span className="font-semibold">{kiteable} of {total} days</span>{" "}
+              ≥ {minWindKts} kts — below the 5-day minimum for a trip.
+            </>
+          )}
+        </p>
+        <p className="text-xs text-on-surface-variant">
+          Try a lower minimum wind, or check back as the forecast updates.
+        </p>
+      </div>
+    );
+  }
+
+  return <WindValueBlock score={score} variant="full" showBreakdown={false} />;
+}
+
+function WindValueForSpot(props: WindValueForSpotProps) {
+  // Fallback while useSearchParams resolves: render the legacy avg-speed score
+  // so there's no empty hole on first paint.
+  const fallbackScore = calculateWindValueScore({
+    avgWindKts: props.avgWindKts,
+    rideableHoursPct: props.rideableHoursPct,
+    estimatedFlightCost: null,
+  });
+  return (
+    <Suspense
+      fallback={
+        <WindValueBlock score={fallbackScore} variant="full" showBreakdown={false} />
+      }
+    >
+      <WindValueForSpotContent {...props} />
+    </Suspense>
+  );
+}
+
 // ---- SpotDetail main component ----------------------------------------------
 export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
   useEffect(() => {
@@ -242,36 +313,16 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
   const today = new Date().toISOString().split("T")[0];
   const todayForecast = days.find((d) => d.date === today) ?? days[0];
   const skillLabel = getSkillLabel(spot);
-  const price = getPriceLevel(spot);
 
-  // Calculate aggregate scores
+  // Aggregate wind stats over the visible forecast window (next 7 days)
   const recentDays = days.slice(0, 7);
-  const avgScore =
-    recentDays.length > 0
-      ? recentDays.reduce((sum, d) => sum + d.score, 0) / recentDays.length
-      : 0;
-  const windScore = (avgScore / 10).toFixed(1);
-
-  // Reliability: % of days with score >= 60
-  const reliableDays = recentDays.filter((d) => d.score >= 60).length;
-
-  // Consistency: based on stddev of speeds
   const speeds = recentDays.map((d) => d.avgSpeedKts);
   const meanSpeed =
     speeds.length > 0 ? speeds.reduce((a, b) => a + b, 0) / speeds.length : 0;
-  const variance =
-    speeds.length > 1
-      ? speeds.reduce((sum, s) => sum + (s - meanSpeed) ** 2, 0) /
-        speeds.length
-      : 0;
-  const stdev = Math.sqrt(variance);
-
-  // Speed range
   const minSpeed = speeds.length > 0 ? Math.round(Math.min(...speeds)) : 0;
   const maxSpeed = speeds.length > 0 ? Math.round(Math.max(...speeds)) : 0;
 
-
-  // Riding time %
+  // Riding time %: daytime hours at/above the sport's rideable threshold
   const totalDaytimeHours = recentDays.reduce(
     (sum, d) => sum + (d.daytime.length > 0 ? d.daytime.length : d.all.length),
     0
@@ -282,11 +333,8 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
       ? Math.round((kiteableHours / totalDaytimeHours) * 100)
       : 0;
 
-  // 3-star rating: combination of flight cost, wind amount, and riding capability
-  const costFactor = 4 - price.display.length; // Budget=3, Moderate=2, Premium=1
-  const windFactor = Math.min(3, Number(windScore) * 0.3); // Map 0-10 to 0-3
-  const ridingFactor = (ridingPct / 100) * 3;
-  const tripScore3Star = Math.min(3, (costFactor + windFactor + ridingFactor) / 3);
+  // Wind Value is computed inside <WindValueForSpot> so it can read `min_wind`
+  // from the URL (searched-from-deals flow) via useSearchParams + Suspense.
 
   // Wind direction label + onshore/offshore verdict for this spot.
   // `directionFromDeg` is where the wind is coming FROM (meteorology
@@ -350,57 +398,103 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
         </section>
 
         <div className="px-6 -mt-8 relative z-10 flex flex-col gap-8">
-          {/* Quick Stats Bento */}
-          <section className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <div className="glass-panel p-6 rounded-xl flex flex-col gap-1">
-              <span className="text-on-surface-variant text-xs uppercase tracking-widest font-medium">
-                Rating
+          {/* Top info strip: Difficulty · Water · Wind Direction · Best Season.
+              Combines what used to be a standalone Difficulty badge + the lower
+              "Conditions" grid into one glanceable row. */}
+          <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {/* Difficulty */}
+            <div className="bg-surface-container p-4 rounded-xl border border-outline-variant/20 flex items-center gap-3">
+              <span className={`material-symbols-outlined ${getSkillColor(skillLabel)}`}>
+                {getSkillIcon(skillLabel)}
               </span>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl font-headline font-semibold text-primary">
-                  {(3.5 + avgScore / 25).toFixed(1)}
+              <div className="min-w-0">
+                <span className="block text-[9px] uppercase tracking-widest font-bold text-on-surface-variant">
+                  Difficulty
                 </span>
-                <span
-                  className="material-symbols-outlined text-sm text-tertiary"
-                  style={{ fontVariationSettings: "'FILL' 1" }}
-                >
-                  star
-                </span>
-              </div>
-            </div>
-
-            <div className="glass-panel p-6 rounded-xl flex flex-col gap-1">
-              <span className="text-on-surface-variant text-xs uppercase tracking-widest font-medium">
-                Value
-              </span>
-              <div className="flex items-center gap-1">
-                <span className="text-2xl font-headline font-semibold text-primary">
-                  {price.display}
-                </span>
-                <span className="text-on-surface-variant/50 text-2xl font-headline font-semibold">
-                  {price.dim}
-                </span>
-              </div>
-            </div>
-
-            <div className="glass-panel p-6 rounded-xl col-span-2 md:col-span-1 flex flex-col gap-1 border-l-2 border-error/50">
-              <span className="text-on-surface-variant text-xs uppercase tracking-widest font-medium">
-                Difficulty
-              </span>
-              <div className="flex items-center gap-3">
-                <span
-                  className={`text-2xl font-headline font-semibold ${getSkillColor(skillLabel)}`}
-                >
+                <span className={`text-sm font-semibold ${getSkillColor(skillLabel)}`}>
                   {skillLabel}
                 </span>
-                <span
-                  className={`material-symbols-outlined ${getSkillColor(skillLabel)}`}
-                >
-                  {getSkillIcon(skillLabel)}
+              </div>
+            </div>
+
+            {/* Water Type (flat / wave) */}
+            <div className="bg-surface-container p-4 rounded-xl border border-outline-variant/20 flex items-center gap-3">
+              <span className="material-symbols-outlined text-primary">waves</span>
+              <div className="min-w-0">
+                <span className="block text-[9px] uppercase tracking-widest font-bold text-on-surface-variant">
+                  Water
+                </span>
+                <span className="text-sm font-semibold truncate block">
+                  {spot.conditions
+                    .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
+                    .join(" / ")}
+                </span>
+              </div>
+            </div>
+
+            {/* Wind Direction */}
+            <div
+              className={`p-4 rounded-xl border flex items-center gap-3 ${
+                verdict === "offshore"
+                  ? "bg-error-container/30 border-error/60"
+                  : verdict === "onshore"
+                    ? "bg-primary/5 border-primary/30"
+                    : "bg-surface-container border-outline-variant/20"
+              }`}
+            >
+              <span
+                className={`material-symbols-outlined ${
+                  verdict === "offshore" ? "text-error" : "text-primary"
+                }`}
+              >
+                {verdict === "offshore" ? "warning" : "air"}
+              </span>
+              <div className="min-w-0">
+                <span className="block text-[9px] uppercase tracking-widest font-bold text-on-surface-variant">
+                  Wind
+                </span>
+                <span className="text-sm font-semibold block">{windDir}</span>
+                {verdict !== "unknown" && (
+                  <span
+                    className={`block text-[9px] uppercase tracking-widest font-bold ${
+                      verdict === "offshore"
+                        ? "text-error"
+                        : verdict === "onshore"
+                          ? "text-primary"
+                          : "text-on-surface-variant"
+                    }`}
+                  >
+                    {verdict === "offshore"
+                      ? "Offshore"
+                      : verdict === "onshore"
+                        ? "Onshore"
+                        : "Side-shore"}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Best Season */}
+            <div className="bg-surface-container p-4 rounded-xl border border-outline-variant/20 flex items-center gap-3">
+              <span className="material-symbols-outlined text-primary">calendar_month</span>
+              <div className="min-w-0">
+                <span className="block text-[9px] uppercase tracking-widest font-bold text-on-surface-variant">
+                  Season
+                </span>
+                <span className="text-sm font-semibold truncate block">
+                  {getBestSeasonLabel(spot)}
                 </span>
               </div>
             </div>
           </section>
+
+          {/* Wind Value — adjusted rating, uses kiteable-days curve when
+              min_wind is in the URL (searched-from-deals flow). */}
+          <WindValueForSpot
+            days={days}
+            avgWindKts={meanSpeed}
+            rideableHoursPct={ridingPct}
+          />
 
           {/* Sport toggle: switches between Kite and Wing Foil scoring tables
               and kiteable-hour thresholds. Kept on the spot page only — it's
@@ -417,79 +511,26 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             {/* Riding Time & Quiver & Wind Rose */}
             <div className="bg-surface-container p-6 md:p-8 rounded-xl border border-outline-variant/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
               <div className="flex flex-col h-full justify-between md:col-span-3">
-                <div>
-                  <div className="mb-0">
-                    <div className="flex justify-between items-start mb-6">
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-headline text-lg font-bold uppercase tracking-widest text-on-surface-variant">
-                            Trip Score
-                          </h3>
-                          <div className="flex items-center">
-                            {[1, 2, 3].map((star) => {
-                              const roundedScore = Math.round(tripScore3Star * 2) / 2;
-                              const isFull = roundedScore >= star;
-                              const isHalf = roundedScore === star - 0.5;
-
-                              return (
-                                <span
-                                  key={star}
-                                  className={`material-symbols-outlined text-[18px] ${
-                                    isFull || isHalf ? "text-tertiary" : "text-outline-variant/30"
-                                  }`}
-                                  style={{ fontVariationSettings: isFull || isHalf ? "'FILL' 1" : "'FILL' 0" }}
-                                >
-                                  {isHalf ? 'star_half' : 'star'}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        </div>
-                        <p className="text-xs text-on-surface-variant">Combined value rating</p>
-                      </div>
+                <div className="space-y-6">
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-end">
+                      <span className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">
+                        Total Riding Time
+                      </span>
+                      <span className="text-xl font-headline font-bold text-on-surface">
+                        ~{kiteableHours}
+                        <span className="text-xs text-on-surface-variant ml-1">
+                          hrs
+                        </span>
+                      </span>
                     </div>
-
-                    <div className="space-y-6">
-                      {/* Riding Time - Replaced with Gradient */}
-                      <div className="space-y-3">
-                        <div className="flex justify-between items-end">
-                          <span className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">
-                            Total Riding Time
-                          </span>
-                          <span className="text-xl font-headline font-bold text-on-surface">
-                            ~{kiteableHours}
-                            <span className="text-xs text-on-surface-variant ml-1">
-                              hrs
-                            </span>
-                          </span>
-                        </div>
-                        <div className="relative h-4 w-full rounded-full overflow-hidden bg-surface-container-highest ring-1 ring-outline-variant/10 shadow-inner">
-                          <div className="absolute inset-0 riding-time-gradient opacity-60" />
-                          <div
-                            className="absolute top-0 bottom-0 w-1.5 bg-on-surface shadow-[0_0_10px_currentColor] z-10 rounded-full dark:shadow-[0_0_10px_rgba(255,255,255,0.8)]"
-                            style={{ left: `${ridingPct}%` }}
-                          />
-                          <div className="absolute inset-0 bg-on-surface/15" />
-                        </div>
-                      </div>
-
-                      {/* Flight Cost */}
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-xs font-medium uppercase tracking-tighter">
-                          <span className="text-on-surface-variant tracking-widest font-bold">FLIGHT COST</span>
-                          <span className="text-tertiary font-bold tracking-widest">
-                            {price.display.length <= 1 ? "BUDGET" : price.display.length === 2 ? "MODERATE" : "PREMIUM"}
-                          </span>
-                        </div>
-                        <div className="h-1.5 bg-surface-container-highest w-full rounded-full overflow-hidden shadow-inner flex">
-                          <div
-                            className={`h-full bg-tertiary rounded-full`}
-                            style={{
-                              width: `${(4 - price.display.length) * 33.33}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
+                    <div className="relative h-4 w-full rounded-full overflow-hidden bg-surface-container-highest ring-1 ring-outline-variant/10 shadow-inner">
+                      <div className="absolute inset-0 riding-time-gradient opacity-60" />
+                      <div
+                        className="absolute top-0 bottom-0 w-1.5 bg-on-surface shadow-[0_0_10px_currentColor] z-10 rounded-full dark:shadow-[0_0_10px_rgba(255,255,255,0.8)]"
+                        style={{ left: `${ridingPct}%` }}
+                      />
+                      <div className="absolute inset-0 bg-on-surface/15" />
                     </div>
                   </div>
                 </div>
@@ -538,100 +579,14 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
 
           </section>
 
-          {/* Conditions */}
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-surface-container p-6 rounded-xl flex items-start gap-4 border border-outline-variant/20 shadow-sm">
-              <div className="bg-primary/10 p-3 rounded-lg">
-                <span className="material-symbols-outlined text-primary">
-                  waves
-                </span>
-              </div>
-              <div>
-                <span className="block text-on-surface-variant text-[10px] uppercase font-bold tracking-widest mb-1">
-                  Water Type
-                </span>
-                <span className="text-lg font-headline font-semibold">
-                  {spot.conditions
-                    .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
-                    .join(" / ")}
-                </span>
-              </div>
-            </div>
-
-            <div
-              className={`p-6 rounded-xl flex items-start gap-4 border shadow-sm ${
-                verdict === "offshore"
-                  ? "bg-error-container/30 border-error/60"
-                  : verdict === "onshore"
-                    ? "bg-primary/5 border-primary/30"
-                    : "bg-surface-container border-outline-variant/20"
-              }`}
-            >
-              <div
-                className={`p-3 rounded-lg ${
-                  verdict === "offshore"
-                    ? "bg-error/15"
-                    : verdict === "onshore"
-                      ? "bg-primary/15"
-                      : "bg-primary/10"
-                }`}
-              >
-                <span
-                  className={`material-symbols-outlined ${
-                    verdict === "offshore" ? "text-error" : "text-primary"
-                  }`}
-                >
-                  {verdict === "offshore" ? "warning" : "air"}
-                </span>
-              </div>
-              <div className="min-w-0">
-                <span className="block text-on-surface-variant text-[10px] uppercase font-bold tracking-widest mb-1">
-                  Wind Direction
-                </span>
-                <span className="text-lg font-headline font-semibold block">
-                  {windDir}
-                </span>
-                {verdict !== "unknown" && (
-                  <span
-                    className={`text-[10px] uppercase tracking-widest font-bold ${
-                      verdict === "offshore"
-                        ? "text-error"
-                        : verdict === "onshore"
-                          ? "text-primary"
-                          : "text-on-surface-variant"
-                    }`}
-                  >
-                    {verdict === "offshore"
-                      ? "Offshore — don't kite"
-                      : verdict === "onshore"
-                        ? "Onshore — safe"
-                        : "Side-shore"}
-                  </span>
-                )}
-                {dir && dir.confidence === "low" && (
-                  <span className="block text-[9px] text-on-surface-variant/60 mt-0.5">
-                    Direction data unverified
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="bg-surface-container p-6 rounded-xl flex items-start gap-4 border border-outline-variant/20 shadow-sm">
-              <div className="bg-primary/10 p-3 rounded-lg">
-                <span className="material-symbols-outlined text-primary">
-                  calendar_month
-                </span>
-              </div>
-              <div>
-                <span className="block text-on-surface-variant text-[10px] uppercase font-bold tracking-widest mb-1">
-                  Best Season
-                </span>
-                <span className="text-lg font-headline font-semibold">
-                  {getBestSeasonLabel(spot)}
-                </span>
-              </div>
-            </div>
-          </section>
+          {/* Conditions moved to top-of-page strip; the offshore warning,
+              when present, remains in the top strip as the "Offshore" label.
+              Keep the low-confidence data note only when it applies. */}
+          {dir && dir.confidence === "low" && (
+            <p className="text-[10px] text-on-surface-variant/60">
+              Wind direction data unverified for this spot.
+            </p>
+          )}
 
           {/* Flights section (inline) + fixed Book CTA — Suspense-wrapped for useSearchParams */}
           <FlightsUI spot={spot} kiteableHours={kiteableHours} />

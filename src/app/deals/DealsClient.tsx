@@ -4,7 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { KiteSpot, RankedSpot, WaterCondition, SkillLevel } from "@/types";
-import { rankSpots, combinedScore, kiteableHoursPct } from "@/lib/scoring";
+import {
+  rankSpotsForWindow,
+  calculateWindValueScore,
+  kiteableHoursPct,
+  KITEABLE_MIN_PCT,
+} from "@/lib/scoring";
 import { regionForCountry } from "@/lib/regions";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -14,8 +19,9 @@ import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { StarRating } from "@/components/ui/star-rating";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
+import { AlertSubscribeButton } from "@/components/ui/alert-subscribe-button";
 
-type SortMode = "roi" | "wind" | "value";
+type SortMode = "windValue" | "windOnly" | "bestPrice";
 
 interface DealsClientProps {
   spots: KiteSpot[];
@@ -43,9 +49,9 @@ function getSkillColor(label: string): string {
 }
 
 const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
-  { value: "roi",   label: "Trip Score", icon: "trending_up" },
-  { value: "wind",  label: "Wind Score", icon: "air" },
-  { value: "value", label: "By Value",   icon: "payments" },
+  { value: "windValue", label: "Wind Value", icon: "trending_up" },
+  { value: "windOnly",  label: "Wind Only",  icon: "air" },
+  { value: "bestPrice", label: "Best Price", icon: "payments" },
 ];
 
 function DealCard({
@@ -70,7 +76,6 @@ function DealCard({
   ridePct: number | null; // null when no forecast data for this spot
 }) {
   const skill = getSkillLabel(ranked.spot);
-  const roiPercent = Math.min(99, Math.round(ranked.compositeScore * 1.2));
   const windDir = degreesToCardinal(ranked.dominantDirection);
 
   const { price, loading, unavailable } = useFlightPrice({
@@ -79,6 +84,15 @@ function DealCard({
     depart,
     returnDate,
   });
+
+  // Wind Value — the single metric. Uses the live price when available so the
+  // star score reflects flight cost; otherwise wind quality carries it.
+  const windValueScore = calculateWindValueScore({
+    avgWindKts: ranked.avgWindSpeedKts,
+    rideableHoursPct: ridePct ?? 0,
+    estimatedFlightCost: price ? parseFloat(price.amount) : null,
+  });
+  const isEpic = windValueScore.stars >= 4.5;
 
   // Budget filter: hide card entirely when a max price is set and the loaded
   // price exceeds it. Only meaningful when origin is set AND price is known.
@@ -120,13 +134,20 @@ function DealCard({
             </div>
           </div>
 
-          <StarRating score={roiPercent / 20} showNumeric />
+          <div className="flex flex-col items-end gap-1">
+            <StarRating score={windValueScore.stars} showNumeric />
+            {isEpic && (
+              <span className="text-[9px] uppercase tracking-widest font-bold text-primary">
+                Epic
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-3 gap-4 mb-4">
           <div
             className={`rounded-xl p-3 transition-colors ${
-              sortMode === "wind"
+              sortMode === "windOnly"
                 ? "bg-primary/10 ring-1 ring-primary/30"
                 : "bg-surface-container"
             }`}
@@ -148,30 +169,31 @@ function DealCard({
 
           <div
             className={`rounded-xl p-3 transition-colors ${
-              sortMode === "roi"
+              sortMode === "windValue"
                 ? "bg-primary/10 ring-1 ring-primary/30"
                 : "bg-surface-container"
             }`}
           >
             <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
-              Score
+              Wind Value
             </span>
             <div className="flex items-baseline gap-1">
               <span className="text-2xl font-headline font-bold text-primary">
-                {(ranked.windScore / 10).toFixed(1)}
+                {windValueScore.stars.toFixed(1)}
               </span>
+              <span className="text-xs text-on-surface-variant">/ 5</span>
             </div>
             <div className="h-1 bg-surface-container-highest rounded-full overflow-hidden mt-1">
               <div
                 className="h-full bg-primary rounded-full"
-                style={{ width: `${ranked.windScore}%` }}
+                style={{ width: `${(windValueScore.stars / 5) * 100}%` }}
               />
             </div>
           </div>
 
           <div
             className={`rounded-xl p-3 transition-colors ${
-              sortMode === "value"
+              sortMode === "bestPrice"
                 ? "bg-tertiary/10 ring-1 ring-tertiary/30"
                 : "bg-surface-container"
             }`}
@@ -214,6 +236,15 @@ function DealCard({
             {Math.round(ranked.peakWindSpeedKts)} kts
           </span>
         </div>
+
+        {ranked.kiteableDays != null && ranked.totalDays != null && ranked.totalDays > 0 && (
+          <div className="mt-3 pt-3 border-t border-outline-variant/20 text-xs text-on-surface-variant">
+            <span className="font-semibold">
+              {ranked.kiteableDays} of {ranked.totalDays} days
+            </span>
+            {" "}≥ {ranked.minWindKts} kts during your trip
+          </div>
+        )}
       </div>
     </Link>
   );
@@ -246,7 +277,7 @@ export function DealsClient({ spots }: DealsClientProps) {
   const router = useRouter();
   const { forecasts, loading, error } = useWindData();
   const { location } = useGeolocation();
-  const [sortMode, setSortMode] = useState<SortMode>("roi");
+  const [sortMode, setSortMode] = useState<SortMode>("windValue");
 
   const city = searchParams.get("city") || searchParams.get("from") || "";
   const departStr = searchParams.get("depart") || "";
@@ -274,9 +305,9 @@ export function DealsClient({ spots }: DealsClientProps) {
   const destValue = searchParams.get("dest") || "";
 
   // Default rideable threshold when the user hasn't specified a min wind.
-  // 12 kts is the standard kite minimum; wings can ride slightly lighter but
-  // we use the same value here for simplicity (can extend with sport-mode later).
-  const rideableThreshold = minWind ?? 12;
+  // 15 kts is the practical kite floor per user domain knowledge (12m kite
+  // rides from 15 kts up; lower wind is the waiting-on-the-beach zone).
+  const rideableThreshold = minWind ?? 15;
 
   // Count active filters for the UI indicator — excludes the default "world" scope
   // and origin (which is a free-text input, not a filter).
@@ -316,12 +347,10 @@ export function DealsClient({ spots }: DealsClientProps) {
       if (regionForCountry(ranked.spot.country) !== destValue) return false;
     }
 
-    // Wind: compare against PEAK wind in the target window. When there's no
-    // forecast data for the chosen date (peak = 0, target beyond 16-day horizon),
-    // skip the filter — otherwise every spot is excluded silently.
-    if (minWind != null && ranked.peakWindSpeedKts > 0 && ranked.peakWindSpeedKts < minWind) {
-      return false;
-    }
+    // Wind: no hard filter. rankSpotsForWindow ranks by kiteableDaysPct,
+    // so low-wind spots land at the bottom with a low star rating and an
+    // explanation line ("only X of Y days ≥ Z kts"). This surfaces the
+    // honest trade-off instead of silently hiding everything.
 
     // Kite time %: what fraction of daytime trip hours meet the wind threshold.
     // Threshold = user's min wind (if set) else 12 kts default.
@@ -366,45 +395,82 @@ export function DealsClient({ spots }: DealsClientProps) {
         )
       : 7;
 
+  // Build the trip window:
+  //   fixed dates → [depart, return]
+  //   flex mode   → [today, today + trip_len]
+  //   neither     → [today, today + 3]  ("right now" — 3-day outlook)
+  const tripWindow = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (departDate && returnDate) {
+      return { start: departDate, end: returnDate };
+    }
+    const tripLenParam = searchParams.get("trip_len");
+    const days = tripLenParam ? Math.max(1, Number(tripLenParam)) : 3;
+    const end = new Date(today);
+    end.setDate(end.getDate() + days);
+    return { start: today, end };
+  }, [departDate, returnDate, searchParams]);
+
   const rankedSpots = useMemo(() => {
     if (!forecasts) return [];
-    return rankSpots(spots, forecasts, departDate, location);
-  }, [spots, forecasts, departDate, location]);
+    const ranked = rankSpotsForWindow(
+      spots,
+      forecasts,
+      tripWindow.start,
+      tripWindow.end,
+      location,
+      rideableThreshold
+    );
+    // Per user: minimum shown = 1★ floor (5/14 days ≈ 35.7% kiteable).
+    // Anything weaker is hidden, not just downranked. Keep "no data" spots
+    // (totalDays=0, e.g. date beyond 16-day horizon) visible — the UI
+    // indicates the no-data state separately.
+    return ranked.filter(
+      (r) => (r.totalDays ?? 0) === 0 || (r.kiteableDaysPct ?? 0) >= KITEABLE_MIN_PCT
+    );
+  }, [spots, forecasts, tripWindow, location, rideableThreshold]);
 
-  // OBS-02: log top-3 combined scores (wind-only, FAIL-03) on every wind data load
+  // OBS-02: log top-3 Wind Value stars on every wind data load
   useEffect(() => {
     if (rankedSpots.length === 0) return;
     const top3 = rankedSpots.slice(0, 3);
     top3.forEach((s, i) => {
+      const score = calculateWindValueScore({
+        avgWindKts: s.avgWindSpeedKts,
+        rideableHoursPct:
+          s.forecast.length > 0 ? kiteableHoursPct(s.forecast, rideableThreshold) : 0,
+        estimatedFlightCost: null,
+      });
       console.log(
-        `[deals][OBS-02] rank=${i + 1} spot=${s.spot.name} windScore=${s.windScore} combinedScore(wind-only)=${combinedScore(s.windScore, null)}`
+        `[deals][OBS-02] rank=${i + 1} spot=${s.spot.name} windScore=${s.windScore} windValueStars=${score.stars}`
       );
     });
-  }, [rankedSpots]);
+  }, [rankedSpots, rideableThreshold]);
 
-  // Sort based on selected mode
+  // Sort based on selected mode.
+  // Prices are fetched per-card, not here — so `bestPrice` falls back to
+  // wind-only until that plumbing is lifted up (Phase 2 follow-up).
   const sortedSpots = useMemo(() => {
     const list = rankedSpots.filter(matchesFilters);
+    const windValueOf = (s: RankedSpot) =>
+      calculateWindValueScore({
+        avgWindKts: s.avgWindSpeedKts,
+        rideableHoursPct:
+          s.forecast.length > 0 ? kiteableHoursPct(s.forecast, rideableThreshold) : 0,
+        estimatedFlightCost: null,
+      }).stars;
+
     switch (sortMode) {
-      case "wind":
+      case "windOnly":
         return list.sort((a, b) => b.windScore - a.windScore);
-      case "value": {
-        // FAIL-03: spots without a price loaded yet cannot be combined-sorted.
-        // Prices are fetched inside each DealCard — DealsClient does not have
-        // access to them at sort time. combinedScore(windScore, null) falls back
-        // to windScore per FAIL-03, giving a wind-only sort until prices arrive.
-        // Cards then display real prices via FlightPriceChip as they load.
-        return [...list].sort((a, b) => {
-          const scoreA = combinedScore(a.windScore, null);
-          const scoreB = combinedScore(b.windScore, null);
-          return scoreB - scoreA;
-        });
-      }
-      case "roi":
+      case "bestPrice":
+        return list.sort((a, b) => b.windScore - a.windScore);
+      case "windValue":
       default:
-        return list.sort((a, b) => b.compositeScore - a.compositeScore);
+        return list.sort((a, b) => windValueOf(b) - windValueOf(a));
     }
-  }, [rankedSpots, sortMode, tripDays]);
+  }, [rankedSpots, sortMode, rideableThreshold]);
 
   return (
     <>
@@ -480,6 +546,11 @@ export function DealsClient({ spots }: DealsClientProps) {
                   {opt.label}
                 </button>
               ))}
+            </div>
+
+            {/* Bell-icon alert subscribe — scaffolded, no Supabase yet */}
+            <div className="sm:ml-auto">
+              <AlertSubscribeButton minStars={4} />
             </div>
 
             {/* Active filter indicator with one-click Reset */}
