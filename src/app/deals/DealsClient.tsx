@@ -14,6 +14,8 @@ import { regionForCountry } from "@/lib/regions";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { useFlightPriceAnalysis } from "@/hooks/useFlightPriceAnalysis";
+import { classifyDeal } from "@/lib/deal-tier";
 import { degreesToCardinal } from "@/lib/utils";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
@@ -84,6 +86,20 @@ function DealCard({
     depart,
     returnDate,
   });
+
+  // Historical quartiles for "usually $X, now $Y" framing. Returns null
+  // silently when Amadeus credentials are missing or the route has no
+  // history — card falls back to showing the live price alone.
+  const { quartiles } = useFlightPriceAnalysis({
+    origin: origin || null,
+    destination: ranked.spot.nearestAirport,
+    departureDate: depart,
+    currency: price?.currency,
+  });
+
+  const deal = price
+    ? classifyDeal(parseFloat(price.amount), quartiles)
+    : { tier: "normal" as const, discountPct: 0 };
 
   // Wind Value — the single metric. Uses the live price when available so the
   // star score reflects flight cost; otherwise wind quality carries it.
@@ -203,19 +219,39 @@ function DealCard({
             </div>
           </div>
 
-          {/* Zone 3 — FLIGHT: the cost side. Live price when origin is set,
-              guidance otherwise. "Usual $X, now $Y" baseline framing is a
-              follow-up task (needs cached historical prices). */}
+          {/* Zone 3 — FLIGHT: live price + deal framing. When Amadeus returns
+              historical quartiles for this route, `classifyDeal` decides
+              whether to brag. Three tiers: STEAL (near min), DEAL (below
+              25th pct), GOOD (below median). Normal = no badge. */}
           <div
             className={`rounded-xl p-3 transition-colors ${
               sortMode === "bestPrice"
                 ? "bg-tertiary/10 ring-1 ring-tertiary/30"
                 : "bg-surface-container"
-            }`}
+            } ${deal.tier === "steal" ? "ring-2 ring-error/60" : deal.tier === "deal" ? "ring-1 ring-primary/50" : ""}`}
           >
-            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
-              Flight
-            </span>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest">
+                Flight
+              </span>
+              {deal.tier !== "normal" && (
+                <span
+                  className={`text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 rounded ${
+                    deal.tier === "steal"
+                      ? "bg-error text-on-error"
+                      : deal.tier === "deal"
+                        ? "bg-primary text-on-primary"
+                        : "text-on-surface-variant"
+                  }`}
+                >
+                  {deal.tier === "steal"
+                    ? `Steal · ${deal.discountPct}% off`
+                    : deal.tier === "deal"
+                      ? `Deal · ${deal.discountPct}% off`
+                      : "Good price"}
+                </span>
+              )}
+            </div>
             <div className="flex items-baseline gap-1 min-h-[32px] items-center">
               {origin ? (
                 <FlightPriceChip
@@ -229,6 +265,11 @@ function DealCard({
                 </span>
               )}
             </div>
+            {quartiles && deal.tier !== "normal" && price && (
+              <span className="text-[10px] text-on-surface-variant block line-through">
+                Usually {Math.round(quartiles.median)} {quartiles.currency}
+              </span>
+            )}
             <span className="text-[10px] text-on-surface-variant">
               {origin
                 ? `${origin} → ${ranked.spot.nearestAirport} · ${tripDays}n`
