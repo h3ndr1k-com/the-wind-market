@@ -206,6 +206,13 @@ RANK-01, RANK-02, RANK-05 *(moved from 2.3 — bestPrice sort no-op)*
 
 **Dependencies:** Phase 2.3
 
+**Plans:** 4 plans across 2 waves
+
+- [ ] 02.4-01-PLAN.md — Secret hygiene + env docs + audit:secrets script (Wave 1)
+- [ ] 02.4-02-PLAN.md — Cross-surface 'from approx.'/demo/unavailable audit + drop kiwi.com allow-list (Wave 1)
+- [ ] 02.4-03-PLAN.md — PriceRegistry context + real bestPrice sort on /deals and home leaderboard (Wave 1)
+- [ ] 02.4-04-PLAN.md — Production Duffel credentials + LAUNCH-01 sanity runbook (Wave 2, autonomous: false)
+
 **Risks:**
 - **P1 (BLOCKER):** The post-build grep for credentials is the final gate. Do not share any external URL until this passes.
 - **P4 (HIGH):** Switching from test to production Duffel may surface hidden IATA mismatches or quota differences. Build in a one-day soak before external sharing.
@@ -342,3 +349,63 @@ User-submitted spot reviews, community spot additions with moderation, social fe
 *Roadmap created: 2026-04-09*
 *Phase 2.1 plans added: 2026-04-08*
 *Phase 2.2 plans added: 2026-04-08*
+
+---
+
+## Backlog
+
+Parking lot for ideas that aren't ready for the active sequence. Numbered
+999.x so they sit outside the normal flow. Promote with `/gsd-review-backlog`.
+
+### Phase 999.1: Profile image upload (avatar) (BACKLOG)
+
+**Goal:** Let users upload a profile picture via Supabase Storage. Render in
+ProfilePreviewCard and TopNav. Needs an `avatars` bucket + upload policy, a
+client-side file picker + crop/resize before upload, and an `avatar_url`
+field added to `UserProfile`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.2: Best Price sort by discount % (BACKLOG)
+
+**Goal:** The `bestPrice` sort mode on /deals currently falls back to
+`windScore` because live prices and price-analysis quartiles are fetched
+per-card, unavailable at sort time. Lift both fetches up to DealsClient
+so the sort can rank by true (median − current) / median discount. RANK-02
+and RANK-05 in the requirement matrix reference this as "Pending".
+**Requirements:** RANK-02, RANK-05
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.3: Self-collected flight price history (BACKLOG)
+
+**Goal:** Amadeus Self-Service's new-signup closure killed our source of
+"usually $X" quartile data. Build our own: log every Duffel price fetch
+into a Supabase `flight_price_history` table, compute rolling 30/90-day
+median per route, and replace the Amadeus-dependent badges on DealCard
+with self-owned data. Takes 1–3 months of traffic to bootstrap enough
+samples per route.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.4: Email magic-link auth for alerts (BACKLOG)
+
+**Goal:** Current MVP ties alerts to an unverified email stored in
+localStorage — works, but anyone can POST alerts on anyone's behalf and
+we can't migrate devices. Move to Supabase Auth magic-link flow so the
+email is verified on first use, alerts are keyed by `auth.uid()`, and
+RLS can be re-enabled on `user_alerts`. This is the v4 milestone's auth
+thread — belongs here as a placeholder until that milestone opens.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
