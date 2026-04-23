@@ -21,6 +21,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
+import { SpotAlertButton } from "@/components/ui/spot-alert-button";
 import { useSearchParams } from "next/navigation";
 
 const MONTH_NAMES_SHORT = [
@@ -138,19 +139,34 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
               </p>
             )}
 
-            {/* Book CTA */}
-            <a
-              href={
-                flightPrice?.deepLinkUrl ||
-                buildSkyscannerUrl(origin, spot.nearestAirport, departStr, returnStr)
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-on-primary font-bold text-sm uppercase tracking-wider hover:opacity-90 transition-opacity w-fit"
-            >
-              <span className="material-symbols-outlined text-sm">open_in_new</span>
-              Book on Skyscanner
-            </a>
+            {/* Book CTA + Alert me */}
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href={
+                  flightPrice?.deepLinkUrl ||
+                  buildSkyscannerUrl(origin, spot.nearestAirport, departStr, returnStr)
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-on-primary font-bold text-sm uppercase tracking-wider hover:opacity-90 transition-opacity w-fit"
+              >
+                <span className="material-symbols-outlined text-sm">open_in_new</span>
+                Book on Skyscanner
+              </a>
+              {departStr && (
+                <SpotAlertButton
+                  spotId={spot.id}
+                  origin={origin}
+                  destination={spot.nearestAirport}
+                  departEarliest={departStr}
+                  departLatest={returnStr ?? departStr}
+                  defaultPriceUsd={
+                    flightPrice ? parseFloat(flightPrice.amount) : null
+                  }
+                  size="md"
+                />
+              )}
+            </div>
           </div>
         </section>
       )}

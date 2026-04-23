@@ -1,0 +1,148 @@
+// src/lib/email.ts
+// SERVER-ONLY: Minimal Resend wrapper. We use fetch directly — the REST API
+// is simple enough that pulling in the SDK just for this is net-negative.
+//
+// Docs: https://resend.com/docs/api-reference/emails/send-email
+
+const RESEND_URL = "https://api.resend.com/emails";
+
+// Default FROM address. For MVP we use Resend's shared test domain which
+// only delivers to the account owner's verified email — fine for dogfooding.
+// Once you verify your own domain in Resend, flip FROM to an @kiteapp-ish
+// address via the RESEND_FROM env var.
+const DEFAULT_FROM = process.env.RESEND_FROM || "Kite App <onboarding@resend.dev>";
+
+export interface SendEmailParams {
+  to: string;
+  subject: string;
+  html: string;
+  text?: string;
+}
+
+export interface SendEmailResult {
+  ok: boolean;
+  id?: string;
+  error?: string;
+}
+
+export async function sendEmail(params: SendEmailParams): Promise<SendEmailResult> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    // Graceful no-op: alerts still get saved to DB, they just don't deliver
+    // email until the key is configured. Easier than throwing on every cron run.
+    console.warn("RESEND_API_KEY not set — email not sent");
+    return { ok: false, error: "RESEND_API_KEY missing" };
+  }
+
+  const res = await fetch(RESEND_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      from: DEFAULT_FROM,
+      to: [params.to],
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+    }),
+  });
+
+  if (!res.ok) {
+    const error = await res.text();
+    console.error("Resend send failed:", res.status, error);
+    return { ok: false, error: `HTTP ${res.status}: ${error}` };
+  }
+
+  const data = (await res.json()) as { id?: string };
+  return { ok: true, id: data.id };
+}
+
+// --- Alert email template ----------------------------------------------------
+
+export interface AlertFiredEmailParams {
+  spotName: string;
+  spotCountry: string;
+  origin: string;
+  destination: string;
+  priceUsd: number | null;
+  priceThresholdUsd: number | null;
+  windValueStars: number | null;
+  minWindValueStars: number | null;
+  spotUrl: string;
+  bookUrl: string;
+}
+
+export function renderAlertEmail(p: AlertFiredEmailParams): { subject: string; html: string; text: string } {
+  const priceHit = p.priceThresholdUsd != null && p.priceUsd != null && p.priceUsd <= p.priceThresholdUsd;
+  const windHit = p.minWindValueStars != null && p.windValueStars != null && p.windValueStars >= p.minWindValueStars;
+
+  const headline =
+    priceHit && windHit
+      ? `${p.spotName}: price dropped AND wind is firing`
+      : priceHit
+        ? `${p.spotName}: flight dropped to $${Math.round(p.priceUsd!)}`
+        : `${p.spotName}: wind hit ${p.windValueStars?.toFixed(1)}★`;
+
+  const subject = `🪁 ${headline}`;
+
+  const priceLine = priceHit
+    ? `<p style="margin:0 0 8px;"><strong>Flight:</strong> $${Math.round(
+        p.priceUsd!
+      )} (your target: $${p.priceThresholdUsd})</p>`
+    : p.priceUsd != null
+      ? `<p style="margin:0 0 8px;color:#666;"><strong>Flight:</strong> $${Math.round(
+          p.priceUsd
+        )}</p>`
+      : "";
+
+  const windLine = windHit
+    ? `<p style="margin:0 0 8px;"><strong>Wind Value:</strong> ${p.windValueStars?.toFixed(
+        1
+      )}★ (your target: ${p.minWindValueStars}★)</p>`
+    : p.windValueStars != null
+      ? `<p style="margin:0 0 8px;color:#666;"><strong>Wind Value:</strong> ${p.windValueStars.toFixed(
+          1
+        )}★</p>`
+      : "";
+
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:24px;">
+      <h1 style="font-size:22px;margin:0 0 16px;">${headline}</h1>
+      <p style="color:#555;margin:0 0 16px;">
+        ${p.origin} → ${p.destination} · ${p.spotCountry}
+      </p>
+      ${priceLine}
+      ${windLine}
+      <div style="margin:24px 0;">
+        <a href="${p.bookUrl}" style="display:inline-block;background:#0071e3;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;">
+          Book flight
+        </a>
+        <a href="${p.spotUrl}" style="display:inline-block;margin-left:8px;color:#0071e3;padding:12px 24px;text-decoration:none;">
+          View spot
+        </a>
+      </div>
+      <p style="color:#999;font-size:12px;margin-top:32px;">
+        Snoozed for 3 days so we don't re-ping you. Manage or cancel alerts at <a href="${p.spotUrl.split("/spots/")[0]}/alerts">/alerts</a>.
+      </p>
+    </div>
+  `;
+
+  const text = [
+    headline,
+    `${p.origin} → ${p.destination} · ${p.spotCountry}`,
+    priceHit && p.priceUsd != null
+      ? `Flight: $${Math.round(p.priceUsd)} (target: $${p.priceThresholdUsd})`
+      : "",
+    windHit && p.windValueStars != null
+      ? `Wind Value: ${p.windValueStars.toFixed(1)}★ (target: ${p.minWindValueStars}★)`
+      : "",
+    `Book: ${p.bookUrl}`,
+    `Spot: ${p.spotUrl}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return { subject, html, text };
+}
