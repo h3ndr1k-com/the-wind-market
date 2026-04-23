@@ -34,7 +34,10 @@ export function HomeClient({ spots }: HomeClientProps) {
     return rankSpots(spots, forecasts, null, location, sportMode);
   }, [spots, forecasts, location, sportMode]);
 
-  const trendingSpots = rankedSpots.slice(0, 6);
+  // Widened from top-6 to top-20 candidates because Trending now applies two
+  // extra filters (≥20 kt wind + flight deal from origin). The component
+  // self-trims per-card so a larger pool keeps the row well-populated.
+  const trendingSpots = rankedSpots.slice(0, 20);
 
   return (
     <>
@@ -51,7 +54,13 @@ export function HomeClient({ spots }: HomeClientProps) {
           </div>
         )}
 
-        <TrendingSpots spots={trendingSpots} loading={loading} />
+        <TrendingSpots
+          spots={trendingSpots}
+          loading={loading}
+          origin={origin}
+          depart={departStr}
+          returnDate={returnStr}
+        />
         <RoiLeaderboard
           spots={rankedSpots}
           loading={loading}

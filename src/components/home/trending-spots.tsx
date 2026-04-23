@@ -5,11 +5,21 @@ import Image from "next/image";
 import { RankedSpot } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
 import { getSpotImage } from "@/lib/spot-images";
+import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { isFlightDeal } from "@/lib/flight-deal";
 
 interface TrendingSpotsProps {
   spots: RankedSpot[];
   loading: boolean;
+  origin?: string;
+  depart?: string | null;
+  returnDate?: string | null;
 }
+
+// Only spots at or above this sustained wind threshold are eligible for the
+// trending row — matches how most kite surfers think about "worth traveling
+// for." Adjust in lockstep with SPORT_CONFIG thresholds if that file changes.
+const MIN_TRENDING_WIND_KTS = 20;
 
 function getWindDirectionLabel(deg: number): string {
   const cardinal = degreesToCardinal(deg);
@@ -65,7 +75,151 @@ function SkeletonCard() {
   );
 }
 
-export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
+interface TrendingCardProps {
+  ranked: RankedSpot;
+  index: number;
+  origin?: string;
+  depart?: string | null;
+  returnDate?: string | null;
+}
+
+function TrendingCard({ ranked, index, origin, depart, returnDate }: TrendingCardProps) {
+  // Fetch price only when an origin is set. When origin is empty, the hook
+  // returns null and we fall through to wind-only rendering.
+  const { price, loading: priceLoading } = useFlightPrice({
+    origin: origin || null,
+    destination: ranked.spot.nearestAirport,
+    depart: depart ?? null,
+    returnDate: returnDate ?? null,
+  });
+
+  // When an origin is set we enforce both filters. While the price request is
+  // in flight we keep the card rendered (skeleton-like) so the row doesn't
+  // jitter as deals resolve one-by-one.
+  if (origin) {
+    if (priceLoading) {
+      // keep card visible while loading — it may turn into a deal
+    } else {
+      const priceEur = price ? parseFloat(price.amount) : null;
+      if (!isFlightDeal(priceEur)) return null;
+    }
+  }
+
+  const priceEur = price ? parseFloat(price.amount) : null;
+
+  return (
+    <Link
+      href={`/spots/${ranked.spot.id}`}
+      className="min-w-[280px] md:min-w-[320px] glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
+    >
+      <div className="relative h-40 w-full bg-surface-container-low">
+        <Image
+          src={getSpotImage(ranked.spot.locationSlug)}
+          alt={`${ranked.spot.name}, ${ranked.spot.country}`}
+          fill
+          sizes="(max-width: 768px) 280px, 320px"
+          className="object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10" />
+        <div className="absolute top-3 left-3">
+          <div className="w-9 h-9 bg-surface-container/80 backdrop-blur-sm rounded-lg flex items-center justify-center text-primary">
+            <span className="material-symbols-outlined text-[20px]">
+              {getSpotIcon(index)}
+            </span>
+          </div>
+        </div>
+        <div className="absolute top-3 right-3">
+          <div
+            className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase flex items-center gap-1 ${getScoreColor(ranked.windScore)}`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${getScoreDotColor(ranked.windScore)}`}
+            />
+            Score {(ranked.windScore / 10).toFixed(1)}
+          </div>
+        </div>
+      </div>
+
+      <div className="p-6 pt-5 flex-1 flex flex-col">
+        <div className="mb-4">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-xs text-on-surface-variant font-medium">
+              {ranked.spot.country}
+            </span>
+            <span className="w-1 h-1 bg-outline-variant rounded-full" />
+            <span
+              className={`text-[10px] uppercase font-bold ${
+                getSkillLabel(ranked) === "Expert"
+                  ? "text-tertiary"
+                  : getSkillLabel(ranked) === "Beginner"
+                    ? "text-primary"
+                    : "text-primary-fixed-dim"
+              }`}
+            >
+              {getSkillLabel(ranked)}
+            </span>
+          </div>
+          <h4 className="text-2xl font-headline font-bold tracking-tight">
+            {ranked.spot.name}
+          </h4>
+          <div className="text-[10px] text-on-surface-variant uppercase tracking-widest mt-1">
+            Water:{" "}
+            {ranked.spot.conditions
+              .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
+              .join(" & ")}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between pt-4 border-t border-outline-variant/20">
+          <div className="flex items-baseline gap-1">
+            <span className="text-xl font-bold font-headline">
+              {Math.round(ranked.avgWindSpeedKts)}
+            </span>
+            <span className="text-xs text-on-surface-variant">kts</span>
+          </div>
+          {priceEur != null ? (
+            <div className="flex items-baseline gap-1 text-tertiary-fixed-dim">
+              <span className="text-[10px] uppercase font-bold tracking-tighter">
+                from
+              </span>
+              <span className="text-sm font-bold font-headline">
+                €{Math.round(priceEur)}
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-tighter">
+                {getWindDirectionLabel(ranked.dominantDirection)}
+              </span>
+              <span
+                className="material-symbols-outlined text-primary"
+                style={{
+                  transform: getWindRotation(ranked.dominantDirection),
+                }}
+              >
+                navigation
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+export function TrendingSpots({
+  spots,
+  loading,
+  origin,
+  depart,
+  returnDate,
+}: TrendingSpotsProps) {
+  // Wind filter runs unconditionally — strong wind is the base requirement.
+  // Flight-deal filter runs inside TrendingCard when an origin is set.
+  const qualified = spots.filter(
+    (r) => r.avgWindSpeedKts >= MIN_TRENDING_WIND_KTS,
+  );
+
   return (
     <section className="mb-24">
       <div className="px-6 md:px-12 flex justify-between items-end mb-8">
@@ -74,6 +228,11 @@ export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
             Live Conditions
           </h2>
           <h3 className="text-3xl font-headline font-bold">Trending Spots</h3>
+          <p className="text-sm text-on-surface-variant mt-1">
+            {origin
+              ? `20+ kt wind with flight deals from ${origin.toUpperCase()}`
+              : "20+ kt wind right now — set a home airport to see deals"}
+          </p>
         </div>
         <div className="flex gap-2">
           <button className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors">
@@ -86,96 +245,24 @@ export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
       </div>
 
       <div className="flex overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4">
-        {loading
-          ? Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)
-          : spots.map((ranked, i) => (
-              <Link
-                key={ranked.spot.id}
-                href={`/spots/${ranked.spot.id}`}
-                className="min-w-[280px] md:min-w-[320px] glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
-              >
-                <div className="relative h-40 w-full bg-surface-container-low">
-                  <Image
-                    src={getSpotImage(ranked.spot.locationSlug)}
-                    alt={`${ranked.spot.name}, ${ranked.spot.country}`}
-                    fill
-                    sizes="(max-width: 768px) 280px, 320px"
-                    className="object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10" />
-                  <div className="absolute top-3 left-3">
-                    <div className="w-9 h-9 bg-surface-container/80 backdrop-blur-sm rounded-lg flex items-center justify-center text-primary">
-                      <span className="material-symbols-outlined text-[20px]">
-                        {getSpotIcon(i)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="absolute top-3 right-3">
-                    <div
-                      className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase flex items-center gap-1 ${getScoreColor(ranked.windScore)}`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${getScoreDotColor(ranked.windScore)}`}
-                      />
-                      Score {(ranked.windScore / 10).toFixed(1)}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-6 pt-5 flex-1 flex flex-col">
-                <div className="mb-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs text-on-surface-variant font-medium">
-                      {ranked.spot.country}
-                    </span>
-                    <span className="w-1 h-1 bg-outline-variant rounded-full" />
-                    <span
-                      className={`text-[10px] uppercase font-bold ${
-                        getSkillLabel(ranked) === "Expert"
-                          ? "text-tertiary"
-                          : getSkillLabel(ranked) === "Beginner"
-                            ? "text-primary"
-                            : "text-primary-fixed-dim"
-                      }`}
-                    >
-                      {getSkillLabel(ranked)}
-                    </span>
-                  </div>
-                  <h4 className="text-2xl font-headline font-bold tracking-tight">
-                    {ranked.spot.name}
-                  </h4>
-                  <div className="text-[10px] text-on-surface-variant uppercase tracking-widest mt-1">
-                    Water:{" "}
-                    {ranked.spot.conditions
-                      .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
-                      .join(" & ")}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-4 border-t border-outline-variant/20">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-xl font-bold font-headline">
-                      {Math.round(ranked.avgWindSpeedKts)}
-                    </span>
-                    <span className="text-xs text-on-surface-variant">kts</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-tighter">
-                      {getWindDirectionLabel(ranked.dominantDirection)}
-                    </span>
-                    <span
-                      className="material-symbols-outlined text-primary"
-                      style={{
-                        transform: getWindRotation(ranked.dominantDirection),
-                      }}
-                    >
-                      navigation
-                    </span>
-                  </div>
-                </div>
-                </div>
-              </Link>
-            ))}
+        {loading ? (
+          Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)
+        ) : qualified.length === 0 ? (
+          <div className="text-sm text-on-surface-variant px-2">
+            No spots at 20+ kts right now. Check back in a few hours.
+          </div>
+        ) : (
+          qualified.map((ranked, i) => (
+            <TrendingCard
+              key={ranked.spot.id}
+              ranked={ranked}
+              index={i}
+              origin={origin}
+              depart={depart}
+              returnDate={returnDate}
+            />
+          ))
+        )}
       </div>
     </section>
   );
