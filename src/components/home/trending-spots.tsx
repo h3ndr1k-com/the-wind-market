@@ -93,19 +93,17 @@ function TrendingCard({ ranked, index, origin, depart, returnDate }: TrendingCar
     returnDate: returnDate ?? null,
   });
 
+  // Rideable-hour count across the loaded forecast. Using the canonical 12-kt
+  // kiteable threshold keeps this consistent with scoring.ts / LeaderboardRow.
+  const kiteableHours = ranked.forecast.filter((h) => h.windSpeedKts >= 12).length;
+  const priceEur = price ? parseFloat(price.amount) : null;
+
   // When an origin is set we enforce both filters. While the price request is
   // in flight we keep the card rendered (skeleton-like) so the row doesn't
   // jitter as deals resolve one-by-one.
-  if (origin) {
-    if (priceLoading) {
-      // keep card visible while loading — it may turn into a deal
-    } else {
-      const priceEur = price ? parseFloat(price.amount) : null;
-      if (!isFlightDeal(priceEur)) return null;
-    }
+  if (origin && !priceLoading) {
+    if (!isFlightDeal(priceEur, kiteableHours)) return null;
   }
-
-  const priceEur = price ? parseFloat(price.amount) : null;
 
   return (
     <Link

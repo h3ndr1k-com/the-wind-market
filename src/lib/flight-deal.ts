@@ -1,25 +1,29 @@
 /**
- * Flight "deal" threshold used by the Trending Spots section on the home page.
+ * Flight "deal" threshold used by the Trending Spots section.
  *
- * A spot qualifies as a deal when BOTH:
- *   1. Wind conditions are strong (handled upstream in the ranker, ≥20 kts)
- *   2. Current flight price is at or below the threshold below
+ * A spot is a deal when its price-per-kiteable-hour lands at or below
+ * `EUR_PER_KITEABLE_HOUR_CAP`. Kiteable hours = count of forecast hours that
+ * meet the rideable wind threshold — a direct proxy for trip quality.
  *
- * The threshold is intentionally simple right now — a single EUR cap. More
- * elaborate heuristics to consider when tuning:
- *   - Distance-tiered caps (Europe ≤ €350, mid-haul ≤ €700, long-haul ≤ €1000)
- *   - Percentile-based ("lowest 30% of returned prices across the board")
- *   - Price per kiteable hour ("< €15/h of rideable wind in forecast window")
+ * Why €/kiteable-hour:
+ *   - A €600 Paris → Tarifa deal might be terrible if there are only 10 good
+ *     wind hours in the week; a €1100 Montreal → Mauritius trip with 90 good
+ *     hours can be a steal. The per-hour framing normalizes for trip quality.
+ *   - Mirrors the project tagline ("best wind for your money") literally.
  *
- * Keep the signature — `(priceEur: number | null) => boolean` — the rest of
- * the UI already depends on it.
+ * Tuning: lower the cap for a stricter "trending" row, raise it for a more
+ * permissive one. In practice 12–20 €/h feels right during testing; start
+ * conservative (15) and loosen if the row looks too sparse.
  */
 
-// Round-trip cap in EUR. Prices above this are not considered "deals."
-// TODO(hendrik): tune based on real Duffel quotes you see in the wild.
-const DEAL_CAP_EUR = 600;
+// Max acceptable EUR per kiteable-forecast-hour. Above this, it's not a deal.
+const EUR_PER_KITEABLE_HOUR_CAP = 15;
 
-export function isFlightDeal(priceEur: number | null): boolean {
+export function isFlightDeal(
+  priceEur: number | null,
+  kiteableHours: number,
+): boolean {
   if (priceEur == null) return false;
-  return priceEur <= DEAL_CAP_EUR;
+  if (kiteableHours <= 0) return false;
+  return priceEur / kiteableHours <= EUR_PER_KITEABLE_HOUR_CAP;
 }
