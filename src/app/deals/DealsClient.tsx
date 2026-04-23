@@ -145,6 +145,8 @@ function DealCard({
         </div>
 
         <div className="grid grid-cols-3 gap-4 mb-4">
+          {/* Zone 1 — WIND ONLY: raw quality signals. Knots + water type +
+              riding-time %. No scoring math, no flight data. */}
           <div
             className={`rounded-xl p-3 transition-colors ${
               sortMode === "windOnly"
@@ -159,14 +161,21 @@ function DealCard({
               <span className="text-2xl font-headline font-bold">
                 {Math.round(ranked.avgWindSpeedKts)}
               </span>
-              <span className="text-xs text-on-surface-variant">kts</span>
+              <span className="text-xs text-on-surface-variant">
+                –{Math.round(ranked.peakWindSpeedKts)} kts
+              </span>
             </div>
-            <span className="text-[10px] text-on-surface-variant">
-              {windDir} · Peak {Math.round(ranked.peakWindSpeedKts)}
+            <span className="text-[10px] text-on-surface-variant block truncate">
+              {ranked.spot.conditions
+                .map((c: string) => c.charAt(0).toUpperCase() + c.slice(1))
+                .join(" · ")}
               {ridePct != null && ridePct > 0 ? ` · ${ridePct}% ride` : ""}
             </span>
           </div>
 
+          {/* Zone 2 — WIND VALUE: the math. Combines wind quality with
+              flight value (when price is known) into one headline star score.
+              This is what the default sort optimises. */}
           <div
             className={`rounded-xl p-3 transition-colors ${
               sortMode === "windValue"
@@ -183,6 +192,9 @@ function DealCard({
               </span>
               <span className="text-xs text-on-surface-variant">/ 5</span>
             </div>
+            <span className="text-[10px] text-on-surface-variant">
+              wind × flight
+            </span>
             <div className="h-1 bg-surface-container-highest rounded-full overflow-hidden mt-1">
               <div
                 className="h-full bg-primary rounded-full"
@@ -191,6 +203,9 @@ function DealCard({
             </div>
           </div>
 
+          {/* Zone 3 — FLIGHT: the cost side. Live price when origin is set,
+              guidance otherwise. "Usual $X, now $Y" baseline framing is a
+              follow-up task (needs cached historical prices). */}
           <div
             className={`rounded-xl p-3 transition-colors ${
               sortMode === "bestPrice"
@@ -209,36 +224,21 @@ function DealCard({
                   size="sm"
                 />
               ) : (
-                <span className="text-xs text-on-surface-variant">Set origin</span>
+                <span className="text-[11px] text-on-surface-variant leading-tight">
+                  Set airport in&nbsp;Profile
+                </span>
               )}
             </div>
             <span className="text-[10px] text-on-surface-variant">
-              {tripDays} nights
+              {origin
+                ? `${origin} → ${ranked.spot.nearestAirport} · ${tripDays}n`
+                : `${tripDays} nights`}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-sm text-primary">
-            waves
-          </span>
-          <span className="text-xs text-on-surface-variant">
-            {ranked.spot.conditions
-              .map((c: string) => c.charAt(0).toUpperCase() + c.slice(1))
-              .join(" & ")}
-          </span>
-          <span className="w-1 h-1 bg-outline-variant rounded-full" />
-          <span className="material-symbols-outlined text-sm text-primary">
-            air
-          </span>
-          <span className="text-xs text-on-surface-variant">
-            {Math.round(ranked.avgWindSpeedKts)}-
-            {Math.round(ranked.peakWindSpeedKts)} kts
-          </span>
-        </div>
-
         {ranked.kiteableDays != null && ranked.totalDays != null && ranked.totalDays > 0 && (
-          <div className="mt-3 pt-3 border-t border-outline-variant/20 text-xs text-on-surface-variant">
+          <div className="text-xs text-on-surface-variant">
             <span className="font-semibold">
               {ranked.kiteableDays} of {ranked.totalDays} days
             </span>
