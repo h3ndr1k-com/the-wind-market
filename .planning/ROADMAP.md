@@ -261,6 +261,44 @@ RANK-01, RANK-02, RANK-05 *(moved from 2.3 — bestPrice sort no-op)*
 
 ---
 
+## Phase 2.6 — UI Fixes
+
+**Goal:** Close four locked UI polish decisions from Hendrik's 2026-04-24 PRD: (1) the home-page search card gets a thicker border + drop shadow so it lifts off the page in both modes; (2) dark-mode neutral buttons swap pure-black fill for lighter-gray `surface-container-high` so they read against the #000 page bg; (3) every neutral button site-wide picks up a contrast border via a new shared `.btn-neutral` utility (black border in light, white in dark, via the auto-inverting `--color-on-surface` token); (4) the Find Deals button drops its gradient for flat `bg-primary`.
+
+**Requirements covered:** UI-POLISH-01 (search card visibility), UI-POLISH-02 (dark-mode neutral fill), UI-POLISH-03 (site-wide neutral border rule + `.btn-neutral` utility), UI-POLISH-04 (Find Deals solid blue). These are phase-local IDs (no match in REQUIREMENTS.md by design — this phase closes audit/polish gaps, not v1 product scope).
+
+**Plans:** 2 plans across 2 waves
+
+- [ ] 02.6-01-PLAN.md — Add `.btn-neutral` utility to globals.css + migrate neutral buttons in spot-alert-button, trending-spots, sport-toggle, and search-window (Wave 1, 6 tasks incl. visual checkpoint)
+- [ ] 02.6-02-PLAN.md — search-window card border/shadow + Find Deals solid blue (Wave 2, 3 tasks incl. visual checkpoint)
+
+**Deliverables:**
+- `src/app/globals.css` — new `.btn-neutral` utility class inside the existing `@layer components` block; references `var(--color-surface-container-high)`, `var(--color-surface)`, `var(--color-on-surface)` for auto-inverting fill + border across themes
+- `src/components/ui/spot-alert-button.tsx` — default "Alert me" button migrated to `.btn-neutral`
+- `src/components/home/trending-spots.tsx` — carousel chevron-left/right buttons migrated to `.btn-neutral`
+- `src/components/ui/sport-toggle.tsx` — inactive Kite/Wing/Windsurf chips migrated to `.btn-neutral` (active bg-primary branch untouched)
+- `src/components/search/search-window.tsx` — Fixed/Flex date-mode chips (inactive), Water-Flat/Wave chips (inactive), Beginner/Intermediate/Advanced skill chips (inactive) migrated to `.btn-neutral`; card container (line 139) gets `border-2 border-outline-variant/40 shadow-xl`; Find Deals button (line 626) drops gradient for `bg-primary hover:bg-primary/90`
+
+**Success criteria:**
+- `grep -q "\.btn-neutral " src/app/globals.css` matches (utility class exists)
+- `grep -q "border-2 border-outline-variant/40 shadow-xl" src/components/search/search-window.tsx` matches (card polished)
+- `grep -q "bg-gradient-to-r from-primary to-primary-container" src/components/search/search-window.tsx` returns NO match (Find Deals gradient removed)
+- `grep -c "btn-neutral" src/components/search/search-window.tsx` ≥ 5 (five inactive chip strings migrated)
+- `cd kite-app && npm run build` passes with zero errors
+- Visual check (Task 6 of Plan 01 + Task 3 of Plan 02) confirms contrast is clear in both dark and light modes, primary blue CTAs look identical to pre-phase, and the search card clearly lifts off the page
+
+**Dependencies:** Phase 2.5 (paperwork alignment complete so audit-surfaced UI issues are stable)
+
+**Out of scope:**
+- New product features
+- Any backend/API changes unrelated to UI defects
+- Best Holiday Value spot photos (deferred in CONTEXT — imagery strategy is a separate pass)
+- Shared `<Button>` React primitive (deferred — utility-class approach is sufficient for current button population, CLAUDE.md "no premature abstractions")
+- Toggle/chip active-state review (deferred — CONTEXT flags it as a follow-up if the primary active state reads badly against the new neutral inactive state)
+- `theme-toggle.tsx` ghost icon (intentionally excluded — icon-only ghost button has no fill/border to migrate)
+
+---
+
 ## Future Milestones (placeholders)
 
 ### v3 — Real Booking
@@ -349,6 +387,7 @@ User-submitted spot reviews, community spot additions with moderation, social fe
 *Roadmap created: 2026-04-09*
 *Phase 2.1 plans added: 2026-04-08*
 *Phase 2.2 plans added: 2026-04-08*
+*Phase 2.6 added: 2026-04-24*
 
 ---
 
