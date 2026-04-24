@@ -267,7 +267,9 @@ export interface NotificationPreferences {
 }
 
 export interface FavoriteSpot {
-  spotId: string;
+  city: string;                     // free-form city name (e.g. "Byron Bay")
+  country: string;                  // country name (e.g. "Australia")
+  spotId?: string;                  // optional back-pointer to curated KITE_SPOTS
   rating: number;                   // 1-5 stars
   note: string;                     // personal memory / what they liked
   visitedAt: string;                // ISO date (YYYY-MM-DD)
@@ -284,6 +286,7 @@ export interface GearItem {
 
 export interface UserProfile {
   name: string;
+  avatarUrl: string;                // data URL or external URL; empty = initials fallback
   skillLevel: SkillLevel;
   bio: string;
   homeBase: string;                 // city, country

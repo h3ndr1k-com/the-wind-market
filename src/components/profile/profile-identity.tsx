@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { UserProfile } from "@/types";
 import { suggestAirports, CityAirport } from "@/lib/city-airports";
 import { PHONE_COUNTRIES, PhoneCountry } from "@/lib/phone-countries";
+import { UserAvatar } from "@/components/community/user-avatar";
 
 interface Props {
   profile: UserProfile;
@@ -26,9 +27,55 @@ function splitPhone(phone: string): { dial: string; local: string } {
   return { dial: "+1", local: trimmed };
 }
 
+// localStorage caps around 5 MB per origin in most browsers. We resize+re-
+// encode the uploaded avatar to a 256px square JPEG so profiles stay well
+// under quota even after bio + gear + spots + notification prefs.
+async function compressSquareAvatar(file: File, size = 256): Promise<string> {
+  const blobUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((res, rej) => {
+      const el = new Image();
+      el.onload = () => res(el);
+      el.onerror = rej;
+      el.src = blobUrl;
+    });
+    const side = Math.min(img.width, img.height);
+    const sx = (img.width - side) / 2;
+    const sy = (img.height - side) / 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("canvas unsupported");
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+    return canvas.toDataURL("image/jpeg", 0.85);
+  } finally {
+    URL.revokeObjectURL(blobUrl);
+  }
+}
+
 export function ProfileIdentity({ profile, onChange }: Props) {
   const [homeQuery, setHomeQuery] = useState(profile.homeBase);
   const [showSuggest, setShowSuggest] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressSquareAvatar(file);
+      onChange({ avatarUrl: dataUrl });
+    } catch {
+      // Intentionally swallow — if the browser can't decode the image we
+      // just keep the previous avatar. Surfacing an error toast would need
+      // a toast system we don't have on the profile page yet.
+    } finally {
+      // Allow re-uploading the same file by clearing the input.
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const removePhoto = () => onChange({ avatarUrl: "" });
 
   const airportMatches = useMemo(
     () => suggestAirports(homeQuery),
@@ -62,6 +109,59 @@ export function ProfileIdentity({ profile, onChange }: Props) {
       <h2 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-4">
         Who You Are
       </h2>
+
+      {/* Avatar sits above the grid — on mobile it stacks, on md+ the
+          name input sits on the right of the photo. */}
+      <div className="flex items-center gap-4 mb-4">
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="relative group shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-primary/50"
+          aria-label={profile.avatarUrl ? "Change profile photo" : "Add profile photo"}
+        >
+          <UserAvatar
+            name={profile.name || "Kiter"}
+            url={profile.avatarUrl}
+            size="xl"
+          />
+          <span className="absolute inset-0 rounded-full bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+            <span className="material-symbols-outlined text-white opacity-0 group-hover:opacity-100 transition-opacity text-[22px]">
+              photo_camera
+            </span>
+          </span>
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handlePickPhoto}
+          className="hidden"
+        />
+        <div className="flex flex-col gap-1">
+          <span className="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant/60 font-bold">
+            Profile photo
+          </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="text-xs text-primary hover:underline"
+            >
+              {profile.avatarUrl ? "Change" : "Upload"}
+            </button>
+            {profile.avatarUrl && (
+              <button
+                type="button"
+                onClick={removePhoto}
+                className="text-xs text-on-surface-variant/60 hover:text-error"
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Field label="Name">
           <input
@@ -134,13 +234,16 @@ export function ProfileIdentity({ profile, onChange }: Props) {
           />
         </Field>
 
-        {/* Phone with country-code picker */}
+        {/* Phone with country-code picker. Select is width-locked so its
+            widest option (e.g. "🇨🇿 +420") doesn't inflate it and squash
+            the number input next to it. */}
         <Field label="Phone (for SMS alerts)">
           <div className="flex gap-2">
             <select
               value={dial}
               onChange={(e) => setDial(e.target.value)}
-              className={`${inputCls} min-w-[110px] flex-shrink-0 pr-2 cursor-pointer`}
+              style={{ width: "108px" }}
+              className={`${inputCls} flex-none px-2 pr-1 cursor-pointer`}
               aria-label="Country code"
             >
               {PHONE_COUNTRIES.map((c) => (
@@ -151,10 +254,11 @@ export function ProfileIdentity({ profile, onChange }: Props) {
             </select>
             <input
               type="tel"
+              inputMode="tel"
               value={local}
               onChange={(e) => setLocal(e.target.value)}
               placeholder="514 555 1234"
-              className={`${inputCls} flex-1`}
+              className={`${inputCls} min-w-0 flex-1`}
             />
           </div>
           <span className="text-[10px] text-on-surface-variant/60 mt-1">

@@ -1,7 +1,6 @@
 "use client";
 
 import { UserProfile } from "@/types";
-import { KITE_SPOTS } from "@/lib/spots-data";
 import { UserAvatar } from "@/components/community/user-avatar";
 
 const SKILL_COLORS: Record<string, string> = {
@@ -11,10 +10,7 @@ const SKILL_COLORS: Record<string, string> = {
 };
 
 export function ProfilePreviewCard({ profile }: { profile: UserProfile }) {
-  const topSpots = profile.favoriteSpots
-    .slice(0, 3)
-    .map((fav) => KITE_SPOTS.find((s) => s.id === fav.spotId))
-    .filter(Boolean);
+  const topSpots = profile.favoriteSpots.slice(0, 3);
 
   const favoriteGear = profile.gear.filter((g) => g.favorite).slice(0, 2);
   const displayName = profile.name.trim() || "Set your name";
@@ -26,7 +22,7 @@ export function ProfilePreviewCard({ profile }: { profile: UserProfile }) {
       </h2>
       <div className="glass-card rounded-2xl p-5">
         <div className="flex items-start gap-3 mb-4">
-          <UserAvatar name={displayName} size="lg" />
+          <UserAvatar name={displayName} url={profile.avatarUrl} size="lg" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-0.5 flex-wrap">
               <span className="font-bold text-on-surface truncate">{displayName}</span>
@@ -78,16 +74,20 @@ export function ProfilePreviewCard({ profile }: { profile: UserProfile }) {
               Recent Spots
             </span>
             <div className="flex flex-wrap gap-1.5 mt-2">
-              {topSpots.map((spot) =>
-                spot ? (
-                  <span
-                    key={spot.id}
-                    className="text-[11px] bg-surface-container rounded-full px-2.5 py-1 text-on-surface-variant"
-                  >
-                    {spot.name}
-                  </span>
-                ) : null
-              )}
+              {topSpots.map((fav, i) => (
+                <span
+                  key={`${fav.city}-${fav.country}-${i}`}
+                  className="text-[11px] bg-surface-container rounded-full px-2.5 py-1 text-on-surface-variant"
+                >
+                  {fav.city}
+                  {fav.country ? (
+                    <span className="text-on-surface-variant/50">
+                      {" "}
+                      · {fav.country}
+                    </span>
+                  ) : null}
+                </span>
+              ))}
             </div>
           </div>
         )}

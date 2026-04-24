@@ -26,10 +26,11 @@ function getInitials(name: string): string {
 
 interface UserAvatarProps {
   name: string;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
+  url?: string;
 }
 
-export function UserAvatar({ name, size = "md" }: UserAvatarProps) {
+export function UserAvatar({ name, size = "md", url }: UserAvatarProps) {
   const colorIndex = hashString(name) % AVATAR_COLORS.length;
   const bgColor = AVATAR_COLORS[colorIndex];
   const initials = getInitials(name);
@@ -38,7 +39,18 @@ export function UserAvatar({ name, size = "md" }: UserAvatarProps) {
     sm: "w-8 h-8 text-xs",
     md: "w-10 h-10 text-sm",
     lg: "w-12 h-12 text-base",
+    xl: "w-20 h-20 text-xl",
   };
+
+  if (url) {
+    return (
+      <img
+        src={url}
+        alt={name}
+        className={`${sizeClasses[size]} rounded-full object-cover shrink-0 border border-outline-variant/20`}
+      />
+    );
+  }
 
   return (
     <div

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { UserProfile } from "@/types";
+import { FavoriteSpot, UserProfile } from "@/types";
+import { KITE_LOCATIONS, KITE_SPOTS } from "@/lib/spots-data";
 
 const STORAGE_KEY = "kite_user_profile";
 
 export const DEFAULT_PROFILE: UserProfile = {
   name: "",
+  avatarUrl: "",
   skillLevel: "intermediate",
   bio: "",
   homeBase: "",
@@ -24,6 +26,41 @@ export const DEFAULT_PROFILE: UserProfile = {
   gear: [],
 };
 
+// Back-compat: favoriteSpots used to be [{ spotId, rating, note, visitedAt }].
+// New shape carries city + country directly so users can save free-form cities.
+// When we see an old entry, derive city/country from the curated spot/location
+// tables so existing profiles don't break.
+function migrateFavorite(raw: Partial<FavoriteSpot> & { spotId?: string }): FavoriteSpot {
+  if (raw.city && raw.country) {
+    return {
+      city: raw.city,
+      country: raw.country,
+      spotId: raw.spotId,
+      rating: raw.rating ?? 5,
+      note: raw.note ?? "",
+      visitedAt: raw.visitedAt ?? new Date().toISOString().slice(0, 10),
+    };
+  }
+  const spot = raw.spotId ? KITE_SPOTS.find((s) => s.id === raw.spotId) : undefined;
+  const loc = spot ? KITE_LOCATIONS.find((l) => l.slug === spot.locationSlug) : undefined;
+  const city =
+    loc?.name ??
+    (spot?.locationSlug
+      ? spot.locationSlug
+          .split("-")
+          .map((w) => (w.length ? w[0].toUpperCase() + w.slice(1) : w))
+          .join(" ")
+      : spot?.name ?? "");
+  return {
+    city,
+    country: spot?.country ?? "",
+    spotId: raw.spotId,
+    rating: raw.rating ?? 5,
+    note: raw.note ?? "",
+    visitedAt: raw.visitedAt ?? new Date().toISOString().slice(0, 10),
+  };
+}
+
 function readProfile(): UserProfile {
   if (typeof window === "undefined") return DEFAULT_PROFILE;
   try {
@@ -37,7 +74,7 @@ function readProfile(): UserProfile {
         ...DEFAULT_PROFILE.notifications,
         ...(parsed.notifications ?? {}),
       },
-      favoriteSpots: parsed.favoriteSpots ?? [],
+      favoriteSpots: (parsed.favoriteSpots ?? []).map(migrateFavorite),
       gear: parsed.gear ?? [],
     };
   } catch {
