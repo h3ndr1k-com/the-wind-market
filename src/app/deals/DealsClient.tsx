@@ -11,6 +11,7 @@ import {
   KITEABLE_MIN_PCT,
 } from "@/lib/scoring";
 import { regionForCountry } from "@/lib/regions";
+import { curatedSpots } from "@/lib/curated-spots";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
@@ -458,20 +459,12 @@ export function DealsClient({ spots }: DealsClientProps) {
   const { rankedSpots, forecastUnavailable } = useMemo(() => {
     if (!forecasts) return { rankedSpots: [] as RankedSpot[], forecastUnavailable: false };
 
-    // Cull low-quality noise BEFORE ranking: OSM-auto-imported points (lower
-    // confidence, often duplicates) and spots whose names contain non-Latin
-    // characters (we don't yet have transliteration/i18n — they render as
-    // unreadable script for the anglophone user). When/if we add i18n, drop
-    // the script check and keep a visible "ES / HE / JP" language pill.
-    const LATIN_NAME = /^[\x00-\x7F\u00C0-\u017F\u1E00-\u1EFF'’\-\s().,&/]+$/;
-    const curatedSpots = spots.filter(
-      (s) =>
-        !s.description.startsWith("OSM-imported") &&
-        LATIN_NAME.test(s.name)
-    );
+    // Same curated-only filter as /api/wind. Shared predicate keeps the
+    // fetched-forecast map and the ranked display perfectly in sync.
+    const curated = curatedSpots(spots);
 
     const ranked = rankSpotsForWindow(
-      curatedSpots,
+      curated,
       forecasts,
       tripWindow.start,
       tripWindow.end,
