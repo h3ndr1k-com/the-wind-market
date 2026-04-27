@@ -1,6 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { groupForecastByDay, isDayKiteable, MIN_KITEABLE_HOURS } from "./scoring";
-import { HourlyWind } from "@/types";
+import {
+  groupForecastByDay, isDayKiteable, MIN_KITEABLE_HOURS,
+  prefilterByMonth, monthsInRange,
+} from "./scoring";
+import { HourlyWind, KiteSpot } from "@/types";
+
+function spot(id: string, bestMonths: number[]): KiteSpot {
+  return {
+    id, locationSlug: id, name: id, country: "Test",
+    lat: 0, lon: 0, conditions: ["flat"], skillLevels: ["intermediate"],
+    bestMonths, nearestAirport: "AAA",
+  };
+}
 
 // Build a 24-hour synthetic forecast. `time` is local (timezone=auto in
 // wind-api), so "T12:00" here means local noon for the spot — the filter
@@ -79,5 +90,53 @@ describe("isDayKiteable", () => {
       8: 5, 9: 5, 10: 5, 11: 5, 13: 5, 14: 5,
     }), "kite")[0];
     expect(isDayKiteable(day, 15)).toBe(false);
+  });
+});
+
+describe("prefilterByMonth", () => {
+  const tarifa = spot("tarifa", [5, 6, 7, 8, 9]);
+  const capeTown = spot("cape-town", [11, 12, 1, 2]);
+  const cabarete = spot("cabarete", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  const noClimatology = spot("unknown", []);
+  const all = [tarifa, capeTown, cabarete, noClimatology];
+
+  it("keeps spots whose bestMonths overlaps the window", () => {
+    const result = prefilterByMonth(all, [7]); // July
+    expect(result.map((s) => s.id).sort()).toEqual(["cabarete", "tarifa"]);
+  });
+
+  it("keeps year-round spots in any month", () => {
+    expect(prefilterByMonth(all, [3]).map((s) => s.id)).toContain("cabarete");
+    expect(prefilterByMonth(all, [10]).map((s) => s.id)).toContain("cabarete");
+  });
+
+  it("excludes spots with empty bestMonths (climatology missing)", () => {
+    const result = prefilterByMonth(all, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(result.map((s) => s.id)).not.toContain("unknown");
+  });
+
+  it("returns all spots when window is empty (no filtering applied)", () => {
+    expect(prefilterByMonth(all, []).length).toBe(all.length);
+  });
+
+  it("supports multi-month windows", () => {
+    const winter = prefilterByMonth(all, [12, 1, 2]);
+    expect(winter.map((s) => s.id).sort()).toEqual(["cabarete", "cape-town"]);
+  });
+});
+
+describe("monthsInRange", () => {
+  it("collapses a single-month window to one month", () => {
+    expect(monthsInRange(new Date("2026-07-10"), new Date("2026-07-20"))).toEqual([7]);
+  });
+
+  it("includes both months when range crosses a boundary", () => {
+    expect(monthsInRange(new Date("2026-07-25"), new Date("2026-08-05"))).toEqual([7, 8]);
+  });
+
+  it("wraps year boundaries (Dec → Jan) — sorted result", () => {
+    const result = monthsInRange(new Date("2025-12-28"), new Date("2026-01-05"));
+    // sorted ascending — caller knows this represents a wrap window.
+    expect(result).toEqual([1, 12]);
   });
 });

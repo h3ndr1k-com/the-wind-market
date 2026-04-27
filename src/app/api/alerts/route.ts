@@ -1,16 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createAlert } from "@/lib/alerts";
+import { createAlert, listAlertsForEmail } from "@/lib/alerts";
 
-// Zod validation at the boundary — only place untrusted input enters the system.
-// Supabase persistence arrives in v4; for now we validate shape and echo an id.
-const AlertSchema = z.object({
-  minWindValueStars: z.number().min(1).max(5),
-  regions: z.array(z.string().min(1)).optional(),
-  notifyOn: z.enum(["email", "push", "both"]),
-});
+// POST /api/alerts  → create an alert
+// GET  /api/alerts?email=foo@bar.com → list active alerts for that email
 
-export async function POST(request: NextRequest) {
+const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const IataSchema = z.string().regex(/^[A-Z]{2,3}$/i);
+
+const CreateAlertSchema = z
+  .object({
+    email: z.string().email().max(320),
+    spotId: z.string().min(1).max(100),
+    origin: IataSchema,
+    destination: IataSchema,
+    departEarliest: DateSchema,
+    departLatest: DateSchema,
+    priceThresholdUsd: z.number().positive().nullable(),
+    minWindValueStars: z.number().min(0).max(5).nullable(),
+  })
+  .refine(
+    (d) => d.priceThresholdUsd != null || d.minWindValueStars != null,
+    { message: "At least one trigger (price or wind stars) must be set" }
+  )
+  .refine((d) => d.departLatest >= d.departEarliest, {
+    message: "departLatest must be on or after departEarliest",
+  });
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
   let raw: unknown;
   try {
     raw = await request.json();
@@ -18,7 +35,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   }
 
-  const parsed = AlertSchema.safeParse(raw);
+  const parsed = CreateAlertSchema.safeParse(raw);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "invalid_payload", issues: parsed.error.issues },
@@ -26,6 +43,39 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const alert = await createAlert(parsed.data);
-  return NextResponse.json({ id: alert.id }, { status: 201 });
+  try {
+    const alert = await createAlert(parsed.data);
+    return NextResponse.json({ alert }, { status: 201 });
+  } catch (err) {
+    console.error("Create alert failed:", err instanceof Error ? err.message : err);
+    return NextResponse.json(
+      { error: "create_failed" },
+      { status: 500 }
+    );
+  }
+}
+
+const ListQuerySchema = z.object({
+  email: z.string().email().max(320),
+});
+
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  const url = new URL(request.url);
+  const parsed = ListQuerySchema.safeParse(
+    Object.fromEntries(url.searchParams.entries())
+  );
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "invalid_query", issues: parsed.error.issues },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const alerts = await listAlertsForEmail(parsed.data.email);
+    return NextResponse.json({ alerts });
+  } catch (err) {
+    console.error("List alerts failed:", err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: "list_failed" }, { status: 500 });
+  }
 }

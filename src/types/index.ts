@@ -14,8 +14,15 @@ export interface KiteLocation {
   lat: number;
   lon: number;
   nearestAirport: string;
-  description: string;
+  description?: string;
   bestMonths: number[];
+}
+
+export type Continent = "Americas" | "Europe" | "Africa" | "Asia" | "Oceania";
+
+export interface NearbyHotel {
+  name: string;
+  bookingCode: string; // Booking.com property ID, opaque
 }
 
 export interface KiteSpot {
@@ -29,7 +36,17 @@ export interface KiteSpot {
   skillLevels: SkillLevel[];
   bestMonths: number[];
   nearestAirport: string;
-  description: string;
+  description?: string;
+  // Authoritative-list passthrough (from kitespots/Liste de Spots.xlsx).
+  closestCity?: string;
+  nearbyHotels?: NearbyHotel[];
+  sourceId?: number;        // DB Spot ID from the source spreadsheet
+  references?: string;      // freeform References cell
+  continent?: Continent;    // coarse 5-bucket grouping from XLSX section header
+  // Climatology enriched from Open-Meteo Archive (3 yr historical wind).
+  // % of daytime hours per month at/above the kite-mode kiteable threshold.
+  // 12-element array, index 0 = January.
+  kiteableHoursByMonth?: number[];
   // Derived from OSM coastlines (script staged in .tmp/spot-directions.json).
   // Optional so existing data without direction info keeps rendering.
   shoreNormalDeg?: number;          // compass bearing water → land (0-359)
@@ -267,7 +284,9 @@ export interface NotificationPreferences {
 }
 
 export interface FavoriteSpot {
-  spotId: string;
+  city: string;                     // free-form city name (e.g. "Byron Bay")
+  country: string;                  // country name (e.g. "Australia")
+  spotId?: string;                  // optional back-pointer to curated KITE_SPOTS
   rating: number;                   // 1-5 stars
   note: string;                     // personal memory / what they liked
   visitedAt: string;                // ISO date (YYYY-MM-DD)
@@ -284,6 +303,7 @@ export interface GearItem {
 
 export interface UserProfile {
   name: string;
+  avatarUrl: string;                // data URL or external URL; empty = initials fallback
   skillLevel: SkillLevel;
   bio: string;
   homeBase: string;                 // city, country
@@ -295,15 +315,36 @@ export interface UserProfile {
   gear: GearItem[];
 }
 
-// Wind Value deal alerts (spec L117-126). Coexists with NotificationPreferences:
-// NotificationPreferences = per-spot/per-airport watch (what the profile screen
-// edits today). UserAlert = star-threshold deal alert fired from the results page
-// bell icon. Both migrate to Supabase in v4.
+// Deal alert: user wants a ping when a spot's price drops below a threshold
+// OR its Wind Value climbs above a threshold (OR either — at least one must
+// be set, enforced by DB constraint `at_least_one_trigger`).
+// Persisted in Supabase table `user_alerts`. Email is the identity key until
+// real auth lands in v4.
 export interface UserAlert {
   id: string;
-  userId: string;
-  minWindValueStars: number;        // e.g. 4.0
-  regions?: string[];               // optional: ["Caribbean", "Africa"]
-  notifyOn: "email" | "push" | "both";
-  createdAt: Date;
+  email: string;
+  spotId: string;
+  origin: string;         // IATA
+  destination: string;    // IATA
+  departEarliest: string; // YYYY-MM-DD
+  departLatest: string;   // YYYY-MM-DD
+  priceThresholdUsd: number | null;
+  minWindValueStars: number | null;
+  active: boolean;
+  snoozedUntil: string | null;    // ISO timestamp
+  lastTriggeredAt: string | null; // ISO timestamp
+  createdAt: string;              // ISO timestamp
+}
+
+// Shape accepted by POST /api/alerts (fields the client sends).
+// The server fills id/active/snoozed/createdAt/lastTriggeredAt.
+export interface CreateUserAlertInput {
+  email: string;
+  spotId: string;
+  origin: string;
+  destination: string;
+  departEarliest: string;
+  departLatest: string;
+  priceThresholdUsd: number | null;
+  minWindValueStars: number | null;
 }

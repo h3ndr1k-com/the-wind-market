@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAllSpots } from "@/lib/spots-db";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
+import { curatedSpots } from "@/lib/curated-spots";
 
 export const revalidate = 1800; // 30 minutes
 
@@ -24,7 +25,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    const spots = await getAllSpots();
+    // Fetch forecasts only for curated spots. The dataset has ~480 total
+    // entries but ~420 are low-quality OSM-imported points that were
+    // burning Open-Meteo rate limits and stalling page loads to 20-30s.
+    const spots = curatedSpots(await getAllSpots());
     const forecasts = await fetchAllWindForecasts(spots);
 
     const data: Record<string, unknown> = {};

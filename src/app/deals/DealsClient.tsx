@@ -11,9 +11,12 @@ import {
   KITEABLE_MIN_PCT,
 } from "@/lib/scoring";
 import { regionForCountry } from "@/lib/regions";
+import { curatedSpots } from "@/lib/curated-spots";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { useFlightPriceAnalysis } from "@/hooks/useFlightPriceAnalysis";
+import { classifyDeal } from "@/lib/deal-tier";
 import { degreesToCardinal } from "@/lib/utils";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
@@ -85,6 +88,20 @@ function DealCard({
     returnDate,
   });
 
+  // Historical quartiles for "usually $X, now $Y" framing. Returns null
+  // silently when Amadeus credentials are missing or the route has no
+  // history — card falls back to showing the live price alone.
+  const { quartiles } = useFlightPriceAnalysis({
+    origin: origin || null,
+    destination: ranked.spot.nearestAirport,
+    departureDate: depart,
+    currency: price?.currency,
+  });
+
+  const deal = price
+    ? classifyDeal(parseFloat(price.amount), quartiles)
+    : { tier: "normal" as const, discountPct: 0 };
+
   // Wind Value — the single metric. Uses the live price when available so the
   // star score reflects flight cost; otherwise wind quality carries it.
   const windValueScore = calculateWindValueScore({
@@ -145,6 +162,8 @@ function DealCard({
         </div>
 
         <div className="grid grid-cols-3 gap-4 mb-4">
+          {/* Zone 1 — WIND ONLY: raw quality signals. Knots + water type +
+              riding-time %. No scoring math, no flight data. */}
           <div
             className={`rounded-xl p-3 transition-colors ${
               sortMode === "windOnly"
@@ -159,14 +178,21 @@ function DealCard({
               <span className="text-2xl font-headline font-bold">
                 {Math.round(ranked.avgWindSpeedKts)}
               </span>
-              <span className="text-xs text-on-surface-variant">kts</span>
+              <span className="text-xs text-on-surface-variant">
+                –{Math.round(ranked.peakWindSpeedKts)} kts
+              </span>
             </div>
-            <span className="text-[10px] text-on-surface-variant">
-              {windDir} · Peak {Math.round(ranked.peakWindSpeedKts)}
+            <span className="text-[10px] text-on-surface-variant block truncate">
+              {ranked.spot.conditions
+                .map((c: string) => c.charAt(0).toUpperCase() + c.slice(1))
+                .join(" · ")}
               {ridePct != null && ridePct > 0 ? ` · ${ridePct}% ride` : ""}
             </span>
           </div>
 
+          {/* Zone 2 — WIND VALUE: the math. Combines wind quality with
+              flight value (when price is known) into one headline star score.
+              This is what the default sort optimises. */}
           <div
             className={`rounded-xl p-3 transition-colors ${
               sortMode === "windValue"
@@ -183,6 +209,9 @@ function DealCard({
               </span>
               <span className="text-xs text-on-surface-variant">/ 5</span>
             </div>
+            <span className="text-[10px] text-on-surface-variant">
+              wind × flight
+            </span>
             <div className="h-1 bg-surface-container-highest rounded-full overflow-hidden mt-1">
               <div
                 className="h-full bg-primary rounded-full"
@@ -191,16 +220,39 @@ function DealCard({
             </div>
           </div>
 
+          {/* Zone 3 — FLIGHT: live price + deal framing. When Amadeus returns
+              historical quartiles for this route, `classifyDeal` decides
+              whether to brag. Three tiers: STEAL (near min), DEAL (below
+              25th pct), GOOD (below median). Normal = no badge. */}
           <div
             className={`rounded-xl p-3 transition-colors ${
               sortMode === "bestPrice"
                 ? "bg-tertiary/10 ring-1 ring-tertiary/30"
                 : "bg-surface-container"
-            }`}
+            } ${deal.tier === "steal" ? "ring-2 ring-error/60" : deal.tier === "deal" ? "ring-1 ring-primary/50" : ""}`}
           >
-            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
-              Flight
-            </span>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest">
+                Flight
+              </span>
+              {deal.tier !== "normal" && (
+                <span
+                  className={`text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 rounded ${
+                    deal.tier === "steal"
+                      ? "bg-error text-on-error"
+                      : deal.tier === "deal"
+                        ? "bg-primary text-on-primary"
+                        : "text-on-surface-variant"
+                  }`}
+                >
+                  {deal.tier === "steal"
+                    ? `Steal · ${deal.discountPct}% off`
+                    : deal.tier === "deal"
+                      ? `Deal · ${deal.discountPct}% off`
+                      : "Good price"}
+                </span>
+              )}
+            </div>
             <div className="flex items-baseline gap-1 min-h-[32px] items-center">
               {origin ? (
                 <FlightPriceChip
@@ -209,36 +261,26 @@ function DealCard({
                   size="sm"
                 />
               ) : (
-                <span className="text-xs text-on-surface-variant">Set origin</span>
+                <span className="text-[11px] text-on-surface-variant leading-tight">
+                  Set airport in&nbsp;Profile
+                </span>
               )}
             </div>
+            {quartiles && deal.tier !== "normal" && price && (
+              <span className="text-[10px] text-on-surface-variant block line-through">
+                Usually {Math.round(quartiles.median)} {quartiles.currency}
+              </span>
+            )}
             <span className="text-[10px] text-on-surface-variant">
-              {tripDays} nights
+              {origin
+                ? `${origin} → ${ranked.spot.nearestAirport} · ${tripDays}n`
+                : `${tripDays} nights`}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-sm text-primary">
-            waves
-          </span>
-          <span className="text-xs text-on-surface-variant">
-            {ranked.spot.conditions
-              .map((c: string) => c.charAt(0).toUpperCase() + c.slice(1))
-              .join(" & ")}
-          </span>
-          <span className="w-1 h-1 bg-outline-variant rounded-full" />
-          <span className="material-symbols-outlined text-sm text-primary">
-            air
-          </span>
-          <span className="text-xs text-on-surface-variant">
-            {Math.round(ranked.avgWindSpeedKts)}-
-            {Math.round(ranked.peakWindSpeedKts)} kts
-          </span>
-        </div>
-
         {ranked.kiteableDays != null && ranked.totalDays != null && ranked.totalDays > 0 && (
-          <div className="mt-3 pt-3 border-t border-outline-variant/20 text-xs text-on-surface-variant">
+          <div className="text-xs text-on-surface-variant">
             <span className="font-semibold">
               {ranked.kiteableDays} of {ranked.totalDays} days
             </span>
@@ -278,6 +320,8 @@ export function DealsClient({ spots }: DealsClientProps) {
   const { forecasts, loading, error } = useWindData();
   const { location } = useGeolocation();
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
+  // Paginate results: start at 10, "Load more" reveals the next 10.
+  const [visibleCount, setVisibleCount] = useState<number>(10);
 
   const city = searchParams.get("city") || searchParams.get("from") || "";
   const departStr = searchParams.get("depart") || "";
@@ -412,23 +456,33 @@ export function DealsClient({ spots }: DealsClientProps) {
     return { start: today, end };
   }, [departDate, returnDate, searchParams]);
 
-  const rankedSpots = useMemo(() => {
-    if (!forecasts) return [];
+  const { rankedSpots, forecastUnavailable } = useMemo(() => {
+    if (!forecasts) return { rankedSpots: [] as RankedSpot[], forecastUnavailable: false };
+
+    // Same curated-only filter as /api/wind. Shared predicate keeps the
+    // fetched-forecast map and the ranked display perfectly in sync.
+    const curated = curatedSpots(spots);
+
     const ranked = rankSpotsForWindow(
-      spots,
+      curated,
       forecasts,
       tripWindow.start,
       tripWindow.end,
       location,
       rideableThreshold
     );
-    // Per user: minimum shown = 1★ floor (5/14 days ≈ 35.7% kiteable).
-    // Anything weaker is hidden, not just downranked. Keep "no data" spots
-    // (totalDays=0, e.g. date beyond 16-day horizon) visible — the UI
-    // indicates the no-data state separately.
-    return ranked.filter(
-      (r) => (r.totalDays ?? 0) === 0 || (r.kiteableDaysPct ?? 0) >= KITEABLE_MIN_PCT
+    // If NOT A SINGLE SPOT has usable forecast data, that's a service-level
+    // failure (Open-Meteo down, rate-limited, or cache poisoned). Surface it
+    // distinctly so the user doesn't blame their filters for an empty page.
+    const anySpotHasData = ranked.some((r) => (r.totalDays ?? 0) > 0);
+
+    // Hide both sub-floor spots AND spots with no usable forecast data (fetch
+    // failed or beyond 16-day horizon). A 0-kt card is never useful — better
+    // to omit it than to show a blank "0 kts" result that looks broken.
+    const filtered = ranked.filter(
+      (r) => (r.totalDays ?? 0) > 0 && (r.kiteableDaysPct ?? 0) >= KITEABLE_MIN_PCT
     );
+    return { rankedSpots: filtered, forecastUnavailable: !anySpotHasData };
   }, [spots, forecasts, tripWindow, location, rideableThreshold]);
 
   // OBS-02: log top-3 Wind Value stars on every wind data load
@@ -468,9 +522,27 @@ export function DealsClient({ spots }: DealsClientProps) {
         return list.sort((a, b) => b.windScore - a.windScore);
       case "windValue":
       default:
-        return list.sort((a, b) => windValueOf(b) - windValueOf(a));
+        // When two spots have meaningfully different Wind Value stars, stars
+        // win. When stars are near-tied (≤ 0.5 apart), prefer the closer
+        // spot — answers the user's ask: "from Montreal, Texas/Mexico should
+        // appear before Asia/Europe even if the far one has marginally more
+        // wind." Proximity still matters inside `windScore` via compositeScore,
+        // but the bucketing here makes it visible near the top of the list.
+        return list.sort((a, b) => {
+          const starsA = windValueOf(a);
+          const starsB = windValueOf(b);
+          const starDiff = starsB - starsA;
+          if (Math.abs(starDiff) > 0.5) return starDiff;
+          return b.proximityScore - a.proximityScore;
+        });
     }
   }, [rankedSpots, sortMode, rideableThreshold]);
+
+  // Reset pagination when filters or sort change — otherwise a user who
+  // scrolled to 30 on a big list silently keeps 30 showing after a new search.
+  useEffect(() => {
+    setVisibleCount(10);
+  }, [sortedSpots.length, sortMode]);
 
   return (
     <>
@@ -596,7 +668,7 @@ export function DealsClient({ spots }: DealsClientProps) {
               ? Array.from({ length: 6 }).map((_, i) => (
                   <SkeletonCard key={i} />
                 ))
-              : sortedSpots.map((ranked, i) => (
+              : sortedSpots.slice(0, visibleCount).map((ranked, i) => (
                   <DealCard
                     key={ranked.spot.id}
                     ranked={ranked}
@@ -616,7 +688,36 @@ export function DealsClient({ spots }: DealsClientProps) {
                 ))}
           </div>
 
-          {!loading && rankedSpots.length === 0 && (
+          {!loading && sortedSpots.length > visibleCount && (
+            <div className="flex flex-col items-center gap-2 mt-8">
+              <button
+                onClick={() => setVisibleCount((n) => n + 10)}
+                className="px-8 py-3 rounded-xl bg-primary/10 border-2 border-primary text-primary font-bold text-[11px] tracking-widest uppercase hover:bg-primary/20 transition-colors"
+              >
+                Show 10 more
+              </button>
+              <span className="text-[10px] uppercase tracking-widest text-outline">
+                {visibleCount} of {sortedSpots.length} spots
+              </span>
+            </div>
+          )}
+
+          {!loading && forecastUnavailable && (
+            <div className="text-center py-20">
+              <span className="material-symbols-outlined text-5xl text-error mb-4 block">
+                cloud_off
+              </span>
+              <p className="text-on-surface text-lg mb-2">
+                Forecast service temporarily unavailable.
+              </p>
+              <p className="text-sm text-on-surface-variant">
+                Wind data is offline right now — please try again in a minute
+                or two.
+              </p>
+            </div>
+          )}
+
+          {!loading && !forecastUnavailable && rankedSpots.length === 0 && (
             <div className="text-center py-20">
               <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
                 cloud_off
