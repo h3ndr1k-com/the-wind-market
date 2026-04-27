@@ -1,0 +1,7 @@
+# Build/enrichment scripts and source data — not part of the runtime bundle.
+# The deployed app reads only src/lib/spots-data.ts; everything in scripts/
+# and data/ is dev-only tooling that regenerates that file from the XLSX.
+scripts/
+data/
+.tmp/
+.planning/

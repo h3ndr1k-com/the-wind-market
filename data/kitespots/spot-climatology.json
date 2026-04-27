@@ -1,0 +1,12357 @@
+{
+  "101": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 13.04,
+    "lon": -59.51,
+    "meanKtsByMonth": [
+      12.09,
+      11.99,
+      11.89,
+      11.41,
+      11.79,
+      12.3,
+      11.65,
+      9.26,
+      7.46,
+      8.93,
+      10.72,
+      10.03
+    ],
+    "name": "Silver Rock Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "104": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 13.300762,
+    "lon": -61.210327,
+    "meanKtsByMonth": [
+      9.73,
+      9.74,
+      9.81,
+      9.56,
+      9.84,
+      9.88,
+      9.53,
+      7.47,
+      6.27,
+      7.19,
+      8.41,
+      8.12
+    ],
+    "name": "St. Vincent",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "105": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 13.01,
+    "lon": -61.24,
+    "meanKtsByMonth": [
+      16.91,
+      16.47,
+      16.2,
+      15.69,
+      15.92,
+      16.5,
+      16.36,
+      12.97,
+      10.69,
+      12.57,
+      15.19,
+      14.87
+    ],
+    "name": "Bequia",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "106": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 12.592,
+    "lon": -61.434,
+    "meanKtsByMonth": [
+      15.59,
+      15.39,
+      15.03,
+      14.58,
+      14.9,
+      15.25,
+      14.68,
+      11.62,
+      9.99,
+      11.51,
+      14.08,
+      13.52
+    ],
+    "name": "Union Island",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "108": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 12.11,
+    "lon": -61.69,
+    "meanKtsByMonth": [
+      10.52,
+      10.86,
+      10.92,
+      10.64,
+      11.11,
+      10.78,
+      9.98,
+      7.88,
+      7.19,
+      7.86,
+      9.33,
+      9.04
+    ],
+    "name": "Grenada",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "11": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "dbSpotId": 5,
+    "lat": 20.7532,
+    "lon": -105.3397,
+    "meanKtsByMonth": [
+      4.68,
+      5.07,
+      5.85,
+      6.29,
+      6.27,
+      5.71,
+      3.83,
+      3.29,
+      3.5,
+      3.82,
+      4.5,
+      4.63
+    ],
+    "name": "Bucerias",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "111": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "dbSpotId": null,
+    "lat": 10.6795,
+    "lon": -61.6409,
+    "meanKtsByMonth": [
+      9.37,
+      10.0,
+      10.06,
+      8.92,
+      8.18,
+      7.17,
+      7.21,
+      6.16,
+      5.76,
+      6.1,
+      6.26,
+      7.34
+    ],
+    "name": "Chaguaramas (Trinidad)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "112": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 11.1667,
+    "lon": -60.8358,
+    "meanKtsByMonth": [
+      8.84,
+      9.41,
+      9.2,
+      9.0,
+      9.49,
+      9.05,
+      8.43,
+      6.58,
+      6.81,
+      7.18,
+      8.15,
+      7.72
+    ],
+    "name": "Pigeon Point (Tobaggo)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "115": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      12
+    ],
+    "dbSpotId": 52,
+    "lat": 12.4424,
+    "lon": -69.8736,
+    "meanKtsByMonth": [
+      14.89,
+      14.82,
+      15.63,
+      15.01,
+      16.18,
+      16.03,
+      16.75,
+      14.34,
+      12.97,
+      11.02,
+      11.13,
+      13.91
+    ],
+    "name": "Boca Grandi",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "116": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      12
+    ],
+    "dbSpotId": 53,
+    "lat": 12.5855,
+    "lon": -70.0457,
+    "meanKtsByMonth": [
+      15.57,
+      15.49,
+      16.46,
+      15.94,
+      17.24,
+      16.92,
+      17.42,
+      14.78,
+      13.3,
+      11.25,
+      11.37,
+      14.24
+    ],
+    "name": "Fisherman's Hut",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "118": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 12.2,
+    "lon": -68.97,
+    "meanKtsByMonth": [
+      13.61,
+      13.66,
+      14.57,
+      14.22,
+      15.81,
+      15.37,
+      15.02,
+      12.97,
+      11.71,
+      10.09,
+      9.85,
+      11.69
+    ],
+    "name": "Curacao",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "121": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 12.04,
+    "lon": -68.26,
+    "meanKtsByMonth": [
+      15.12,
+      14.97,
+      16.01,
+      15.51,
+      17.3,
+      16.51,
+      15.85,
+      13.86,
+      12.5,
+      11.28,
+      11.32,
+      13.11
+    ],
+    "name": "Atlantis",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "123": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 17.9217,
+    "lon": -87.9596,
+    "meanKtsByMonth": [
+      12.84,
+      13.48,
+      13.68,
+      13.9,
+      13.05,
+      12.21,
+      12.73,
+      9.93,
+      8.98,
+      11.23,
+      11.58,
+      13.41
+    ],
+    "name": "Ambergris Caye",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "126": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "dbSpotId": null,
+    "lat": 16.4038,
+    "lon": -86.4404,
+    "meanKtsByMonth": [
+      12.56,
+      12.82,
+      13.71,
+      14.04,
+      13.88,
+      12.23,
+      13.93,
+      11.0,
+      10.25,
+      9.13,
+      9.74,
+      10.95
+    ],
+    "name": "Roatan",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "129": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 11.45,
+    "lon": -86.1,
+    "meanKtsByMonth": [
+      15.91,
+      16.95,
+      13.65,
+      12.05,
+      7.96,
+      7.59,
+      11.52,
+      9.32,
+      7.34,
+      6.62,
+      7.53,
+      13.38
+    ],
+    "name": "Popoyo",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "130": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      7,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 11.48,
+    "lon": -85.47,
+    "meanKtsByMonth": [
+      12.2,
+      12.72,
+      10.14,
+      9.03,
+      6.83,
+      7.2,
+      10.31,
+      8.27,
+      7.19,
+      6.64,
+      7.77,
+      11.66
+    ],
+    "name": "Isla de Ometepe",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "132": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 11.05,
+    "lon": -85.7,
+    "meanKtsByMonth": [
+      15.31,
+      16.97,
+      13.51,
+      11.8,
+      7.61,
+      6.69,
+      9.83,
+      8.13,
+      6.37,
+      6.36,
+      7.71,
+      13.27
+    ],
+    "name": "Bahia Salinas",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "135": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 9.5708,
+    "lon": -78.8509,
+    "meanKtsByMonth": [
+      12.8,
+      14.87,
+      12.02,
+      9.49,
+      6.32,
+      6.13,
+      5.9,
+      5.88,
+      6.36,
+      6.4,
+      8.61,
+      11.1
+    ],
+    "name": "San Blas",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "136": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 7.558,
+    "lon": -80.0195,
+    "meanKtsByMonth": [
+      11.07,
+      13.24,
+      10.6,
+      8.5,
+      5.71,
+      5.88,
+      5.22,
+      5.0,
+      5.38,
+      5.69,
+      6.61,
+      8.59
+    ],
+    "name": "Pedasi, Playa Aerenal",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "138": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "dbSpotId": null,
+    "lat": 10.8866,
+    "lon": -63.9301,
+    "meanKtsByMonth": [
+      12.42,
+      12.77,
+      13.59,
+      13.3,
+      13.36,
+      11.52,
+      10.8,
+      8.81,
+      8.5,
+      9.28,
+      10.41,
+      10.74
+    ],
+    "name": "El Yaque",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "139": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "dbSpotId": null,
+    "lat": 11.0,
+    "lon": -64.0,
+    "meanKtsByMonth": [
+      10.77,
+      11.23,
+      12.1,
+      11.76,
+      11.93,
+      9.89,
+      9.26,
+      7.13,
+      6.79,
+      7.49,
+      8.84,
+      9.19
+    ],
+    "name": "Margarita",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "14": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      5,
+      6,
+      9
+    ],
+    "dbSpotId": 6,
+    "lat": 29.61,
+    "lon": -115.49,
+    "meanKtsByMonth": [
+      7.86,
+      8.71,
+      11.06,
+      12.03,
+      12.81,
+      11.65,
+      10.15,
+      9.77,
+      10.78,
+      9.23,
+      8.06,
+      7.73
+    ],
+    "name": "Punta San Carlos",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "140": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 11.93,
+    "lon": -69.8,
+    "meanKtsByMonth": [
+      14.9,
+      14.79,
+      15.88,
+      15.31,
+      16.47,
+      16.33,
+      16.85,
+      14.31,
+      12.65,
+      10.94,
+      10.45,
+      13.25
+    ],
+    "name": "Adicora",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "142": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      7,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 12.5737,
+    "lon": -81.6895,
+    "meanKtsByMonth": [
+      14.74,
+      15.32,
+      13.04,
+      12.16,
+      10.87,
+      10.37,
+      15.31,
+      11.21,
+      8.48,
+      8.07,
+      10.85,
+      15.16
+    ],
+    "name": "San Andres",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "143": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "dbSpotId": null,
+    "lat": 10.9424,
+    "lon": -75.0342,
+    "meanKtsByMonth": [
+      12.33,
+      14.41,
+      12.47,
+      10.02,
+      6.12,
+      4.92,
+      6.71,
+      5.84,
+      5.19,
+      4.88,
+      5.64,
+      9.81
+    ],
+    "name": "Puerto Velero (Santa Veronica)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "145": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -38.0,
+    "lon": -57.55,
+    "meanKtsByMonth": [
+      10.88,
+      10.27,
+      10.32,
+      10.0,
+      9.49,
+      9.3,
+      9.27,
+      10.58,
+      9.52,
+      10.49,
+      10.72,
+      10.51
+    ],
+    "name": "Mar del Plata (Pinamar)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "146": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -34.8139,
+    "lon": -57.975,
+    "meanKtsByMonth": [
+      8.59,
+      8.26,
+      8.43,
+      7.89,
+      7.33,
+      6.88,
+      7.45,
+      8.44,
+      8.11,
+      9.24,
+      9.2,
+      8.29
+    ],
+    "name": "Puerto Velas",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "147": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -37.1638,
+    "lon": -56.8895,
+    "meanKtsByMonth": [
+      9.97,
+      9.71,
+      9.36,
+      9.08,
+      8.73,
+      8.06,
+      8.59,
+      9.87,
+      8.81,
+      10.06,
+      10.3,
+      10.18
+    ],
+    "name": "Carilo",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "148": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -47.73,
+    "lon": -65.02,
+    "meanKtsByMonth": [
+      13.77,
+      15.34,
+      16.05,
+      16.68,
+      17.38,
+      17.08,
+      16.24,
+      15.41,
+      14.55,
+      14.47,
+      14.01,
+      13.96
+    ],
+    "name": "Puerto Madryn",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "149": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -40.7583,
+    "lon": -64.9367,
+    "meanKtsByMonth": [
+      10.66,
+      10.68,
+      10.74,
+      10.52,
+      9.66,
+      10.37,
+      10.23,
+      9.93,
+      10.5,
+      10.18,
+      11.17,
+      10.71
+    ],
+    "name": "San Antonio Oeste (Las Grutas Rio Negro)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "150": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -45.9817,
+    "lon": -67.5439,
+    "meanKtsByMonth": [
+      10.99,
+      10.76,
+      11.93,
+      10.45,
+      9.62,
+      8.63,
+      9.61,
+      10.68,
+      11.05,
+      11.19,
+      12.16,
+      11.33
+    ],
+    "name": "Comodoro Rivadavia (Rada Tilly)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "152": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 51,
+    "lat": -3.6246,
+    "lon": -38.7299,
+    "meanKtsByMonth": [
+      10.16,
+      9.61,
+      7.55,
+      7.23,
+      9.39,
+      10.25,
+      11.68,
+      12.85,
+      14.03,
+      13.75,
+      12.47,
+      11.87
+    ],
+    "name": "Cumbuco (Ceara)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "153": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -3.4,
+    "lon": -38.99,
+    "meanKtsByMonth": [
+      10.0,
+      9.45,
+      7.41,
+      7.05,
+      9.19,
+      10.15,
+      11.49,
+      12.83,
+      14.21,
+      13.9,
+      12.64,
+      12.21
+    ],
+    "name": "Paracuru",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "154": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -2.79,
+    "lon": -40.51,
+    "meanKtsByMonth": [
+      10.03,
+      9.27,
+      7.28,
+      6.7,
+      8.37,
+      9.35,
+      11.15,
+      12.54,
+      14.51,
+      15.05,
+      13.56,
+      12.54
+    ],
+    "name": "Jericoacoara",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "155": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -5.87,
+    "lon": -35.17,
+    "meanKtsByMonth": [
+      9.54,
+      9.91,
+      8.65,
+      8.57,
+      9.74,
+      10.49,
+      12.02,
+      12.62,
+      13.13,
+      12.15,
+      10.72,
+      10.51
+    ],
+    "name": "Pirangi (Natal)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "156": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -12.9445,
+    "lon": -38.334,
+    "meanKtsByMonth": [
+      7.51,
+      7.04,
+      6.76,
+      6.47,
+      6.97,
+      7.77,
+      8.08,
+      8.39,
+      8.35,
+      9.05,
+      8.97,
+      8.82
+    ],
+    "name": "Stella Maris (Salvador de Bahia)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "157": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": -22.73,
+    "lon": -41.88,
+    "meanKtsByMonth": [
+      9.17,
+      8.05,
+      9.36,
+      7.85,
+      8.49,
+      8.01,
+      8.62,
+      9.82,
+      11.84,
+      9.98,
+      10.05,
+      9.43
+    ],
+    "name": "Buzios",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "158": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -23.0157,
+    "lon": -43.3056,
+    "meanKtsByMonth": [
+      4.9,
+      4.56,
+      5.02,
+      5.04,
+      4.9,
+      4.79,
+      4.93,
+      5.65,
+      6.13,
+      6.05,
+      5.76,
+      5.53
+    ],
+    "name": "Barra da Tijuca (Rio de Janeiro)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "159": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -27.677,
+    "lon": -48.4783,
+    "meanKtsByMonth": [
+      9.26,
+      7.89,
+      8.6,
+      8.74,
+      8.45,
+      8.61,
+      9.17,
+      10.02,
+      10.05,
+      9.83,
+      10.27,
+      9.45
+    ],
+    "name": "Campeche (Florianopolis)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "16": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 7,
+    "lat": 35.22,
+    "lon": -75.53,
+    "meanKtsByMonth": [
+      15.88,
+      15.91,
+      16.05,
+      14.79,
+      14.04,
+      11.83,
+      12.91,
+      11.82,
+      13.74,
+      13.98,
+      15.43,
+      15.68
+    ],
+    "name": "Cape Hatteras",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "160": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -32.05,
+    "lon": -52.02,
+    "meanKtsByMonth": [
+      9.94,
+      9.99,
+      9.51,
+      9.44,
+      9.52,
+      9.23,
+      9.37,
+      10.01,
+      10.55,
+      11.21,
+      11.28,
+      11.07
+    ],
+    "name": "Rio Grande",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "162": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -33.96,
+    "lon": -71.87,
+    "meanKtsByMonth": [
+      10.27,
+      9.46,
+      9.13,
+      8.04,
+      5.61,
+      6.72,
+      6.1,
+      7.12,
+      7.85,
+      8.98,
+      10.47,
+      10.66
+    ],
+    "name": "Matanzas",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "163": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -27.73,
+    "lon": -71.03,
+    "meanKtsByMonth": [
+      9.62,
+      8.57,
+      8.02,
+      7.08,
+      6.22,
+      6.1,
+      6.24,
+      7.4,
+      9.02,
+      8.94,
+      9.67,
+      9.7
+    ],
+    "name": "Bahia inglesa",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "164": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -23.26,
+    "lon": -70.5,
+    "meanKtsByMonth": [
+      9.15,
+      8.81,
+      8.41,
+      8.02,
+      7.34,
+      6.48,
+      6.88,
+      7.59,
+      9.14,
+      9.13,
+      9.29,
+      9.82
+    ],
+    "name": "Antofagasta (La Riconada)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "165": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -36.36,
+    "lon": -56.71,
+    "meanKtsByMonth": [
+      9.94,
+      9.4,
+      9.17,
+      9.05,
+      8.46,
+      7.83,
+      8.47,
+      9.58,
+      8.74,
+      9.91,
+      10.29,
+      10.11
+    ],
+    "name": "San Clemente del Tuyu",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "168": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -0.9633,
+    "lon": -80.8331,
+    "meanKtsByMonth": [
+      7.35,
+      5.9,
+      5.36,
+      6.25,
+      8.12,
+      8.61,
+      9.19,
+      9.59,
+      9.75,
+      9.64,
+      9.7,
+      9.41
+    ],
+    "name": "Santa Marianita",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "169": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -2.1796,
+    "lon": -80.964,
+    "meanKtsByMonth": [
+      7.02,
+      6.24,
+      5.53,
+      5.88,
+      7.12,
+      7.41,
+      7.66,
+      7.92,
+      7.88,
+      7.67,
+      7.78,
+      7.48
+    ],
+    "name": "Salinas",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "17": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      9,
+      11,
+      12
+    ],
+    "dbSpotId": 8,
+    "lat": 34.21,
+    "lon": -77.79,
+    "meanKtsByMonth": [
+      8.17,
+      8.11,
+      8.86,
+      8.87,
+      8.54,
+      7.58,
+      6.81,
+      6.74,
+      7.43,
+      6.67,
+      7.6,
+      7.45
+    ],
+    "name": "Wrightsville (Sullivan's Island), SC",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "171": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -4.02,
+    "lon": -81.05,
+    "meanKtsByMonth": [
+      6.73,
+      6.34,
+      5.83,
+      5.81,
+      6.21,
+      6.26,
+      6.74,
+      7.06,
+      7.23,
+      7.13,
+      7.95,
+      8.18
+    ],
+    "name": "Mancora",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "172": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -7.4092,
+    "lon": -79.5833,
+    "meanKtsByMonth": [
+      10.62,
+      9.83,
+      9.3,
+      11.35,
+      13.08,
+      12.71,
+      12.41,
+      12.68,
+      12.92,
+      13.23,
+      12.27,
+      11.44
+    ],
+    "name": "Pacasmayo",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "173": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -13.8,
+    "lon": -76.24,
+    "meanKtsByMonth": [
+      9.23,
+      9.09,
+      8.71,
+      8.67,
+      7.17,
+      6.69,
+      6.47,
+      7.15,
+      7.87,
+      8.66,
+      9.0,
+      8.89
+    ],
+    "name": "San Andres",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "174": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -4.21,
+    "lon": -81.17,
+    "meanKtsByMonth": [
+      9.91,
+      8.51,
+      7.92,
+      8.5,
+      10.44,
+      10.9,
+      11.15,
+      11.58,
+      11.68,
+      11.47,
+      11.21,
+      11.29
+    ],
+    "name": "El Nuro (Cabo Blanco)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "177": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -34.9233,
+    "lon": -56.1508,
+    "meanKtsByMonth": [
+      10.31,
+      9.83,
+      9.71,
+      9.06,
+      9.5,
+      8.64,
+      9.88,
+      10.77,
+      10.37,
+      10.99,
+      11.29,
+      10.6
+    ],
+    "name": "Montevideo - Playa La Estacada",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "178": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -34.77,
+    "lon": -54.57,
+    "meanKtsByMonth": [
+      10.11,
+      9.76,
+      9.23,
+      8.85,
+      9.19,
+      8.54,
+      9.34,
+      10.34,
+      9.83,
+      10.6,
+      11.18,
+      10.57
+    ],
+    "name": "Laguna Garzon",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "18": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": 9,
+    "lat": 20.8965,
+    "lon": -156.4533,
+    "meanKtsByMonth": [
+      7.3,
+      12.08,
+      11.13,
+      13.51,
+      12.73,
+      15.62,
+      17.28,
+      15.45,
+      14.02,
+      10.94,
+      12.51,
+      10.27
+    ],
+    "name": "Maui",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "180": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -34.4817,
+    "lon": -57.8492,
+    "meanKtsByMonth": [
+      8.84,
+      8.64,
+      8.71,
+      8.29,
+      8.25,
+      7.75,
+      8.33,
+      9.21,
+      9.01,
+      9.66,
+      9.97,
+      9.13
+    ],
+    "name": "Colonial del Sacramento",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "181": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -34.97,
+    "lon": -54.95,
+    "meanKtsByMonth": [
+      10.01,
+      9.59,
+      9.13,
+      8.78,
+      9.31,
+      8.71,
+      9.46,
+      10.42,
+      9.56,
+      10.38,
+      10.69,
+      10.01
+    ],
+    "name": "Punta del Este",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "187": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 43.25,
+    "lon": 16.63,
+    "meanKtsByMonth": [
+      5.64,
+      5.4,
+      6.3,
+      6.0,
+      5.69,
+      5.06,
+      5.2,
+      4.63,
+      5.32,
+      4.28,
+      4.7,
+      4.69
+    ],
+    "name": "Brac (Bol)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "188": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": 44.12,
+    "lon": 15.23,
+    "meanKtsByMonth": [
+      7.07,
+      7.09,
+      7.7,
+      7.22,
+      6.42,
+      6.25,
+      6.67,
+      6.71,
+      6.52,
+      5.85,
+      6.4,
+      6.07
+    ],
+    "name": "Zadar",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "189": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": 42.977,
+    "lon": 17.103,
+    "meanKtsByMonth": [
+      5.79,
+      5.92,
+      7.2,
+      6.28,
+      6.61,
+      5.63,
+      6.24,
+      5.97,
+      6.36,
+      5.28,
+      6.07,
+      4.98
+    ],
+    "name": "Peljesac",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "19": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": 10,
+    "lat": 45.72,
+    "lon": -121.51,
+    "meanKtsByMonth": [
+      3.35,
+      4.06,
+      4.35,
+      5.52,
+      6.53,
+      6.67,
+      6.77,
+      6.29,
+      5.57,
+      3.83,
+      3.67,
+      3.19
+    ],
+    "name": "Hood River (Gorge) OR",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "192": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      9,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 44.25,
+    "lon": 15.182,
+    "meanKtsByMonth": [
+      7.59,
+      6.74,
+      7.12,
+      6.67,
+      5.83,
+      5.61,
+      6.1,
+      6.23,
+      6.12,
+      5.16,
+      6.45,
+      6.29
+    ],
+    "name": "Sabunike, Nin",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "196": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 54.7679,
+    "lon": 17.5578,
+    "meanKtsByMonth": [
+      12.04,
+      12.07,
+      9.06,
+      9.92,
+      8.57,
+      8.11,
+      9.37,
+      7.86,
+      8.62,
+      10.37,
+      9.15,
+      10.42
+    ],
+    "name": "Leba",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "198": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 54.72,
+    "lon": 18.63,
+    "meanKtsByMonth": [
+      12.19,
+      12.09,
+      9.57,
+      10.39,
+      9.31,
+      8.5,
+      9.23,
+      8.13,
+      8.92,
+      10.63,
+      9.36,
+      10.3
+    ],
+    "name": "Hel",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "199": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 53.92,
+    "lon": 14.2921,
+    "meanKtsByMonth": [
+      11.94,
+      12.18,
+      9.58,
+      10.78,
+      9.35,
+      8.5,
+      9.31,
+      8.34,
+      9.03,
+      10.13,
+      9.53,
+      10.07
+    ],
+    "name": "Swinoujscie",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "20": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "dbSpotId": 11,
+    "lat": 26.08,
+    "lon": -97.15,
+    "meanKtsByMonth": [
+      10.78,
+      11.51,
+      12.15,
+      12.83,
+      11.71,
+      11.21,
+      10.19,
+      8.83,
+      7.75,
+      9.58,
+      10.2,
+      9.06
+    ],
+    "name": "South Padre, TX",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "201": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 36.0,
+    "lon": -5.65,
+    "meanKtsByMonth": [
+      11.65,
+      13.12,
+      11.0,
+      11.14,
+      10.53,
+      11.22,
+      9.9,
+      9.14,
+      9.6,
+      10.87,
+      8.66,
+      9.1
+    ],
+    "name": "Tarifa",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "202": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 27.85,
+    "lon": -15.35,
+    "meanKtsByMonth": [
+      9.0,
+      9.82,
+      12.02,
+      12.18,
+      14.09,
+      13.7,
+      17.86,
+      16.54,
+      12.57,
+      9.83,
+      9.62,
+      7.28
+    ],
+    "name": "Canary Islands - Gran Canaria (Vargas)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "203": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 28.33,
+    "lon": -14.0,
+    "meanKtsByMonth": [
+      9.05,
+      9.17,
+      10.5,
+      10.03,
+      10.45,
+      10.44,
+      11.86,
+      11.26,
+      9.39,
+      8.07,
+      8.19,
+      8.32
+    ],
+    "name": "Canary Islands - Fuerteventura (Rene Egli School and Coralejo)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "205": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      9,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 28.31,
+    "lon": -16.56,
+    "meanKtsByMonth": [
+      3.81,
+      4.37,
+      4.9,
+      4.56,
+      4.09,
+      3.91,
+      2.99,
+      2.98,
+      4.44,
+      4.11,
+      3.66,
+      4.12
+    ],
+    "name": "Tenerife",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "206": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      4,
+      5,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 42.2,
+    "lon": 3.11,
+    "meanKtsByMonth": [
+      5.9,
+      6.67,
+      7.26,
+      9.08,
+      8.18,
+      7.22,
+      7.27,
+      7.42,
+      6.66,
+      6.23,
+      6.09,
+      5.11
+    ],
+    "name": "San Pere Pescador",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "207": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      6,
+      7,
+      8,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 41.38,
+    "lon": 2.19,
+    "meanKtsByMonth": [
+      5.36,
+      6.08,
+      7.8,
+      7.35,
+      6.23,
+      6.88,
+      7.11,
+      6.57,
+      6.05,
+      6.31,
+      5.83,
+      4.81
+    ],
+    "name": "Barcelona",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "21": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 12,
+    "lat": 25.78,
+    "lon": -80.12,
+    "meanKtsByMonth": [
+      8.74,
+      8.88,
+      9.9,
+      9.52,
+      7.56,
+      6.53,
+      6.58,
+      7.04,
+      6.24,
+      8.44,
+      8.8,
+      8.88
+    ],
+    "name": "Miami",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "211": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 47.93,
+    "lon": -4.38,
+    "meanKtsByMonth": [
+      9.92,
+      10.39,
+      11.2,
+      9.84,
+      8.76,
+      8.12,
+      8.95,
+      8.33,
+      8.84,
+      9.58,
+      11.71,
+      11.05
+    ],
+    "name": "Penhors",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "212": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 43.48,
+    "lon": -1.57,
+    "meanKtsByMonth": [
+      6.02,
+      6.61,
+      6.87,
+      6.98,
+      6.45,
+      5.94,
+      5.91,
+      5.98,
+      6.09,
+      6.31,
+      7.38,
+      6.67
+    ],
+    "name": "Biarritz",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "213": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 44.66,
+    "lon": -1.15,
+    "meanKtsByMonth": [
+      7.5,
+      7.61,
+      7.89,
+      7.98,
+      7.28,
+      6.16,
+      6.67,
+      6.53,
+      6.79,
+      7.45,
+      9.03,
+      7.92
+    ],
+    "name": "Bassin d'Arcachon",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "214": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 45.68,
+    "lon": -1.18,
+    "meanKtsByMonth": [
+      8.86,
+      8.77,
+      9.46,
+      9.19,
+      8.32,
+      7.04,
+      7.64,
+      7.16,
+      7.96,
+      8.82,
+      10.2,
+      9.41
+    ],
+    "name": "La Palmyre",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "216": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 50.73,
+    "lon": 1.59,
+    "meanKtsByMonth": [
+      12.16,
+      13.11,
+      11.11,
+      11.58,
+      9.48,
+      9.84,
+      10.48,
+      9.57,
+      9.74,
+      10.6,
+      12.23,
+      12.68
+    ],
+    "name": "Boulogne-sur-mer",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "217": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 43.0,
+    "lon": 4.0,
+    "meanKtsByMonth": [
+      15.3,
+      14.82,
+      14.58,
+      13.7,
+      10.68,
+      10.77,
+      10.7,
+      10.44,
+      11.81,
+      11.82,
+      14.71,
+      14.31
+    ],
+    "name": "Golfe du Lion",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "218": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 43.3,
+    "lon": 5.38,
+    "meanKtsByMonth": [
+      9.44,
+      9.67,
+      10.57,
+      10.81,
+      8.01,
+      9.2,
+      9.45,
+      8.96,
+      9.87,
+      8.71,
+      9.11,
+      9.03
+    ],
+    "name": "Marseille",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "219": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      6,
+      7,
+      8,
+      9,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": 41.71,
+    "lon": 8.82,
+    "meanKtsByMonth": [
+      4.24,
+      4.31,
+      5.51,
+      5.52,
+      4.1,
+      4.53,
+      4.54,
+      4.64,
+      5.03,
+      4.21,
+      5.4,
+      4.29
+    ],
+    "name": "Corsica (Porto Pollo)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "22": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 13,
+    "lat": 24.92,
+    "lon": -80.63,
+    "meanKtsByMonth": [
+      11.48,
+      11.12,
+      11.88,
+      11.55,
+      8.37,
+      8.4,
+      8.49,
+      9.16,
+      8.24,
+      11.54,
+      12.27,
+      13.08
+    ],
+    "name": "Islamorada, FL",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "220": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 51.062,
+    "lon": 2.352,
+    "meanKtsByMonth": [
+      10.37,
+      11.35,
+      9.57,
+      10.46,
+      8.51,
+      8.47,
+      9.11,
+      8.46,
+      8.47,
+      8.69,
+      9.99,
+      10.45
+    ],
+    "name": "Dunkerke",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "222": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      3,
+      4,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 39.035,
+    "lon": 8.5734,
+    "meanKtsByMonth": [
+      9.9,
+      9.19,
+      11.02,
+      11.59,
+      8.83,
+      10.34,
+      9.67,
+      9.8,
+      9.73,
+      9.46,
+      9.44,
+      9.38
+    ],
+    "name": "Sardinia - Porto Botte",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "223": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      8,
+      9,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 41.18,
+    "lon": 9.38,
+    "meanKtsByMonth": [
+      12.62,
+      11.27,
+      12.69,
+      13.06,
+      10.11,
+      10.69,
+      11.64,
+      10.65,
+      10.79,
+      9.54,
+      12.46,
+      10.89
+    ],
+    "name": "Sardinia - Porto Pollo",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "224": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      9,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 38.22,
+    "lon": 13.33,
+    "meanKtsByMonth": [
+      6.21,
+      5.74,
+      6.45,
+      6.64,
+      4.61,
+      4.71,
+      4.99,
+      5.08,
+      5.68,
+      4.26,
+      5.89,
+      5.59
+    ],
+    "name": "Sicily - Mondello",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "225": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": 45.68,
+    "lon": 13.443,
+    "meanKtsByMonth": [
+      4.48,
+      4.78,
+      6.09,
+      6.08,
+      6.26,
+      5.61,
+      5.51,
+      5.47,
+      5.86,
+      5.8,
+      5.16,
+      4.6
+    ],
+    "name": "Grado Pinieta",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "226": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      3,
+      4,
+      9,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": 40.79,
+    "lon": 9.67,
+    "meanKtsByMonth": [
+      7.73,
+      6.89,
+      8.81,
+      9.62,
+      7.02,
+      7.69,
+      7.42,
+      7.42,
+      8.08,
+      6.7,
+      8.07,
+      6.92
+    ],
+    "name": "San Teodoro La Cinta",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "227": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 45.77,
+    "lon": 13.53,
+    "meanKtsByMonth": [
+      3.17,
+      3.68,
+      4.62,
+      4.81,
+      4.81,
+      4.42,
+      4.08,
+      3.97,
+      4.31,
+      4.07,
+      3.42,
+      2.97
+    ],
+    "name": "Marina Julia",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "228": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 37.8075,
+    "lon": 12.4339,
+    "meanKtsByMonth": [
+      8.02,
+      8.05,
+      9.12,
+      8.82,
+      7.47,
+      6.97,
+      7.58,
+      7.26,
+      8.28,
+      7.06,
+      7.86,
+      7.99
+    ],
+    "name": "Sicily Marsala",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "229": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      9,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 37.56,
+    "lon": 12.67,
+    "meanKtsByMonth": [
+      8.17,
+      8.24,
+      9.74,
+      9.36,
+      8.1,
+      7.18,
+      7.51,
+      7.15,
+      8.21,
+      7.19,
+      8.03,
+      8.13
+    ],
+    "name": "Sicily Puzziteddu",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "23": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      10,
+      11
+    ],
+    "dbSpotId": 14,
+    "lat": 41.8624,
+    "lon": -87.6095,
+    "meanKtsByMonth": [
+      10.27,
+      10.81,
+      11.26,
+      11.81,
+      10.12,
+      10.01,
+      8.03,
+      8.63,
+      8.79,
+      10.52,
+      10.13,
+      8.97
+    ],
+    "name": "Chicago",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "230": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      5,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": 36.67,
+    "lon": 15.05,
+    "meanKtsByMonth": [
+      7.85,
+      8.04,
+      9.03,
+      10.28,
+      8.53,
+      7.54,
+      6.75,
+      6.8,
+      8.02,
+      6.11,
+      8.1,
+      7.37
+    ],
+    "name": "Sicily Portopalo",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "231": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 42.0291,
+    "lon": 11.8538,
+    "meanKtsByMonth": [
+      6.58,
+      6.69,
+      7.47,
+      6.95,
+      5.91,
+      6.23,
+      6.26,
+      5.93,
+      6.63,
+      6.31,
+      6.75,
+      6.33
+    ],
+    "name": "Santa Marinella",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "232": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 40.78,
+    "lon": 40.78,
+    "meanKtsByMonth": [
+      4.3,
+      4.51,
+      4.76,
+      4.4,
+      4.09,
+      4.0,
+      3.46,
+      3.46,
+      3.77,
+      3.7,
+      4.31,
+      3.82
+    ],
+    "name": "Capo Miseno",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "233": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 40.71,
+    "lon": 17.8,
+    "meanKtsByMonth": [
+      9.8,
+      9.23,
+      8.99,
+      8.95,
+      8.27,
+      8.65,
+      9.28,
+      9.27,
+      9.05,
+      8.36,
+      8.47,
+      7.98
+    ],
+    "name": "Apani Punta Pene",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "234": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      9,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 44.392,
+    "lon": 8.9613,
+    "meanKtsByMonth": [
+      7.08,
+      6.32,
+      6.82,
+      6.42,
+      5.62,
+      5.29,
+      5.28,
+      5.14,
+      6.42,
+      5.66,
+      7.19,
+      7.07
+    ],
+    "name": "Genova",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "236": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 52.87,
+    "lon": 5.37,
+    "meanKtsByMonth": [
+      13.46,
+      14.08,
+      11.02,
+      11.96,
+      9.37,
+      9.74,
+      11.01,
+      9.55,
+      9.85,
+      11.64,
+      12.66,
+      13.22
+    ],
+    "name": "Stavoren",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "237": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 52.74,
+    "lon": 5.16,
+    "meanKtsByMonth": [
+      12.7,
+      13.35,
+      10.81,
+      11.74,
+      9.3,
+      9.63,
+      10.49,
+      9.35,
+      9.36,
+      11.13,
+      11.99,
+      12.53
+    ],
+    "name": "Medemblik",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "238": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 52.6181,
+    "lon": 5.075,
+    "meanKtsByMonth": [
+      10.9,
+      11.75,
+      9.7,
+      10.75,
+      8.52,
+      8.78,
+      9.46,
+      8.47,
+      8.05,
+      9.62,
+      9.94,
+      10.57
+    ],
+    "name": "Hoorn",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "239": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 52.461135,
+    "lon": 5.041595,
+    "meanKtsByMonth": [
+      11.7,
+      12.6,
+      10.27,
+      11.53,
+      8.91,
+      9.37,
+      10.09,
+      9.1,
+      8.61,
+      10.24,
+      10.78,
+      11.49
+    ],
+    "name": "Monnickendam",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "24": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      11,
+      12
+    ],
+    "dbSpotId": 15,
+    "lat": 42.01,
+    "lon": -70.15,
+    "meanKtsByMonth": [
+      16.1,
+      16.01,
+      15.25,
+      12.91,
+      12.38,
+      10.77,
+      10.43,
+      10.12,
+      11.6,
+      12.42,
+      15.52,
+      15.93
+    ],
+    "name": "Cape Cod",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "240": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      7,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 52.33,
+    "lon": 5.13,
+    "meanKtsByMonth": [
+      10.65,
+      11.65,
+      9.31,
+      10.64,
+      8.23,
+      8.79,
+      9.36,
+      8.33,
+      7.91,
+      9.25,
+      9.81,
+      10.25
+    ],
+    "name": "Muiderberg",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "241": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 52.4718,
+    "lon": 4.5716,
+    "meanKtsByMonth": [
+      12.14,
+      12.84,
+      10.02,
+      11.35,
+      8.67,
+      9.04,
+      10.39,
+      9.14,
+      8.69,
+      10.45,
+      10.93,
+      11.51
+    ],
+    "name": "IJMuiden and Wijk aan Zee",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "242": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 52.3856,
+    "lon": 4.5307,
+    "meanKtsByMonth": [
+      13.69,
+      14.17,
+      11.02,
+      12.52,
+      9.72,
+      10.36,
+      11.89,
+      10.58,
+      10.22,
+      12.16,
+      13.3,
+      13.63
+    ],
+    "name": "Zandvoort",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "243": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 52.27,
+    "lon": 4.45,
+    "meanKtsByMonth": [
+      12.18,
+      12.97,
+      10.1,
+      11.5,
+      8.9,
+      9.32,
+      10.51,
+      9.39,
+      8.94,
+      10.54,
+      11.35,
+      11.81
+    ],
+    "name": "Noordwijk",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "244": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 52.1066,
+    "lon": 4.2654,
+    "meanKtsByMonth": [
+      12.8,
+      13.65,
+      10.48,
+      11.93,
+      9.32,
+      9.67,
+      10.67,
+      9.61,
+      9.32,
+      10.89,
+      11.73,
+      12.2
+    ],
+    "name": "Scheveningen",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "248": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 53.8,
+    "lon": 7.2,
+    "meanKtsByMonth": [
+      19.1,
+      18.35,
+      13.94,
+      14.58,
+      12.24,
+      12.17,
+      14.23,
+      12.01,
+      13.63,
+      16.29,
+      17.48,
+      18.14
+    ],
+    "name": "Nordemey",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "249": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 54.3228,
+    "lon": 8.5999,
+    "meanKtsByMonth": [
+      13.45,
+      13.56,
+      10.09,
+      10.67,
+      9.63,
+      9.25,
+      11.03,
+      8.68,
+      9.33,
+      11.38,
+      11.69,
+      12.4
+    ],
+    "name": "St. Peter Ordings",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "25": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      9,
+      11,
+      12
+    ],
+    "dbSpotId": 16,
+    "lat": 36.85,
+    "lon": -75.95,
+    "meanKtsByMonth": [
+      10.56,
+      10.28,
+      10.92,
+      10.55,
+      10.27,
+      8.15,
+      7.55,
+      7.33,
+      9.41,
+      8.57,
+      9.12,
+      9.08
+    ],
+    "name": "Virginia Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "250": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 54.9,
+    "lon": 8.2,
+    "meanKtsByMonth": [
+      17.65,
+      17.52,
+      13.77,
+      13.95,
+      12.77,
+      11.8,
+      14.66,
+      12.08,
+      13.49,
+      16.59,
+      16.51,
+      17.37
+    ],
+    "name": "Sylt",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "251": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 54.5,
+    "lon": 11.2,
+    "meanKtsByMonth": [
+      14.41,
+      14.23,
+      11.23,
+      11.55,
+      11.21,
+      9.81,
+      11.84,
+      9.73,
+      11.11,
+      12.49,
+      12.57,
+      12.54
+    ],
+    "name": "Fehmarn",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "253": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 56.02,
+    "lon": 8.13,
+    "meanKtsByMonth": [
+      12.96,
+      13.24,
+      10.67,
+      11.13,
+      10.85,
+      10.09,
+      11.77,
+      10.1,
+      9.93,
+      12.3,
+      10.98,
+      11.86
+    ],
+    "name": "Hvide Sande",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "254": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      5,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 57.0447,
+    "lon": 8.4984,
+    "meanKtsByMonth": [
+      13.61,
+      13.79,
+      10.78,
+      11.46,
+      11.24,
+      10.51,
+      12.06,
+      10.66,
+      10.09,
+      12.81,
+      11.46,
+      12.24
+    ],
+    "name": "Klitmoller",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "255": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 55.73,
+    "lon": 8.17,
+    "meanKtsByMonth": [
+      11.19,
+      11.55,
+      9.25,
+      9.71,
+      9.31,
+      8.63,
+      10.13,
+      8.64,
+      8.57,
+      10.56,
+      9.51,
+      10.51
+    ],
+    "name": "Henne Strand",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "256": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 56.13,
+    "lon": 10.21,
+    "meanKtsByMonth": [
+      11.13,
+      11.22,
+      9.29,
+      9.69,
+      9.09,
+      8.5,
+      9.96,
+      8.23,
+      8.61,
+      10.56,
+      9.88,
+      9.86
+    ],
+    "name": "Akrogen",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "257": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 55.1271,
+    "lon": 8.48,
+    "meanKtsByMonth": [
+      18.35,
+      18.3,
+      14.07,
+      14.41,
+      13.83,
+      12.92,
+      15.74,
+      12.74,
+      13.87,
+      16.9,
+      16.74,
+      17.61
+    ],
+    "name": "Romo",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "259": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 36.42,
+    "lon": 28.16,
+    "meanKtsByMonth": [
+      8.62,
+      8.56,
+      9.0,
+      9.74,
+      9.09,
+      8.98,
+      8.38,
+      8.16,
+      8.64,
+      6.72,
+      7.58,
+      6.83
+    ],
+    "name": "Kremasti",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "26": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 17,
+    "lat": 28.3202,
+    "lon": -80.6078,
+    "meanKtsByMonth": [
+      8.25,
+      8.38,
+      8.85,
+      9.56,
+      7.77,
+      6.75,
+      5.65,
+      6.46,
+      6.13,
+      8.49,
+      9.04,
+      8.05
+    ],
+    "name": "Cocoa Beach, FL",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "260": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      7,
+      10,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": 37.09,
+    "lon": 25.3,
+    "meanKtsByMonth": [
+      11.63,
+      11.92,
+      11.0,
+      10.33,
+      8.98,
+      10.39,
+      13.18,
+      10.34,
+      10.24,
+      11.74,
+      11.08,
+      9.65
+    ],
+    "name": "Paros",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "261": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      6,
+      7,
+      8,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 37.45,
+    "lon": 25.37,
+    "meanKtsByMonth": [
+      13.67,
+      14.16,
+      12.68,
+      13.13,
+      11.8,
+      14.61,
+      17.93,
+      14.4,
+      13.46,
+      14.79,
+      12.98,
+      11.11
+    ],
+    "name": "Mikonos",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "262": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 36.43,
+    "lon": 28.15,
+    "meanKtsByMonth": [
+      8.62,
+      8.56,
+      9.0,
+      9.74,
+      9.09,
+      8.98,
+      8.38,
+      8.16,
+      8.64,
+      6.72,
+      7.58,
+      6.83
+    ],
+    "name": "Rhodes",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "263": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 39.7333,
+    "lon": 19.651,
+    "meanKtsByMonth": [
+      6.18,
+      6.55,
+      6.91,
+      6.66,
+      5.8,
+      5.4,
+      5.82,
+      5.31,
+      6.03,
+      5.65,
+      6.7,
+      5.87
+    ],
+    "name": "Arillas Beach / Corfu",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "264": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      6,
+      7
+    ],
+    "dbSpotId": null,
+    "lat": 36.9947,
+    "lon": 25.3914,
+    "meanKtsByMonth": [
+      10.57,
+      10.87,
+      10.12,
+      9.9,
+      8.6,
+      10.68,
+      13.41,
+      10.5,
+      9.97,
+      10.5,
+      10.17,
+      8.82
+    ],
+    "name": "Naxos / Glyfada",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "266": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      6,
+      7,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 38.33,
+    "lon": 26.3,
+    "meanKtsByMonth": [
+      12.71,
+      12.9,
+      11.92,
+      12.12,
+      10.84,
+      13.34,
+      15.79,
+      12.3,
+      11.94,
+      13.19,
+      11.89,
+      10.91
+    ],
+    "name": "Cesme",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "267": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      6,
+      7
+    ],
+    "dbSpotId": null,
+    "lat": 37.3453,
+    "lon": 27.3316,
+    "meanKtsByMonth": [
+      10.28,
+      10.05,
+      9.6,
+      9.98,
+      8.42,
+      9.9,
+      12.06,
+      8.97,
+      9.39,
+      8.56,
+      9.26,
+      8.65
+    ],
+    "name": "Didim",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "268": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      6,
+      7,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 38.29,
+    "lon": 26.26,
+    "meanKtsByMonth": [
+      12.71,
+      12.9,
+      11.92,
+      12.12,
+      10.84,
+      13.34,
+      15.79,
+      12.3,
+      11.94,
+      13.19,
+      11.89,
+      10.91
+    ],
+    "name": "Pirlanta",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "27": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 18,
+    "lat": 26.93,
+    "lon": -80.07,
+    "meanKtsByMonth": [
+      8.4,
+      8.34,
+      9.17,
+      9.05,
+      7.31,
+      6.23,
+      5.84,
+      6.67,
+      5.79,
+      8.35,
+      8.74,
+      8.63
+    ],
+    "name": "Jupiter FL",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "270": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 38.699578,
+    "lon": -9.400719,
+    "meanKtsByMonth": [
+      7.83,
+      7.99,
+      8.95,
+      8.49,
+      9.01,
+      9.06,
+      9.27,
+      9.67,
+      8.15,
+      8.11,
+      7.32,
+      7.66
+    ],
+    "name": "Estoril",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "271": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 38.7279,
+    "lon": -9.471,
+    "meanKtsByMonth": [
+      9.24,
+      9.46,
+      10.14,
+      10.79,
+      11.52,
+      11.48,
+      12.02,
+      12.67,
+      9.98,
+      9.67,
+      8.89,
+      9.04
+    ],
+    "name": "Guincho",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "272": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 37.13,
+    "lon": -8.62,
+    "meanKtsByMonth": [
+      7.45,
+      7.88,
+      8.22,
+      8.26,
+      8.13,
+      8.34,
+      7.71,
+      7.36,
+      7.24,
+      7.38,
+      6.54,
+      6.42
+    ],
+    "name": "Ria de Alvor",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "273": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 37.01,
+    "lon": -8.0,
+    "meanKtsByMonth": [
+      8.08,
+      8.33,
+      8.39,
+      8.35,
+      7.94,
+      8.18,
+      7.54,
+      6.75,
+      7.25,
+      7.75,
+      6.79,
+      7.08
+    ],
+    "name": "Faro",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "274": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 39.37,
+    "lon": -9.38,
+    "meanKtsByMonth": [
+      9.89,
+      9.97,
+      10.84,
+      10.88,
+      11.74,
+      11.23,
+      10.97,
+      11.7,
+      10.18,
+      10.48,
+      9.36,
+      10.09
+    ],
+    "name": "Peniche",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "276": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 53.37,
+    "lon": -6.15,
+    "meanKtsByMonth": [
+      10.38,
+      11.75,
+      10.57,
+      9.86,
+      8.35,
+      8.86,
+      8.75,
+      9.23,
+      9.35,
+      9.84,
+      9.95,
+      10.94
+    ],
+    "name": "Dollymount",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "277": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      8,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 52.92,
+    "lon": -9.35,
+    "meanKtsByMonth": [
+      10.03,
+      12.08,
+      9.94,
+      10.12,
+      8.82,
+      9.26,
+      9.24,
+      10.31,
+      9.25,
+      10.03,
+      10.6,
+      12.0
+    ],
+    "name": "Lahinch",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "279": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      8,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 54.31,
+    "lon": -8.57,
+    "meanKtsByMonth": [
+      13.0,
+      14.02,
+      11.75,
+      11.61,
+      10.0,
+      10.68,
+      11.02,
+      12.1,
+      11.58,
+      12.9,
+      13.33,
+      15.05
+    ],
+    "name": "Rosses Point",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "28": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 19,
+    "lat": 26.1289,
+    "lon": -80.1025,
+    "meanKtsByMonth": [
+      8.33,
+      8.36,
+      9.33,
+      9.13,
+      7.11,
+      6.1,
+      5.97,
+      6.53,
+      5.77,
+      8.05,
+      8.15,
+      8.36
+    ],
+    "name": "Fort Lauderdale FL",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "280": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 53.58,
+    "lon": -6.11,
+    "meanKtsByMonth": [
+      9.54,
+      10.8,
+      10.1,
+      9.34,
+      7.85,
+      8.22,
+      8.23,
+      8.93,
+      8.89,
+      9.59,
+      9.45,
+      10.74
+    ],
+    "name": "Skerries",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "286": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      5,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 55.712,
+    "lon": 13.0246,
+    "meanKtsByMonth": [
+      12.13,
+      12.22,
+      9.68,
+      9.52,
+      9.8,
+      8.56,
+      10.44,
+      8.57,
+      9.41,
+      11.02,
+      10.32,
+      10.28
+    ],
+    "name": "Habo Ljung",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "29": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": 20,
+    "lat": 33.71,
+    "lon": -118.07,
+    "meanKtsByMonth": [
+      5.35,
+      6.44,
+      7.27,
+      7.69,
+      7.67,
+      7.63,
+      7.39,
+      7.19,
+      6.87,
+      5.67,
+      5.51,
+      4.07
+    ],
+    "name": "Sunset Beach, FL",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "293": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      6,
+      7,
+      8,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 58.88,
+    "lon": 5.6,
+    "meanKtsByMonth": [
+      8.83,
+      9.32,
+      7.49,
+      7.41,
+      7.35,
+      7.62,
+      7.52,
+      7.67,
+      6.81,
+      8.43,
+      7.67,
+      8.17
+    ],
+    "name": "Stavanger",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "294": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": 59.913213,
+    "lon": 10.751812,
+    "meanKtsByMonth": [
+      5.32,
+      5.63,
+      4.86,
+      5.58,
+      5.41,
+      5.38,
+      5.57,
+      5.57,
+      5.5,
+      6.24,
+      5.95,
+      4.77
+    ],
+    "name": "South of Oslo",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "298": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 51.1,
+    "lon": 2.58,
+    "meanKtsByMonth": [
+      11.09,
+      11.93,
+      9.8,
+      10.8,
+      8.78,
+      8.73,
+      9.44,
+      8.82,
+      8.8,
+      9.14,
+      10.66,
+      11.17
+    ],
+    "name": "De Panne",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "30": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 33.7,
+    "lon": -118.28,
+    "meanKtsByMonth": [
+      5.18,
+      6.12,
+      6.68,
+      6.79,
+      6.51,
+      6.36,
+      6.18,
+      6.23,
+      6.08,
+      5.22,
+      5.06,
+      4.12
+    ],
+    "name": "Los Angeles",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "300": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 50.9333,
+    "lon": 0.7891,
+    "meanKtsByMonth": [
+      9.81,
+      11.08,
+      10.26,
+      10.31,
+      8.38,
+      8.87,
+      9.35,
+      8.83,
+      8.54,
+      9.05,
+      9.99,
+      10.34
+    ],
+    "name": "Camber Sands",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "301": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 50.800000000000004,
+    "lon": -0.52,
+    "meanKtsByMonth": [
+      10.17,
+      11.46,
+      10.62,
+      10.23,
+      8.41,
+      8.96,
+      9.69,
+      9.13,
+      8.94,
+      9.82,
+      10.97,
+      11.39
+    ],
+    "name": "Littlehampton Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "302": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 51.3325,
+    "lon": -2.9838,
+    "meanKtsByMonth": [
+      10.51,
+      12.76,
+      10.85,
+      10.44,
+      9.26,
+      9.36,
+      10.16,
+      9.67,
+      9.46,
+      9.53,
+      10.79,
+      11.98
+    ],
+    "name": "Weston-Super-Mare",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "304": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 56.53,
+    "lon": -6.79,
+    "meanKtsByMonth": [
+      18.02,
+      18.33,
+      15.0,
+      14.04,
+      12.84,
+      13.16,
+      12.38,
+      15.01,
+      14.8,
+      17.61,
+      15.99,
+      17.79
+    ],
+    "name": "Gott Bay (Tiree Island)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "305": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 55.97,
+    "lon": -2.92,
+    "meanKtsByMonth": [
+      11.4,
+      12.25,
+      8.85,
+      8.81,
+      7.94,
+      8.79,
+      8.51,
+      9.51,
+      8.64,
+      10.57,
+      8.59,
+      10.61
+    ],
+    "name": "Longniddry",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "306": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      8,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 56.3455,
+    "lon": -2.8056,
+    "meanKtsByMonth": [
+      10.65,
+      11.79,
+      9.17,
+      9.68,
+      8.65,
+      9.02,
+      8.69,
+      9.82,
+      9.18,
+      11.24,
+      8.85,
+      10.56
+    ],
+    "name": "Saint Andrews",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "31": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": 21,
+    "lat": 37.76,
+    "lon": -122.51,
+    "meanKtsByMonth": [
+      8.33,
+      9.25,
+      10.57,
+      12.1,
+      12.82,
+      13.54,
+      12.78,
+      12.12,
+      10.47,
+      8.72,
+      7.69,
+      7.45
+    ],
+    "name": "San Francisco (Ocean beach)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "320": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": -20.16,
+    "lon": 57.51,
+    "meanKtsByMonth": [
+      11.18,
+      13.76,
+      12.11,
+      11.9,
+      12.99,
+      13.7,
+      13.69,
+      14.28,
+      14.68,
+      12.11,
+      10.67,
+      10.35
+    ],
+    "name": "Le Morne",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "323": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -33.925278,
+    "lon": 18.423889,
+    "meanKtsByMonth": [
+      9.74,
+      9.43,
+      9.28,
+      8.15,
+      6.94,
+      8.16,
+      7.91,
+      8.38,
+      8.71,
+      8.92,
+      9.24,
+      9.76
+    ],
+    "name": "Cape Town",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "324": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -34.07,
+    "lon": 18.28,
+    "meanKtsByMonth": [
+      12.15,
+      11.69,
+      11.71,
+      10.72,
+      9.22,
+      10.35,
+      10.55,
+      11.08,
+      11.27,
+      12.06,
+      12.16,
+      12.56
+    ],
+    "name": "Muizenberg",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "325": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      6,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -23.1,
+    "lon": 28.45,
+    "meanKtsByMonth": [
+      6.96,
+      6.54,
+      6.71,
+      5.9,
+      5.62,
+      6.92,
+      6.16,
+      6.99,
+      7.92,
+      8.45,
+      7.99,
+      7.82
+    ],
+    "name": "Langebaan",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "326": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -29.666667,
+    "lon": 31.116667,
+    "meanKtsByMonth": [
+      9.46,
+      9.0,
+      9.51,
+      7.79,
+      7.05,
+      6.15,
+      7.17,
+      8.41,
+      8.81,
+      9.65,
+      9.3,
+      9.38
+    ],
+    "name": "Umdloti Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "327": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -29.883333,
+    "lon": 31.05,
+    "meanKtsByMonth": [
+      10.31,
+      10.19,
+      10.86,
+      9.26,
+      8.72,
+      7.41,
+      8.77,
+      10.23,
+      10.51,
+      11.31,
+      10.64,
+      10.42
+    ],
+    "name": "Durban",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "329": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": -6.13333,
+    "lon": 39.3667,
+    "meanKtsByMonth": [
+      8.91,
+      8.84,
+      7.5,
+      6.79,
+      8.76,
+      9.38,
+      8.85,
+      8.58,
+      8.31,
+      8.11,
+      6.74,
+      7.08
+    ],
+    "name": "Zanzibar",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "334": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": -3.23,
+    "lon": 40.1,
+    "meanKtsByMonth": [
+      8.38,
+      8.53,
+      7.96,
+      9.34,
+      12.47,
+      13.22,
+      12.08,
+      11.85,
+      11.14,
+      9.66,
+      6.17,
+      6.54
+    ],
+    "name": "Che Shale",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "335": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": -3.35,
+    "lon": 40.016667,
+    "meanKtsByMonth": [
+      8.25,
+      8.52,
+      8.1,
+      9.59,
+      12.54,
+      13.34,
+      12.27,
+      11.91,
+      11.07,
+      9.56,
+      6.33,
+      6.19
+    ],
+    "name": "Watamu",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "337": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": -4.05,
+    "lon": 39.695463,
+    "meanKtsByMonth": [
+      8.36,
+      8.63,
+      7.96,
+      9.09,
+      11.2,
+      11.92,
+      11.02,
+      10.33,
+      9.72,
+      8.49,
+      6.32,
+      6.03
+    ],
+    "name": "Nyali",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "339": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 16.716667,
+    "lon": -22.933333,
+    "meanKtsByMonth": [
+      11.76,
+      13.61,
+      13.26,
+      12.08,
+      12.73,
+      11.78,
+      9.12,
+      8.79,
+      10.47,
+      10.44,
+      11.97,
+      12.3
+    ],
+    "name": "Sal",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "34": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": 22,
+    "lat": 49.68,
+    "lon": -123.17,
+    "meanKtsByMonth": [
+      1.96,
+      1.99,
+      2.09,
+      2.47,
+      2.83,
+      3.16,
+      3.18,
+      2.89,
+      2.62,
+      2.15,
+      2.0,
+      1.93
+    ],
+    "name": "Squamish",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "341": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 26.733333,
+    "lon": 33.933333,
+    "meanKtsByMonth": [
+      10.15,
+      12.06,
+      12.0,
+      11.59,
+      13.16,
+      14.12,
+      12.62,
+      14.48,
+      14.19,
+      13.17,
+      11.54,
+      10.0
+    ],
+    "name": "Safaga",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "343": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 27.257778,
+    "lon": 33.811667,
+    "meanKtsByMonth": [
+      11.71,
+      12.79,
+      12.77,
+      12.14,
+      13.34,
+      14.67,
+      13.18,
+      15.07,
+      14.39,
+      13.65,
+      11.71,
+      10.44
+    ],
+    "name": "Hurghada",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "344": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": 27.912222,
+    "lon": 34.329722,
+    "meanKtsByMonth": [
+      5.42,
+      6.6,
+      6.55,
+      6.95,
+      6.83,
+      6.7,
+      6.34,
+      6.38,
+      6.06,
+      5.39,
+      5.8,
+      5.42
+    ],
+    "name": "Sharm El Sheikh",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "345": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 29.591667,
+    "lon": 32.705556,
+    "meanKtsByMonth": [
+      7.53,
+      8.75,
+      9.35,
+      11.39,
+      10.68,
+      12.18,
+      10.93,
+      11.96,
+      11.49,
+      11.12,
+      8.68,
+      7.6
+    ],
+    "name": "Ras Sudr",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "346": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 28.493056,
+    "lon": 34.504722,
+    "meanKtsByMonth": [
+      8.68,
+      9.79,
+      10.32,
+      9.74,
+      11.05,
+      11.21,
+      9.94,
+      10.8,
+      11.2,
+      9.89,
+      8.63,
+      8.18
+    ],
+    "name": "Dahab",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "347": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 24.2167,
+    "lon": 35.4167,
+    "meanKtsByMonth": [
+      11.54,
+      13.36,
+      13.47,
+      12.83,
+      14.77,
+      14.71,
+      11.2,
+      12.62,
+      14.84,
+      13.3,
+      11.69,
+      11.89
+    ],
+    "name": "Wadi Lahami",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "349": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": -4.616667,
+    "lon": 55.45,
+    "meanKtsByMonth": [
+      9.76,
+      10.9,
+      7.48,
+      6.25,
+      10.37,
+      13.63,
+      15.31,
+      15.32,
+      14.41,
+      10.1,
+      7.4,
+      9.63
+    ],
+    "name": "Coetivy",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "35": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": 23,
+    "lat": 49.28,
+    "lon": -123.2,
+    "meanKtsByMonth": [
+      5.65,
+      5.28,
+      6.02,
+      7.11,
+      6.31,
+      6.43,
+      5.72,
+      6.13,
+      5.97,
+      5.23,
+      5.61,
+      5.57
+    ],
+    "name": "Vancouver Island",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "351": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      8,
+      9,
+      10,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": -21.633333,
+    "lon": 35.5,
+    "meanKtsByMonth": [
+      12.68,
+      13.63,
+      13.09,
+      11.1,
+      9.21,
+      13.1,
+      10.02,
+      12.34,
+      11.46,
+      11.52,
+      11.07,
+      10.33
+    ],
+    "name": "Bazaruto",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "353": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -23.666667,
+    "lon": 43.65,
+    "meanKtsByMonth": [
+      9.72,
+      8.75,
+      9.04,
+      9.41,
+      8.49,
+      8.77,
+      8.51,
+      9.78,
+      9.91,
+      9.99,
+      10.43,
+      9.85
+    ],
+    "name": "Anakao",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "355": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 37.215087,
+    "lon": 10.123987,
+    "meanKtsByMonth": [
+      10.26,
+      9.39,
+      10.27,
+      10.25,
+      9.11,
+      9.11,
+      8.77,
+      9.05,
+      8.75,
+      8.08,
+      8.95,
+      9.87
+    ],
+    "name": "Ras el Jebel",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "36": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 24,
+    "lat": 47.77,
+    "lon": -64.67,
+    "meanKtsByMonth": [
+      13.0,
+      13.01,
+      11.82,
+      11.64,
+      10.31,
+      9.47,
+      9.21,
+      9.53,
+      9.93,
+      11.21,
+      13.63,
+      13.11
+    ],
+    "name": "Shippagan",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "363": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      7
+    ],
+    "dbSpotId": null,
+    "lat": 26.114,
+    "lon": 50.6341,
+    "meanKtsByMonth": [
+      10.2,
+      11.41,
+      10.75,
+      9.46,
+      12.11,
+      11.17,
+      10.99,
+      9.05,
+      9.41,
+      8.74,
+      8.67,
+      8.11
+    ],
+    "name": "Amwaj (Yatch Club)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "366": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      4,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 10.640363,
+    "lon": 104.179015,
+    "meanKtsByMonth": [
+      5.83,
+      4.91,
+      4.79,
+      5.28,
+      4.28,
+      4.13,
+      4.34,
+      4.31,
+      4.04,
+      3.44,
+      5.62,
+      7.96
+    ],
+    "name": "Kampot",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "368": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 21.4054,
+    "lon": 109.1462,
+    "meanKtsByMonth": [
+      8.46,
+      9.06,
+      7.59,
+      7.78,
+      7.58,
+      8.83,
+      8.78,
+      6.97,
+      7.09,
+      8.6,
+      7.27,
+      8.99
+    ],
+    "name": "Binhai",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "369": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      4,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 19.603782,
+    "lon": 110.79669,
+    "meanKtsByMonth": [
+      8.84,
+      9.45,
+      9.05,
+      11.39,
+      8.09,
+      8.89,
+      8.55,
+      6.15,
+      6.32,
+      9.55,
+      9.05,
+      9.55
+    ],
+    "name": "Wenchang",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "37": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      11,
+      12
+    ],
+    "dbSpotId": 25,
+    "lat": 47.42,
+    "lon": -61.87,
+    "meanKtsByMonth": [
+      18.74,
+      18.92,
+      16.06,
+      15.37,
+      13.38,
+      12.89,
+      12.04,
+      13.02,
+      14.05,
+      15.21,
+      19.57,
+      19.31
+    ],
+    "name": "Iles de la Madeleine",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "371": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.617596,
+    "lon": 33.006661,
+    "meanKtsByMonth": [
+      6.67,
+      6.16,
+      7.86,
+      6.87,
+      7.75,
+      7.26,
+      7.31,
+      7.7,
+      7.12,
+      5.33,
+      5.44,
+      4.76
+    ],
+    "name": "Ladies mile",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "372": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.92,
+    "lon": 33.75,
+    "meanKtsByMonth": [
+      7.36,
+      6.6,
+      8.28,
+      7.21,
+      8.2,
+      8.25,
+      8.15,
+      8.44,
+      7.34,
+      6.21,
+      6.41,
+      5.68
+    ],
+    "name": "Pervolia (Larnaca)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "373": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      8,
+      9,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": 34.42615,
+    "lon": 33.10542,
+    "meanKtsByMonth": [
+      12.21,
+      10.81,
+      12.59,
+      10.12,
+      10.85,
+      8.97,
+      9.71,
+      10.92,
+      10.2,
+      8.93,
+      10.12,
+      9.91
+    ],
+    "name": "Saint Raphael beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "375": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 22.2337,
+    "lon": 113.952,
+    "meanKtsByMonth": [
+      8.17,
+      8.93,
+      8.76,
+      9.02,
+      8.35,
+      8.86,
+      8.66,
+      6.96,
+      7.39,
+      9.05,
+      8.13,
+      8.48
+    ],
+    "name": "Cheung sha beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "376": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 22.2356,
+    "lon": 113.9729,
+    "meanKtsByMonth": [
+      8.17,
+      8.93,
+      8.76,
+      9.02,
+      8.35,
+      8.86,
+      8.66,
+      6.96,
+      7.39,
+      9.05,
+      8.13,
+      8.48
+    ],
+    "name": "Pui O Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "378": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      5,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 15.6862,
+    "lon": 73.7008,
+    "meanKtsByMonth": [
+      6.91,
+      7.65,
+      8.52,
+      8.22,
+      10.1,
+      7.58,
+      9.5,
+      8.71,
+      7.52,
+      5.27,
+      5.3,
+      6.02
+    ],
+    "name": "Goa",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "38": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      11,
+      12
+    ],
+    "dbSpotId": 26,
+    "lat": 44.63,
+    "lon": -63.33,
+    "meanKtsByMonth": [
+      10.05,
+      10.02,
+      10.35,
+      9.25,
+      8.67,
+      8.05,
+      7.36,
+      7.12,
+      7.95,
+      7.89,
+      10.32,
+      10.03
+    ],
+    "name": "Halifax",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "380": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": -8.7099,
+    "lon": 115.2598,
+    "meanKtsByMonth": [
+      7.08,
+      5.56,
+      4.68,
+      5.58,
+      7.43,
+      7.73,
+      9.47,
+      8.86,
+      7.81,
+      6.65,
+      4.9,
+      5.98
+    ],
+    "name": "Bali (Sanur)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "381": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      7,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 4.926779,
+    "lon": 96.743889,
+    "meanKtsByMonth": [
+      3.43,
+      3.5,
+      3.26,
+      2.95,
+      3.25,
+      3.33,
+      4.23,
+      3.24,
+      3.81,
+      2.86,
+      2.71,
+      2.8
+    ],
+    "name": "Aceh",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "383": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 32.83,
+    "lon": 34.98,
+    "meanKtsByMonth": [
+      8.31,
+      7.98,
+      8.67,
+      7.61,
+      8.55,
+      7.7,
+      8.48,
+      8.03,
+      7.69,
+      7.52,
+      7.46,
+      7.5
+    ],
+    "name": "Bat-Galim",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "384": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 32.38,
+    "lon": 34.87,
+    "meanKtsByMonth": [
+      7.73,
+      7.82,
+      8.13,
+      7.03,
+      8.15,
+      7.6,
+      8.22,
+      7.89,
+      7.71,
+      7.47,
+      7.34,
+      7.55
+    ],
+    "name": "Beit Yannai",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "385": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 32.3821,
+    "lon": 34.863435,
+    "meanKtsByMonth": [
+      7.73,
+      7.82,
+      8.13,
+      7.03,
+      8.15,
+      7.6,
+      8.22,
+      7.89,
+      7.71,
+      7.47,
+      7.34,
+      7.55
+    ],
+    "name": "Beit Yanay",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "386": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 32.5,
+    "lon": 34.92,
+    "meanKtsByMonth": [
+      7.35,
+      7.37,
+      7.73,
+      6.65,
+      7.7,
+      7.06,
+      7.49,
+      7.27,
+      7.14,
+      6.98,
+      6.99,
+      7.35
+    ],
+    "name": "Cesarea",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "387": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 32.50179,
+    "lon": 35.3873,
+    "meanKtsByMonth": [
+      4.26,
+      4.51,
+      5.85,
+      5.84,
+      7.29,
+      7.34,
+      7.87,
+      7.63,
+      6.51,
+      4.96,
+      4.18,
+      3.5
+    ],
+    "name": "Diamond Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "388": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 29.561027,
+    "lon": 34.959906,
+    "meanKtsByMonth": [
+      5.89,
+      6.9,
+      6.68,
+      8.21,
+      8.51,
+      9.0,
+      8.07,
+      8.91,
+      9.49,
+      8.67,
+      7.1,
+      6.24
+    ],
+    "name": "Eilat kite beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "389": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 29.548745,
+    "lon": 34.962002,
+    "meanKtsByMonth": [
+      5.89,
+      6.9,
+      6.68,
+      8.21,
+      8.51,
+      9.0,
+      8.07,
+      8.91,
+      9.49,
+      8.67,
+      7.1,
+      6.24
+    ],
+    "name": "Eilat Naval center",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "39": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 27,
+    "lat": 44.0,
+    "lon": -77.13,
+    "meanKtsByMonth": [
+      7.8,
+      8.9,
+      8.38,
+      8.28,
+      6.12,
+      6.5,
+      6.29,
+      6.56,
+      6.31,
+      7.55,
+      8.49,
+      8.42
+    ],
+    "name": "Sandbanks",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "390": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 32.675379,
+    "lon": 34.929525,
+    "meanKtsByMonth": [
+      7.36,
+      7.27,
+      7.75,
+      6.7,
+      7.79,
+      7.13,
+      7.54,
+      7.34,
+      7.12,
+      6.82,
+      6.85,
+      7.13
+    ],
+    "name": "Newe Yam Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "391": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 29.55,
+    "lon": 34.95,
+    "meanKtsByMonth": [
+      5.89,
+      6.9,
+      6.68,
+      8.21,
+      8.51,
+      9.0,
+      8.07,
+      8.91,
+      9.49,
+      8.67,
+      7.1,
+      6.24
+    ],
+    "name": "Eliat",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "392": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 32.32239,
+    "lon": 34.847504,
+    "meanKtsByMonth": [
+      6.39,
+      6.68,
+      7.18,
+      6.27,
+      7.35,
+      7.07,
+      7.44,
+      7.26,
+      6.97,
+      6.32,
+      5.78,
+      5.53
+    ],
+    "name": "Poleg",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "393": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 32.1,
+    "lon": 34.76,
+    "meanKtsByMonth": [
+      6.56,
+      6.85,
+      7.46,
+      6.69,
+      7.74,
+      7.44,
+      7.8,
+      7.49,
+      7.31,
+      6.62,
+      5.98,
+      5.37
+    ],
+    "name": "Tel Aviv",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "395": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 26.3765,
+    "lon": 127.7322,
+    "meanKtsByMonth": [
+      9.77,
+      10.4,
+      9.84,
+      9.66,
+      9.86,
+      10.03,
+      9.84,
+      8.84,
+      9.76,
+      9.8,
+      9.81,
+      10.72
+    ],
+    "name": "Okinawa (Tori beach)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "396": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 26.0996,
+    "lon": 127.6588,
+    "meanKtsByMonth": [
+      10.12,
+      10.74,
+      10.03,
+      9.85,
+      10.0,
+      10.39,
+      10.04,
+      8.96,
+      9.79,
+      10.01,
+      9.97,
+      10.94
+    ],
+    "name": "Okinawa (Nashiro Beach)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "398": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 43.3992,
+    "lon": 51.3164,
+    "meanKtsByMonth": [
+      12.48,
+      11.24,
+      11.26,
+      11.37,
+      11.48,
+      10.82,
+      10.55,
+      9.48,
+      10.88,
+      11.22,
+      12.97,
+      12.48
+    ],
+    "name": "Aqtau Kust",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "400": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 35.38,
+    "lon": 129.34,
+    "meanKtsByMonth": [
+      6.85,
+      7.86,
+      7.97,
+      8.24,
+      7.63,
+      7.73,
+      7.69,
+      7.73,
+      7.65,
+      7.1,
+      6.75,
+      6.95
+    ],
+    "name": "Jinha Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "401": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 35.04,
+    "lon": 128.96,
+    "meanKtsByMonth": [
+      7.97,
+      8.25,
+      8.21,
+      8.3,
+      7.92,
+      7.98,
+      8.14,
+      8.36,
+      8.01,
+      7.77,
+      7.41,
+      7.77
+    ],
+    "name": "Dadepo beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "403": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 29.35,
+    "lon": 48.03,
+    "meanKtsByMonth": [
+      9.15,
+      9.62,
+      9.71,
+      9.06,
+      10.36,
+      11.04,
+      10.77,
+      9.44,
+      9.56,
+      7.99,
+      8.47,
+      8.07
+    ],
+    "name": "Mc Donald's beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "404": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 29.306983,
+    "lon": 48.090321,
+    "meanKtsByMonth": [
+      9.15,
+      9.62,
+      9.71,
+      9.06,
+      10.36,
+      11.04,
+      10.77,
+      9.44,
+      9.56,
+      7.99,
+      8.47,
+      8.07
+    ],
+    "name": "Zour Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "405": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 28.685166,
+    "lon": 48.382362,
+    "meanKtsByMonth": [
+      9.77,
+      10.08,
+      10.06,
+      9.6,
+      10.61,
+      10.84,
+      10.96,
+      9.48,
+      9.63,
+      8.8,
+      9.74,
+      9.35
+    ],
+    "name": "Power plant Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "407": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.25,
+    "lon": 35.65,
+    "meanKtsByMonth": [
+      8.09,
+      7.62,
+      8.84,
+      7.43,
+      9.28,
+      8.31,
+      9.61,
+      9.46,
+      8.02,
+      6.3,
+      6.33,
+      5.69
+    ],
+    "name": "Colonel",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "408": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.49,
+    "lon": 35.77,
+    "meanKtsByMonth": [
+      6.41,
+      5.98,
+      7.66,
+      6.09,
+      7.2,
+      6.47,
+      7.44,
+      7.57,
+      6.4,
+      4.52,
+      4.64,
+      4.48
+    ],
+    "name": "Palm Islands",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "409": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.469486,
+    "lon": 35.78688,
+    "meanKtsByMonth": [
+      5.35,
+      5.34,
+      6.6,
+      5.22,
+      6.46,
+      5.73,
+      6.39,
+      6.6,
+      5.76,
+      4.02,
+      3.99,
+      3.44
+    ],
+    "name": "Araneb Island",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "410": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 33.65,
+    "lon": 35.41,
+    "meanKtsByMonth": [
+      7.5,
+      7.06,
+      7.3,
+      6.6,
+      7.59,
+      6.61,
+      7.19,
+      6.99,
+      6.48,
+      6.24,
+      6.21,
+      6.26
+    ],
+    "name": "Jiyeh",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "411": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.36,
+    "lon": 35.73,
+    "meanKtsByMonth": [
+      8.17,
+      7.78,
+      9.0,
+      7.49,
+      9.44,
+      8.48,
+      10.2,
+      10.05,
+      8.42,
+      6.42,
+      6.76,
+      6.03
+    ],
+    "name": "Ras el chekka",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "413": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.41,
+    "lon": 35.82,
+    "meanKtsByMonth": [
+      5.35,
+      5.34,
+      6.6,
+      5.22,
+      6.46,
+      5.73,
+      6.39,
+      6.6,
+      5.76,
+      4.02,
+      3.99,
+      3.44
+    ],
+    "name": "Tripoli Canaria",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "414": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.248916,
+    "lon": 35.655864,
+    "meanKtsByMonth": [
+      8.09,
+      7.62,
+      8.84,
+      7.43,
+      9.28,
+      8.31,
+      9.61,
+      9.46,
+      8.02,
+      6.3,
+      6.33,
+      5.69
+    ],
+    "name": "Batroun",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "415": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 33.61,
+    "lon": 35.39,
+    "meanKtsByMonth": [
+      7.5,
+      7.06,
+      7.3,
+      6.6,
+      7.59,
+      6.61,
+      7.19,
+      6.99,
+      6.48,
+      6.24,
+      6.21,
+      6.26
+    ],
+    "name": "Remeileh",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "416": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 33.256346,
+    "lon": 35.210574,
+    "meanKtsByMonth": [
+      6.75,
+      6.32,
+      6.87,
+      5.79,
+      6.81,
+      5.92,
+      6.55,
+      6.34,
+      5.85,
+      5.47,
+      5.4,
+      5.3
+    ],
+    "name": "Sour south",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "417": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.127899,
+    "lon": 35.641959,
+    "meanKtsByMonth": [
+      5.72,
+      5.36,
+      6.07,
+      4.9,
+      6.08,
+      5.2,
+      5.57,
+      5.86,
+      5.38,
+      4.7,
+      4.49,
+      3.99
+    ],
+    "name": "Jbeil",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "418": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.21,
+    "lon": 35.64,
+    "meanKtsByMonth": [
+      8.09,
+      7.62,
+      8.84,
+      7.43,
+      9.28,
+      8.31,
+      9.61,
+      9.46,
+      8.02,
+      6.3,
+      6.33,
+      5.69
+    ],
+    "name": "Pierre and Friends",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "419": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.310582,
+    "lon": 35.713928,
+    "meanKtsByMonth": [
+      8.17,
+      7.78,
+      9.0,
+      7.49,
+      9.44,
+      8.48,
+      10.2,
+      10.05,
+      8.42,
+      6.42,
+      6.76,
+      6.03
+    ],
+    "name": "Sandy Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "42": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 28,
+    "lat": 23.52,
+    "lon": -75.784,
+    "meanKtsByMonth": [
+      11.76,
+      13.29,
+      12.9,
+      12.34,
+      9.3,
+      9.41,
+      12.12,
+      11.04,
+      9.67,
+      10.89,
+      12.82,
+      13.22
+    ],
+    "name": "Exuma",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "420": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 34.115642,
+    "lon": 35.647434,
+    "meanKtsByMonth": [
+      5.72,
+      5.36,
+      6.07,
+      4.9,
+      6.08,
+      5.2,
+      5.57,
+      5.86,
+      5.38,
+      4.7,
+      4.49,
+      3.99
+    ],
+    "name": "Tam tam",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "422": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 4.1244,
+    "lon": 103.3982,
+    "meanKtsByMonth": [
+      8.66,
+      8.31,
+      7.07,
+      4.67,
+      4.6,
+      4.74,
+      6.12,
+      5.83,
+      5.45,
+      4.03,
+      4.68,
+      6.76
+    ],
+    "name": "Cherating",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "423": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 3.926595,
+    "lon": 103.373684,
+    "meanKtsByMonth": [
+      8.67,
+      8.46,
+      7.11,
+      4.51,
+      4.43,
+      4.63,
+      5.81,
+      5.58,
+      5.44,
+      3.86,
+      4.49,
+      6.69
+    ],
+    "name": "Pantai Balok Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "424": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 3.83927,
+    "lon": 103.374714,
+    "meanKtsByMonth": [
+      8.45,
+      8.28,
+      6.94,
+      4.39,
+      4.28,
+      4.54,
+      5.57,
+      5.36,
+      5.31,
+      3.79,
+      4.41,
+      6.62
+    ],
+    "name": "Kuatan Pantai Pelindong",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "425": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 1.588909,
+    "lon": 104.255741,
+    "meanKtsByMonth": [
+      9.22,
+      9.45,
+      7.78,
+      4.4,
+      4.91,
+      4.79,
+      6.16,
+      5.97,
+      6.01,
+      4.8,
+      4.65,
+      7.42
+    ],
+    "name": "Le Cemara",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "427": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      5,
+      6,
+      7,
+      8,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 5.54,
+    "lon": 73.46,
+    "meanKtsByMonth": [
+      10.65,
+      10.64,
+      8.15,
+      6.33,
+      12.98,
+      12.59,
+      11.4,
+      11.56,
+      10.23,
+      10.85,
+      6.48,
+      9.23
+    ],
+    "name": "Kuredo",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "428": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      5,
+      6,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 3.48,
+    "lon": 72.79,
+    "meanKtsByMonth": [
+      10.29,
+      9.97,
+      7.7,
+      6.59,
+      13.04,
+      10.12,
+      8.74,
+      9.72,
+      9.59,
+      11.18,
+      8.18,
+      9.08
+    ],
+    "name": "Sun island",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "429": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      5,
+      6,
+      8,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 4.453576,
+    "lon": 73.716812,
+    "meanKtsByMonth": [
+      10.97,
+      10.85,
+      8.01,
+      6.66,
+      13.4,
+      11.71,
+      10.26,
+      10.94,
+      10.25,
+      11.1,
+      7.27,
+      9.41
+    ],
+    "name": "Meeru island",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "43": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 29,
+    "lat": 25.087,
+    "lon": -77.338,
+    "meanKtsByMonth": [
+      10.59,
+      10.86,
+      11.43,
+      11.14,
+      8.4,
+      8.29,
+      9.64,
+      9.67,
+      8.58,
+      11.06,
+      11.18,
+      11.61
+    ],
+    "name": "Nassau",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "430": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      5,
+      6,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 3.8489,
+    "lon": 73.4546,
+    "meanKtsByMonth": [
+      10.55,
+      10.45,
+      7.79,
+      6.7,
+      13.34,
+      10.75,
+      9.43,
+      10.38,
+      9.96,
+      11.24,
+      7.84,
+      9.31
+    ],
+    "name": "Olhuveli island",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "431": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      5,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 3.0,
+    "lon": 72.99,
+    "meanKtsByMonth": [
+      10.14,
+      9.85,
+      7.57,
+      6.65,
+      13.03,
+      9.55,
+      8.25,
+      9.51,
+      9.61,
+      11.33,
+      8.57,
+      9.24
+    ],
+    "name": "Vilu reef",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "432": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 1.945858,
+    "lon": 73.540524,
+    "meanKtsByMonth": [
+      9.38,
+      9.54,
+      7.42,
+      6.61,
+      13.12,
+      8.5,
+      7.58,
+      9.03,
+      9.63,
+      11.56,
+      9.72,
+      9.75
+    ],
+    "name": "Bodufinolhu",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "435": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 23.605402,
+    "lon": 58.376878,
+    "meanKtsByMonth": [
+      7.04,
+      7.26,
+      7.49,
+      7.14,
+      7.38,
+      7.31,
+      7.56,
+      6.99,
+      6.93,
+      6.34,
+      6.03,
+      6.13
+    ],
+    "name": "Athaiba",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "436": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 22.5284,
+    "lon": 59.7605,
+    "meanKtsByMonth": [
+      10.37,
+      9.22,
+      9.81,
+      9.0,
+      10.1,
+      11.42,
+      12.18,
+      12.69,
+      11.51,
+      8.11,
+      7.43,
+      9.01
+    ],
+    "name": "Ras Al Hadd Lagoon",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "437": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 21.95,
+    "lon": 59.65,
+    "meanKtsByMonth": [
+      10.28,
+      9.35,
+      10.14,
+      11.42,
+      14.27,
+      15.14,
+      14.72,
+      15.65,
+      14.32,
+      9.84,
+      8.39,
+      9.51
+    ],
+    "name": "Asylah",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "438": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 22.03,
+    "lon": 59.67,
+    "meanKtsByMonth": [
+      10.01,
+      9.14,
+      10.03,
+      11.31,
+      14.17,
+      14.89,
+      14.32,
+      15.35,
+      14.16,
+      9.67,
+      8.21,
+      9.19
+    ],
+    "name": "Fishermens Bay",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "439": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 20.686231,
+    "lon": 58.914435,
+    "meanKtsByMonth": [
+      9.11,
+      7.87,
+      7.95,
+      9.99,
+      12.83,
+      13.72,
+      16.29,
+      14.88,
+      10.54,
+      7.58,
+      6.7,
+      8.88
+    ],
+    "name": "Masirah Island / Gazebo",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "44": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 25.549488,
+    "lon": -76.763805,
+    "meanKtsByMonth": [
+      10.4,
+      10.56,
+      10.97,
+      10.96,
+      8.3,
+      8.25,
+      9.35,
+      9.39,
+      8.37,
+      11.2,
+      10.86,
+      11.43
+    ],
+    "name": "Eleuthera",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "440": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 21.72,
+    "lon": 59.48,
+    "meanKtsByMonth": [
+      9.36,
+      8.66,
+      9.06,
+      10.57,
+      12.99,
+      13.66,
+      13.39,
+      13.95,
+      12.75,
+      8.79,
+      7.95,
+      9.35
+    ],
+    "name": "Mosque",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "441": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 20.424841,
+    "lon": 58.729427,
+    "meanKtsByMonth": [
+      8.9,
+      8.1,
+      8.37,
+      11.08,
+      13.85,
+      15.35,
+      17.94,
+      17.32,
+      11.88,
+      7.8,
+      6.58,
+      8.77
+    ],
+    "name": "Masirah Island / Sur Masirah",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "442": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 20.57,
+    "lon": 58.93,
+    "meanKtsByMonth": [
+      9.08,
+      7.94,
+      8.21,
+      10.53,
+      13.44,
+      14.91,
+      17.2,
+      16.56,
+      11.64,
+      7.76,
+      6.82,
+      8.95
+    ],
+    "name": "Masirah Island / Ras Jazirat",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "444": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 11.965651,
+    "lon": 121.929678,
+    "meanKtsByMonth": [
+      12.78,
+      12.33,
+      11.16,
+      9.24,
+      7.72,
+      5.77,
+      7.91,
+      8.72,
+      9.04,
+      8.11,
+      9.92,
+      11.41
+    ],
+    "name": "Boracay / Bulabog Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "445": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 11.956183,
+    "lon": 121.927341,
+    "meanKtsByMonth": [
+      12.78,
+      12.33,
+      11.16,
+      9.24,
+      7.72,
+      5.77,
+      7.91,
+      8.72,
+      9.04,
+      8.11,
+      9.92,
+      11.41
+    ],
+    "name": "Boracay / White Beach (Willys Rock)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "446": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 14.13,
+    "lon": 122.98,
+    "meanKtsByMonth": [
+      9.28,
+      9.12,
+      7.55,
+      6.42,
+      5.21,
+      3.98,
+      4.86,
+      4.18,
+      4.6,
+      5.84,
+      7.46,
+      8.38
+    ],
+    "name": "Bagasbas Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "447": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 18.6323,
+    "lon": 120.7961,
+    "meanKtsByMonth": [
+      14.07,
+      12.13,
+      10.46,
+      8.78,
+      7.37,
+      5.81,
+      7.36,
+      8.72,
+      8.62,
+      12.63,
+      14.01,
+      16.84
+    ],
+    "name": "Kingfisher",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "448": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 11.45,
+    "lon": 121.64,
+    "meanKtsByMonth": [
+      18.22,
+      17.76,
+      15.19,
+      12.09,
+      8.35,
+      6.42,
+      8.84,
+      8.65,
+      9.86,
+      10.25,
+      14.01,
+      16.64
+    ],
+    "name": "Seco Island",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "449": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 11.996296,
+    "lon": 121.914636,
+    "meanKtsByMonth": [
+      12.78,
+      12.33,
+      11.16,
+      9.24,
+      7.72,
+      5.77,
+      7.91,
+      8.72,
+      9.04,
+      8.11,
+      9.92,
+      11.41
+    ],
+    "name": "Boracay / Puka Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "450": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 11.949739,
+    "lon": 121.947704,
+    "meanKtsByMonth": [
+      12.78,
+      12.33,
+      11.16,
+      9.24,
+      7.72,
+      5.77,
+      7.91,
+      8.72,
+      9.04,
+      8.11,
+      9.92,
+      11.41
+    ],
+    "name": "Boracay / Tambisaan Beach (Crocodile)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "451": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 11.434095,
+    "lon": 120.845905,
+    "meanKtsByMonth": [
+      20.3,
+      19.85,
+      16.69,
+      12.76,
+      9.33,
+      6.67,
+      9.59,
+      9.23,
+      10.41,
+      10.84,
+      15.75,
+      18.92
+    ],
+    "name": "Carnasa Island",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "453": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      5,
+      6,
+      7
+    ],
+    "dbSpotId": null,
+    "lat": 25.1778,
+    "lon": 51.6333,
+    "meanKtsByMonth": [
+      9.46,
+      10.86,
+      10.16,
+      9.41,
+      12.27,
+      10.6,
+      10.53,
+      8.76,
+      8.59,
+      8.06,
+      7.91,
+      7.49
+    ],
+    "name": "Al wakrah",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "455": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 21.771217,
+    "lon": 39.045654,
+    "meanKtsByMonth": [
+      9.26,
+      11.1,
+      11.09,
+      10.17,
+      11.14,
+      11.4,
+      10.24,
+      10.24,
+      11.03,
+      9.03,
+      8.16,
+      9.0
+    ],
+    "name": "Silver Sands Beach Club",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "456": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 20.8704,
+    "lon": 39.3508,
+    "meanKtsByMonth": [
+      9.1,
+      11.42,
+      11.37,
+      10.11,
+      11.61,
+      12.37,
+      11.83,
+      11.09,
+      11.07,
+      8.33,
+      7.98,
+      9.0
+    ],
+    "name": "South Corniche",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "457": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 20.755151,
+    "lon": 39.478287,
+    "meanKtsByMonth": [
+      9.23,
+      11.41,
+      11.4,
+      10.25,
+      11.47,
+      12.41,
+      12.36,
+      11.32,
+      11.0,
+      8.11,
+      7.82,
+      8.7
+    ],
+    "name": "Shaiba",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "458": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 22.881236,
+    "lon": 38.916214,
+    "meanKtsByMonth": [
+      9.04,
+      10.79,
+      10.92,
+      9.95,
+      10.99,
+      11.52,
+      11.06,
+      10.35,
+      11.13,
+      9.35,
+      8.6,
+      8.63
+    ],
+    "name": "Rabigh",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "459": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 21.953076,
+    "lon": 38.947536,
+    "meanKtsByMonth": [
+      9.69,
+      11.67,
+      11.53,
+      10.26,
+      11.29,
+      11.36,
+      9.92,
+      9.95,
+      11.16,
+      9.34,
+      8.4,
+      9.3
+    ],
+    "name": "Durrat",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "461": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 8.081,
+    "lon": 79.7017,
+    "meanKtsByMonth": [
+      8.13,
+      8.74,
+      7.71,
+      6.39,
+      11.86,
+      13.68,
+      12.47,
+      12.14,
+      13.04,
+      8.52,
+      6.3,
+      8.02
+    ],
+    "name": "Kappalady (kalpitya)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "462": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 6.4211,
+    "lon": 79.9989,
+    "meanKtsByMonth": [
+      3.79,
+      4.28,
+      4.6,
+      4.39,
+      7.65,
+      8.28,
+      8.61,
+      8.56,
+      8.05,
+      6.34,
+      4.97,
+      5.14
+    ],
+    "name": "Bentota Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "463": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 7.2099,
+    "lon": 79.8486,
+    "meanKtsByMonth": [
+      6.8,
+      6.65,
+      5.92,
+      5.1,
+      8.71,
+      9.49,
+      9.15,
+      9.41,
+      9.36,
+      6.84,
+      4.88,
+      6.23
+    ],
+    "name": "Negombo (Pearl)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "464": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 6.6823,
+    "lon": 81.7877,
+    "meanKtsByMonth": [
+      8.94,
+      9.21,
+      6.92,
+      5.44,
+      9.38,
+      10.89,
+      9.5,
+      10.47,
+      11.1,
+      6.5,
+      5.12,
+      6.95
+    ],
+    "name": "Arugam Bay",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "465": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      5,
+      6,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 6.810918,
+    "lon": 81.823976,
+    "meanKtsByMonth": [
+      8.38,
+      8.5,
+      6.58,
+      5.31,
+      7.75,
+      7.77,
+      6.4,
+      7.77,
+      8.3,
+      5.07,
+      4.99,
+      6.65
+    ],
+    "name": "Crocodile Rock",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "466": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 8.459468,
+    "lon": 79.785354,
+    "meanKtsByMonth": [
+      7.61,
+      8.02,
+      7.14,
+      6.15,
+      11.58,
+      13.89,
+      12.95,
+      12.09,
+      13.47,
+      8.36,
+      6.15,
+      7.81
+    ],
+    "name": "Portugal Bay (Karaitivu)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "467": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      5,
+      6,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 6.89,
+    "lon": 81.84,
+    "meanKtsByMonth": [
+      8.38,
+      8.5,
+      6.58,
+      5.31,
+      7.75,
+      7.77,
+      6.4,
+      7.77,
+      8.3,
+      5.07,
+      4.99,
+      6.65
+    ],
+    "name": "Pottuvil Point",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "468": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      5,
+      6,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 6.83,
+    "lon": 81.83,
+    "meanKtsByMonth": [
+      8.38,
+      8.5,
+      6.58,
+      5.31,
+      7.75,
+      7.77,
+      6.4,
+      7.77,
+      8.3,
+      5.07,
+      4.99,
+      6.65
+    ],
+    "name": "Arugam Point",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "47": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 30,
+    "lat": 22.59,
+    "lon": -78.65,
+    "meanKtsByMonth": [
+      8.12,
+      9.23,
+      8.75,
+      8.91,
+      6.68,
+      6.39,
+      8.56,
+      7.69,
+      6.69,
+      7.91,
+      9.29,
+      9.29
+    ],
+    "name": "Cayo Guillermo",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "470": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 24.68629,
+    "lon": 120.840848,
+    "meanKtsByMonth": [
+      13.25,
+      13.25,
+      10.4,
+      9.88,
+      9.62,
+      9.73,
+      8.55,
+      7.79,
+      9.03,
+      15.74,
+      13.41,
+      15.52
+    ],
+    "name": "Jhunan (Chunan)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "471": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 25.211095,
+    "lon": 121.658818,
+    "meanKtsByMonth": [
+      8.2,
+      7.98,
+      6.78,
+      6.06,
+      6.63,
+      4.28,
+      5.18,
+      4.94,
+      7.25,
+      9.77,
+      8.13,
+      8.58
+    ],
+    "name": "Jinsan",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "472": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 25.167737,
+    "lon": 121.419083,
+    "meanKtsByMonth": [
+      10.52,
+      10.14,
+      8.58,
+      7.9,
+      7.97,
+      7.44,
+      7.47,
+      6.75,
+      8.7,
+      12.13,
+      10.47,
+      11.44
+    ],
+    "name": "Dansui River",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "473": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 23.563633,
+    "lon": 119.6863,
+    "meanKtsByMonth": [
+      22.67,
+      21.53,
+      16.06,
+      13.23,
+      14.19,
+      10.97,
+      10.56,
+      8.92,
+      11.37,
+      23.78,
+      21.7,
+      25.24
+    ],
+    "name": "Magong / Longmen Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "474": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      9,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 24.78689,
+    "lon": 121.818796,
+    "meanKtsByMonth": [
+      4.69,
+      4.55,
+      4.32,
+      3.97,
+      3.91,
+      3.25,
+      4.03,
+      3.78,
+      4.61,
+      5.43,
+      4.26,
+      4.36
+    ],
+    "name": "Chin-Sui",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "475": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      9,
+      10,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 24.573548,
+    "lon": 121.869657,
+    "meanKtsByMonth": [
+      5.4,
+      5.26,
+      5.02,
+      4.76,
+      4.66,
+      3.82,
+      4.56,
+      4.26,
+      5.07,
+      5.61,
+      4.24,
+      4.8
+    ],
+    "name": "Yilan-Neibi Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "476": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 23.058569,
+    "lon": 120.046036,
+    "meanKtsByMonth": [
+      11.5,
+      11.32,
+      9.41,
+      8.58,
+      7.6,
+      7.87,
+      7.7,
+      5.71,
+      6.95,
+      9.05,
+      8.94,
+      11.65
+    ],
+    "name": "The Secret Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "477": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 25.234894,
+    "lon": 121.638776,
+    "meanKtsByMonth": [
+      8.35,
+      7.97,
+      6.82,
+      6.12,
+      6.6,
+      4.72,
+      5.01,
+      5.04,
+      7.45,
+      9.86,
+      8.23,
+      8.73
+    ],
+    "name": "Sajuwan",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "479": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 12.55,
+    "lon": 99.96,
+    "meanKtsByMonth": [
+      7.12,
+      7.1,
+      7.04,
+      7.38,
+      6.09,
+      6.28,
+      6.29,
+      5.89,
+      5.41,
+      4.94,
+      7.04,
+      8.7
+    ],
+    "name": "Hua Hin",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "48": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      11,
+      12
+    ],
+    "dbSpotId": 31,
+    "lat": 21.069123,
+    "lon": -76.295414,
+    "meanKtsByMonth": [
+      7.56,
+      8.78,
+      7.96,
+      8.08,
+      5.67,
+      6.17,
+      8.92,
+      7.71,
+      6.21,
+      6.1,
+      7.63,
+      8.4
+    ],
+    "name": "Holguin",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "480": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      6,
+      7,
+      8,
+      9,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 9.52,
+    "lon": 100.05,
+    "meanKtsByMonth": [
+      7.32,
+      7.48,
+      6.72,
+      4.88,
+      6.15,
+      6.58,
+      7.26,
+      6.75,
+      7.83,
+      5.09,
+      6.29,
+      7.94
+    ],
+    "name": "Koh Samui / Chaweng Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "481": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      6,
+      7,
+      8,
+      9,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 9.42,
+    "lon": 100.01,
+    "meanKtsByMonth": [
+      7.27,
+      7.51,
+      6.77,
+      4.96,
+      6.28,
+      6.68,
+      7.45,
+      6.85,
+      7.94,
+      5.01,
+      6.16,
+      7.8
+    ],
+    "name": "Koh Samui / Samui Orchid Kitebeach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "482": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      6,
+      7,
+      8,
+      9,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 9.46,
+    "lon": 100.04,
+    "meanKtsByMonth": [
+      7.27,
+      7.51,
+      6.77,
+      4.96,
+      6.28,
+      6.68,
+      7.45,
+      6.85,
+      7.94,
+      5.01,
+      6.16,
+      7.8
+    ],
+    "name": "Koh Samui / Lamai Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "483": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      5,
+      6,
+      7,
+      8,
+      9,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 8.012316,
+    "lon": 98.291928,
+    "meanKtsByMonth": [
+      5.77,
+      5.86,
+      5.16,
+      4.93,
+      5.71,
+      6.07,
+      6.63,
+      6.33,
+      7.08,
+      4.87,
+      4.51,
+      5.86
+    ],
+    "name": "Phuket / Bang Tao Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "485": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 12.841846,
+    "lon": 100.903972,
+    "meanKtsByMonth": [
+      6.48,
+      6.46,
+      6.6,
+      7.18,
+      6.72,
+      7.57,
+      7.88,
+      7.18,
+      6.65,
+      4.98,
+      6.51,
+      7.95
+    ],
+    "name": "Najomtien (Blue Lagoon)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "486": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      6,
+      7,
+      8,
+      9,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 9.8,
+    "lon": 100.0,
+    "meanKtsByMonth": [
+      8.2,
+      8.25,
+      7.42,
+      5.49,
+      7.48,
+      7.82,
+      8.99,
+      8.09,
+      9.56,
+      6.07,
+      7.38,
+      9.08
+    ],
+    "name": "Kho Pha Ngan / Thong Sala Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "488": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      6,
+      7,
+      10
+    ],
+    "dbSpotId": null,
+    "lat": 38.29,
+    "lon": 26.26,
+    "meanKtsByMonth": [
+      12.71,
+      12.9,
+      11.92,
+      12.12,
+      10.84,
+      13.34,
+      15.79,
+      12.3,
+      11.94,
+      13.19,
+      11.89,
+      10.91
+    ],
+    "name": "Pirlanta Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "489": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      4,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 37.0375,
+    "lon": 28.3297,
+    "meanKtsByMonth": [
+      3.96,
+      4.15,
+      4.65,
+      4.96,
+      4.82,
+      5.11,
+      6.18,
+      5.38,
+      4.98,
+      4.21,
+      3.75,
+      3.11
+    ],
+    "name": "Gokova (Akyaka)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "49": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 32,
+    "lat": 23.17,
+    "lon": -81.25,
+    "meanKtsByMonth": [
+      8.6,
+      10.12,
+      9.24,
+      10.15,
+      7.69,
+      7.12,
+      8.11,
+      7.5,
+      6.75,
+      8.69,
+      9.66,
+      9.53
+    ],
+    "name": "Varadero",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "490": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 36.96,
+    "lon": 27.27,
+    "meanKtsByMonth": [
+      10.01,
+      10.09,
+      9.87,
+      10.22,
+      9.0,
+      10.09,
+      11.63,
+      8.92,
+      9.76,
+      8.42,
+      8.91,
+      8.38
+    ],
+    "name": "Fener (Bodrum)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "491": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      4,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 38.2504,
+    "lon": 26.3818,
+    "meanKtsByMonth": [
+      9.97,
+      10.0,
+      9.53,
+      9.91,
+      8.64,
+      10.44,
+      12.36,
+      10.08,
+      9.63,
+      9.68,
+      9.46,
+      9.01
+    ],
+    "name": "Alacati",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "492": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 37.03,
+    "lon": 27.38,
+    "meanKtsByMonth": [
+      9.38,
+      9.52,
+      9.43,
+      10.03,
+      8.45,
+      9.45,
+      10.95,
+      8.4,
+      9.1,
+      7.72,
+      8.41,
+      7.81
+    ],
+    "name": "Bitez",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "493": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 36.97,
+    "lon": 27.29,
+    "meanKtsByMonth": [
+      10.01,
+      10.09,
+      9.87,
+      10.22,
+      9.0,
+      10.09,
+      11.63,
+      8.92,
+      9.76,
+      8.42,
+      8.91,
+      8.38
+    ],
+    "name": "Akyarlar",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "494": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 40.1474,
+    "lon": 25.9751,
+    "meanKtsByMonth": [
+      11.28,
+      10.41,
+      9.64,
+      9.12,
+      8.33,
+      8.81,
+      9.3,
+      9.62,
+      9.46,
+      9.98,
+      10.71,
+      10.46
+    ],
+    "name": "Gokceada / Eshelek",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "495": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 37.11,
+    "lon": 27.29,
+    "meanKtsByMonth": [
+      9.38,
+      9.52,
+      9.43,
+      10.03,
+      8.45,
+      9.45,
+      10.95,
+      8.4,
+      9.1,
+      7.72,
+      8.41,
+      7.81
+    ],
+    "name": "Yalikavak",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "497": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 25.148256,
+    "lon": 55.193292,
+    "meanKtsByMonth": [
+      8.92,
+      9.78,
+      9.25,
+      9.25,
+      10.13,
+      9.58,
+      9.86,
+      9.07,
+      9.04,
+      8.1,
+      7.38,
+      6.88
+    ],
+    "name": "Wollongong Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "498": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 25.058466,
+    "lon": 55.111235,
+    "meanKtsByMonth": [
+      8.71,
+      9.63,
+      9.16,
+      9.15,
+      10.2,
+      9.69,
+      9.68,
+      8.92,
+      8.86,
+      7.99,
+      7.32,
+      6.72
+    ],
+    "name": "Jebel Ali Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "499": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 24.5096,
+    "lon": 54.5647,
+    "meanKtsByMonth": [
+      9.49,
+      10.34,
+      9.77,
+      9.03,
+      10.36,
+      9.71,
+      9.66,
+      8.79,
+      8.69,
+      8.04,
+      7.18,
+      7.14
+    ],
+    "name": "Yas Island (Yas Abu Dhabi)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "5": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 1,
+    "lat": 20.5273,
+    "lon": -86.941,
+    "meanKtsByMonth": [
+      8.29,
+      8.79,
+      9.32,
+      9.15,
+      8.33,
+      7.58,
+      7.57,
+      6.21,
+      5.99,
+      7.98,
+      7.68,
+      8.72
+    ],
+    "name": "Cozumel",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "50": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 33,
+    "lat": 23.150462,
+    "lon": -82.386475,
+    "meanKtsByMonth": [
+      8.48,
+      8.9,
+      8.92,
+      9.43,
+      7.22,
+      6.73,
+      6.78,
+      6.84,
+      6.24,
+      8.65,
+      8.92,
+      8.87
+    ],
+    "name": "La Havana",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "500": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 25.648954,
+    "lon": 55.735161,
+    "meanKtsByMonth": [
+      8.04,
+      8.8,
+      8.3,
+      8.53,
+      8.93,
+      8.61,
+      9.08,
+      8.63,
+      8.45,
+      7.13,
+      7.04,
+      6.64
+    ],
+    "name": "RAK",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "502": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 10.9521,
+    "lon": 108.245,
+    "meanKtsByMonth": [
+      9.48,
+      11.4,
+      10.59,
+      7.94,
+      7.85,
+      7.79,
+      9.21,
+      9.51,
+      8.39,
+      5.53,
+      8.74,
+      9.02
+    ],
+    "name": "Mui Ne Bay",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "503": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 10.550934,
+    "lon": 108.951667,
+    "meanKtsByMonth": [
+      23.95,
+      21.3,
+      16.16,
+      11.0,
+      11.61,
+      13.57,
+      16.21,
+      16.28,
+      15.04,
+      13.06,
+      20.58,
+      26.22
+    ],
+    "name": "Phu Quy Island / Lagoon",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "504": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 10.5,
+    "lon": 108.95,
+    "meanKtsByMonth": [
+      23.76,
+      21.15,
+      15.96,
+      10.75,
+      11.38,
+      13.43,
+      16.08,
+      16.07,
+      15.0,
+      12.88,
+      20.35,
+      26.01
+    ],
+    "name": "Phu Quy Island / Skate Park",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "505": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 10.94,
+    "lon": 108.29,
+    "meanKtsByMonth": [
+      9.48,
+      11.4,
+      10.59,
+      7.94,
+      7.85,
+      7.79,
+      9.21,
+      9.51,
+      8.39,
+      5.53,
+      8.74,
+      9.02
+    ],
+    "name": "Malibu",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "506": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 11.04,
+    "lon": 108.42,
+    "meanKtsByMonth": [
+      10.92,
+      12.04,
+      10.98,
+      8.09,
+      7.8,
+      7.57,
+      9.09,
+      9.33,
+      8.06,
+      5.73,
+      9.84,
+      10.49
+    ],
+    "name": "Bac Binh",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "507": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 10.96,
+    "lon": 108.31,
+    "meanKtsByMonth": [
+      9.48,
+      11.4,
+      10.59,
+      7.94,
+      7.85,
+      7.79,
+      9.21,
+      9.51,
+      8.39,
+      5.53,
+      8.74,
+      9.02
+    ],
+    "name": "Hom Ron Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "508": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      7
+    ],
+    "dbSpotId": null,
+    "lat": 10.338731,
+    "lon": 107.093672,
+    "meanKtsByMonth": [
+      11.2,
+      14.29,
+      13.82,
+      10.53,
+      9.58,
+      8.39,
+      10.62,
+      9.76,
+      10.34,
+      7.63,
+      9.77,
+      8.57
+    ],
+    "name": "Vung Tau",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "509": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 10.95,
+    "lon": 108.21,
+    "meanKtsByMonth": [
+      8.03,
+      10.18,
+      9.69,
+      7.54,
+      7.22,
+      7.02,
+      8.1,
+      8.33,
+      7.41,
+      4.89,
+      7.37,
+      7.51
+    ],
+    "name": "Mui Ne Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "51": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 34,
+    "lat": 22.657106,
+    "lon": -78.979683,
+    "meanKtsByMonth": [
+      11.58,
+      13.16,
+      12.41,
+      12.44,
+      9.42,
+      9.38,
+      12.24,
+      10.59,
+      9.39,
+      11.18,
+      13.49,
+      13.44
+    ],
+    "name": "Cayo Santa Maria",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "511": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 12.72,
+    "lon": 53.57,
+    "meanKtsByMonth": [
+      10.15,
+      8.5,
+      7.01,
+      5.79,
+      6.15,
+      15.08,
+      20.26,
+      18.02,
+      13.48,
+      5.94,
+      8.97,
+      11.34
+    ],
+    "name": "Socotra Island",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "517": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -31.98,
+    "lon": 115.82,
+    "meanKtsByMonth": [
+      11.79,
+      10.59,
+      9.99,
+      8.78,
+      8.21,
+      8.56,
+      9.85,
+      9.64,
+      9.76,
+      10.07,
+      10.16,
+      10.34
+    ],
+    "name": "Perth (Pelican Point)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "518": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -27.29,
+    "lon": 144.98,
+    "meanKtsByMonth": [
+      7.02,
+      6.8,
+      7.0,
+      6.73,
+      6.51,
+      5.24,
+      7.02,
+      6.68,
+      7.38,
+      7.83,
+      7.75,
+      7.2
+    ],
+    "name": "Brisbane (Brighton kitebeach)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "519": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -37.85,
+    "lon": 144.96,
+    "meanKtsByMonth": [
+      8.55,
+      9.41,
+      8.24,
+      7.45,
+      6.9,
+      8.57,
+      7.98,
+      8.68,
+      9.18,
+      8.93,
+      8.77,
+      8.86
+    ],
+    "name": "Melbourne (St Kilda Marina)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "52": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 35,
+    "lat": 22.697496,
+    "lon": -83.99102,
+    "meanKtsByMonth": [
+      8.34,
+      8.63,
+      8.55,
+      8.75,
+      7.01,
+      6.16,
+      6.5,
+      6.45,
+      6.01,
+      8.71,
+      9.15,
+      9.89
+    ],
+    "name": "Cayo Santa Lucia",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "520": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -33.74,
+    "lon": 151.3,
+    "meanKtsByMonth": [
+      8.79,
+      8.31,
+      7.31,
+      7.03,
+      6.49,
+      7.05,
+      7.76,
+      6.92,
+      8.17,
+      8.48,
+      8.38,
+      8.28
+    ],
+    "name": "Sydney(Long Reef Beach)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "521": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      7,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -33.99,
+    "lon": 151.14,
+    "meanKtsByMonth": [
+      9.61,
+      9.02,
+      8.05,
+      7.47,
+      6.97,
+      7.56,
+      8.33,
+      7.16,
+      8.64,
+      9.05,
+      8.92,
+      8.98
+    ],
+    "name": "Sydney (Dolls Point)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "523": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -41.3,
+    "lon": 174.82,
+    "meanKtsByMonth": [
+      10.94,
+      13.13,
+      11.83,
+      10.69,
+      9.84,
+      10.28,
+      10.94,
+      12.77,
+      13.11,
+      13.34,
+      12.99,
+      12.0
+    ],
+    "name": "Wellington",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "524": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -36.8,
+    "lon": 174.78,
+    "meanKtsByMonth": [
+      10.29,
+      10.27,
+      9.61,
+      10.52,
+      10.35,
+      9.83,
+      10.87,
+      8.93,
+      10.97,
+      11.4,
+      10.46,
+      9.33
+    ],
+    "name": "Auckland(Glendowie Sandspit)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "525": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": -43.53,
+    "lon": 172.73,
+    "meanKtsByMonth": [
+      9.35,
+      8.8,
+      8.74,
+      7.2,
+      6.19,
+      7.28,
+      7.28,
+      7.09,
+      8.4,
+      8.69,
+      9.0,
+      8.79
+    ],
+    "name": "Christchurch (Kairaki Beach)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "55": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      11,
+      12
+    ],
+    "dbSpotId": 36,
+    "lat": 21.7978,
+    "lon": -72.1486,
+    "meanKtsByMonth": [
+      13.38,
+      14.2,
+      13.57,
+      13.37,
+      11.09,
+      11.77,
+      14.81,
+      13.44,
+      11.21,
+      10.41,
+      12.85,
+      14.15
+    ],
+    "name": "Providenciales",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "57": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      11,
+      12
+    ],
+    "dbSpotId": 37,
+    "lat": 21.801663,
+    "lon": -72.172966,
+    "meanKtsByMonth": [
+      13.38,
+      14.2,
+      13.57,
+      13.37,
+      11.09,
+      11.77,
+      14.81,
+      13.44,
+      11.21,
+      10.41,
+      12.85,
+      14.15
+    ],
+    "name": "Grace Bay",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "6": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      12
+    ],
+    "dbSpotId": 2,
+    "lat": 21.326,
+    "lon": -86.798,
+    "meanKtsByMonth": [
+      9.07,
+      9.38,
+      10.68,
+      10.36,
+      9.59,
+      8.46,
+      7.59,
+      6.33,
+      6.28,
+      7.94,
+      7.76,
+      8.7
+    ],
+    "name": "Cancun",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "60": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      2,
+      3,
+      4,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": 38,
+    "lat": 19.8,
+    "lon": -70.38,
+    "meanKtsByMonth": [
+      7.6,
+      7.95,
+      8.74,
+      8.27,
+      7.66,
+      8.78,
+      9.84,
+      8.79,
+      7.33,
+      5.85,
+      6.9,
+      6.77
+    ],
+    "name": "Cabarete",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "63": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      4,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": 39,
+    "lat": 18.43,
+    "lon": -66.1,
+    "meanKtsByMonth": [
+      9.9,
+      9.77,
+      10.64,
+      10.07,
+      8.92,
+      10.46,
+      12.46,
+      10.69,
+      8.73,
+      7.49,
+      8.62,
+      9.34
+    ],
+    "name": "San Juan (Punta Las Marias)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "64": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      3,
+      5,
+      6,
+      7
+    ],
+    "dbSpotId": 40,
+    "lat": 17.97,
+    "lon": -67.02,
+    "meanKtsByMonth": [
+      7.52,
+      6.62,
+      8.19,
+      7.75,
+      9.4,
+      9.98,
+      8.72,
+      7.43,
+      6.51,
+      6.62,
+      6.66,
+      5.95
+    ],
+    "name": "South Coast (La Parguera)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "65": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      12
+    ],
+    "dbSpotId": 41,
+    "lat": 18.5,
+    "lon": -67.02,
+    "meanKtsByMonth": [
+      8.36,
+      9.36,
+      8.58,
+      7.63,
+      5.3,
+      6.3,
+      9.46,
+      8.05,
+      6.22,
+      4.93,
+      6.65,
+      8.15
+    ],
+    "name": "Northwest (Jobos)",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "67": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      12
+    ],
+    "dbSpotId": 42,
+    "lat": 18.4845,
+    "lon": -77.6087,
+    "meanKtsByMonth": [
+      7.96,
+      8.55,
+      7.88,
+      7.31,
+      5.92,
+      6.37,
+      8.47,
+      6.35,
+      5.14,
+      4.93,
+      6.51,
+      8.2
+    ],
+    "name": "Falmounth",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "69": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      7,
+      11,
+      12
+    ],
+    "dbSpotId": 43,
+    "lat": 19.3811,
+    "lon": -81.3605,
+    "meanKtsByMonth": [
+      11.88,
+      12.18,
+      10.97,
+      10.59,
+      8.79,
+      10.65,
+      11.73,
+      9.64,
+      9.31,
+      10.38,
+      12.0,
+      13.54
+    ],
+    "name": "Barkers Beach",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "7": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 3,
+    "lat": 21.2897,
+    "lon": -89.6629,
+    "meanKtsByMonth": [
+      8.43,
+      9.17,
+      9.58,
+      9.84,
+      9.05,
+      8.48,
+      8.32,
+      6.93,
+      6.46,
+      8.32,
+      7.97,
+      8.63
+    ],
+    "name": "Progreso",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "72": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      11,
+      12
+    ],
+    "dbSpotId": 44,
+    "lat": 18.6,
+    "lon": -64.5,
+    "meanKtsByMonth": [
+      13.75,
+      13.92,
+      13.54,
+      13.26,
+      12.42,
+      13.69,
+      15.42,
+      13.66,
+      12.06,
+      10.94,
+      12.86,
+      13.11
+    ],
+    "name": "British Virgin Islands",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "75": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      11,
+      12
+    ],
+    "dbSpotId": 45,
+    "lat": 18.08,
+    "lon": -63.02,
+    "meanKtsByMonth": [
+      14.25,
+      14.2,
+      14.01,
+      13.23,
+      12.78,
+      14.12,
+      15.76,
+      13.57,
+      11.82,
+      11.59,
+      13.16,
+      13.16
+    ],
+    "name": "Orient Bay",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "78": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": 46,
+    "lat": 17.75,
+    "lon": -64.75,
+    "meanKtsByMonth": [
+      11.87,
+      11.9,
+      11.71,
+      11.25,
+      10.66,
+      11.95,
+      14.15,
+      12.41,
+      10.73,
+      9.8,
+      10.65,
+      11.07
+    ],
+    "name": "St. Croix",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "8": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "dbSpotId": 4,
+    "lat": 24.0468,
+    "lon": -109.9871,
+    "meanKtsByMonth": [
+      7.76,
+      7.82,
+      8.31,
+      8.28,
+      7.65,
+      7.98,
+      7.61,
+      6.8,
+      6.99,
+      6.98,
+      7.15,
+      7.09
+    ],
+    "name": "La Ventana",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "81": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      11,
+      12
+    ],
+    "dbSpotId": 47,
+    "lat": 18.18,
+    "lon": -63.14,
+    "meanKtsByMonth": [
+      14.31,
+      14.26,
+      14.01,
+      13.3,
+      12.88,
+      14.19,
+      15.8,
+      13.63,
+      11.86,
+      11.58,
+      13.17,
+      13.15
+    ],
+    "name": "Mead's Bay",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "82": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      11,
+      12
+    ],
+    "dbSpotId": 48,
+    "lat": 18.17,
+    "lon": -63.13,
+    "meanKtsByMonth": [
+      14.31,
+      14.26,
+      14.01,
+      13.3,
+      12.88,
+      14.19,
+      15.8,
+      13.63,
+      11.86,
+      11.58,
+      13.17,
+      13.15
+    ],
+    "name": "Cove Bay",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "84": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7,
+      8,
+      12
+    ],
+    "dbSpotId": 49,
+    "lat": 17.285,
+    "lon": -62.6808,
+    "meanKtsByMonth": [
+      10.78,
+      10.76,
+      10.8,
+      10.07,
+      9.9,
+      11.09,
+      12.51,
+      10.49,
+      8.72,
+      8.68,
+      9.59,
+      10.05
+    ],
+    "name": "North Frigate Bay",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "87": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      12
+    ],
+    "dbSpotId": 50,
+    "lat": 17.0239,
+    "lon": -61.7817,
+    "meanKtsByMonth": [
+      11.66,
+      11.29,
+      11.69,
+      10.98,
+      11.12,
+      12.07,
+      13.11,
+      11.23,
+      9.24,
+      9.6,
+      10.4,
+      10.53
+    ],
+    "name": "Antigua",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "89": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "dbSpotId": null,
+    "lat": 16.25,
+    "lon": 61.26,
+    "meanKtsByMonth": [
+      11.73,
+      8.66,
+      7.21,
+      5.58,
+      10.06,
+      21.47,
+      26.55,
+      20.79,
+      16.11,
+      8.41,
+      11.47,
+      13.79
+    ],
+    "name": "St-Francois",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "90": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "dbSpotId": null,
+    "lat": 16.22,
+    "lon": -61.37,
+    "meanKtsByMonth": [
+      9.97,
+      9.71,
+      10.05,
+      9.48,
+      9.71,
+      10.61,
+      11.25,
+      9.54,
+      7.56,
+      8.04,
+      8.82,
+      8.81
+    ],
+    "name": "Ste-Anne",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "92": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      11
+    ],
+    "dbSpotId": null,
+    "lat": 15.309,
+    "lon": -61.396,
+    "meanKtsByMonth": [
+      11.14,
+      10.66,
+      10.82,
+      10.39,
+      10.68,
+      11.54,
+      11.84,
+      9.74,
+      7.32,
+      8.41,
+      9.86,
+      9.46
+    ],
+    "name": "Dominica",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "95": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 14.4626,
+    "lon": -60.8149,
+    "meanKtsByMonth": [
+      11.26,
+      11.1,
+      11.0,
+      10.73,
+      10.84,
+      11.5,
+      11.55,
+      9.52,
+      7.56,
+      8.5,
+      9.72,
+      9.39
+    ],
+    "name": "Cap Chevalier",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  },
+  "98": {
+    "bestMonthFloor": 4,
+    "bestMonths": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      11,
+      12
+    ],
+    "dbSpotId": null,
+    "lat": 13.763479,
+    "lon": -60.922065,
+    "meanKtsByMonth": [
+      11.31,
+      11.25,
+      11.27,
+      11.07,
+      11.35,
+      11.72,
+      11.34,
+      9.19,
+      7.53,
+      8.55,
+      9.88,
+      9.41
+    ],
+    "name": "Savannes Bay",
+    "peakRatioThreshold": 0.8,
+    "windowYears": [
+      "2022",
+      "2024"
+    ],
+    "yearsSampled": 3
+  }
+}
