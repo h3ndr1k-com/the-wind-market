@@ -1,15 +1,20 @@
 import { describe, it, expect } from "vitest";
 import {
   groupForecastByDay, isDayKiteable, MIN_KITEABLE_HOURS,
-  prefilterByMonth, monthsInRange,
+  prefilterByMonth, monthsInRange, rankSpotsByClimatology,
 } from "./scoring";
 import { HourlyWind, KiteSpot } from "@/types";
 
-function spot(id: string, bestMonths: number[]): KiteSpot {
+function spot(
+  id: string,
+  bestMonths: number[],
+  kiteableHoursByMonth?: number[]
+): KiteSpot {
   return {
     id, locationSlug: id, name: id, country: "Test",
     lat: 0, lon: 0, conditions: ["flat"], skillLevels: ["intermediate"],
     bestMonths, nearestAirport: "AAA",
+    ...(kiteableHoursByMonth ? { kiteableHoursByMonth } : {}),
   };
 }
 
@@ -138,5 +143,52 @@ describe("monthsInRange", () => {
     const result = monthsInRange(new Date("2025-12-28"), new Date("2026-01-05"));
     // sorted ascending — caller knows this represents a wrap window.
     expect(result).toEqual([1, 12]);
+  });
+});
+
+describe("rankSpotsByClimatology", () => {
+  // 12 indices, January..December. Higher number = more kiteable daytime hours/day.
+  function ch(jan: number, ...rest: number[]): number[] {
+    const out = [jan, ...rest];
+    while (out.length < 12) out.push(0);
+    return out.slice(0, 12);
+  }
+
+  it("sorts spots by kiteableHoursByMonth for the requested month", () => {
+    // Aug index = 7 (zero-based). Build climatology arrays where Aug differs.
+    const spots = [
+      spot("low",  [8], ch(0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0)),
+      spot("high", [8], ch(0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0)),
+      spot("mid",  [8], ch(0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0)),
+    ];
+    const ranked = rankSpotsByClimatology(spots, 8, "kite");
+    expect(ranked.map((s) => s.id)).toEqual(["high", "mid", "low"]);
+  });
+
+  it("pushes spots without climatology to the back", () => {
+    const winner = spot("winner", [8], ch(0, 0, 0, 0, 0, 0, 0, 7));
+    const noData = spot("missing", [8]); // no kiteableHoursByMonth field
+    const ranked = rankSpotsByClimatology([noData, winner], 8, "kite");
+    expect(ranked.map((s) => s.id)).toEqual(["winner", "missing"]);
+  });
+
+  it("returns a different order for different months", () => {
+    // "summerSpot" peaks in July, "winterSpot" peaks in January.
+    const summerSpot = spot("summer", [7], ch(1, 1, 1, 1, 1, 4, 9, 4, 1, 1, 1, 1));
+    const winterSpot = spot("winter", [1], ch(9, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4));
+    const all = [summerSpot, winterSpot];
+
+    expect(rankSpotsByClimatology(all, 7, "kite").map((s) => s.id)).toEqual(["summer", "winter"]);
+    expect(rankSpotsByClimatology(all, 1, "kite").map((s) => s.id)).toEqual(["winter", "summer"]);
+  });
+
+  it("does not mutate the input array", () => {
+    const spots = [
+      spot("a", [8], ch(0, 0, 0, 0, 0, 0, 0, 2)),
+      spot("b", [8], ch(0, 0, 0, 0, 0, 0, 0, 9)),
+    ];
+    const original = spots.map((s) => s.id);
+    rankSpotsByClimatology(spots, 8, "kite");
+    expect(spots.map((s) => s.id)).toEqual(original);
   });
 });

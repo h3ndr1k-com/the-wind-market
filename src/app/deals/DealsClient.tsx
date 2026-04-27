@@ -2,27 +2,23 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import Link from "next/link";
 import { KiteSpot, RankedSpot, WaterCondition, SkillLevel } from "@/types";
 import {
   rankSpotsForWindow,
+  rankSpotsByClimatology,
   calculateWindValueScore,
   kiteableHoursPct,
   KITEABLE_MIN_PCT,
 } from "@/lib/scoring";
 import { regionForCountry } from "@/lib/regions";
 import { curatedSpots } from "@/lib/curated-spots";
+import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
-import { useFlightPrice } from "@/hooks/useFlightPrice";
-import { useFlightPriceAnalysis } from "@/hooks/useFlightPriceAnalysis";
-import { classifyDeal } from "@/lib/deal-tier";
-import { degreesToCardinal } from "@/lib/utils";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
-import { StarRating } from "@/components/ui/star-rating";
-import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { AlertSubscribeButton } from "@/components/ui/alert-subscribe-button";
+import { SpotDealCard } from "@/components/spots/spot-deal-card";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
 
@@ -39,258 +35,11 @@ function formatDisplayDate(dateStr: string): string {
   });
 }
 
-function getSkillLabel(spot: KiteSpot): string {
-  if (spot.skillLevels.includes("advanced")) return "Expert";
-  if (spot.skillLevels.includes("intermediate")) return "Intermediate";
-  return "Beginner";
-}
-
-function getSkillColor(label: string): string {
-  if (label === "Expert") return "text-tertiary";
-  if (label === "Intermediate") return "text-primary-fixed-dim";
-  return "text-primary";
-}
-
 const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
   { value: "windValue", label: "Wind Value", icon: "trending_up" },
   { value: "windOnly",  label: "Wind Only",  icon: "air" },
   { value: "bestPrice", label: "Best Price", icon: "payments" },
 ];
-
-function DealCard({
-  ranked,
-  tripDays,
-  rank,
-  sortMode,
-  origin,
-  depart,
-  returnDate,
-  maxPriceUsd,
-  ridePct,
-}: {
-  ranked: RankedSpot;
-  tripDays: number;
-  rank: number;
-  sortMode: SortMode;
-  origin: string;
-  depart: string | null;
-  returnDate: string | null;
-  maxPriceUsd: number | null;
-  ridePct: number | null; // null when no forecast data for this spot
-}) {
-  const skill = getSkillLabel(ranked.spot);
-  const windDir = degreesToCardinal(ranked.dominantDirection);
-
-  const { price, loading, unavailable } = useFlightPrice({
-    origin: origin || null,
-    destination: ranked.spot.nearestAirport,
-    depart,
-    returnDate,
-  });
-
-  // Historical quartiles for "usually $X, now $Y" framing. Returns null
-  // silently when Amadeus credentials are missing or the route has no
-  // history — card falls back to showing the live price alone.
-  const { quartiles } = useFlightPriceAnalysis({
-    origin: origin || null,
-    destination: ranked.spot.nearestAirport,
-    departureDate: depart,
-    currency: price?.currency,
-  });
-
-  const deal = price
-    ? classifyDeal(parseFloat(price.amount), quartiles)
-    : { tier: "normal" as const, discountPct: 0 };
-
-  // Wind Value — the single metric. Uses the live price when available so the
-  // star score reflects flight cost; otherwise wind quality carries it.
-  const windValueScore = calculateWindValueScore({
-    avgWindKts: ranked.avgWindSpeedKts,
-    rideableHoursPct: ridePct ?? 0,
-    estimatedFlightCost: price ? parseFloat(price.amount) : null,
-  });
-  const isEpic = windValueScore.stars >= 4.5;
-
-  // Budget filter: hide card entirely when a max price is set and the loaded
-  // price exceeds it. Only meaningful when origin is set AND price is known.
-  // Priceless spots (unavailable = Duffel returned no offers) are hidden under
-  // any budget — user can't evaluate the deal if there's no price.
-  if (maxPriceUsd != null && origin) {
-    if (unavailable) return null;
-    if (price && parseFloat(price.amount) > maxPriceUsd) return null;
-  }
-
-  return (
-    <Link
-      href={`/spots/${ranked.spot.id}`}
-      className="bg-surface-container-low rounded-2xl border border-outline-variant/10 hover:border-primary/30 transition-all duration-300 overflow-hidden group"
-    >
-      <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-60 group-hover:opacity-100 transition-opacity" />
-
-      <div className="p-6">
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <span className="text-2xl font-headline font-bold text-primary italic">
-              #{String(rank).padStart(2, "0")}
-            </span>
-            <div>
-              <h3 className="text-xl font-headline font-bold tracking-tight">
-                {ranked.spot.name}
-              </h3>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-xs text-on-surface-variant">
-                  {ranked.spot.country}
-                </span>
-                <span className="w-1 h-1 bg-outline-variant rounded-full" />
-                <span
-                  className={`text-[10px] uppercase font-bold ${getSkillColor(skill)}`}
-                >
-                  {skill}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-end gap-1">
-            <StarRating score={windValueScore.stars} showNumeric />
-            {isEpic && (
-              <span className="text-[9px] uppercase tracking-widest font-bold text-primary">
-                Epic
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-4 mb-4">
-          {/* Zone 1 — WIND ONLY: raw quality signals. Knots + water type +
-              riding-time %. No scoring math, no flight data. */}
-          <div
-            className={`rounded-xl p-3 transition-colors ${
-              sortMode === "windOnly"
-                ? "bg-primary/10 ring-1 ring-primary/30"
-                : "bg-surface-container"
-            }`}
-          >
-            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
-              Wind
-            </span>
-            <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-headline font-bold">
-                {Math.round(ranked.avgWindSpeedKts)}
-              </span>
-              <span className="text-xs text-on-surface-variant">
-                –{Math.round(ranked.peakWindSpeedKts)} kts
-              </span>
-            </div>
-            <span className="text-[10px] text-on-surface-variant block truncate">
-              {ranked.spot.conditions
-                .map((c: string) => c.charAt(0).toUpperCase() + c.slice(1))
-                .join(" · ")}
-              {ridePct != null && ridePct > 0 ? ` · ${ridePct}% ride` : ""}
-            </span>
-          </div>
-
-          {/* Zone 2 — WIND VALUE: the math. Combines wind quality with
-              flight value (when price is known) into one headline star score.
-              This is what the default sort optimises. */}
-          <div
-            className={`rounded-xl p-3 transition-colors ${
-              sortMode === "windValue"
-                ? "bg-primary/10 ring-1 ring-primary/30"
-                : "bg-surface-container"
-            }`}
-          >
-            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
-              Wind Value
-            </span>
-            <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-headline font-bold text-primary">
-                {windValueScore.stars.toFixed(1)}
-              </span>
-              <span className="text-xs text-on-surface-variant">/ 5</span>
-            </div>
-            <span className="text-[10px] text-on-surface-variant">
-              wind × flight
-            </span>
-            <div className="h-1 bg-surface-container-highest rounded-full overflow-hidden mt-1">
-              <div
-                className="h-full bg-primary rounded-full"
-                style={{ width: `${(windValueScore.stars / 5) * 100}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Zone 3 — FLIGHT: live price + deal framing. When Amadeus returns
-              historical quartiles for this route, `classifyDeal` decides
-              whether to brag. Three tiers: STEAL (near min), DEAL (below
-              25th pct), GOOD (below median). Normal = no badge. */}
-          <div
-            className={`rounded-xl p-3 transition-colors ${
-              sortMode === "bestPrice"
-                ? "bg-tertiary/10 ring-1 ring-tertiary/30"
-                : "bg-surface-container"
-            } ${deal.tier === "steal" ? "ring-2 ring-error/60" : deal.tier === "deal" ? "ring-1 ring-primary/50" : ""}`}
-          >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest">
-                Flight
-              </span>
-              {deal.tier !== "normal" && (
-                <span
-                  className={`text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 rounded ${
-                    deal.tier === "steal"
-                      ? "bg-error text-on-error"
-                      : deal.tier === "deal"
-                        ? "bg-primary text-on-primary"
-                        : "text-on-surface-variant"
-                  }`}
-                >
-                  {deal.tier === "steal"
-                    ? `Steal · ${deal.discountPct}% off`
-                    : deal.tier === "deal"
-                      ? `Deal · ${deal.discountPct}% off`
-                      : "Good price"}
-                </span>
-              )}
-            </div>
-            <div className="flex items-baseline gap-1 min-h-[32px] items-center">
-              {origin ? (
-                <FlightPriceChip
-                  status={loading ? "loading" : unavailable || !price ? "unavailable" : "price"}
-                  price={price}
-                  size="sm"
-                />
-              ) : (
-                <span className="text-[11px] text-on-surface-variant leading-tight">
-                  Set airport in&nbsp;Profile
-                </span>
-              )}
-            </div>
-            {quartiles && deal.tier !== "normal" && price && (
-              <span className="text-[10px] text-on-surface-variant block line-through">
-                Usually {Math.round(quartiles.median)} {quartiles.currency}
-              </span>
-            )}
-            <span className="text-[10px] text-on-surface-variant">
-              {origin
-                ? `${origin} → ${ranked.spot.nearestAirport} · ${tripDays}n`
-                : `${tripDays} nights`}
-            </span>
-          </div>
-        </div>
-
-        {ranked.kiteableDays != null && ranked.totalDays != null && ranked.totalDays > 0 && (
-          <div className="text-xs text-on-surface-variant">
-            <span className="font-semibold">
-              {ranked.kiteableDays} of {ranked.totalDays} days
-            </span>
-            {" "}≥ {ranked.minWindKts} kts during your trip
-          </div>
-        )}
-      </div>
-    </Link>
-  );
-}
 
 function SkeletonCard() {
   return (
@@ -314,11 +63,16 @@ function SkeletonCard() {
   );
 }
 
+// Cap matches MAX_SPOT_IDS in /api/wind/route.ts. Open-Meteo limits force a
+// pre-selection step: we climatology-rank the user's filtered candidate pool
+// and only fetch live forecasts for the top N.
+const MAX_LIVE_CANDIDATES = 30;
+
 export function DealsClient({ spots }: DealsClientProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { forecasts, loading, error } = useWindData();
   const { location } = useGeolocation();
+  const { sportMode } = useSportMode();
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
   // Paginate results: start at 10, "Load more" reveals the next 10.
   const [visibleCount, setVisibleCount] = useState<number>(10);
@@ -456,15 +210,48 @@ export function DealsClient({ spots }: DealsClientProps) {
     return { start: today, end };
   }, [departDate, returnDate, searchParams]);
 
+  // Pre-selection: apply hard filters (destination + water + skill) to the
+  // full spot list BEFORE picking candidates, climatology-rank what's left,
+  // and only fetch live forecasts for the top N. Soft filters (min_ride %)
+  // still run after the live forecasts arrive.
+  const liveCandidates = useMemo(() => {
+    const curated = curatedSpots(spots);
+    const filtered = curated.filter((spot) => {
+      if (destType === "spot" && destValue && spot.id !== destValue) return false;
+      if (
+        destType === "country" &&
+        destValue &&
+        spot.country.toLowerCase() !== destValue.toLowerCase()
+      ) return false;
+      if (destType === "region" && destValue && regionForCountry(spot.country) !== destValue) {
+        return false;
+      }
+      if (
+        waterConditions.length > 0 &&
+        !waterConditions.some((c) => spot.conditions.includes(c))
+      ) return false;
+      if (
+        skillLevels.length > 0 &&
+        !skillLevels.some((s) => spot.skillLevels.includes(s))
+      ) return false;
+      return true;
+    });
+    const month = tripWindow.start.getMonth() + 1;
+    return rankSpotsByClimatology(filtered, month, sportMode).slice(0, MAX_LIVE_CANDIDATES);
+  }, [spots, destType, destValue, waterConditions, skillLevels, tripWindow, sportMode]);
+
+  const candidateIds = useMemo(
+    () => liveCandidates.map((s) => s.id),
+    [liveCandidates],
+  );
+
+  const { forecasts, loading, error } = useWindData(candidateIds);
+
   const { rankedSpots, forecastUnavailable } = useMemo(() => {
     if (!forecasts) return { rankedSpots: [] as RankedSpot[], forecastUnavailable: false };
 
-    // Same curated-only filter as /api/wind. Shared predicate keeps the
-    // fetched-forecast map and the ranked display perfectly in sync.
-    const curated = curatedSpots(spots);
-
     const ranked = rankSpotsForWindow(
-      curated,
+      liveCandidates,
       forecasts,
       tripWindow.start,
       tripWindow.end,
@@ -483,7 +270,7 @@ export function DealsClient({ spots }: DealsClientProps) {
       (r) => (r.totalDays ?? 0) > 0 && (r.kiteableDaysPct ?? 0) >= KITEABLE_MIN_PCT
     );
     return { rankedSpots: filtered, forecastUnavailable: !anySpotHasData };
-  }, [spots, forecasts, tripWindow, location, rideableThreshold]);
+  }, [liveCandidates, forecasts, tripWindow, location, rideableThreshold]);
 
   // OBS-02: log top-3 Wind Value stars on every wind data load
   useEffect(() => {
@@ -669,7 +456,7 @@ export function DealsClient({ spots }: DealsClientProps) {
                   <SkeletonCard key={i} />
                 ))
               : sortedSpots.slice(0, visibleCount).map((ranked, i) => (
-                  <DealCard
+                  <SpotDealCard
                     key={ranked.spot.id}
                     ranked={ranked}
                     tripDays={tripDays}
@@ -679,7 +466,7 @@ export function DealsClient({ spots }: DealsClientProps) {
                     depart={departStr || null}
                     returnDate={returnStr || null}
                     maxPriceUsd={maxPriceUsd}
-                    ridePct={
+                    ridePctOverride={
                       ranked.forecast.length > 0
                         ? kiteableHoursPct(ranked.forecast, rideableThreshold)
                         : null

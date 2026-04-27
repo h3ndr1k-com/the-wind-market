@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { KiteSpot } from "@/types";
-import { rankSpots } from "@/lib/scoring";
+import { rankSpots, rankSpotsByClimatology } from "@/lib/scoring";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -20,8 +20,9 @@ interface HomeClientProps {
   spots: KiteSpot[];
 }
 
+const TOP_N_LIVE = 10;
+
 export function HomeClient({ spots }: HomeClientProps) {
-  const { forecasts, loading, error } = useWindData();
   const { location } = useGeolocation();
   const { sportMode } = useSportMode();
   const { origin, setOrigin } = useOriginAirport();
@@ -29,14 +30,42 @@ export function HomeClient({ spots }: HomeClientProps) {
   const departStr = searchParams.get("depart") ?? null;
   const returnStr = searchParams.get("return") ?? null;
 
-  const rankedSpots = useMemo(() => {
-    if (!forecasts) return [];
-    return rankSpots(spots, forecasts, null, location, sportMode);
-  }, [spots, forecasts, location, sportMode]);
+  // Pick the month to rank for: depart date if present, else current month.
+  const targetMonth = useMemo(() => {
+    if (departStr) {
+      const d = new Date(departStr);
+      if (!isNaN(d.getTime())) return d.getMonth() + 1;
+    }
+    return new Date().getMonth() + 1;
+  }, [departStr]);
 
-  // Widened from top-6 to top-20 candidates because Trending now applies two
-  // extra filters (≥20 kt wind + flight deal from origin). The component
-  // self-trims per-card so a larger pool keeps the row well-populated.
+  // Climatology rank — instant, sync, zero API calls. Used as the homepage's
+  // first paint and as the candidate pool for the live forecast fetch.
+  const climatologyRanked = useMemo(
+    () => rankSpotsByClimatology(spots, targetMonth, sportMode),
+    [spots, targetMonth, sportMode],
+  );
+
+  const topIds = useMemo(
+    () => climatologyRanked.slice(0, TOP_N_LIVE).map((s) => s.id),
+    [climatologyRanked],
+  );
+
+  const { forecasts, loading, error } = useWindData(topIds);
+
+  // When live forecasts arrive, re-rank the top N with live data so the
+  // "right now" wind drives the trending row. Until then, the climatology
+  // ordering stands so the page renders instantly.
+  const rankedSpots = useMemo(() => {
+    if (!forecasts) return climatologyRanked;
+    const top = climatologyRanked.slice(0, TOP_N_LIVE);
+    const rest = climatologyRanked.slice(TOP_N_LIVE);
+    const liveRanked = rankSpots(top, forecasts, null, location, sportMode).map(
+      (r) => r.spot,
+    );
+    return [...liveRanked, ...rest];
+  }, [climatologyRanked, forecasts, location, sportMode]);
+
   const trendingSpots = rankedSpots.slice(0, 20);
 
   return (
