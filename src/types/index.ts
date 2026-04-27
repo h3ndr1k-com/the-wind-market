@@ -14,8 +14,15 @@ export interface KiteLocation {
   lat: number;
   lon: number;
   nearestAirport: string;
-  description: string;
+  description?: string;
   bestMonths: number[];
+}
+
+export type Continent = "Americas" | "Europe" | "Africa" | "Asia" | "Oceania";
+
+export interface NearbyHotel {
+  name: string;
+  bookingCode: string; // Booking.com property ID, opaque
 }
 
 export interface KiteSpot {
@@ -29,7 +36,17 @@ export interface KiteSpot {
   skillLevels: SkillLevel[];
   bestMonths: number[];
   nearestAirport: string;
-  description: string;
+  description?: string;
+  // Authoritative-list passthrough (from kitespots/Liste de Spots.xlsx).
+  closestCity?: string;
+  nearbyHotels?: NearbyHotel[];
+  sourceId?: number;        // DB Spot ID from the source spreadsheet
+  references?: string;      // freeform References cell
+  continent?: Continent;    // coarse 5-bucket grouping from XLSX section header
+  // Climatology enriched from Open-Meteo Archive (3 yr historical wind).
+  // % of daytime hours per month at/above the kite-mode kiteable threshold.
+  // 12-element array, index 0 = January.
+  kiteableHoursByMonth?: number[];
   // Derived from OSM coastlines (script staged in .tmp/spot-directions.json).
   // Optional so existing data without direction info keeps rendering.
   shoreNormalDeg?: number;          // compass bearing water → land (0-359)

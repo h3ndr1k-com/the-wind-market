@@ -403,6 +403,42 @@ export function scoreSeasonalMonth(
   return { score: 15, label: "Off Season" };
 }
 
+/**
+ * Pre-filter step in the wind+flight ranking pipeline. Returns only spots
+ * whose `bestMonths` overlaps the requested window. Used BEFORE fetching
+ * live forecasts — caps Open-Meteo call volume by ~3x for a typical
+ * single-month query and dramatically narrows the Amadeus candidate pool.
+ *
+ * Pipeline: prefilterByMonth → live forecasts → rank top 30 → flight prices
+ *           → final top 10.
+ *
+ * `monthsWindow` is 1-indexed (1=Jan..12=Dec). A spot passes if any of its
+ * bestMonths falls inside the window. Spots with empty bestMonths are
+ * excluded — climatology is treated as required, not decorative.
+ */
+export function prefilterByMonth(spots: KiteSpot[], monthsWindow: number[]): KiteSpot[] {
+  if (monthsWindow.length === 0) return spots;
+  const window = new Set(monthsWindow);
+  return spots.filter((s) => s.bestMonths.some((m) => window.has(m)));
+}
+
+/**
+ * Convenience: build the months-window from a [start, end] date range.
+ * Inclusive on both ends; wraps year boundaries (Dec 28 → Jan 5 → [12, 1]).
+ */
+export function monthsInRange(start: Date, end: Date): number[] {
+  const months = new Set<number>();
+  const d = new Date(start);
+  while (d <= end) {
+    months.add(d.getMonth() + 1);
+    d.setDate(d.getDate() + 1);
+    // Cap iteration at ~14 months to avoid pathological inputs (the trip
+    // window UI bounds to <60 days).
+    if (months.size >= 14) break;
+  }
+  return Array.from(months).sort((a, b) => a - b);
+}
+
 export function rankSpotsForSixMonths(
   spots: KiteSpot[],
   userLocation: UserLocation | null
