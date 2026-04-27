@@ -281,6 +281,12 @@ export interface NotificationPreferences {
   watchAirport: string;             // IATA — used for flight-deal alerts
   windThresholdKts: number;         // minimum "good wind" in knots
   maxFlightPriceUsd: number | null; // null = any price is interesting
+  // The three alert types the user can subscribe to. Toggling these on/off
+  // is exposed both in the top-nav bell popover and the profile alerts section.
+  alertWind: boolean;               // ping when wind ≥ windThresholdKts
+  alertFlight: boolean;             // ping when flight price ≤ maxFlightPriceUsd
+  alertWindValue: boolean;          // ping when wind-value stars ≥ minWindValueStars
+  minWindValueStars: number;        // 1.0–5.0, threshold for the wind-value alert
 }
 
 export interface FavoriteSpot {
