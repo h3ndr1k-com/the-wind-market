@@ -18,12 +18,12 @@ are preserved — Mui Ne still shows a clear Nov-Mar peak, Naxos still shows
 the summer Meltemi. Comparing each month to its own spot's peak fixes the
 calibration bias.
 
-Output: kitespots/spot-climatology.json — committed reference data, idempotent.
+Output: data/kitespots/spot-climatology.json — committed reference data, idempotent.
 
-Run:
-  python execution/enrich_best_months.py             # resume from existing JSON
-  python execution/enrich_best_months.py --force     # refetch all spots
-  python execution/enrich_best_months.py --limit 5   # smoke-test with 5 spots
+Run (from kite-app/):
+  python scripts/enrich_best_months.py             # resume from existing JSON
+  python scripts/enrich_best_months.py --force     # refetch all spots
+  python scripts/enrich_best_months.py --limit 5   # smoke-test with 5 spots
 """
 
 from __future__ import annotations

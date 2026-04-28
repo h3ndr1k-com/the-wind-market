@@ -299,6 +299,42 @@ RANK-01, RANK-02, RANK-05 *(moved from 2.3 — bestPrice sort no-op)*
 
 ---
 
+## Phase 2.7 — Nav, Save Button, Favorites Journal & Unified Deal Card (INSERTED)
+
+**Goal:** Capture retrospective scope from the 2026-04-27 session: rename "Destinations" → "Favorites" everywhere (top nav, bottom nav, profile heading), add an explicit Save button on the profile page wired to a new `useProfile.saveNow()` action, build a `/favorites` route that renders the user's `profile.favoriteSpots` as a read-only history journal, and unify the spot card on `/deals` + `/explore` into one shared 3-zone `SpotDealCard` component with country flag in the Wind chip, full "X% riding time" label, visible wind-value math under the stars (`<kts> × <currency> <price>`), and trip date range in the Flight zone.
+
+**Requirements covered:** NAV-01, NAV-02, NAV-03, SAVE-01, SAVE-02, FAV-01, FAV-02, FAV-03, CARD-01, CARD-02, CARD-03, CARD-04, CARD-05, CARD-06, FLAG-01 (all phase-local — no v1 REQ-IDs in REQUIREMENTS.md by design; this phase closes UX gaps surfaced after Phase 2.4 launch).
+
+**Plans:** 2 plans
+- [ ] 02.7-01-PLAN.md — Nav rename + Save button + /favorites history-journal route
+- [ ] 02.7-02-PLAN.md — Unified `SpotDealCard` (country flag, riding-time, math caption, date range) + `country-flag.ts` utility + orphan `spot-card.tsx` deletion + visual checkpoint
+
+**Deliverables:**
+- Renamed Destinations → Favorites in `src/components/layout/top-nav.tsx`, `src/components/layout/bottom-nav.tsx`, `src/components/profile/profile-favorite-spots.tsx`
+- `saveNow()` action in `src/hooks/useProfile.ts` + primary Save button in `src/app/profile/ProfileClient.tsx`
+- New route: `src/app/favorites/page.tsx` + `src/app/favorites/FavoritesClient.tsx`
+- New shared component: `src/components/spots/spot-deal-card.tsx`
+- New utility: `src/lib/country-flag.ts` (Unicode flag emoji from country name, regional-indicator math, no external deps)
+- `src/app/deals/DealsClient.tsx` and `src/components/search/search-results.tsx` migrated to `SpotDealCard`
+- Orphaned `src/components/spots/spot-card.tsx` deleted
+
+**Success criteria:**
+- Top nav and bottom nav both label the section "Favorites" and link to `/favorites`
+- Profile page renders an explicit primary Save button that flashes the "Saved" pill via `saveNow()`
+- `/favorites` lists `profile.favoriteSpots` sorted by `visitedAt` desc and shows an empty-state CTA back to `/profile`
+- Both `/deals` and `/explore` use the same `SpotDealCard` with: flag-in-Wind-chip, full "X% riding time" label, `<kts> kts × <currency> <price>` math caption, and "Mon DD → Mon DD" date-range line when depart is set
+- `src/components/spots/spot-card.tsx` no longer exists in the working tree
+- `cd kite-app && npm run lint` and `cd kite-app && npm run build` both pass
+
+**Dependencies:** Phase 2.6 (button/card-contrast polish lands first so the unified deal card inherits the new `.btn-neutral` rule and the corrected search-card outline)
+
+**Out of scope:**
+- Persistence to a real backend (favorites stay localStorage until v4 / accounts milestone)
+- Wind/flight data on `/favorites` (the page is a read-only history journal)
+- Splitting the unified card into a shared component beyond `SpotDealCard`
+
+---
+
 ## Future Milestones (placeholders)
 
 ### v3 — Real Booking

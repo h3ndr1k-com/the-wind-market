@@ -78,7 +78,7 @@ export function ProfileFavoriteSpots({ profile, onChange }: Props) {
     <section className="glass-card rounded-2xl p-6">
       <div className="flex items-center justify-between mb-1">
         <h2 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold">
-          Where You&apos;ve Kited
+          Favorites
         </h2>
         <button
           onClick={() => setPicking((p) => !p)}

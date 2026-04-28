@@ -13,7 +13,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { UserProfile } from "@/types";
 
 export function ProfileClient() {
-  const { profile, setProfile, resetProfile, mounted, savedAt } = useProfile();
+  const { profile, setProfile, resetProfile, saveNow, mounted, savedAt } = useProfile();
   const recentlySaved =
     savedAt != null && Date.now() - savedAt < 2500;
 
@@ -77,7 +77,7 @@ export function ProfileClient() {
             <ProfileFavoriteSpots profile={profile} onChange={patch} />
             <ProfileGear profile={profile} onChange={patch} />
 
-            <div className="flex justify-end pt-2">
+            <div className="flex justify-between items-center pt-2 gap-3">
               <button
                 onClick={() => {
                   if (confirm("Reset all profile data? This can't be undone.")) {
@@ -87,6 +87,13 @@ export function ProfileClient() {
                 className="text-xs text-on-surface-variant/60 hover:text-error transition-colors"
               >
                 Reset profile
+              </button>
+              <button
+                onClick={saveNow}
+                className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-6 py-2.5 text-sm font-bold uppercase tracking-widest shadow-lg hover:bg-primary/90 transition-colors"
+              >
+                <span className="material-symbols-outlined text-base">save</span>
+                Save
               </button>
             </div>
           </div>

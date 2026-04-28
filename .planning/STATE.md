@@ -4,8 +4,8 @@ milestone: v1.0
 milestone_name: milestone
 status: executing
 stopped_at: Completed 02.3-04-PLAN.md
-last_updated: "2026-04-24T15:27:05.614Z"
-last_activity: 2026-04-24 -- Phase 02.6 planning complete
+last_updated: "2026-04-27T19:10:44.998Z"
+last_activity: 2026-04-27 -- Phase 02.7 planning complete
 progress:
   total_phases: 4
   completed_phases: 0
@@ -28,7 +28,7 @@ See: `.planning/PROJECT.md` (updated 2026-04-09)
 Phase: 02.1 (server-foundation) — EXECUTING
 Plan: 3 of 3
 Status: Ready to execute
-Last activity: 2026-04-24 -- Phase 02.6 planning complete
+Last activity: 2026-04-27 -- Phase 02.7 planning complete
 
 Progress: [██░░░░░░░░] 20% (Phase 1 shipped, Phase 2.1–2.4 ahead)
 
@@ -60,6 +60,7 @@ Progress: [██░░░░░░░░] 20% (Phase 1 shipped, Phase 2.1–2.4
 ### Roadmap Evolution
 
 - Phase 2.6 added (2026-04-24): UI fixes — follow-up sub-phase to address UI defects surfaced during v1 milestone work. Added via `/gsd-add-phase` (which initially numbered it 1000 due to 999.x backlog entries; manually re-slotted into active milestone as 2.6).
+- Phase 2.7 inserted after Phase 2.6 (2026-04-27): Nav rename (Destinations → Favorites), Save button on profile, /favorites history-journal route, and unified 3-zone SpotDealCard with country flag + visible wind-value math. Inserted via `/gsd-insert-phase` (CLI couldn't auto-anchor on integer Phase 2 since the milestone uses decimal-only headers; created manually).
 
 ### Decisions
 
