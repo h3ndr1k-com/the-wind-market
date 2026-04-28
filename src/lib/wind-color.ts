@@ -17,33 +17,36 @@ export interface WindBracket {
   hex: string;          // raw hex for SVG / inline styles
 }
 
+// Restrained palette inspired by Core Kiteboarding's design language:
+// grayscale for unrideable / marginal, single warm accent for the
+// good-wind range, deeper warm/red for strong wind. No candy colors.
 export const WIND_BRACKETS: WindBracket[] = [
   {
     label: "Under 10 kts",
     short: "<10",
     minKts: 0,
     maxKts: 10,
-    bgClass: "bg-zinc-400 dark:bg-zinc-600",
-    textClass: "text-zinc-500 dark:text-zinc-400",
-    hex: "#a1a1aa", // zinc-400
+    bgClass: "bg-zinc-700 dark:bg-zinc-700",
+    textClass: "text-zinc-500",
+    hex: "#3f3f46", // zinc-700 — muted, "boring"
   },
   {
     label: "10–15 kts",
     short: "10–15",
     minKts: 10,
     maxKts: 15,
-    bgClass: "bg-cyan-400",
-    textClass: "text-cyan-500",
-    hex: "#22d3ee", // cyan-400
+    bgClass: "bg-zinc-400 dark:bg-zinc-500",
+    textClass: "text-zinc-500",
+    hex: "#a1a1aa", // zinc-400 — light gray, marginal
   },
   {
     label: "15–20 kts",
     short: "15–20",
     minKts: 15,
     maxKts: 20,
-    bgClass: "bg-yellow-400",
-    textClass: "text-yellow-500",
-    hex: "#facc15", // yellow-400 — locked by Hendrik
+    bgClass: "bg-amber-300",
+    textClass: "text-amber-400",
+    hex: "#fcd34d", // amber-300 — warm yellow, ideal light wind
   },
   {
     label: "20–30 kts",
@@ -52,16 +55,16 @@ export const WIND_BRACKETS: WindBracket[] = [
     maxKts: 30,
     bgClass: "bg-orange-500",
     textClass: "text-orange-500",
-    hex: "#f97316", // orange-500
+    hex: "#f97316", // orange-500 — Core's signature accent
   },
   {
     label: "30+ kts",
     short: "30+",
     minKts: 30,
     maxKts: Infinity,
-    bgClass: "bg-red-500",
-    textClass: "text-red-500",
-    hex: "#ef4444", // red-500
+    bgClass: "bg-red-600",
+    textClass: "text-red-600",
+    hex: "#dc2626", // red-600 — deep, "watch out"
   },
 ];
 
