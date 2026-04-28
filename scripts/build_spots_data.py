@@ -7,8 +7,8 @@ Idempotent: rerun any time and `git diff spots-data.ts` should be empty
 unless the XLSX or climatology changed.
 
 Run:
-  python execution/build_spots_data.py --dry      # writes to .tmp/spots-data.ts
-  python execution/build_spots_data.py --write    # backs up existing, replaces
+  python scripts/build_spots_data.py --dry      # writes to .tmp/spots-data.ts
+  python scripts/build_spots_data.py --write    # backs up existing, replaces
 """
 
 from __future__ import annotations

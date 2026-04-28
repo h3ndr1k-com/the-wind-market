@@ -15,12 +15,20 @@ export const DEFAULT_PROFILE: UserProfile = {
   homeAirport: "",
   email: "",
   phone: "",
+  weightKg: null,
   notifications: {
     channels: ["email"],
     watchSpotIds: [],
     watchAirport: "",
     windThresholdKts: 18,
     maxFlightPriceUsd: null,
+    alertWind: false,
+    alertFlight: false,
+    alertWindValue: false,
+    // TODO(user): default threshold for the wind-value alert.
+    // Wind value is a 1.0–5.0 score (60% wind quality + 40% flight value).
+    // Pick a default that's "noteworthy but not spammy" — see scoring.ts:627.
+    minWindValueStars: 4.0,
   },
   favoriteSpots: [],
   gear: [],
@@ -31,10 +39,12 @@ export const DEFAULT_PROFILE: UserProfile = {
 // When we see an old entry, derive city/country from the curated spot/location
 // tables so existing profiles don't break.
 function migrateFavorite(raw: Partial<FavoriteSpot> & { spotId?: string }): FavoriteSpot {
-  if (raw.city && raw.country) {
+  // Country is optional — free-typed cities (Podersdorf-style) save with
+  // city only. Requiring both would silently blank the entry on reload.
+  if (raw.city) {
     return {
       city: raw.city,
-      country: raw.country,
+      country: raw.country ?? "",
       spotId: raw.spotId,
       rating: raw.rating ?? 5,
       note: raw.note ?? "",
@@ -115,5 +125,18 @@ export function useProfile() {
     } catch {}
   }, []);
 
-  return { profile, setProfile, resetProfile, mounted, savedAt };
+  // Explicit "Save" action. Auto-save already runs on every setProfile, so
+  // this is mostly affordance: re-writes the current profile and flashes the
+  // saved indicator so the user gets a clear "Saved" confirmation.
+  const saveNow = useCallback(() => {
+    setProfileState((current) => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+        setSavedAt(Date.now());
+      } catch {}
+      return current;
+    });
+  }, []);
+
+  return { profile, setProfile, resetProfile, saveNow, mounted, savedAt };
 }

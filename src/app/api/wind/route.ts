@@ -2,18 +2,26 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAllSpots } from "@/lib/spots-db";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
-import { curatedSpots } from "@/lib/curated-spots";
 
 export const revalidate = 1800; // 30 minutes
 
-// Zod schema for /api/wind query params.
-// Currently accepts an optional spotId filter. Zod guard required per SEC-03.
+// 30 = enough for the deals page's destination-filtered candidate pool;
+// homepage uses just 10. With BATCH_SIZE=5 in wind-api this is ~1.2s worst
+// case, well under Open-Meteo's per-minute budget.
+const MAX_SPOT_IDS = 30;
+
+// Comma-separated spot IDs. Required — no fan-out fallback.
+// Capped at MAX_SPOT_IDS so a stale or malicious client can't trigger a
+// 339-spot fan-out that would burn Open-Meteo's rate limit.
 const WindQuerySchema = z.object({
-  spotId: z.string().optional(),
+  spotIds: z
+    .string()
+    .min(1)
+    .transform((s) => s.split(",").map((id) => id.trim()).filter(Boolean))
+    .pipe(z.array(z.string().min(1)).min(1).max(MAX_SPOT_IDS)),
 });
 
 export async function GET(request: Request) {
-  // Validate query params — 400 on schema violation
   const url = new URL(request.url);
   const params = Object.fromEntries(url.searchParams.entries());
   const parsed = WindQuerySchema.safeParse(params);
@@ -24,11 +32,11 @@ export async function GET(request: Request) {
     );
   }
 
+  const requestedIds = new Set(parsed.data.spotIds);
+
   try {
-    // Fetch forecasts only for curated spots. The dataset has ~480 total
-    // entries but ~420 are low-quality OSM-imported points that were
-    // burning Open-Meteo rate limits and stalling page loads to 20-30s.
-    const spots = curatedSpots(await getAllSpots());
+    const allSpots = await getAllSpots();
+    const spots = allSpots.filter((s) => requestedIds.has(s.id));
     const forecasts = await fetchAllWindForecasts(spots);
 
     const data: Record<string, unknown> = {};

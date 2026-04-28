@@ -3,10 +3,15 @@
 import { useState } from "react";
 import { RankedSpot } from "@/types";
 import { formatDate } from "@/lib/utils";
-import { SpotCard } from "@/components/spots/spot-card";
+import { SpotDealCard } from "@/components/spots/spot-deal-card";
 import { SpotCardSkeleton } from "@/components/ui/loading-skeleton";
+import { useProfile } from "@/hooks/useProfile";
 
 type FilterTab = "windValue" | "windOnly" | "bestPrice" | "nearest";
+
+function toIsoDate(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
 
 const FILTER_TABS: { key: FilterTab; label: string }[] = [
   { key: "windValue", label: "Wind Value" },
@@ -33,10 +38,25 @@ export function SearchResults({
   const [showAll, setShowAll] = useState(false);
   const [activeFilter, setActiveFilter] = useState<FilterTab>("windValue");
   const displayed = showAll ? results : results.slice(0, 6);
+  const { profile } = useProfile();
 
   const dateLabel = returnDate
     ? `${formatDate(searchDate)} — ${formatDate(returnDate)}`
     : formatDate(searchDate);
+
+  const departIso = toIsoDate(searchDate);
+  const returnIso = returnDate ? toIsoDate(returnDate) : null;
+  const tripDays =
+    returnIso && departIso
+      ? Math.max(
+          1,
+          Math.round(
+            (new Date(returnIso).getTime() - new Date(departIso).getTime()) /
+              (1000 * 60 * 60 * 24)
+          )
+        )
+      : 7;
+  const origin = profile.homeAirport?.toUpperCase() ?? "";
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
@@ -82,9 +102,17 @@ export function SearchResults({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {displayed.map((ranked, i) => (
-              <SpotCard key={ranked.spot.id} ranked={ranked} rank={i + 1} />
+              <SpotDealCard
+                key={ranked.spot.id}
+                ranked={ranked}
+                rank={i + 1}
+                tripDays={tripDays}
+                origin={origin}
+                depart={departIso}
+                returnDate={returnIso}
+              />
             ))}
           </div>
 

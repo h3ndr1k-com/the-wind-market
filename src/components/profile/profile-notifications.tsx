@@ -26,8 +26,34 @@ export function ProfileNotifications({ profile, onChange }: Props) {
   const setField = <K extends keyof typeof notifications>(key: K, value: (typeof notifications)[K]) =>
     onChange({ notifications: { ...notifications, [key]: value } });
 
+  const ALERT_TYPES: {
+    key: "alertWind" | "alertWindValue" | "alertFlight";
+    label: string;
+    icon: string;
+    hint: string;
+  }[] = [
+    {
+      key: "alertWind",
+      label: "Best Wind",
+      icon: "air",
+      hint: "When wind hits your knots threshold.",
+    },
+    {
+      key: "alertWindValue",
+      label: "Best Wind Value",
+      icon: "savings",
+      hint: "When wind + flight price together cross your stars threshold.",
+    },
+    {
+      key: "alertFlight",
+      label: "Lowest Flight Price",
+      icon: "flight",
+      hint: "When a flight to your watched airport drops below your ceiling.",
+    },
+  ];
+
   return (
-    <section className="glass-card rounded-2xl p-6">
+    <section id="alerts" className="glass-card rounded-2xl p-6 scroll-mt-24">
       <h2 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-1">
         Alerts
       </h2>
@@ -35,6 +61,38 @@ export function ProfileNotifications({ profile, onChange }: Props) {
         Get pinged when wind looks good at a spot you love — or when flights to
         your favorite zones drop below your target price.
       </p>
+
+      <div className="mb-5">
+        <span className="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant/60 font-bold">
+          Alert types
+        </span>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+          {ALERT_TYPES.map((a) => {
+            const active = notifications[a.key];
+            return (
+              <button
+                key={a.key}
+                onClick={() => setField(a.key, !active)}
+                className={`flex flex-col items-start gap-1 px-4 py-3 rounded-xl text-left transition-all border ${
+                  active
+                    ? "bg-primary/10 border-primary/40 text-primary"
+                    : "bg-surface-container border-outline-variant/20 text-on-surface-variant hover:border-primary/20"
+                }`}
+              >
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <span className="material-symbols-outlined text-[18px]">{a.icon}</span>
+                  {a.label}
+                </span>
+                {a.hint && (
+                  <span className="text-[10px] text-on-surface-variant/70 leading-snug">
+                    {a.hint}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <div className="mb-5">
         <span className="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant/60 font-bold">
@@ -110,6 +168,26 @@ export function ProfileNotifications({ profile, onChange }: Props) {
             placeholder="300"
             className="w-full bg-surface-container rounded-xl px-4 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant/40 border border-outline-variant/20 focus:border-primary/50 focus:outline-none transition-colors"
           />
+        </label>
+
+        <label className="flex flex-col gap-1.5 md:col-span-2">
+          <span className="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant/60 font-bold">
+            Wind value alert — fire at or above
+          </span>
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              min={1}
+              max={5}
+              step={0.5}
+              value={notifications.minWindValueStars}
+              onChange={(e) => setField("minWindValueStars", Number(e.target.value))}
+              className="flex-1 accent-primary cursor-grab active:cursor-grabbing"
+            />
+            <span className="text-sm font-bold text-primary w-16 text-right">
+              {notifications.minWindValueStars.toFixed(1)} ★
+            </span>
+          </div>
         </label>
       </div>
     </section>

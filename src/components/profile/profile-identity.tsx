@@ -172,6 +172,27 @@ export function ProfileIdentity({ profile, onChange }: Props) {
           />
         </Field>
 
+        <Field label="Weight (kg)">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1}
+            value={profile.weightKg ?? ""}
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (raw === "") {
+                onChange({ weightKg: null });
+              } else {
+                const n = Number(raw);
+                onChange({ weightKg: Number.isFinite(n) ? n : null });
+              }
+            }}
+            placeholder="78"
+            className={inputCls}
+          />
+        </Field>
+
         {/* Home base with inline autocomplete → auto-fills airport */}
         <Field label="Home base (city)">
           <div className="relative">

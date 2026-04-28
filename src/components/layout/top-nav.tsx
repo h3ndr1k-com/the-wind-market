@@ -3,18 +3,31 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useProfile } from "@/hooks/useProfile";
 
 interface TopNavProps {
-  activeTab?: "explore" | "destinations" | "community" | "profile";
+  activeTab?: "explore" | "favorites" | "community" | "profile";
 }
 
 export function TopNav({ activeTab = "explore" }: TopNavProps) {
+  const { profile, setProfile, mounted } = useProfile();
   const [alertOpen, setAlertOpen] = useState(false);
-  const [alertWind, setAlertWind] = useState(false);
-  const [alertFlight, setAlertFlight] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
-  const hasAlert = alertWind || alertFlight;
+  // Toggles persist via the user profile so the bell + the profile page stay
+  // in sync (single source of truth = localStorage). Until the profile is
+  // hydrated, default to "off" so the bell badge doesn't flash on every load.
+  const alertWind = mounted ? profile.notifications.alertWind : false;
+  const alertWindValue = mounted ? profile.notifications.alertWindValue : false;
+  const alertFlight = mounted ? profile.notifications.alertFlight : false;
+  const hasAlert = alertWind || alertWindValue || alertFlight;
+
+  const setAlert = (key: "alertWind" | "alertWindValue" | "alertFlight", value: boolean) => {
+    setProfile((prev) => ({
+      ...prev,
+      notifications: { ...prev.notifications, [key]: value },
+    }));
+  };
 
   // Close popover on outside click
   useEffect(() => {
@@ -50,14 +63,14 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           Explore
         </Link>
         <Link
-          href="/"
+          href="/favorites"
           className={`font-medium transition-opacity hover:opacity-80 ${
-            activeTab === "destinations"
+            activeTab === "favorites"
               ? "text-primary"
               : "text-on-surface-variant"
           }`}
         >
-          Destinations
+          Favorites
         </Link>
         <Link
           href="/community"
@@ -94,7 +107,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           </button>
 
           {alertOpen && (
-            <div className="absolute right-0 top-full mt-2 w-64 glass-card rounded-xl border border-outline-variant/20 shadow-xl p-4 space-y-3">
+            <div className="absolute right-0 top-full mt-2 w-72 glass-card rounded-xl border border-outline-variant/20 shadow-xl p-4 space-y-3">
               <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
                 Set Alerts
               </h4>
@@ -102,7 +115,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
                 <input
                   type="checkbox"
                   checked={alertWind}
-                  onChange={(e) => setAlertWind(e.target.checked)}
+                  onChange={(e) => setAlert("alertWind", e.target.checked)}
                   className="w-4 h-4 rounded border-outline-variant accent-primary"
                 />
                 <div className="flex items-center gap-2">
@@ -115,8 +128,22 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
               <label className="flex items-center gap-3 cursor-pointer group">
                 <input
                   type="checkbox"
+                  checked={alertWindValue}
+                  onChange={(e) => setAlert("alertWindValue", e.target.checked)}
+                  className="w-4 h-4 rounded border-outline-variant accent-primary"
+                />
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-tertiary text-lg">savings</span>
+                  <span className="text-sm font-medium text-on-surface group-hover:text-primary transition-colors">
+                    Best Wind Value
+                  </span>
+                </div>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer group">
+                <input
+                  type="checkbox"
                   checked={alertFlight}
-                  onChange={(e) => setAlertFlight(e.target.checked)}
+                  onChange={(e) => setAlert("alertFlight", e.target.checked)}
                   className="w-4 h-4 rounded border-outline-variant accent-primary"
                 />
                 <div className="flex items-center gap-2">
@@ -126,25 +153,34 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
                   </span>
                 </div>
               </label>
-              {hasAlert && (
-                <p className="text-[10px] text-on-surface-variant pt-1 border-t border-outline-variant/15">
-                  We&apos;ll notify you when conditions match.
-                </p>
-              )}
+              <Link
+                href="/profile#alerts"
+                onClick={() => setAlertOpen(false)}
+                className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-outline-variant/15 text-[11px] font-bold uppercase tracking-widest text-primary hover:text-primary/80 transition-colors"
+              >
+                <span>Configure thresholds</span>
+                <span className="material-symbols-outlined text-base">arrow_forward</span>
+              </Link>
             </div>
           )}
         </div>
 
         <Link
-          href="/profile"
-          className={`p-2 transition-colors ${
+          href="/profile#alerts"
+          className={`p-2 transition-colors relative ${
             activeTab === "profile"
               ? "text-primary"
               : "text-on-surface-variant hover:text-primary"
           }`}
-          aria-label="Profile"
+          aria-label={hasAlert ? "Profile — alerts active" : "Profile"}
         >
           <span className="material-symbols-outlined">account_circle</span>
+          {hasAlert && (
+            <span
+              className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full ring-2 ring-surface-dim"
+              aria-hidden="true"
+            />
+          )}
         </Link>
       </div>
     </nav>

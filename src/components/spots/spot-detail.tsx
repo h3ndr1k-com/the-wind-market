@@ -7,7 +7,7 @@ import { degreesToCardinal } from "@/lib/utils";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { directionVerdict } from "@/lib/direction";
 import { getSpotImage } from "@/lib/spot-images";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { TopNav } from "@/components/layout/top-nav";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
@@ -19,6 +19,7 @@ import { SportToggle } from "@/components/ui/sport-toggle";
 import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
+import { useProfile } from "@/hooks/useProfile";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { SpotAlertButton } from "@/components/ui/spot-alert-button";
@@ -322,9 +323,39 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
   }, []);
 
   const { sportMode } = useSportMode();
+  const { profile, setProfile, mounted: profileMounted } = useProfile();
   const days = useMemo(() => groupForecastByDay(hourly, sportMode), [hourly, sportMode]);
 
   const [roseDayIndex, setRoseDayIndex] = useState<number>(-1);
+
+  // Heart toggle: add/remove this spot from profile.favoriteSpots. Keyed by
+  // spotId so re-favoriting the same spot doesn't create duplicates and we
+  // can match cleanly on the favorites journal.
+  const isFavorited = profile.favoriteSpots.some((f) => f.spotId === spot.id);
+  const toggleFavorite = () => {
+    if (!profileMounted) return;
+    if (isFavorited) {
+      setProfile((prev) => ({
+        ...prev,
+        favoriteSpots: prev.favoriteSpots.filter((f) => f.spotId !== spot.id),
+      }));
+    } else {
+      setProfile((prev) => ({
+        ...prev,
+        favoriteSpots: [
+          ...prev.favoriteSpots,
+          {
+            city: location?.name ?? spot.name,
+            country: spot.country,
+            spotId: spot.id,
+            rating: 5,
+            note: "",
+            visitedAt: new Date().toISOString().slice(0, 10),
+          },
+        ],
+      }));
+    }
+  };
 
   const today = new Date().toISOString().split("T")[0];
   const todayForecast = days.find((d) => d.date === today) ?? days[0];
@@ -371,25 +402,9 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
 
   return (
     <>
-      {/* Top Navigation */}
-      <header className="fixed top-0 w-full z-50 bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-6 h-16">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/"
-            className="text-primary hover:opacity-80 transition-opacity"
-          >
-            <span className="material-symbols-outlined">arrow_back</span>
-          </Link>
-          <h1 className="font-headline font-bold text-lg tracking-tight text-on-surface">
-            Spot Details
-          </h1>
-        </div>
-        <div className="flex items-center gap-3"><ThemeToggle /><button className="text-primary hover:opacity-80 transition-opacity">
-          <span className="material-symbols-outlined">favorite</span>
-        </button></div>
-      </header>
+      <TopNav />
 
-      <main className="pb-32">
+      <main className="pt-16 pb-32">
         {/* Hero Image */}
         <section className="relative h-[530px] w-full overflow-hidden bg-surface-container">
           <Image
@@ -401,6 +416,26 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             sizes="100vw"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-surface-dim via-surface-dim/40 to-transparent" />
+
+          {/* Heart toggle floating over the hero — stays accessible while
+              the rest of the page scrolls past. Filled red when this spot
+              is in profile.favoriteSpots. */}
+          <button
+            onClick={toggleFavorite}
+            aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
+            aria-pressed={isFavorited}
+            className={`absolute top-4 right-4 z-10 w-12 h-12 rounded-full bg-surface-dim/60 backdrop-blur-md flex items-center justify-center transition-all hover:bg-surface-dim/80 ${
+              isFavorited ? "text-error" : "text-on-surface"
+            }`}
+          >
+            <span
+              className="material-symbols-outlined"
+              style={isFavorited ? { fontVariationSettings: "'FILL' 1" } : undefined}
+            >
+              favorite
+            </span>
+          </button>
+
           <div className="absolute bottom-0 left-0 p-8 w-full">
             <div className="flex flex-col gap-2">
               <span className="text-primary font-headline font-bold tracking-[0.2em] uppercase text-xs">
