@@ -15,6 +15,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   homeAirport: "",
   email: "",
   phone: "",
+  weightKg: null,
   notifications: {
     channels: ["email"],
     watchSpotIds: [],
@@ -38,10 +39,12 @@ export const DEFAULT_PROFILE: UserProfile = {
 // When we see an old entry, derive city/country from the curated spot/location
 // tables so existing profiles don't break.
 function migrateFavorite(raw: Partial<FavoriteSpot> & { spotId?: string }): FavoriteSpot {
-  if (raw.city && raw.country) {
+  // Country is optional — free-typed cities (Podersdorf-style) save with
+  // city only. Requiring both would silently blank the entry on reload.
+  if (raw.city) {
     return {
       city: raw.city,
-      country: raw.country,
+      country: raw.country ?? "",
       spotId: raw.spotId,
       rating: raw.rating ?? 5,
       note: raw.note ?? "",

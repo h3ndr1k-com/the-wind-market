@@ -316,6 +316,7 @@ export interface UserProfile {
   homeAirport: string;              // IATA
   email: string;
   phone: string;
+  weightKg: number | null;          // rider weight in kilograms; null = not set
   notifications: NotificationPreferences;
   favoriteSpots: FavoriteSpot[];
   gear: GearItem[];
