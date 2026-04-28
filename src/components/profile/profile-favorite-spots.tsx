@@ -144,7 +144,7 @@ export function ProfileFavoriteSpots({ profile, onChange }: Props) {
         <div className="space-y-3">
           {profile.favoriteSpots.map((fav, idx) => (
             <div
-              key={`${fav.city}-${fav.country}-${idx}`}
+              key={idx}
               className="bg-surface-container rounded-xl p-4 border border-outline-variant/10"
             >
               <div className="flex items-start justify-between gap-3 mb-3">
