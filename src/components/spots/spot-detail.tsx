@@ -562,33 +562,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             {/* Riding Time & Quiver & Wind Rose */}
             <div className="bg-surface-container p-6 md:p-8 rounded-xl border border-outline-variant/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
               <div className="flex flex-col h-full justify-between md:col-span-3">
-                <div className="space-y-6">
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-end">
-                      <span className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">
-                        Total Riding Time
-                      </span>
-                      <span className="text-xl font-headline font-bold text-on-surface">
-                        ~{kiteableHours}
-                        <span className="text-xs text-on-surface-variant ml-1">
-                          hrs
-                        </span>
-                      </span>
-                    </div>
-                    <div className="relative h-4 w-full rounded-full overflow-hidden bg-surface-container-highest ring-1 ring-outline-variant/10 shadow-inner">
-                      <div className="absolute inset-0 riding-time-gradient opacity-60" />
-                      <div
-                        className="absolute top-0 bottom-0 w-1.5 bg-on-surface shadow-[0_0_10px_currentColor] z-10 rounded-full dark:shadow-[0_0_10px_rgba(255,255,255,0.8)]"
-                        style={{ left: `${ridingPct}%` }}
-                      />
-                      <div className="absolute inset-0 bg-on-surface/15" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-8 border-t border-outline-variant/10">
-                  <QuiverRecommendation hourly={hourly} />
-                </div>
+                <QuiverRecommendation hourly={hourly} />
               </div>
 
               {/* Wind Rose — blown up and interactive */}

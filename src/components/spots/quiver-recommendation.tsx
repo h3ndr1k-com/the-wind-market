@@ -5,39 +5,13 @@ import { GearItem, HourlyWind } from "@/types";
 import { useSportMode, SportMode } from "@/components/providers/sport-mode-provider";
 import { useProfile } from "@/hooks/useProfile";
 import { useMemo } from "react";
-import {
-  bracketForWind,
-  distributeByBracket,
-  WIND_BRACKETS,
-} from "@/lib/wind-color";
+import { bracketForWind, distributeByBracket } from "@/lib/wind-color";
+import { KiteIcon, WingIcon, WindsurfIcon } from "@/components/ui/icons";
 
-// Inline kite glyph so we can apply currentColor + size buckets without
-// fighting the existing KiteIcon's intrinsic stroke width. Stylized C-curve
-// matches the screenshot mock.
-function QuiverKiteIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 48 40"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <path
-        d="M6 22 C8 8, 40 8, 42 22"
-        fill="currentColor"
-        fillOpacity="0.85"
-        stroke="currentColor"
-      />
-      <line x1="14" y1="20" x2="20" y2="36" />
-      <line x1="34" y1="20" x2="28" y2="36" />
-      <line x1="20" y1="14" x2="20" y2="22" stroke="currentColor" strokeOpacity="0.4" />
-      <line x1="28" y1="14" x2="28" y2="22" stroke="currentColor" strokeOpacity="0.4" />
-    </svg>
-  );
+function GearIconForSport({ sport, className }: { sport: SportMode; className?: string }) {
+  if (sport === "wing") return <WingIcon className={className} />;
+  if (sport === "windsurf") return <WindsurfIcon className={className} />;
+  return <KiteIcon className={className} />;
 }
 
 interface QuiverRecommendationProps {
@@ -259,7 +233,7 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
           ) : (
             <div className="space-y-3 mt-6">
               {ordered.map((c) => (
-                <KiteCoverageRow key={c.kite.id} coverage={c} />
+                <KiteCoverageRow key={c.kite.id} coverage={c} sport={sportMode} />
               ))}
             </div>
           )}
@@ -334,18 +308,24 @@ function TotalRidingTimeBar({
   );
 }
 
-function KiteCoverageRow({ coverage }: { coverage: KiteCoverage }) {
+function KiteCoverageRow({
+  coverage,
+  sport,
+}: {
+  coverage: KiteCoverage;
+  sport: SportMode;
+}) {
   const { kite, pct, minKts, maxKts } = coverage;
-  // Color the kite by the wind bracket of its primary range — a 10m kite
-  // covering 18–22 kts reads as orange, a 13m covering 12–15 kts reads cyan.
+  // Color the kite by the wind bracket of its primary range — the same
+  // palette used by the Total Riding Time stacked bar above.
   const midKts = pct > 0 ? (minKts + maxKts) / 2 : 0;
   const bracket = bracketForWind(midKts);
   const barWidth = `${Math.max(pct, 2)}%`;
 
   return (
     <div className="flex items-center gap-4">
-      <div className={`w-12 h-10 shrink-0 ${bracket.textClass}`}>
-        <QuiverKiteIcon className="w-full h-full" />
+      <div className={`w-10 h-10 shrink-0 text-on-surface`}>
+        <GearIconForSport sport={sport} className="w-full h-full" />
       </div>
       <div className="w-12 shrink-0 text-on-surface font-headline text-xl font-bold border-l border-outline-variant/30 pl-4">
         {kite.sizeM}m
