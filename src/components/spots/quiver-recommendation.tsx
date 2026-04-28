@@ -5,16 +5,11 @@ import { GearItem, HourlyWind } from "@/types";
 import { useSportMode, SportMode } from "@/components/providers/sport-mode-provider";
 import { useProfile } from "@/hooks/useProfile";
 import { useMemo } from "react";
-
-// Size → color tier. Smaller kites cover stronger wind (hotter colors);
-// bigger kites cover lighter wind (cooler greens). Three buckets keep the
-// visual readable at a glance — escalate to a continuous gradient only if
-// users start owning kites at every half-meter.
-function sizeColor(sizeM: number): { bar: string; icon: string } {
-  if (sizeM <= 9) return { bar: "bg-orange-500", icon: "text-orange-500" };
-  if (sizeM <= 13) return { bar: "bg-amber-400", icon: "text-amber-400" };
-  return { bar: "bg-emerald-400", icon: "text-emerald-400" };
-}
+import {
+  bracketForWind,
+  distributeByBracket,
+  WIND_BRACKETS,
+} from "@/lib/wind-color";
 
 // Inline kite glyph so we can apply currentColor + size buckets without
 // fighting the existing KiteIcon's intrinsic stroke width. Stylized C-curve
@@ -228,34 +223,51 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
     return [...result.coverage].sort((a, b) => a.kite.sizeM - b.kite.sizeM);
   }, [result]);
 
+  // Wind-bracket distribution across all daytime hours (rideable + not).
+  // Drives the stacked summary bar at the top of the section.
+  const distribution = useMemo(() => {
+    const daytime = hourly.filter((h) => {
+      const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+      return hour >= 8 && hour <= 18;
+    });
+    return distributeByBracket(daytime.map((h) => h.windSpeedKts));
+  }, [hourly]);
+
   return (
     <div className="w-full">
-      <h3 className="font-headline text-xl font-bold uppercase tracking-[0.2em] text-on-surface mb-6 text-center">
+      <h3 className="font-headline text-xl font-bold uppercase tracking-[0.2em] text-on-surface mb-4 text-center">
         Riding Time
       </h3>
 
       {!mounted ? (
         <div className="space-y-3">
-          <div className="h-10 rounded-full bg-surface-container/50 animate-pulse" />
-          <div className="h-10 rounded-full bg-surface-container/40 animate-pulse" />
+          <div className="h-8 bg-surface-container/50 animate-pulse" />
+          <div className="h-10 bg-surface-container/40 animate-pulse" />
         </div>
-      ) : kites.length === 0 ? (
-        <NoKitesFallback hourly={hourly} weightKg={weightKg} sport={sportMode} />
-      ) : !result || result.daytimeHours === 0 ? (
-        <p className="text-sm text-on-surface-variant">
-          Not enough wind in the forecast for riding.
-        </p>
       ) : (
         <>
-          <div className="space-y-4">
-            {ordered.map((c) => (
-              <KiteCoverageRow key={c.kite.id} coverage={c} />
-            ))}
-          </div>
+          <TotalRidingTimeBar distribution={distribution.distribution} />
+
+          {kites.length === 0 ? (
+            <div className="mt-6">
+              <NoKitesFallback hourly={hourly} weightKg={weightKg} sport={sportMode} />
+            </div>
+          ) : !result || result.daytimeHours === 0 ? (
+            <p className="text-sm text-on-surface-variant mt-6">
+              Not enough wind in the forecast for riding.
+            </p>
+          ) : (
+            <div className="space-y-3 mt-6">
+              {ordered.map((c) => (
+                <KiteCoverageRow key={c.kite.id} coverage={c} />
+              ))}
+            </div>
+          )}
+
           <p className="text-xs text-on-surface-variant/70 mt-5 uppercase tracking-wider text-center">
             Based on {weightKg}kg rider
-            {usingDefaultWeight ? " (default)" : ""} · {result.rideableHours} of{" "}
-            {result.daytimeHours} forecast hours rideable
+            {usingDefaultWeight ? " (default)" : ""}
+            {result ? ` · ${result.rideableHours} of ${result.daytimeHours} forecast hours rideable` : ""}
           </p>
         </>
       )}
@@ -263,21 +275,83 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
   );
 }
 
+// Stacked horizontal bar showing the wind-strength distribution of the
+// daytime forecast. Square corners + 1px gaps so each bracket reads as a
+// distinct chunk. Bracket label sits above its segment when the segment
+// has enough width to fit text.
+function TotalRidingTimeBar({
+  distribution,
+}: {
+  distribution: { bracket: { label: string; short: string; bgClass: string }; pct: number }[];
+}) {
+  const visible = distribution.filter((d) => d.pct > 0);
+  if (visible.length === 0) {
+    return (
+      <p className="text-sm text-on-surface-variant text-center py-4">
+        No forecast data.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-1">
+      {/* Labels above each visible segment */}
+      <div className="flex w-full text-[10px] font-bold uppercase tracking-wider text-on-surface-variant gap-[2px]">
+        {visible.map((d) => (
+          <div
+            key={d.bracket.short}
+            style={{ width: `${d.pct}%` }}
+            className="text-center truncate min-w-0"
+          >
+            {d.pct >= 6 ? d.bracket.short : ""}
+          </div>
+        ))}
+      </div>
+      {/* Stacked bar — square corners, thin gaps between segments */}
+      <div className="flex w-full h-7 gap-[2px]">
+        {visible.map((d) => (
+          <div
+            key={d.bracket.short}
+            style={{ width: `${d.pct}%` }}
+            className={d.bracket.bgClass}
+            title={`${d.bracket.label}: ${Math.round(d.pct)}%`}
+          />
+        ))}
+      </div>
+      {/* Percentages below — only when segment is wide enough to hold the number */}
+      <div className="flex w-full text-[10px] font-bold tabular-nums text-on-surface-variant gap-[2px]">
+        {visible.map((d) => (
+          <div
+            key={d.bracket.short}
+            style={{ width: `${d.pct}%` }}
+            className="text-center truncate min-w-0"
+          >
+            {d.pct >= 6 ? `${Math.round(d.pct)}%` : ""}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function KiteCoverageRow({ coverage }: { coverage: KiteCoverage }) {
-  const { kite, pct } = coverage;
-  const tier = sizeColor(kite.sizeM);
-  const barWidth = `${Math.max(pct, 2)}%`; // tiny stub even at 0% so row doesn't look broken
+  const { kite, pct, minKts, maxKts } = coverage;
+  // Color the kite by the wind bracket of its primary range — a 10m kite
+  // covering 18–22 kts reads as orange, a 13m covering 12–15 kts reads cyan.
+  const midKts = pct > 0 ? (minKts + maxKts) / 2 : 0;
+  const bracket = bracketForWind(midKts);
+  const barWidth = `${Math.max(pct, 2)}%`;
 
   return (
     <div className="flex items-center gap-4">
-      <div className={`w-12 h-10 shrink-0 ${tier.icon}`}>
+      <div className={`w-12 h-10 shrink-0 ${bracket.textClass}`}>
         <QuiverKiteIcon className="w-full h-full" />
       </div>
       <div className="w-12 shrink-0 text-on-surface font-headline text-xl font-bold border-l border-outline-variant/30 pl-4">
         {kite.sizeM}m
       </div>
       <div className="flex-1 min-w-0 flex items-center gap-3">
-        <div className={`h-6 rounded-full ${tier.bar}`} style={{ width: barWidth }} />
+        <div className={`h-6 ${bracket.bgClass}`} style={{ width: barWidth }} />
         <span className="text-sm font-bold text-on-surface tabular-nums shrink-0">
           {pct}%
         </span>
