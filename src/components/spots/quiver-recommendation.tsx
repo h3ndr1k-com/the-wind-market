@@ -5,7 +5,45 @@ import { GearItem, HourlyWind } from "@/types";
 import { useSportMode, SportMode } from "@/components/providers/sport-mode-provider";
 import { useProfile } from "@/hooks/useProfile";
 import { useMemo } from "react";
-import { KiteIcon, WingIcon, WindsurfIcon } from "@/components/ui/icons";
+
+// Size → color tier. Smaller kites cover stronger wind (hotter colors);
+// bigger kites cover lighter wind (cooler greens). Three buckets keep the
+// visual readable at a glance — escalate to a continuous gradient only if
+// users start owning kites at every half-meter.
+function sizeColor(sizeM: number): { bar: string; icon: string } {
+  if (sizeM <= 9) return { bar: "bg-orange-500", icon: "text-orange-500" };
+  if (sizeM <= 13) return { bar: "bg-amber-400", icon: "text-amber-400" };
+  return { bar: "bg-emerald-400", icon: "text-emerald-400" };
+}
+
+// Inline kite glyph so we can apply currentColor + size buckets without
+// fighting the existing KiteIcon's intrinsic stroke width. Stylized C-curve
+// matches the screenshot mock.
+function QuiverKiteIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 48 40"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <path
+        d="M6 22 C8 8, 40 8, 42 22"
+        fill="currentColor"
+        fillOpacity="0.85"
+        stroke="currentColor"
+      />
+      <line x1="14" y1="20" x2="20" y2="36" />
+      <line x1="34" y1="20" x2="28" y2="36" />
+      <line x1="20" y1="14" x2="20" y2="22" stroke="currentColor" strokeOpacity="0.4" />
+      <line x1="28" y1="14" x2="28" y2="22" stroke="currentColor" strokeOpacity="0.4" />
+    </svg>
+  );
+}
 
 interface QuiverRecommendationProps {
   hourly: HourlyWind[];
@@ -176,29 +214,24 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
     return buildKiteCoverage(hourly, weightKg, sportMode, kites);
   }, [hourly, weightKg, sportMode, kites]);
 
-  const SportIcon =
-    sportMode === "wing" ? WingIcon : sportMode === "windsurf" ? WindsurfIcon : KiteIcon;
-
-  // Ranked coverage — biggest % first, hide kites with zero coverage at the
-  // bottom but still list them so the user sees their full quiver.
-  const ranked = useMemo(() => {
+  // Order rows by kite size ascending — small/strong-wind kite at top,
+  // big/light-wind kite at bottom. Matches the bar-chart mock; the longest
+  // bar self-identifies as the main kite.
+  const ordered = useMemo(() => {
     if (!result) return [];
-    return [...result.coverage].sort((a, b) => b.pct - a.pct);
+    return [...result.coverage].sort((a, b) => a.kite.sizeM - b.kite.sizeM);
   }, [result]);
 
   return (
     <div className="w-full">
-      <div className="flex items-center gap-3 mb-5">
-        <SportIcon className="w-8 h-8 text-primary" />
-        <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
-          Your Quiver
-        </h3>
-      </div>
+      <h3 className="font-headline text-xl font-bold uppercase tracking-[0.2em] text-on-surface mb-6 text-center">
+        Riding Time
+      </h3>
 
       {!mounted ? (
-        <div className="space-y-2">
-          <div className="h-20 rounded-xl bg-surface-container/50 animate-pulse" />
-          <div className="h-12 rounded-xl bg-surface-container/40 animate-pulse" />
+        <div className="space-y-3">
+          <div className="h-10 rounded-full bg-surface-container/50 animate-pulse" />
+          <div className="h-10 rounded-full bg-surface-container/40 animate-pulse" />
         </div>
       ) : weightKg == null ? (
         <NoWeightPrompt />
@@ -210,14 +243,14 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
         </p>
       ) : (
         <>
-          <div className="space-y-2">
-            {ranked.map((c, i) => (
-              <KiteCoverageRow key={c.kite.id} coverage={c} primary={i === 0 && c.pct > 0} />
+          <div className="space-y-4">
+            {ordered.map((c) => (
+              <KiteCoverageRow key={c.kite.id} coverage={c} />
             ))}
           </div>
-          <p className="text-xs text-on-surface-variant mt-4 uppercase tracking-wider">
+          <p className="text-xs text-on-surface-variant/70 mt-5 uppercase tracking-wider text-center">
             Based on {weightKg}kg rider · {result.rideableHours} of{" "}
-            {result.daytimeHours} forecast daytime hours rideable
+            {result.daytimeHours} forecast hours rideable
           </p>
         </>
       )}
@@ -225,54 +258,24 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
   );
 }
 
-function KiteCoverageRow({
-  coverage,
-  primary,
-}: {
-  coverage: KiteCoverage;
-  primary: boolean;
-}) {
-  const { kite, pct, minKts, maxKts } = coverage;
-  const label = [kite.brand, kite.model].filter(Boolean).join(" ");
-  const wrapClass = primary
-    ? "flex items-center gap-4 p-4 rounded-xl bg-primary/10 border border-primary/30"
-    : "flex items-center gap-4 p-3 rounded-xl bg-surface-container border border-outline-variant/10";
+function KiteCoverageRow({ coverage }: { coverage: KiteCoverage }) {
+  const { kite, pct } = coverage;
+  const tier = sizeColor(kite.sizeM);
+  const barWidth = `${Math.max(pct, 2)}%`; // tiny stub even at 0% so row doesn't look broken
 
   return (
-    <div className={wrapClass}>
-      <div className="w-14 shrink-0 text-center">
-        <span
-          className={`text-2xl font-headline font-bold block leading-none ${
-            primary ? "text-primary" : "text-on-surface"
-          }`}
-        >
-          {kite.sizeM}
-        </span>
-        <span className="text-[10px] uppercase font-bold text-on-surface-variant">
-          m²
-        </span>
+    <div className="flex items-center gap-4">
+      <div className={`w-12 h-10 shrink-0 ${tier.icon}`}>
+        <QuiverKiteIcon className="w-full h-full" />
       </div>
-      <div className="flex-1 min-w-0">
-        {label && (
-          <div className="text-sm font-bold text-on-surface truncate">{label}</div>
-        )}
-        <div className="text-xs text-on-surface-variant">
-          {pct > 0 ? (
-            <>
-              <span className="font-bold text-on-surface">{pct}%</span> riding time
-              {minKts > 0 && maxKts > 0 && (
-                <>
-                  {" "}
-                  · {minKts}–{maxKts} kts
-                </>
-              )}
-            </>
-          ) : (
-            <span className="text-on-surface-variant/60">
-              No matching wind in forecast
-            </span>
-          )}
-        </div>
+      <div className="w-12 shrink-0 text-on-surface font-headline text-xl font-bold border-l border-outline-variant/30 pl-4">
+        {kite.sizeM}m
+      </div>
+      <div className="flex-1 min-w-0 flex items-center gap-3">
+        <div className={`h-6 rounded-full ${tier.bar}`} style={{ width: barWidth }} />
+        <span className="text-sm font-bold text-on-surface tabular-nums shrink-0">
+          {pct}%
+        </span>
       </div>
     </div>
   );
