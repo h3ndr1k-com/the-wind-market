@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { KiteSpot } from "@/types";
+import { KiteSpot, RankedSpot } from "@/types";
 import { rankSpots, rankSpotsByClimatology } from "@/lib/scoring";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
@@ -53,17 +53,12 @@ export function HomeClient({ spots }: HomeClientProps) {
 
   const { forecasts, loading, error } = useWindData(topIds);
 
-  // When live forecasts arrive, re-rank the top N with live data so the
-  // "right now" wind drives the trending row. Until then, the climatology
-  // ordering stands so the page renders instantly.
-  const rankedSpots = useMemo(() => {
-    if (!forecasts) return climatologyRanked;
+  // RankedSpot[] only — RoiLeaderboard and TrendingSpots both expect the
+  // wind-wrapped shape. Empty until live forecasts arrive (skeleton renders).
+  const rankedSpots = useMemo<RankedSpot[]>(() => {
+    if (!forecasts) return [];
     const top = climatologyRanked.slice(0, TOP_N_LIVE);
-    const rest = climatologyRanked.slice(TOP_N_LIVE);
-    const liveRanked = rankSpots(top, forecasts, null, location, sportMode).map(
-      (r) => r.spot,
-    );
-    return [...liveRanked, ...rest];
+    return rankSpots(top, forecasts, null, location, sportMode);
   }, [climatologyRanked, forecasts, location, sportMode]);
 
   const trendingSpots = rankedSpots.slice(0, 20);
