@@ -572,7 +572,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                 <div className="relative w-[320px] h-[320px] mb-6">
                   <SpotMap
                     lat={spot.lat}
-                    lng={spot.lng}
+                    lng={spot.lon}
                     name={spot.name}
                     className="absolute inset-0 w-full h-full opacity-70"
                   />
