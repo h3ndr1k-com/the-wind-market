@@ -14,6 +14,7 @@ import type { DayForecast } from "@/lib/scoring";
 import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
 import { WindTipPanel } from "@/components/spots/wind-tip-panel";
 import { WindRose } from "@/components/spots/wind-rose";
+import { SpotMap } from "@/components/spots/spot-map";
 import { ForecastTable } from "@/components/spots/forecast-table";
 import { SportToggle } from "@/components/ui/sport-toggle";
 import { WindValueBlock } from "@/components/ui/wind-value-block";
@@ -565,10 +566,21 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                 <QuiverRecommendation hourly={hourly} />
               </div>
 
-              {/* Wind Rose — blown up and interactive */}
+              {/* Wind Rose overlaid on a map of the spot — coastline behind
+                  petals so wind direction reads relative to land/water. */}
               <div className="flex flex-col items-center justify-center md:col-span-2 h-full min-h-[300px]">
-                <div className="scale-110 origin-center mb-10">
-                  <WindRose hourly={hourlyForRose} size={280} />
+                <div className="relative w-[320px] h-[320px] mb-6">
+                  <SpotMap
+                    lat={spot.lat}
+                    lng={spot.lon}
+                    name={spot.name}
+                    className="absolute inset-0 w-full h-full opacity-70"
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="bg-surface-dim/40 rounded-full p-1 backdrop-blur-[1px]">
+                      <WindRose hourly={hourlyForRose} size={300} />
+                    </div>
+                  </div>
                 </div>
 
                 {/* 14-Day Toggle Slider */}

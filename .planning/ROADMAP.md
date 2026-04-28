@@ -484,3 +484,22 @@ thread — belongs here as a placeholder until that milestone opens.
 
 Plans:
 - [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.5: Original spot photos via Google Places API (BACKLOG)
+
+**Goal:** Upgrade spot hero images from the current Wikipedia-fallback
+(covers ~80 of 339 spots; the rest fall back to a generic Unsplash beach
+placeholder) to actual photos OF each kite spot. Use Google Places Photos
+API: search the spot name + country, take the place_id, fetch top-1 photo,
+either store the refreshed URL (Place Photo URLs expire after a few hours
+— need a cron) or download to Vercel Blob for stable hosting. Maintain
+the existing `MANUAL_OVERRIDES` map in `src/lib/spot-images.ts` for
+premium hand-picked photos on flagship spots (Tarifa, Cape Hatteras, etc.).
+Hendrik's intent (2026-04-28): "I want original pictures of the actual spot,
+not generic." Defer until the wind+price MVP feels solid and there's
+budget for the Places API ($200/month free tier covers ~5000 lookups).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)

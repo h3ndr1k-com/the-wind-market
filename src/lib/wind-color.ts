@@ -17,54 +17,56 @@ export interface WindBracket {
   hex: string;          // raw hex for SVG / inline styles
 }
 
-// Restrained palette inspired by Core Kiteboarding's design language:
-// grayscale for unrideable / marginal, single warm accent for the
-// good-wind range, deeper warm/red for strong wind. No candy colors.
+// Hendrik's 2026-04-28 brand direction: blue is the main color, purple is
+// the highlight accent (replacing the previous yellow). Grayscale for
+// boring/marginal wind, blue for the most common rideable range, purple
+// for strong-but-rideable, red for extremes. Reads as confident and
+// instrument-like, not playful.
 export const WIND_BRACKETS: WindBracket[] = [
   {
     label: "Under 10 kts",
     short: "<10",
     minKts: 0,
     maxKts: 10,
-    bgClass: "bg-zinc-700 dark:bg-zinc-700",
+    bgClass: "bg-zinc-600",
     textClass: "text-zinc-500",
-    hex: "#3f3f46", // zinc-700 — muted, "boring"
+    hex: "#52525b", // zinc-600 — muted, "boring"
   },
   {
     label: "10–15 kts",
     short: "10–15",
     minKts: 10,
     maxKts: 15,
-    bgClass: "bg-zinc-400 dark:bg-zinc-500",
-    textClass: "text-zinc-500",
-    hex: "#a1a1aa", // zinc-400 — light gray, marginal
+    bgClass: "bg-zinc-300 dark:bg-zinc-400",
+    textClass: "text-zinc-400",
+    hex: "#d4d4d8", // zinc-300 — soft gray, marginal
   },
   {
     label: "15–20 kts",
     short: "15–20",
     minKts: 15,
     maxKts: 20,
-    bgClass: "bg-amber-300",
-    textClass: "text-amber-400",
-    hex: "#fcd34d", // amber-300 — warm yellow, ideal light wind
+    bgClass: "bg-blue-500",
+    textClass: "text-blue-500",
+    hex: "#3b82f6", // blue-500 — the main "good wind" color
   },
   {
     label: "20–30 kts",
     short: "20–30",
     minKts: 20,
     maxKts: 30,
-    bgClass: "bg-orange-500",
-    textClass: "text-orange-500",
-    hex: "#f97316", // orange-500 — Core's signature accent
+    bgClass: "bg-purple-500",
+    textClass: "text-purple-500",
+    hex: "#a855f7", // purple-500 — strong-wind accent
   },
   {
     label: "30+ kts",
     short: "30+",
     minKts: 30,
     maxKts: Infinity,
-    bgClass: "bg-red-600",
-    textClass: "text-red-600",
-    hex: "#dc2626", // red-600 — deep, "watch out"
+    bgClass: "bg-red-500",
+    textClass: "text-red-500",
+    hex: "#ef4444", // red-500 — extreme, "watch out"
   },
 ];
 
