@@ -119,76 +119,70 @@ export function WindRose({ hourly, size = 280 }: WindRoseProps) {
   const minRadius = 20;
   const petalHalfWidth = 18; // degrees
 
+  // Ring fractions where we draw a hairline + a percentage tick label.
+  // Computed to match Windy-style increments: every 5% up to maxPct.
+  const maxPctNice = Math.ceil(maxPct * 100 / 5) * 5; // round up to nearest 5%
+  const ringTicks: number[] = [];
+  for (let p = 5; p <= maxPctNice; p += 5) ringTicks.push(p / 100);
+
   return (
-    <div className="flex flex-col items-center gap-3" style={{ width: size }}>
+    <div className="flex flex-col items-center gap-4" style={{ width: size }}>
       <svg
         viewBox={`0 0 ${viewBox} ${viewBox}`}
         width={size}
         height={size}
-        className="drop-shadow-lg"
         role="img"
         aria-label={`Wind rose showing dominant wind from ${dominant.direction} at ${dominant.avgSpeed} knots`}
       >
-        {/* Background circles */}
-        {[0.25, 0.5, 0.75, 1].map((f) => (
+        {/* Hairline ring grid — one per 5% step. Drawn before petals. */}
+        {ringTicks.map((f) => (
           <circle
-            key={f}
+            key={`ring-${f}`}
             cx={cx}
             cy={cy}
-            r={minRadius + (maxRadius - minRadius) * f}
+            r={minRadius + (maxRadius - minRadius) * (f / maxPct)}
             fill="none"
             stroke="currentColor"
-            className="text-outline-variant/15"
-            strokeWidth={0.5}
+            className="text-outline-variant/30"
+            strokeWidth={0.4}
           />
         ))}
 
-        {/* Cross lines */}
+        {/* Radial spokes through every cardinal direction — hairline */}
         {DIRECTIONS.map((_, i) => {
           const angle = i * 45;
-          const outer = polarToCart(angle, maxRadius + 5, cx, cy);
+          const outer = polarToCart(angle, maxRadius, cx, cy);
           return (
             <line
-              key={`line-${i}`}
+              key={`spoke-${i}`}
               x1={cx}
               y1={cy}
               x2={outer.x}
               y2={outer.y}
               stroke="currentColor"
-              className="text-outline-variant/10"
-              strokeWidth={0.5}
+              className="text-outline-variant/15"
+              strokeWidth={0.4}
             />
           );
         })}
 
-        {/* Petals — render bands from outer to inner so inner overlaps */}
+        {/* Petals — solid fill, hairline matching-color stroke */}
         {buckets.map((bucket) => {
           const pctOfMax = bucket.total / totalHours / maxPct;
           const totalRadius = minRadius + (maxRadius - minRadius) * pctOfMax;
 
-          // Build cumulative bands from center out
-          let cumulativeCount = 0;
-          const bandPaths: { path: string; color: string }[] = [];
-
-          // Reverse so we draw outer first (painter's algorithm: draw large first, small on top)
-          const bandEntries = SPEED_BANDS.map((band, bi) => ({
-            count: bucket.bands[bi],
-            color: band[2],
-          }));
-
-          // Calculate cumulative from inside out, then render outside in
           const cumulativePcts: { innerR: number; outerR: number; color: string }[] = [];
           let running = 0;
-          for (const entry of bandEntries) {
+          for (let bi = 0; bi < SPEED_BANDS.length; bi++) {
+            const count = bucket.bands[bi];
             const prevPct = running / (bucket.total || 1);
-            running += entry.count;
+            running += count;
             const curPct = running / (bucket.total || 1);
-
-            if (entry.count > 0) {
+            if (count > 0) {
               cumulativePcts.push({
                 innerR: minRadius + (totalRadius - minRadius) * prevPct,
                 outerR: minRadius + (totalRadius - minRadius) * curPct,
-                color: entry.color,
+                color: SPEED_BANDS[bi][2],
               });
             }
           }
@@ -200,15 +194,32 @@ export function WindRose({ hourly, size = 280 }: WindRoseProps) {
               fill={cp.color}
               stroke={cp.color}
               strokeWidth={0.5}
-              opacity={0.9}
             />
           ));
         })}
 
-        {/* Direction labels */}
+        {/* Percentage tick labels on the rings — sit above center, like Windy */}
+        {ringTicks.map((f) => {
+          const r = minRadius + (maxRadius - minRadius) * (f / maxPct);
+          return (
+            <text
+              key={`tick-${f}`}
+              x={cx + 1}
+              y={cy - r + 0.5}
+              textAnchor="start"
+              dominantBaseline="central"
+              className="fill-on-surface-variant/70 text-[5.5px] font-medium tabular-nums"
+            >
+              {Math.round(f * 100)}%
+            </text>
+          );
+        })}
+
+        {/* Direction labels — light weight, generous tracking */}
         {DIRECTIONS.map((dir, i) => {
           const angle = i * 45;
-          const pos = polarToCart(angle, maxRadius + 13, cx, cy);
+          const pos = polarToCart(angle, maxRadius + 12, cx, cy);
+          const isCardinal = dir.length === 1;
           return (
             <text
               key={`label-${dir}`}
@@ -216,44 +227,48 @@ export function WindRose({ hourly, size = 280 }: WindRoseProps) {
               y={pos.y}
               textAnchor="middle"
               dominantBaseline="central"
-              className="fill-on-surface-variant text-[7px] font-bold uppercase"
+              className={`fill-on-surface uppercase ${
+                isCardinal ? "text-[7px] font-bold" : "text-[6px] font-medium fill-on-surface-variant"
+              }`}
+              style={{ letterSpacing: "0.05em" }}
             >
               {dir}
             </text>
           );
         })}
 
-        {/* Center circle */}
-        <circle cx={cx} cy={cy} r={minRadius - 2} className="fill-surface-dim" />
-        <circle cx={cx} cy={cy} r={minRadius - 2} fill="none" stroke="currentColor" className="text-outline-variant/20" strokeWidth={0.5} />
+        {/* Inner disc — keeps the petals from converging on a single point */}
+        <circle cx={cx} cy={cy} r={minRadius} fill="none" stroke="currentColor" className="text-outline-variant/30" strokeWidth={0.4} />
 
-        {/* Center text */}
+        {/* Center label — dominant direction + avg speed, restrained type */}
         <text
           x={cx}
-          y={cy - 4}
+          y={cy - 3}
           textAnchor="middle"
           dominantBaseline="central"
-          className="fill-primary text-[11px] font-bold"
+          className="fill-on-surface text-[8px] font-bold tracking-widest"
         >
           {dominant.direction}
         </text>
         <text
           x={cx}
-          y={cy + 7}
+          y={cy + 6}
           textAnchor="middle"
           dominantBaseline="central"
-          className="fill-on-surface-variant text-[7px] font-medium"
+          className="fill-on-surface-variant text-[6px] font-medium tabular-nums"
         >
-          {dominant.avgSpeed}kts
+          {dominant.avgSpeed}KT
         </text>
       </svg>
 
-      {/* Legend */}
-      <div className="flex flex-wrap justify-center gap-x-3 gap-y-1">
+      {/* Legend — thin horizontal bars (instrument-panel style) instead of chips */}
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5">
         {SPEED_BANDS.map(([, , color, label]) => (
-          <div key={label} className="flex items-center gap-1">
-            <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: color }} />
-            <span className="text-[9px] text-on-surface-variant font-medium">{label}kts</span>
+          <div key={label} className="flex items-center gap-1.5">
+            <span className="block h-[3px] w-5" style={{ backgroundColor: color }} />
+            <span className="text-[10px] text-on-surface-variant font-medium tabular-nums tracking-wide">
+              {label}
+            </span>
           </div>
         ))}
       </div>
