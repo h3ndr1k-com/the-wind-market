@@ -19,7 +19,7 @@ interface TrendingSpotsProps {
 // Only spots at or above this sustained wind threshold are eligible for the
 // trending row — matches how most kite surfers think about "worth traveling
 // for." Adjust in lockstep with SPORT_CONFIG thresholds if that file changes.
-const MIN_TRENDING_WIND_KTS = 20;
+const MIN_TRENDING_WIND_KTS = 15;
 
 function getWindDirectionLabel(deg: number): string {
   const cardinal = degreesToCardinal(deg);
@@ -228,8 +228,8 @@ export function TrendingSpots({
           <h3 className="text-3xl font-headline font-bold">Trending Spots</h3>
           <p className="text-sm text-on-surface-variant mt-1">
             {origin
-              ? `20+ kt wind with flight deals from ${origin.toUpperCase()}`
-              : "20+ kt wind right now — set a home airport to see deals"}
+              ? `15+ kt wind with flight deals from ${origin.toUpperCase()}`
+              : "15+ kt wind right now — set a home airport to see deals"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -247,7 +247,7 @@ export function TrendingSpots({
           Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)
         ) : qualified.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
-            No spots at 20+ kts right now. Check back in a few hours.
+            No spots at 15+ kts right now. Check back in a few hours.
           </div>
         ) : (
           qualified.map((ranked, i) => (

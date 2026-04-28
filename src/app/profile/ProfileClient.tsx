@@ -77,22 +77,22 @@ export function ProfileClient() {
             <ProfileFavoriteSpots profile={profile} onChange={patch} />
             <ProfileGear profile={profile} onChange={patch} />
 
-            <div className="flex justify-between items-center pt-2 gap-3">
+            <div className="relative flex items-center justify-center pt-2">
+              <button
+                onClick={saveNow}
+                className="rounded-full bg-primary text-on-primary px-6 py-2.5 text-sm font-bold uppercase tracking-widest shadow-lg hover:bg-primary/90 transition-colors"
+              >
+                Save
+              </button>
               <button
                 onClick={() => {
                   if (confirm("Reset all profile data? This can't be undone.")) {
                     resetProfile();
                   }
                 }}
-                className="text-xs text-on-surface-variant/60 hover:text-error transition-colors"
+                className="absolute right-0 text-xs text-on-surface-variant/60 hover:text-error transition-colors"
               >
                 Reset profile
-              </button>
-              <button
-                onClick={saveNow}
-                className="rounded-full bg-primary text-on-primary px-6 py-2.5 text-sm font-bold uppercase tracking-widest shadow-lg hover:bg-primary/90 transition-colors"
-              >
-                Save
               </button>
             </div>
           </div>
