@@ -2,6 +2,7 @@
 
 import { HourlyWind } from "@/types";
 import { useMemo } from "react";
+import { WIND_BRACKETS } from "@/lib/wind-color";
 
 interface WindRoseProps {
   hourly: HourlyWind[];
@@ -10,14 +11,18 @@ interface WindRoseProps {
 
 const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 
-// Speed bands: [min, max, color, label]
-const SPEED_BANDS: [number, number, string, string][] = [
-  [0, 10, "var(--color-surface-container-high)", "<10"],
-  [10, 15, "var(--color-outline)", "10-14"],
-  [15, 20, "var(--color-primary)", "15-19"],
-  [20, 25, "var(--color-tertiary)", "20-24"],
-  [25, 50, "var(--color-error)", "25+"],
-];
+// Speed bands: [min, max, color, label]. Sourced from the shared WIND_BRACKETS
+// so the wind rose, the Riding Time stacked bar, and per-kite rows all use
+// the same color → wind-strength mapping. Open-ended top bracket capped at
+// 50 kts for the rose's accumulator.
+const SPEED_BANDS: [number, number, string, string][] = WIND_BRACKETS.map(
+  (b) => [
+    b.minKts,
+    Number.isFinite(b.maxKts) ? b.maxKts : 50,
+    b.hex,
+    b.short,
+  ],
+);
 
 interface DirectionBucket {
   direction: string;
