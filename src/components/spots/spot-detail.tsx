@@ -19,6 +19,7 @@ import { SportToggle } from "@/components/ui/sport-toggle";
 import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
+import { useProfile } from "@/hooks/useProfile";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { SpotAlertButton } from "@/components/ui/spot-alert-button";
@@ -322,9 +323,39 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
   }, []);
 
   const { sportMode } = useSportMode();
+  const { profile, setProfile, mounted: profileMounted } = useProfile();
   const days = useMemo(() => groupForecastByDay(hourly, sportMode), [hourly, sportMode]);
 
   const [roseDayIndex, setRoseDayIndex] = useState<number>(-1);
+
+  // Heart toggle: add/remove this spot from profile.favoriteSpots. Keyed by
+  // spotId so re-favoriting the same spot doesn't create duplicates and we
+  // can match cleanly on the favorites journal.
+  const isFavorited = profile.favoriteSpots.some((f) => f.spotId === spot.id);
+  const toggleFavorite = () => {
+    if (!profileMounted) return;
+    if (isFavorited) {
+      setProfile((prev) => ({
+        ...prev,
+        favoriteSpots: prev.favoriteSpots.filter((f) => f.spotId !== spot.id),
+      }));
+    } else {
+      setProfile((prev) => ({
+        ...prev,
+        favoriteSpots: [
+          ...prev.favoriteSpots,
+          {
+            city: location?.name ?? spot.name,
+            country: spot.country,
+            spotId: spot.id,
+            rating: 5,
+            note: "",
+            visitedAt: new Date().toISOString().slice(0, 10),
+          },
+        ],
+      }));
+    }
+  };
 
   const today = new Date().toISOString().split("T")[0];
   const todayForecast = days.find((d) => d.date === today) ?? days[0];
@@ -384,9 +415,31 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             Spot Details
           </h1>
         </div>
-        <div className="flex items-center gap-3"><ThemeToggle /><button className="text-primary hover:opacity-80 transition-opacity">
-          <span className="material-symbols-outlined">favorite</span>
-        </button></div>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <button
+            onClick={toggleFavorite}
+            aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
+            aria-pressed={isFavorited}
+            className={`transition-opacity hover:opacity-80 ${
+              isFavorited ? "text-error" : "text-on-surface-variant"
+            }`}
+          >
+            <span
+              className="material-symbols-outlined"
+              style={isFavorited ? { fontVariationSettings: "'FILL' 1" } : undefined}
+            >
+              favorite
+            </span>
+          </button>
+          <Link
+            href="/profile"
+            aria-label="Profile"
+            className="text-on-surface-variant hover:text-primary transition-colors"
+          >
+            <span className="material-symbols-outlined">account_circle</span>
+          </Link>
+        </div>
       </header>
 
       <main className="pb-32">

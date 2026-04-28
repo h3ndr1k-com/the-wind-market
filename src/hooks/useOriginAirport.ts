@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 
 const STORAGE_KEY = "kite_origin_airport";
+const CLEARED_KEY = "kite_origin_airport_cleared";
 const PARAM_KEY = "origin";
 const IATA_RE = /^[A-Z]{2,3}$/;
 
@@ -12,9 +13,11 @@ function readLocalStorage(): string {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored && IATA_RE.test(stored.toUpperCase())) return stored.toUpperCase();
-    // Fall back to the user's profile homeAirport if they've set one there.
-    // This makes /profile the single source of truth for new users: set
-    // your home airport once, it flows through every flight-price query.
+    // If the user explicitly cleared the origin, respect that — don't keep
+    // resurrecting it from profile.homeAirport on every reload.
+    if (localStorage.getItem(CLEARED_KEY) === "1") return "";
+    // First-visit fallback: use profile.homeAirport so a brand-new user with
+    // a set home airport doesn't have to re-type it on the home page.
     const profileRaw = localStorage.getItem("kite_user_profile");
     if (profileRaw) {
       const profile = JSON.parse(profileRaw);
@@ -58,7 +61,13 @@ export function useOriginAirport(): {
       setOriginState(upper);
 
       try {
-        localStorage.setItem(STORAGE_KEY, upper);
+        if (upper) {
+          localStorage.setItem(STORAGE_KEY, upper);
+          localStorage.removeItem(CLEARED_KEY);
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.setItem(CLEARED_KEY, "1");
+        }
       } catch {}
 
       // Update URL search params preserving existing ones
@@ -77,6 +86,7 @@ export function useOriginAirport(): {
     setOriginState("");
     try {
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(CLEARED_KEY, "1");
     } catch {}
 
     const params = new URLSearchParams(searchParams.toString());

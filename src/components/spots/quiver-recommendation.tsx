@@ -201,16 +201,22 @@ function buildKiteCoverage(
   return { coverage, daytimeHours: daytime.length, rideableHours };
 }
 
+// Fallback weight when the user hasn't set one on their profile. Picks the
+// median rider weight — close enough that the per-kite math is meaningful
+// without forcing a CTA on the spot detail page (weight lives on /profile).
+const DEFAULT_WEIGHT_KG = 75;
+
 export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
   const { sportMode } = useSportMode();
   const { profile, mounted } = useProfile();
-  const weightKg = profile.weightKg;
+  const weightKg = profile.weightKg ?? DEFAULT_WEIGHT_KG;
+  const usingDefaultWeight = profile.weightKg == null;
   const gear = profile.gear;
 
   const kites = useMemo(() => userKites(gear), [gear]);
 
   const result = useMemo(() => {
-    if (weightKg == null || kites.length === 0) return null;
+    if (kites.length === 0) return null;
     return buildKiteCoverage(hourly, weightKg, sportMode, kites);
   }, [hourly, weightKg, sportMode, kites]);
 
@@ -233,8 +239,6 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
           <div className="h-10 rounded-full bg-surface-container/50 animate-pulse" />
           <div className="h-10 rounded-full bg-surface-container/40 animate-pulse" />
         </div>
-      ) : weightKg == null ? (
-        <NoWeightPrompt />
       ) : kites.length === 0 ? (
         <NoKitesFallback hourly={hourly} weightKg={weightKg} sport={sportMode} />
       ) : !result || result.daytimeHours === 0 ? (
@@ -249,7 +253,8 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
             ))}
           </div>
           <p className="text-xs text-on-surface-variant/70 mt-5 uppercase tracking-wider text-center">
-            Based on {weightKg}kg rider · {result.rideableHours} of{" "}
+            Based on {weightKg}kg rider
+            {usingDefaultWeight ? " (default)" : ""} · {result.rideableHours} of{" "}
             {result.daytimeHours} forecast hours rideable
           </p>
         </>
@@ -281,25 +286,7 @@ function KiteCoverageRow({ coverage }: { coverage: KiteCoverage }) {
   );
 }
 
-function NoWeightPrompt() {
-  return (
-    <div className="rounded-xl border border-outline-variant/30 bg-surface-container p-5">
-      <p className="text-sm text-on-surface mb-3">
-        Set your weight on your profile so we can match your kites to the
-        forecast.
-      </p>
-      <Link
-        href="/profile"
-        className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-primary/90 transition-colors"
-      >
-        <span className="material-symbols-outlined text-sm">person</span>
-        Set weight
-      </Link>
-    </div>
-  );
-}
-
-// Fallback when the user has weight set but no kites in profile.gear yet.
+// Fallback when the user has no kites in profile.gear yet.
 // Shows a generic best-fit recommendation (10m anchor based on their weight)
 // plus a CTA to add their kites for a real quiver match.
 function NoKitesFallback({
