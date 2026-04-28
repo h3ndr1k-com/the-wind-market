@@ -7,7 +7,7 @@ import { degreesToCardinal } from "@/lib/utils";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { directionVerdict } from "@/lib/direction";
 import { getSpotImage } from "@/lib/spot-images";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { TopNav } from "@/components/layout/top-nav";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
@@ -402,47 +402,9 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
 
   return (
     <>
-      {/* Top Navigation */}
-      <header className="fixed top-0 w-full z-50 bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-6 h-16">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/"
-            className="text-primary hover:opacity-80 transition-opacity"
-          >
-            <span className="material-symbols-outlined">arrow_back</span>
-          </Link>
-          <h1 className="font-headline font-bold text-lg tracking-tight text-on-surface">
-            Spot Details
-          </h1>
-        </div>
-        <div className="flex items-center gap-3">
-          <ThemeToggle />
-          <button
-            onClick={toggleFavorite}
-            aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
-            aria-pressed={isFavorited}
-            className={`transition-opacity hover:opacity-80 ${
-              isFavorited ? "text-error" : "text-on-surface-variant"
-            }`}
-          >
-            <span
-              className="material-symbols-outlined"
-              style={isFavorited ? { fontVariationSettings: "'FILL' 1" } : undefined}
-            >
-              favorite
-            </span>
-          </button>
-          <Link
-            href="/profile"
-            aria-label="Profile"
-            className="text-on-surface-variant hover:text-primary transition-colors"
-          >
-            <span className="material-symbols-outlined">account_circle</span>
-          </Link>
-        </div>
-      </header>
+      <TopNav />
 
-      <main className="pb-32">
+      <main className="pt-16 pb-32">
         {/* Hero Image */}
         <section className="relative h-[530px] w-full overflow-hidden bg-surface-container">
           <Image
@@ -454,6 +416,26 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             sizes="100vw"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-surface-dim via-surface-dim/40 to-transparent" />
+
+          {/* Heart toggle floating over the hero — stays accessible while
+              the rest of the page scrolls past. Filled red when this spot
+              is in profile.favoriteSpots. */}
+          <button
+            onClick={toggleFavorite}
+            aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
+            aria-pressed={isFavorited}
+            className={`absolute top-4 right-4 z-10 w-12 h-12 rounded-full bg-surface-dim/60 backdrop-blur-md flex items-center justify-center transition-all hover:bg-surface-dim/80 ${
+              isFavorited ? "text-error" : "text-on-surface"
+            }`}
+          >
+            <span
+              className="material-symbols-outlined"
+              style={isFavorited ? { fontVariationSettings: "'FILL' 1" } : undefined}
+            >
+              favorite
+            </span>
+          </button>
+
           <div className="absolute bottom-0 left-0 p-8 w-full">
             <div className="flex flex-col gap-2">
               <span className="text-primary font-headline font-bold tracking-[0.2em] uppercase text-xs">

@@ -39,7 +39,11 @@ export function useOriginAirport(): {
   const [mounted, setMounted] = useState(false);
   const [origin, setOriginState] = useState("");
 
-  // SSR safety: read URL param + localStorage only after mount
+  // Run once on mount: seed state from URL or localStorage. After mount the
+  // input is the source of truth — re-running on every searchParams change
+  // would resurrect old values mid-keystroke (the user backspaces to "D",
+  // the URL param fails the IATA regex, the effect falls back to profile,
+  // input snaps back to the original airport).
   useEffect(() => {
     const urlParam = searchParams.get(PARAM_KEY)?.toUpperCase() ?? "";
 
@@ -53,7 +57,8 @@ export function useOriginAirport(): {
     }
 
     setMounted(true);
-  }, [searchParams]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setOrigin = useCallback(
     (iata: string) => {
