@@ -65,6 +65,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
       const stored = localStorage.getItem(FILTERS_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored) as Partial<SearchFilters>;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration: localStorage isn't available during render, so the canonical Next.js pattern is to mirror it into state on mount.
         setFilters((prev) => ({ ...prev, ...parsed }));
       }
     } catch {

@@ -147,8 +147,8 @@ function FavoriteCard({ fav }: { fav: ReturnType<typeof useProfile>["profile"]["
 
   const wrapperClass = "group block relative rounded-3xl overflow-hidden transition-all duration-300 hover:ring-2 hover:ring-primary/50 hover:shadow-xl hover:shadow-primary/10 active:scale-[0.99] w-full bg-surface-container";
 
-  const Background = () => (
-    <>
+  return (
+    <Link href={`/spots/${targetId}`} className={wrapperClass}>
       <Image
         src={imageUrl}
         alt={fav.city}
@@ -157,12 +157,6 @@ function FavoriteCard({ fav }: { fav: ReturnType<typeof useProfile>["profile"]["
         className="object-cover transition-transform duration-700 group-hover:scale-105"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
-    </>
-  );
-
-  return (
-    <Link href={`/spots/${targetId}`} className={wrapperClass}>
-      <Background />
       {inner}
     </Link>
   );

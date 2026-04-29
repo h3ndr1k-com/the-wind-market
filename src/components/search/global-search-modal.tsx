@@ -21,6 +21,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 100);
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Resetting the query when the modal closes is a side-effect tied to the open/close prop transition, not derivable during render.
       setQuery("");
     }
   }, [isOpen]);
@@ -114,7 +115,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
         {query && results.length === 0 && (
           <div className="p-8 text-center text-on-surface-variant">
             <span className="material-symbols-outlined text-4xl mb-3 opacity-50">sailing</span>
-            <p>No spots found for "{query}".</p>
+            <p>No spots found for &ldquo;{query}&rdquo;.</p>
           </div>
         )}
 

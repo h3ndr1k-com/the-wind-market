@@ -23,7 +23,7 @@ export default function NotFound() {
         </h1>
         
         <p className="text-lg md:text-xl text-on-surface-variant/80 max-w-lg mb-10 leading-relaxed">
-          The wind completely died on this page. Either the coordinates are off, or you've wandered too far upwind.
+          The wind completely died on this page. Either the coordinates are off, or you&apos;ve wandered too far upwind.
         </p>
         
         <Link
