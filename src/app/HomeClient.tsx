@@ -19,7 +19,11 @@ interface HomeClientProps {
   spots: KiteSpot[];
 }
 
-const TOP_N_LIVE = 50;
+// TrendingSpots renders the top 20; RoiLeaderboard reuses the same array
+// and sorts it differently. 20 is enough for both — the leaderboard never
+// shows more than ~10 entries above the fold. Fetching 50 wasted ~1.2s on
+// cold cache (extra batches × 200ms throttle in /api/wind).
+const TOP_N_LIVE = 20;
 
 export function HomeClient({ spots }: HomeClientProps) {
   const { location } = useGeolocation();
@@ -81,8 +85,6 @@ export function HomeClient({ spots }: HomeClientProps) {
           spots={trendingSpots}
           loading={loading}
           origin={origin}
-          depart={departStr}
-          returnDate={returnStr}
         />
         <RoiLeaderboard
           spots={rankedSpots}

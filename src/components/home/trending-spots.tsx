@@ -6,15 +6,11 @@ import Image from "next/image";
 import { RankedSpot } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
 import { getSpotImage } from "@/lib/spot-images";
-import { useFlightPrice } from "@/hooks/useFlightPrice";
-import { isFlightDeal } from "@/lib/flight-deal";
 
 interface TrendingSpotsProps {
   spots: RankedSpot[];
   loading: boolean;
   origin?: string;
-  depart?: string | null;
-  returnDate?: string | null;
 }
 
 // Only spots at or above this sustained wind threshold are eligible for the
@@ -79,32 +75,14 @@ function SkeletonCard() {
 interface TrendingCardProps {
   ranked: RankedSpot;
   index: number;
-  origin?: string;
-  depart?: string | null;
-  returnDate?: string | null;
 }
 
-function TrendingCard({ ranked, index, origin, depart, returnDate }: TrendingCardProps) {
-  // Fetch price only when an origin is set. When origin is empty, the hook
-  // returns null and we fall through to wind-only rendering.
-  const { price, loading: priceLoading } = useFlightPrice({
-    origin: origin || null,
-    destination: ranked.spot.nearestAirport,
-    depart: depart ?? null,
-    returnDate: returnDate ?? null,
-  });
-
-  // Rideable-hour count across the loaded forecast. Using the canonical 12-kt
-  // kiteable threshold keeps this consistent with scoring.ts / LeaderboardRow.
-  const kiteableHours = ranked.forecast.filter((h) => h.windSpeedKts >= 12).length;
-  const priceEur = price ? parseFloat(price.amount) : null;
-
-  // When an origin is set we enforce both filters. While the price request is
-  // in flight we keep the card rendered (skeleton-like) so the row doesn't
-  // jitter as deals resolve one-by-one.
-  if (origin && !priceLoading) {
-    if (!isFlightDeal(priceEur, kiteableHours)) return null;
-  }
+function TrendingCard({ ranked, index }: TrendingCardProps) {
+  // Home page is wind-first. Flight prices belong on /deals — fetching them
+  // here previously cost up to 20 parallel debounced requests on every land,
+  // hammering the rate limiter for data the card couldn't even highlight
+  // until both wind + price had resolved.
+  const skillLabel = getSkillLabel(ranked);
 
   return (
     <Link
@@ -148,14 +126,14 @@ function TrendingCard({ ranked, index, origin, depart, returnDate }: TrendingCar
             <span className="w-1 h-1 bg-outline-variant rounded-full" />
             <span
               className={`text-[10px] uppercase font-bold ${
-                getSkillLabel(ranked) === "Expert"
+                skillLabel === "Expert"
                   ? "text-tertiary"
-                  : getSkillLabel(ranked) === "Beginner"
+                  : skillLabel === "Beginner"
                     ? "text-primary"
                     : "text-primary-fixed-dim"
               }`}
             >
-              {getSkillLabel(ranked)}
+              {skillLabel}
             </span>
           </div>
           <h4 className="text-2xl font-headline font-bold tracking-tight">
@@ -176,30 +154,19 @@ function TrendingCard({ ranked, index, origin, depart, returnDate }: TrendingCar
             </span>
             <span className="text-xs text-on-surface-variant">kts</span>
           </div>
-          {priceEur != null ? (
-            <div className="flex items-baseline gap-1 text-tertiary-fixed-dim">
-              <span className="text-[10px] uppercase font-bold tracking-tighter">
-                from
-              </span>
-              <span className="text-sm font-bold font-headline">
-                €{Math.round(priceEur)}
-              </span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-tighter">
-                {getWindDirectionLabel(ranked.dominantDirection)}
-              </span>
-              <span
-                className="material-symbols-outlined text-primary"
-                style={{
-                  transform: getWindRotation(ranked.dominantDirection),
-                }}
-              >
-                navigation
-              </span>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-tighter">
+              {getWindDirectionLabel(ranked.dominantDirection)}
+            </span>
+            <span
+              className="material-symbols-outlined text-primary"
+              style={{
+                transform: getWindRotation(ranked.dominantDirection),
+              }}
+            >
+              navigation
+            </span>
+          </div>
         </div>
       </div>
     </Link>
@@ -210,13 +177,12 @@ export function TrendingSpots({
   spots,
   loading,
   origin,
-  depart,
-  returnDate,
 }: TrendingSpotsProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Wind filter runs unconditionally — strong wind is the base requirement.
-  // Flight-deal filter runs inside TrendingCard when an origin is set.
+  // Strong wind is the only filter on the home page. Flight-deal filtering
+  // is /deals territory; doing it here cost a per-card price fetch that
+  // dominated first-paint latency.
   const qualified = spots.filter(
     (r) => r.avgWindSpeedKts >= MIN_TRENDING_WIND_KTS,
   );
@@ -247,8 +213,8 @@ export function TrendingSpots({
           <h3 className="text-3xl font-headline font-bold">Trending Spots</h3>
           <p className="text-sm text-on-surface-variant mt-1">
             {origin
-              ? `15+ kt wind with flight deals from ${origin.toUpperCase()}`
-              : "15+ kt wind right now — set a home airport to see deals"}
+              ? `15+ kt wind right now — flight deals on the deals page`
+              : "15+ kt wind right now"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -283,9 +249,6 @@ export function TrendingSpots({
               key={ranked.spot.id}
               ranked={ranked}
               index={i}
-              origin={origin}
-              depart={depart}
-              returnDate={returnDate}
             />
           ))
         )}

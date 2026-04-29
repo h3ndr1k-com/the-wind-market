@@ -2,10 +2,37 @@ import { Suspense } from "react";
 import { getAllSpots } from "@/lib/spots-db";
 import { HomeClient } from "./HomeClient";
 
+// Skeleton paints layout chrome while HomeClient hydrates + the wind data
+// resolves. Prior code had a bare <Suspense> with no fallback — the whole
+// page stayed blank until hydration completed because useSearchParams
+// suspends until then.
+function HomeSkeleton() {
+  return (
+    <main className="pt-24 pb-32">
+      <div className="px-6 md:px-12 mb-12">
+        <div className="h-12 w-72 bg-surface-container/50 rounded-2xl animate-pulse mb-3" />
+        <div className="h-5 w-96 bg-surface-container/40 rounded animate-pulse" />
+      </div>
+      <div className="px-6 md:px-12 mb-24">
+        <div className="h-3 w-32 bg-surface-container/40 rounded animate-pulse mb-2" />
+        <div className="h-8 w-48 bg-surface-container/50 rounded animate-pulse mb-6" />
+        <div className="flex gap-6 overflow-hidden">
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="min-w-[280px] md:min-w-[320px] h-72 bg-surface-container/40 rounded-2xl animate-pulse"
+            />
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
+
 export default async function HomePage() {
   const spots = await getAllSpots();
   return (
-    <Suspense>
+    <Suspense fallback={<HomeSkeleton />}>
       <HomeClient spots={spots} />
     </Suspense>
   );

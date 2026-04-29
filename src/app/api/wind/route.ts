@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAllSpots } from "@/lib/spots-db";
+import { getSpotsByIds } from "@/lib/spots-db";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 
 export const revalidate = 1800; // 30 minutes
@@ -31,11 +31,10 @@ export async function GET(request: Request) {
     );
   }
 
-  const requestedIds = new Set(parsed.data.spotIds);
-
   try {
-    const allSpots = await getAllSpots();
-    const spots = allSpots.filter((s) => requestedIds.has(s.id));
+    // O(N) lookups via the module-level Map in spots-db. Skips the
+    // 339-spot linear scan the previous getAllSpots+filter shape forced.
+    const spots = getSpotsByIds(parsed.data.spotIds);
     const forecasts = await fetchAllWindForecasts(spots);
 
     const data: Record<string, unknown> = {};
