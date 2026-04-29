@@ -14,13 +14,12 @@ import { Footer } from "@/components/layout/footer";
 import { HeroSection } from "@/components/home/hero-section";
 import { TrendingSpots } from "@/components/home/trending-spots";
 import { RoiLeaderboard } from "@/components/home/roi-leaderboard";
-import { UpgradeBanner } from "@/components/home/upgrade-banner";
 
 interface HomeClientProps {
   spots: KiteSpot[];
 }
 
-const TOP_N_LIVE = 10;
+const TOP_N_LIVE = 50;
 
 export function HomeClient({ spots }: HomeClientProps) {
   const { location } = useGeolocation();
@@ -92,7 +91,6 @@ export function HomeClient({ spots }: HomeClientProps) {
           depart={departStr}
           returnDate={returnStr}
         />
-        <UpgradeBanner />
       </main>
 
       <Footer />

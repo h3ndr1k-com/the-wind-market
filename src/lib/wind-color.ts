@@ -85,6 +85,75 @@ export interface WindDistribution {
   pct: number; // 0–100, share of `total` (which is the caller's denominator)
 }
 
+// Fixed kite-size → wind-bracket mapping. Locks each gear size to one
+// color across the entire app — so a "10m" kite reads purple in the
+// quiver recommendation AND on every hour of the 14-day forecast where
+// 10m is recommended, never flipping color based on the hour's actual
+// wind. Per Hendrik's mental model: "10m guide is purple, used at 20-30".
+//
+// Keys match the strings returned by recommendKiteSize() in scoring.ts;
+// keep these in sync if either side changes its labels. Sizes ordered
+// big→small inside each sport so future readers can scan the curve.
+const KITE_SIZE_BRACKET_INDEX: Record<string, number> = {
+  // Kite (kts ranges from recommendKiteSize)
+  "17m+": 0,  // <10
+  "14m": 1,   // 10–15
+  "12m": 2,   // 15–20
+  "10m": 3,   // 20–30
+  "9m": 3,    // 20–30 (sequential to 10m)
+  "7m": 4,    // 30+
+
+  // Wing
+  "7m+ wing": 0,
+  "6m wing": 1,
+  "5m wing": 2,
+  "4m wing": 3,
+  "3.5m wing": 4,
+
+  // Windsurf
+  "8.5m+ sail": 0,
+  "7.5m sail": 1,
+  "6.5m sail": 2,
+  "5.5m sail": 3,
+  "4.7m sail": 3,
+  "4.2m sail": 4,
+};
+
+export function bracketForKiteSize(sizeStr: string): WindBracket | null {
+  const idx = KITE_SIZE_BRACKET_INDEX[sizeStr];
+  return idx != null ? WIND_BRACKETS[idx] : null;
+}
+
+// Numeric variant — for user-quiver sizes (e.g. 9.5m, 11m) that don't
+// match the canonical strings above. Thresholds chosen so the standard
+// sizes land in the same bracket as the string map: 10m → 20–30 (purple),
+// 12m → 15–20 (blue), etc. Small kites trend red, big kites trend gray.
+export function bracketForKiteSizeM(
+  sizeM: number,
+  sport: "kite" | "wing" | "windsurf" = "kite",
+): WindBracket {
+  if (sport === "kite") {
+    if (sizeM <= 7.5) return WIND_BRACKETS[4]; // 30+
+    if (sizeM <= 10.5) return WIND_BRACKETS[3]; // 20–30 (covers 8m, 9m, 10m)
+    if (sizeM <= 13) return WIND_BRACKETS[2]; // 15–20 (covers 11m, 12m)
+    if (sizeM <= 16) return WIND_BRACKETS[1]; // 10–15 (covers 14m, 15m)
+    return WIND_BRACKETS[0]; // <10 (17m+)
+  }
+  if (sport === "wing") {
+    if (sizeM <= 3.75) return WIND_BRACKETS[4];
+    if (sizeM <= 4.5) return WIND_BRACKETS[3];
+    if (sizeM <= 5.5) return WIND_BRACKETS[2];
+    if (sizeM <= 6.5) return WIND_BRACKETS[1];
+    return WIND_BRACKETS[0];
+  }
+  // windsurf
+  if (sizeM <= 4.4) return WIND_BRACKETS[4];
+  if (sizeM <= 5.8) return WIND_BRACKETS[3];
+  if (sizeM <= 7) return WIND_BRACKETS[2];
+  if (sizeM <= 8) return WIND_BRACKETS[1];
+  return WIND_BRACKETS[0];
+}
+
 export function distributeByBracket(
   windsKts: number[],
 ): { distribution: WindDistribution[]; total: number } {

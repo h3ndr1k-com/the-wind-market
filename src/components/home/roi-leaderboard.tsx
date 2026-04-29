@@ -131,6 +131,7 @@ export function RoiLeaderboard({
   returnDate,
 }: RoiLeaderboardProps) {
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
+  const [limit, setLimit] = useState(5);
 
   // Client-side sort. Wind-Value sort is approximate (no price in parent
   // context) — real re-sort on price load is a Phase 2 follow-up.
@@ -147,7 +148,7 @@ export function RoiLeaderboard({
     }
   }, [spots, sortMode]);
 
-  const topSpots = sorted.slice(0, 5);
+  const topSpots = sorted.slice(0, limit);
 
   return (
     <section className="px-6 md:px-12 mb-24">
@@ -171,7 +172,10 @@ export function RoiLeaderboard({
           {(["windValue", "windOnly", "bestPrice"] as const).map((mode) => (
             <button
               key={mode}
-              onClick={() => setSortMode(mode)}
+              onClick={() => {
+                setSortMode(mode);
+                setLimit(5); // Reset limit when sorting changes
+              }}
               className={`px-5 py-2 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all ${
                 sortMode === mode
                   ? "border-2 border-primary bg-primary/10 text-primary"
@@ -247,6 +251,17 @@ export function RoiLeaderboard({
           </table>
         </div>
       </div>
+
+      {!loading && limit < sorted.length && (
+        <div className="flex justify-center mt-6">
+          <button
+            onClick={() => setLimit((prev) => prev + 5)}
+            className="px-6 py-3 border border-outline-variant/30 rounded-full text-[10px] font-bold uppercase tracking-widest text-on-surface hover:bg-surface-container-high transition-colors shadow-sm"
+          >
+            Load More Spots
+          </button>
+        </div>
+      )}
     </section>
   );
 }

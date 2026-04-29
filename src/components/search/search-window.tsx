@@ -135,7 +135,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
     : !!filters.departDate && !!filters.returnDate;
 
   return (
-    <div className="w-full max-w-5xl">
+    <div className="w-full">
       <div className="glass-card rounded-2xl border border-outline-variant/20 overflow-hidden">
         {/* ─── BASIC ─── */}
         <div className="p-5 md:p-6 space-y-4">

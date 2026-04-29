@@ -35,21 +35,21 @@ export function WindValueBlock({
   }
 
   return (
-    <div className="bg-surface-container p-6 rounded-xl border border-outline-variant/20 shadow-sm flex flex-col gap-4">
+    <div className="bg-surface-container px-4 py-3 md:px-5 rounded-xl border border-outline-variant/20 shadow-sm flex flex-col justify-center h-full gap-2">
       <div>
         <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
           {WIND_VALUE_LABEL}
         </span>
-        <div className="flex items-center gap-3 mt-1">
+        <div className="flex items-center gap-2 mt-0.5">
           <StarRating score={score.stars} size="md" />
-          <span className="text-3xl font-headline font-bold text-on-surface">
+          <span className="text-2xl font-headline font-bold text-on-surface">
             {score.stars.toFixed(1)}
           </span>
         </div>
       </div>
 
       {showBreakdown && (
-        <div className="pt-4 border-t border-outline-variant/20 flex flex-col gap-2">
+        <div className="pt-3 border-t border-outline-variant/20 flex flex-col gap-2">
           <BreakdownRow
             icon="air"
             label="Wind quality"

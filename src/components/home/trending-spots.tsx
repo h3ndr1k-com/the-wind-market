@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { RankedSpot } from "@/types";
@@ -212,11 +213,29 @@ export function TrendingSpots({
   depart,
   returnDate,
 }: TrendingSpotsProps) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
   // Wind filter runs unconditionally — strong wind is the base requirement.
   // Flight-deal filter runs inside TrendingCard when an origin is set.
   const qualified = spots.filter(
     (r) => r.avgWindSpeedKts >= MIN_TRENDING_WIND_KTS,
   );
+
+  const scroll = (direction: "left" | "right") => {
+    if (scrollContainerRef.current) {
+      const { scrollLeft } = scrollContainerRef.current;
+      // Roughly the width of one card (320px) + gap (24px)
+      const scrollAmount = 344;
+      const scrollTo =
+        direction === "left"
+          ? scrollLeft - scrollAmount
+          : scrollLeft + scrollAmount;
+      scrollContainerRef.current.scrollTo({
+        left: scrollTo,
+        behavior: "smooth",
+      });
+    }
+  };
 
   return (
     <section className="mb-24">
@@ -233,16 +252,25 @@ export function TrendingSpots({
           </p>
         </div>
         <div className="flex gap-2">
-          <button className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors">
+          <button
+            onClick={() => scroll("left")}
+            className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors"
+          >
             <span className="material-symbols-outlined">chevron_left</span>
           </button>
-          <button className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors">
+          <button
+            onClick={() => scroll("right")}
+            className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors"
+          >
             <span className="material-symbols-outlined">chevron_right</span>
           </button>
         </div>
       </div>
 
-      <div className="flex overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4">
+      <div
+        ref={scrollContainerRef}
+        className="flex overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4"
+      >
         {loading ? (
           Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)
         ) : qualified.length === 0 ? (

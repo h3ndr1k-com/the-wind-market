@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useProfile } from "@/hooks/useProfile";
+import { GlobalSearchModal } from "@/components/search/global-search-modal";
 
 interface TopNavProps {
   activeTab?: "explore" | "favorites" | "community" | "profile";
@@ -12,6 +13,7 @@ interface TopNavProps {
 export function TopNav({ activeTab = "explore" }: TopNavProps) {
   const { profile, setProfile, mounted } = useProfile();
   const [alertOpen, setAlertOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
   // Toggles persist via the user profile so the bell + the profile page stay
@@ -86,9 +88,14 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
 
       <div className="flex items-center gap-3">
         <ThemeToggle />
-        <button className="p-2 text-on-surface-variant hover:text-primary transition-colors">
+        <button 
+          onClick={() => setSearchOpen(true)}
+          className="p-2 text-on-surface-variant hover:text-primary transition-colors"
+        >
           <span className="material-symbols-outlined">search</span>
         </button>
+
+        <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
 
         {/* Alert bell */}
         <div className="relative" ref={popoverRef}>
@@ -167,7 +174,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
 
         <Link
           href="/profile#alerts"
-          className={`p-2 transition-colors relative ${
+          className={`hidden md:inline-flex p-2 transition-colors relative ${
             activeTab === "profile"
               ? "text-primary"
               : "text-on-surface-variant hover:text-primary"
