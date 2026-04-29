@@ -10,6 +10,10 @@ interface FlightPriceChipProps {
   price?: FlightPrice | null;
   size?: "sm" | "md";
   className?: string;
+  // When true, render the price as a plain span instead of an anchor.
+  // Use when the chip is rendered inside an outer link (nested anchors are
+  // invalid HTML and break click routing).
+  noLink?: boolean;
 }
 
 const ALLOWED_DOMAINS = [
@@ -22,6 +26,7 @@ export function FlightPriceChip({
   price,
   size = "sm",
   className = "",
+  noLink = false,
 }: FlightPriceChipProps): React.ReactElement | null {
   // Loading: skeleton pill with animate-pulse, no text
   if (status === "loading") {
@@ -68,7 +73,7 @@ export function FlightPriceChip({
       price.deepLinkUrl &&
       ALLOWED_DOMAINS.some((d) => price.deepLinkUrl.startsWith(d));
 
-    if (isSafeUrl) {
+    if (isSafeUrl && !noLink) {
       return (
         <a
           href={price.deepLinkUrl}

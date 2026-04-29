@@ -1,0 +1,268 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { TopNav } from "@/components/layout/top-nav";
+import { Footer } from "@/components/layout/footer";
+import { KITE_SPOTS } from "@/lib/spots-data";
+import { countryToFlag } from "@/lib/country-flag";
+
+const ALLOWED_BOOKING_DOMAINS = [
+  "https://www.kiwi.com",
+  "https://www.skyscanner.net",
+];
+
+function formatDuration(min: number | undefined): string | null {
+  if (!min || min <= 0) return null;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+function formatTime(iso: string | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+function formatDate(iso: string | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso + (iso.length === 10 ? "T12:00:00" : ""));
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+export function FlightsClient() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  const origin = (searchParams.get("origin") || "").toUpperCase();
+  const destination = (searchParams.get("destination") || "").toUpperCase();
+  const depart = searchParams.get("depart") || "";
+  const returnDate = searchParams.get("return") || "";
+  const spotId = searchParams.get("spot") || "";
+
+  const spot = useMemo(
+    () => (spotId ? KITE_SPOTS.find((s) => s.id === spotId) : undefined),
+    [spotId],
+  );
+
+  const { price, loading, error, unavailable } = useFlightPrice({
+    origin: origin || null,
+    destination,
+    depart: depart || null,
+    returnDate: returnDate || null,
+  });
+
+  const totalAmount = price ? Math.round(parseFloat(price.amount)) : null;
+  const stopsLabel =
+    price?.outboundStops === 0
+      ? "Nonstop"
+      : price?.outboundStops != null
+        ? `${price.outboundStops} stop${price.outboundStops === 1 ? "" : "s"}`
+        : null;
+  const durationLabel = formatDuration(price?.outboundDurationMin);
+  const departTime = formatTime(price?.outboundDepartTime);
+  const departDayLabel = formatDate(depart);
+  const returnDayLabel = formatDate(returnDate);
+
+  const isSafeBooking =
+    price?.deepLinkUrl &&
+    ALLOWED_BOOKING_DOMAINS.some((d) => price.deepLinkUrl.startsWith(d));
+
+  return (
+    <>
+      <TopNav />
+
+      <main className="pt-20 pb-16 min-h-screen">
+        <div className="px-6 md:px-12 py-8 max-w-3xl mx-auto">
+          <button
+            onClick={() => router.back()}
+            className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary transition-colors mb-6"
+          >
+            <span className="material-symbols-outlined text-sm">arrow_back</span>
+            Back
+          </button>
+
+          <h1 className="text-3xl md:text-4xl font-headline font-bold tracking-tighter mb-2">
+            <span className="text-primary italic">{origin || "—"}</span>
+            <span className="mx-3 text-outline">→</span>
+            <span className="text-primary italic">{destination || "—"}</span>
+          </h1>
+
+          {spot && (
+            <p className="text-on-surface-variant text-lg mb-1">
+              {countryToFlag(spot.country)} {spot.name}, {spot.country}
+            </p>
+          )}
+
+          <p className="text-sm text-outline mb-8">
+            {departDayLabel ?? depart}
+            {returnDayLabel && (
+              <>
+                <span className="mx-2">·</span>
+                Return {returnDayLabel}
+              </>
+            )}
+          </p>
+
+          {/* Loading skeleton */}
+          {loading && (
+            <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 p-6 space-y-4 animate-pulse">
+              <div className="h-8 w-32 bg-surface-container rounded" />
+              <div className="h-4 w-48 bg-surface-container rounded" />
+              <div className="h-4 w-40 bg-surface-container rounded" />
+            </div>
+          )}
+
+          {/* Error / unavailable */}
+          {!loading && (error || unavailable || !price) && (
+            <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 p-8 text-center">
+              <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
+                flight_class
+              </span>
+              <p className="text-on-surface text-lg mb-2">
+                {error
+                  ? "Failed to load flight details."
+                  : "No flights found for this route on these dates."}
+              </p>
+              <p className="text-sm text-on-surface-variant">
+                {error
+                  ? "Please try again in a moment."
+                  : "Try different dates or search Skyscanner directly for alternatives."}
+              </p>
+            </div>
+          )}
+
+          {/* Loaded flight */}
+          {!loading && price && (
+            <>
+              <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 overflow-hidden mb-6">
+                <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-60" />
+
+                <div className="p-6 space-y-6">
+                  {/* Headline price */}
+                  <div className="flex items-baseline justify-between gap-4 flex-wrap">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-widest font-bold text-outline block mb-1">
+                        Cheapest Round-Trip
+                      </span>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-4xl md:text-5xl font-headline font-bold text-primary">
+                          {price.currency} {totalAmount}
+                        </span>
+                        {price.isMock && (
+                          <span
+                            className="text-amber-600 dark:text-amber-400 text-xs"
+                            title="Demo prices — not real flights."
+                          >
+                            · demo
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {price.carrier && (
+                      <div className="text-right">
+                        <span className="text-[10px] uppercase tracking-widest font-bold text-outline block mb-1">
+                          Carrier
+                        </span>
+                        <span className="text-base font-semibold text-on-surface">
+                          {price.carrier}
+                          {price.carrierIata && (
+                            <span className="text-outline ml-2 text-sm">
+                              · {price.carrierIata}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Outbound segment */}
+                  <div className="border-t border-outline-variant/15 pt-5">
+                    <span className="text-[10px] uppercase tracking-widest font-bold text-outline block mb-3">
+                      Outbound · {departDayLabel ?? depart}
+                    </span>
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <span className="text-[9px] uppercase tracking-widest text-outline block">
+                          Stops
+                        </span>
+                        <span
+                          className={`text-lg font-bold ${
+                            price.outboundStops === 0 ? "text-primary" : "text-on-surface"
+                          }`}
+                        >
+                          {stopsLabel ?? "—"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[9px] uppercase tracking-widest text-outline block">
+                          Duration
+                        </span>
+                        <span className="text-lg font-bold text-on-surface">
+                          {durationLabel ?? "—"}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[9px] uppercase tracking-widest text-outline block">
+                          Departs
+                        </span>
+                        <span className="text-lg font-bold text-on-surface">
+                          {departTime ?? "—"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Return placeholder — Duffel's offer doesn't expose the
+                      return slice in the same shape we extract; we show the
+                      date so the user has full trip context. */}
+                  {price.isRoundTrip && returnDayLabel && (
+                    <div className="border-t border-outline-variant/15 pt-5">
+                      <span className="text-[10px] uppercase tracking-widest font-bold text-outline block mb-3">
+                        Return · {returnDayLabel}
+                      </span>
+                      <p className="text-sm text-on-surface-variant">
+                        Round-trip price includes the return leg. Carrier and
+                        timing finalized at booking.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Book CTA */}
+              {isSafeBooking && (
+                <a
+                  href={price.deepLinkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full text-center bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold px-8 py-4 rounded-xl hover:opacity-90 transition-all text-sm uppercase tracking-wider"
+                >
+                  Book on Skyscanner →
+                </a>
+              )}
+
+              {spot && (
+                <Link
+                  href={`/spots/${spot.id}`}
+                  className="block text-center mt-4 text-sm text-on-surface-variant hover:text-primary transition-colors"
+                >
+                  View {spot.name} spot details
+                </Link>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+
+      <Footer />
+    </>
+  );
+}

@@ -15,6 +15,8 @@ import { curatedSpots } from "@/lib/curated-spots";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
+import { useOriginAirport } from "@/hooks/useOriginAirport";
+import { useFlightPricesBatch, routeKey } from "@/hooks/useFlightPricesBatch";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { AlertSubscribeButton } from "@/components/ui/alert-subscribe-button";
@@ -73,6 +75,7 @@ export function DealsClient({ spots }: DealsClientProps) {
   const router = useRouter();
   const { location } = useGeolocation();
   const { sportMode } = useSportMode();
+  const { origin, setOrigin, clearOrigin } = useOriginAirport();
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
   // Paginate results: start at 10, "Load more" reveals the next 10.
   const [visibleCount, setVisibleCount] = useState<number>(10);
@@ -80,7 +83,6 @@ export function DealsClient({ spots }: DealsClientProps) {
   const city = searchParams.get("city") || searchParams.get("from") || "";
   const departStr = searchParams.get("depart") || "";
   const returnStr = searchParams.get("return") || "";
-  const origin = searchParams.get("origin")?.toUpperCase() ?? "";
 
   // Filters from search window (see search-window.tsx handleSearch)
   const minWind = searchParams.get("min_wind")
@@ -210,6 +212,15 @@ export function DealsClient({ spots }: DealsClientProps) {
     return { start: today, end };
   }, [departDate, returnDate, searchParams]);
 
+  // Effective ISO dates for the flight-price lookup. When the user lands
+  // without explicit dates (flex mode or bare /deals URL), useFlightPrice
+  // would otherwise bail on the missing depart and silently render "—" on
+  // every card. Falling back to tripWindow keeps prices flowing — same
+  // window the wind ranking already uses, so the price + wind data agree.
+  const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+  const effectiveDepart = departStr || isoDate(tripWindow.start);
+  const effectiveReturn = returnStr || isoDate(tripWindow.end);
+
   // Pre-selection: apply hard filters (destination + water + skill) to the
   // full spot list BEFORE picking candidates, climatology-rank what's left,
   // and only fetch live forecasts for the top N. Soft filters (min_ride %)
@@ -272,6 +283,23 @@ export function DealsClient({ spots }: DealsClientProps) {
     return { rankedSpots: filtered, forecastUnavailable: !anySpotHasData };
   }, [liveCandidates, forecasts, tripWindow, location, rideableThreshold]);
 
+  // Lift flight prices up to the parent so we can sort Best Price by them.
+  // Cards still call useFlightPriceAnalysis individually for quartiles, but
+  // their useFlightPrice call short-circuits when an injected price is passed.
+  const priceRoutes = useMemo(
+    () =>
+      origin
+        ? rankedSpots.map((r) => ({
+            origin,
+            destination: r.spot.nearestAirport,
+            depart: effectiveDepart,
+            returnDate: effectiveReturn,
+          }))
+        : [],
+    [rankedSpots, origin, effectiveDepart, effectiveReturn],
+  );
+  const { prices: liftedPrices } = useFlightPricesBatch(priceRoutes);
+
   // OBS-02: log top-3 Wind Value stars on every wind data load
   useEffect(() => {
     if (rankedSpots.length === 0) return;
@@ -289,9 +317,8 @@ export function DealsClient({ spots }: DealsClientProps) {
     });
   }, [rankedSpots, rideableThreshold]);
 
-  // Sort based on selected mode.
-  // Prices are fetched per-card, not here — so `bestPrice` falls back to
-  // wind-only until that plumbing is lifted up (Phase 2 follow-up).
+  // Sort based on selected mode. Best Price uses lifted prices below; the
+  // other modes only need the wind data already in rankedSpots.
   const sortedSpots = useMemo(() => {
     const list = rankedSpots.filter(matchesFilters);
     const windValueOf = (s: RankedSpot) =>
@@ -304,9 +331,35 @@ export function DealsClient({ spots }: DealsClientProps) {
 
     switch (sortMode) {
       case "windOnly":
-        return list.sort((a, b) => b.windScore - a.windScore);
-      case "bestPrice":
-        return list.sort((a, b) => b.windScore - a.windScore);
+        // Pure wind: raw avg speed, peak as tiebreaker. windScore is a
+        // composite that mixes proximity and kiteable %, which isn't what
+        // "Wind Only" advertises.
+        return list.sort((a, b) => {
+          const diff = b.avgWindSpeedKts - a.avgWindSpeedKts;
+          if (Math.abs(diff) > 0.5) return diff;
+          return b.peakWindSpeedKts - a.peakWindSpeedKts;
+        });
+      case "bestPrice": {
+        // Sort by cheapest flight first using the prices lifted into the
+        // parent. Spots with no price (or while loading) sink to the bottom
+        // sorted by windScore as a sensible secondary order.
+        const priceOf = (s: RankedSpot): number => {
+          if (!origin) return Infinity;
+          const k = routeKey({
+            origin,
+            destination: s.spot.nearestAirport,
+            depart: effectiveDepart,
+          });
+          const p = liftedPrices.get(k);
+          return p ? parseFloat(p.amount) : Infinity;
+        };
+        return list.sort((a, b) => {
+          const pa = priceOf(a);
+          const pb = priceOf(b);
+          if (pa !== pb) return pa - pb;
+          return b.windScore - a.windScore;
+        });
+      }
       case "windValue":
       default:
         // When two spots have meaningfully different Wind Value stars, stars
@@ -323,7 +376,12 @@ export function DealsClient({ spots }: DealsClientProps) {
           return b.proximityScore - a.proximityScore;
         });
     }
-  }, [rankedSpots, sortMode, rideableThreshold]);
+    // matchesFilters closes over searchParams-derived values (destType,
+    // destValue, etc.); listing them all would bloat the deps list. The
+    // searchParams ref is stable per navigation so referencing it is enough
+    // to re-sort when filters change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rankedSpots, sortMode, rideableThreshold, liftedPrices, origin, effectiveDepart]);
 
   // Reset pagination when filters or sort change — otherwise a user who
   // scrolled to 30 on a big list silently keeps 30 showing after a new search.
@@ -373,12 +431,44 @@ export function DealsClient({ spots }: DealsClientProps) {
             </p>
           )}
 
-          <div className="flex items-center gap-3 mt-4">
+          <div className="flex flex-wrap items-center gap-3 mt-4">
             <span className="text-[10px] uppercase tracking-widest font-bold text-outline">
               {loading
                 ? "Loading..."
                 : `${rankedSpots.length} spots ranked by wind + value`}
             </span>
+          </div>
+
+          {/* Origin airport — overrides profile.homeAirport for this page.
+              Drives the `origin` URL param via useOriginAirport, which is
+              what every flight-price lookup on the cards reads from. */}
+          <div className="mt-5 max-w-md">
+            <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-1.5">
+              Flying from (IATA)
+            </label>
+            <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30 focus-within:border-primary/60 transition-colors">
+              <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
+              <input
+                type="text"
+                placeholder="e.g. AMS, JFK, YUL"
+                value={origin}
+                onChange={(e) => setOrigin(e.target.value.toUpperCase().slice(0, 3))}
+                maxLength={3}
+                className="bg-transparent flex-1 text-sm font-medium text-on-surface placeholder:text-outline outline-none uppercase"
+              />
+              {origin && (
+                <button
+                  onClick={clearOrigin}
+                  className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant hover:text-primary transition-colors"
+                  title="Reset to profile airport"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+            <p className="text-[10px] text-outline mt-1.5">
+              Overrides your profile airport — useful when you&apos;re traveling.
+            </p>
           </div>
         </div>
 
@@ -455,24 +545,41 @@ export function DealsClient({ spots }: DealsClientProps) {
               ? Array.from({ length: 6 }).map((_, i) => (
                   <SkeletonCard key={i} />
                 ))
-              : sortedSpots.slice(0, visibleCount).map((ranked, i) => (
-                  <SpotDealCard
-                    key={ranked.spot.id}
-                    ranked={ranked}
-                    tripDays={tripDays}
-                    rank={i + 1}
-                    sortMode={sortMode}
-                    origin={origin}
-                    depart={departStr || null}
-                    returnDate={returnStr || null}
-                    maxPriceUsd={maxPriceUsd}
-                    ridePctOverride={
-                      ranked.forecast.length > 0
-                        ? kiteableHoursPct(ranked.forecast, rideableThreshold)
-                        : null
-                    }
-                  />
-                ))}
+              : sortedSpots.slice(0, visibleCount).map((ranked, i) => {
+                  const k = origin
+                    ? routeKey({
+                        origin,
+                        destination: ranked.spot.nearestAirport,
+                        depart: effectiveDepart,
+                      })
+                    : null;
+                  // Map.has is the signal: parent has resolved this route
+                  // (price may be FlightPrice or null = unavailable). When
+                  // not yet in the Map, leave injectedPrice undefined so
+                  // the card runs its own hook as a fallback.
+                  const injected = k && liftedPrices.has(k)
+                    ? liftedPrices.get(k) ?? null
+                    : undefined;
+                  return (
+                    <SpotDealCard
+                      key={ranked.spot.id}
+                      ranked={ranked}
+                      tripDays={tripDays}
+                      rank={i + 1}
+                      sortMode={sortMode}
+                      origin={origin}
+                      depart={effectiveDepart}
+                      returnDate={effectiveReturn}
+                      maxPriceUsd={maxPriceUsd}
+                      injectedPrice={injected}
+                      ridePctOverride={
+                        ranked.forecast.length > 0
+                          ? kiteableHoursPct(ranked.forecast, rideableThreshold)
+                          : null
+                      }
+                    />
+                  );
+                })}
           </div>
 
           {!loading && sortedSpots.length > visibleCount && (
