@@ -1,5 +1,11 @@
 import { KiteSpot, HourlyWind, OpenMeteoResponse } from "@/types";
 
+// Two-layer cache:
+// 1. In-memory Map below: free same-instance reuse (back-to-back requests
+//    on a warm Vercel function). Lost on cold start.
+// 2. Next.js data cache via `fetch(..., { next: { revalidate: 1800 } })`
+//    in fetchSpotForecast: survives cold starts. Per-URL granularity, so
+//    changing the spot set yields partial hits, not a full miss.
 const CACHE = new Map<string, { data: Map<string, HourlyWind[]>; timestamp: number }>();
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
 
@@ -63,7 +69,12 @@ async function fetchSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
   // default blend if the model can't serve this point (outside grid, etc).
   const preferred = selectModel(spot.lat, spot.lon);
   try {
-    const res = await fetch(buildForecastUrl(spot.lat, spot.lon, preferred));
+    const res = await fetch(buildForecastUrl(spot.lat, spot.lon, preferred), {
+      // Next.js data cache: per-URL response cache that survives lambda
+      // cold starts. 30-min TTL matches the in-memory Map below; the two
+      // layers together give fast same-instance hits AND fast cold starts.
+      next: { revalidate: 1800 },
+    });
     if (res.ok) {
       const data: OpenMeteoResponse = await res.json();
       // Some models return arrays with all-null values for out-of-grid points —
@@ -76,7 +87,9 @@ async function fetchSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
     // swallow and fall back
   }
 
-  const res = await fetch(buildForecastUrl(spot.lat, spot.lon, null));
+  const res = await fetch(buildForecastUrl(spot.lat, spot.lon, null), {
+    next: { revalidate: 1800 },
+  });
   if (!res.ok) {
     throw new Error(`Open-Meteo request failed for ${spot.name}: ${res.status}`);
   }

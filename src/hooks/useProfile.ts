@@ -98,6 +98,7 @@ export function useProfile() {
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration: localStorage isn't available during render, so the canonical Next.js pattern is to mirror it into state on mount.
     setProfileState(readProfile());
     setMounted(true);
   }, []);

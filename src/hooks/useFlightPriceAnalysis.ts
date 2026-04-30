@@ -44,6 +44,7 @@ export function useFlightPriceAnalysis(
 
   useEffect(() => {
     if (!origin || !destination || !departureDate) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Resetting derived state when query params clear is the natural shape for an effect-driven async fetch.
       setQuartiles(null);
       setLoading(false);
       return;

@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useMemo } from "react";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { useProfile } from "@/hooks/useProfile";
+import { KITE_SPOTS } from "@/lib/spots-data";
+import { getSpotImage } from "@/lib/spot-images";
 
 export function FavoritesClient() {
   const { profile, mounted } = useProfile();
@@ -17,11 +20,14 @@ export function FavoritesClient() {
   }, [profile.favoriteSpots]);
 
   return (
-    <>
+    // Sticky-footer flex column — without min-h-screen + flex-1 on <main>,
+    // a short journal leaves the footer floating mid-viewport with empty
+    // space below it.
+    <div className="min-h-screen flex flex-col">
       <TopNav activeTab="favorites" />
 
-      <main className="pt-24 pb-32 px-6 md:px-12">
-        <div className="mb-8">
+      <main className="flex-1 pt-24 pb-32 px-6 md:px-12 w-full">
+        <div className="mb-8 max-w-7xl mx-auto">
           <h1 className="text-3xl md:text-4xl font-headline font-black text-on-surface mb-2">
             Your Favorites
           </h1>
@@ -31,92 +37,128 @@ export function FavoritesClient() {
           </p>
         </div>
 
-        {!mounted ? (
-          <div className="space-y-4 max-w-3xl">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-32 bg-surface-container/50 rounded-2xl animate-pulse"
-              />
-            ))}
-          </div>
-        ) : journal.length === 0 ? (
-          <div className="max-w-xl glass-card rounded-2xl p-10 text-center">
-            <span className="material-symbols-outlined text-5xl text-on-surface-variant/40 mb-3">
-              waves
-            </span>
-            <h2 className="text-xl font-headline font-bold text-on-surface mb-2">
-              No favorites yet
-            </h2>
-            <p className="text-sm text-on-surface-variant/70 mb-6">
-              Head to your profile to log the first spot you&apos;ve kited. As
-              you ride more, this page fills up with your kite story.
-            </p>
-            <Link
-              href="/profile"
-              className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-6 py-2.5 text-sm font-bold uppercase tracking-widest hover:bg-primary/90 transition-colors"
-            >
-              <span className="material-symbols-outlined text-base">
-                add_circle
+        <div className="max-w-7xl mx-auto w-full">
+          {!mounted ? (
+            <div className="space-y-6 w-full">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-[250px] bg-surface-container/50 rounded-2xl animate-pulse w-full"
+                />
+              ))}
+            </div>
+          ) : journal.length === 0 ? (
+            <div className="max-w-xl glass-card rounded-2xl p-10 text-center mx-auto">
+              <span className="material-symbols-outlined text-5xl text-on-surface-variant/40 mb-3">
+                waves
               </span>
-              Add a spot on your profile
-            </Link>
-          </div>
-        ) : (
-          <ul className="space-y-4 max-w-3xl">
-            {journal.map((fav, idx) => (
-              <li
-                key={`${fav.city}-${fav.country}-${idx}`}
-                className="glass-card rounded-2xl p-6"
+              <h2 className="text-xl font-headline font-bold text-on-surface mb-2">
+                No favorites yet
+              </h2>
+              <p className="text-sm text-on-surface-variant/70 mb-6">
+                Head to your profile to log the first spot you&apos;ve kited. As
+                you ride more, this page fills up with your kite story.
+              </p>
+              <Link
+                href="/profile"
+                className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-6 py-2.5 text-sm font-bold uppercase tracking-widest hover:bg-primary/90 transition-colors"
               >
-                <div className="flex items-start justify-between gap-4 mb-3">
-                  <div className="min-w-0">
-                    <h2 className="text-xl font-headline font-bold text-on-surface truncate">
-                      {fav.city}
-                    </h2>
-                    {fav.country && (
-                      <p className="text-sm text-on-surface-variant/70">
-                        {fav.country}
-                      </p>
-                    )}
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="flex items-center gap-0.5">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <span
-                          key={n}
-                          className={`text-lg ${
-                            n <= fav.rating
-                              ? "text-tertiary"
-                              : "text-outline-variant/30"
-                          }`}
-                          aria-hidden
-                        >
-                          ★
-                        </span>
-                      ))}
-                    </div>
-                    {fav.visitedAt && (
-                      <p className="text-[11px] text-on-surface-variant/60 mt-1">
-                        {formatDate(fav.visitedAt)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                {fav.note && (
-                  <p className="text-sm text-on-surface-variant whitespace-pre-line">
-                    {fav.note}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+                <span className="material-symbols-outlined text-base">
+                  add_circle
+                </span>
+                Add a spot on your profile
+              </Link>
+            </div>
+          ) : (
+            <ul className="space-y-6 w-full">
+              {journal.map((fav, idx) => (
+                <li key={`${fav.city}-${fav.country}-${idx}`} className="w-full">
+                  <FavoriteCard fav={fav} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </main>
 
       <Footer />
       <BottomNav />
-    </>
+    </div>
+  );
+}
+
+// One favorite entry. Renders as a Link to /spots/{spotId} when the
+// favorite has a spotId (i.e. it points at a curated spot in the
+// catalogue); otherwise renders as a Link to Google Maps.
+function FavoriteCard({ fav }: { fav: ReturnType<typeof useProfile>["profile"]["favoriteSpots"][number] }) {
+  const spot = KITE_SPOTS.find(s => 
+    (fav.spotId && s.id === fav.spotId) || 
+    s.name.toLowerCase() === fav.city.toLowerCase() || 
+    s.locationSlug === fav.city.toLowerCase().replace(/\s+/g, '-')
+  );
+  
+  const targetId = spot?.id || fav.spotId || fav.city.toLowerCase().replace(/\s+/g, '-');
+  const imageSlug = spot?.locationSlug || fav.city.toLowerCase().replace(/\s+/g, '-');
+  const imageUrl = getSpotImage(imageSlug);
+
+  const inner = (
+    <div className="relative min-h-[250px] flex flex-col justify-end p-6 md:p-8 z-10 w-full">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-3 w-full">
+        <div className="min-w-0 flex-1">
+          {fav.country && (
+            <p className="text-sm md:text-base text-white/90 drop-shadow-md font-bold uppercase tracking-widest mb-1">
+              {fav.country}
+            </p>
+          )}
+          <h2 className="text-3xl md:text-5xl font-headline font-bold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] truncate">
+            {fav.city}
+          </h2>
+        </div>
+        <div className="flex flex-col sm:items-end gap-2 shrink-0">
+          <div className="flex items-center gap-0.5">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <span
+                key={n}
+                className={`text-xl drop-shadow-md ${
+                  n <= fav.rating
+                    ? "text-primary"
+                    : "text-white/30"
+                }`}
+                aria-hidden
+              >
+                ★
+              </span>
+            ))}
+          </div>
+          {fav.visitedAt && (
+            <p className="text-xs md:text-sm text-white/90 drop-shadow-md font-medium uppercase tracking-widest">
+              {formatDate(fav.visitedAt)}
+            </p>
+          )}
+        </div>
+      </div>
+      {fav.note && (
+        <p className="text-sm md:text-base text-white drop-shadow-md whitespace-pre-line mt-4 bg-black/40 p-4 rounded-xl backdrop-blur-md border border-white/10 max-w-3xl">
+          {fav.note}
+        </p>
+      )}
+    </div>
+  );
+
+  const wrapperClass = "group block relative rounded-3xl overflow-hidden transition-all duration-300 hover:ring-2 hover:ring-primary/50 hover:shadow-xl hover:shadow-primary/10 active:scale-[0.99] w-full bg-surface-container";
+
+  return (
+    <Link href={`/spots/${targetId}`} className={wrapperClass}>
+      <Image
+        src={imageUrl}
+        alt={fav.city}
+        fill
+        sizes="100vw"
+        className="object-cover transition-transform duration-700 group-hover:scale-105"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
+      {inner}
+    </Link>
   );
 }
 

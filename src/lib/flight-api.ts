@@ -36,6 +36,18 @@ function buildCacheKey(
     .toUpperCase();
 }
 
+// Parses Duffel's ISO 8601 duration ("PT13H45M") to total minutes.
+// Returns undefined for missing/malformed input — callers leave the field unset
+// rather than show a misleading "0h 0m".
+function parseDurationToMinutes(iso: string | undefined): number | undefined {
+  if (!iso) return undefined;
+  const m = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/);
+  if (!m) return undefined;
+  const hours = m[1] ? Number(m[1]) : 0;
+  const minutes = m[2] ? Number(m[2]) : 0;
+  return hours * 60 + minutes;
+}
+
 // --- Skyscanner deep-link builder ---
 // Duffel doesn't provide booking links — we deep-link out to Skyscanner.
 // URL format: https://www.skyscanner.net/transport/flights/{from}/{to}/{YYMMDD}/{YYMMDD}/
@@ -190,6 +202,15 @@ export async function fetchCheapestPrice(
           total_amount: string;
           total_currency: string;
           expires_at?: string;
+          owner?: { name?: string; iata_code?: string };
+          slices?: Array<{
+            duration?: string; // ISO 8601 e.g. "PT13H45M"
+            segments?: Array<{
+              departing_at?: string;
+              arriving_at?: string;
+              marketing_carrier?: { name?: string; iata_code?: string };
+            }>;
+          }>;
         }>;
       };
     };
@@ -219,6 +240,16 @@ export async function fetchCheapestPrice(
     offers.sort((a, b) => parseFloat(a.total_amount) - parseFloat(b.total_amount));
     const cheapest = offers[0];
 
+    // Pull outbound-slice metadata from the cheapest offer. Optional + defensive:
+    // Duffel guarantees these fields on real responses but we don't want a missing
+    // key from a future API change to throw and lose the price entirely.
+    const outbound = cheapest.slices?.[0];
+    const segments = outbound?.segments ?? [];
+    const outboundStops = segments.length > 0 ? segments.length - 1 : undefined;
+    const outboundDurationMin = parseDurationToMinutes(outbound?.duration);
+    const outboundDepartTime = segments[0]?.departing_at;
+    const marketing = segments[0]?.marketing_carrier;
+
     // Currency filter: Duffel may return prices in mixed currencies (USD/GBP/EUR)
     // depending on the carrier. Accept whatever currency Duffel returns — the chip
     // displays the returned currency, not the requested one.
@@ -229,6 +260,11 @@ export async function fetchCheapestPrice(
       deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
       flightOfferId: cheapest.id,
       lastTicketingDate: cheapest.expires_at ?? null,
+      outboundStops,
+      outboundDurationMin,
+      outboundDepartTime,
+      carrier: marketing?.name ?? cheapest.owner?.name,
+      carrierIata: marketing?.iata_code ?? cheapest.owner?.iata_code,
     };
 
     FLIGHT_CACHE.set(cacheKey, { result: price, fetchedAt: now });

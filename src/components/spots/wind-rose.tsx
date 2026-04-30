@@ -89,6 +89,10 @@ function petalPath(
   ].join(" ");
 }
 
+// Wind rose follows Hendrik's reference (Windy.app style) but inverted:
+// solid white background, black structural lines, multi-color petals to
+// preserve speed encoding. Self-contained so it sits cleanly on top of
+// the static B&W map underneath.
 export function WindRose({ hourly, size = 320 }: WindRoseProps) {
   const buckets = useMemo(() => bucketize(hourly), [hourly]);
 
@@ -97,16 +101,19 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
     ...buckets.map((b) => b.total / totalHours),
     0.01,
   );
-  // Round the chart's max-radius percentage UP to the next 5% step so the
-  // outermost ring lines up with a clean tick label.
-  const maxPct = Math.max(10, Math.ceil(maxFracObserved * 100 / 5) * 5);
+  // Round the chart's max-radius percentage UP to a clean step. When the
+  // dominant direction dominates (e.g. trade-wind spots at ~55%), step
+  // labels by 10% or 20% so the rings stay readable instead of crowding
+  // into 10+ overlapping numbers near the centre.
+  const ringStep = maxFracObserved >= 0.4 ? 20 : maxFracObserved >= 0.2 ? 10 : 5;
+  const maxPct = Math.max(
+    ringStep * 2,
+    Math.ceil((maxFracObserved * 100) / ringStep) * ringStep,
+  );
 
-  // Two ring tick percentages — like the Windy reference (5%, 10% by default;
-  // adds extra steps if data climbs higher than 10%).
   const ringPcts: number[] = [];
-  for (let p = 5; p <= maxPct; p += 5) ringPcts.push(p);
+  for (let p = ringStep; p <= maxPct; p += ringStep) ringPcts.push(p);
 
-  // Dominant direction + avg speed for the centre readout.
   const dominant = useMemo(() => {
     const best = buckets.reduce((a, b) => (b.total > a.total ? b : a), buckets[0]);
     const dirHours = hourly.filter((h) => {
@@ -128,15 +135,22 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
   const cy = viewBox / 2;
   const maxRadius = 130;
   const minRadius = 18;
-  const petalHalfWidth = SLICE_DEG / 2 - 1; // small gap between petals
+  const petalHalfWidth = SLICE_DEG / 2 - 1;
+  // Solid white disc just inside the outermost direction-label ring so
+  // petals + grid sit on a clean white field. Sized a touch larger than
+  // maxRadius so labels float on the disc edge, not on the map behind.
+  const bgRadius = maxRadius + 22;
 
-  // Direction label color — text-on-surface gives white in dark mode, dark
-  // text in light mode. Cardinals (N/E/S/W) get heavy weight, intercardinals
-  // are 30% smaller and lighter.
+  // Black ink colors — opacity varies so cardinal spokes read heavier
+  // than intercardinal ones, like a printed nautical chart.
+  const INK_HEAVY = "#0a0a0a";
+  const INK_MID = "rgba(10,10,10,0.55)";
+  const INK_LIGHT = "rgba(10,10,10,0.25)";
+
   return (
     <div
-      className="relative flex flex-col items-center gap-4"
-      style={{ width: size }}
+      className="relative flex items-center justify-center"
+      style={{ width: size, height: size }}
     >
       <svg
         viewBox={`0 0 ${viewBox} ${viewBox}`}
@@ -145,7 +159,20 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
         role="img"
         aria-label={`Wind rose: dominant ${dominant.direction} at ${dominant.avgSpeed} kts`}
       >
-        {/* Spokes — hairline cardinal-direction radii through the chart. */}
+        {/* Translucent disc — allows the map to be seen beneath. */}
+        <circle cx={cx} cy={cy} r={bgRadius} fill="rgba(255, 255, 255, 0.15)" />
+
+        {/* Outer ring — heavy black border, the chart frame. */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={maxRadius}
+          fill="none"
+          stroke={INK_HEAVY}
+          strokeWidth={1.2}
+        />
+
+        {/* Spokes — cardinal radii heavy, intercardinal light. */}
         {DIRECTIONS.map((_, i) => {
           const a = i * SLICE_DEG;
           const outer = polarToCart(a, maxRadius, cx, cy);
@@ -157,17 +184,13 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
               y1={cy}
               x2={outer.x}
               y2={outer.y}
-              className={
-                isCardinal
-                  ? "stroke-on-surface/40"
-                  : "stroke-on-surface/15"
-              }
-              strokeWidth={isCardinal ? 0.8 : 0.5}
+              stroke={isCardinal ? INK_MID : INK_LIGHT}
+              strokeWidth={isCardinal ? 0.9 : 0.5}
             />
           );
         })}
 
-        {/* Concentric percentage rings — solid hairlines, not dashed. */}
+        {/* Concentric percentage rings — solid black hairlines. */}
         {ringPcts.map((p) => {
           const r = (p / maxPct) * (maxRadius - minRadius) + minRadius;
           return (
@@ -177,16 +200,27 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
               cy={cy}
               r={r}
               fill="none"
-              className="stroke-on-surface/40"
-              strokeWidth={0.8}
+              stroke={INK_MID}
+              strokeWidth={0.7}
             />
           );
         })}
 
-        {/* Petals — narrow, solid wedges per direction. Stacked from inside
-            out so the strongest wind sits at the tip. */}
+        {/* Inner disc — small white dot to keep the centre readout clean. */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={minRadius}
+          fill="#ffffff"
+          stroke={INK_MID}
+          strokeWidth={0.7}
+        />
+
+        {/* Petals — colored wedges per direction, stacked from inside out
+            so the strongest wind sits at the tip. Black hairline outline
+            keeps faint brackets visible on white. */}
         {buckets.map((bucket) => {
-          const frac = bucket.total / totalHours; // share of all hours
+          const frac = bucket.total / totalHours;
           const totalRadius =
             minRadius + ((maxRadius - minRadius) * frac) / (maxPct / 100);
 
@@ -218,13 +252,13 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
                 cy,
               )}
               fill={w.color}
-              stroke={w.color}
-              strokeWidth={0.5}
+              stroke={INK_HEAVY}
+              strokeWidth={0.6}
             />
           ));
         })}
 
-        {/* Ring labels — at the top of each ring, like Windy. */}
+        {/* Ring labels — black on white, tabular numerals. */}
         {ringPcts.map((p) => {
           const r = (p / maxPct) * (maxRadius - minRadius) + minRadius;
           return (
@@ -234,10 +268,11 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
               y={cy - r + 1}
               textAnchor="start"
               dominantBaseline="central"
-              className="fill-on-surface text-[8px] font-bold tabular-nums"
+              fill={INK_HEAVY}
+              className="text-[8px] font-bold tabular-nums"
               style={{
                 paintOrder: "stroke",
-                stroke: "var(--color-surface-dim)",
+                stroke: "#ffffff",
                 strokeWidth: 3,
                 strokeLinejoin: "round",
               }}
@@ -247,16 +282,17 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
           );
         })}
 
-        {/* 0% label at center, sitting above the inner disc. */}
+        {/* 0% label sitting just above the inner disc. */}
         <text
           x={cx}
           y={cy - minRadius - 3}
           textAnchor="middle"
           dominantBaseline="central"
-          className="fill-on-surface text-[8px] font-bold tabular-nums"
+          fill={INK_HEAVY}
+          className="text-[8px] font-bold tabular-nums"
           style={{
             paintOrder: "stroke",
-            stroke: "var(--color-surface-dim)",
+            stroke: "#ffffff",
             strokeWidth: 3,
             strokeLinejoin: "round",
           }}
@@ -264,7 +300,7 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
           0%
         </text>
 
-        {/* Direction labels — heavy weight outside the outer ring. */}
+        {/* Direction labels — heavy black weight outside the outer ring. */}
         {DIRECTIONS.map((dir, i) => {
           const angle = i * SLICE_DEG;
           const isCardinal = dir.length === 1;
@@ -278,33 +314,30 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
               y={pos.y}
               textAnchor="middle"
               dominantBaseline="central"
-              className={`fill-on-surface uppercase ${
+              fill={INK_HEAVY}
+              className={`uppercase ${
                 isCardinal
                   ? "text-[12px] font-bold"
                   : isIntercardinal
                     ? "text-[10px] font-semibold"
-                    : "text-[8px] font-medium fill-on-surface-variant"
+                    : "text-[8px] font-medium"
               }`}
               style={{ letterSpacing: "0.05em" }}
+              opacity={isCardinal ? 1 : isIntercardinal ? 0.8 : 0.5}
             >
               {dir}
             </text>
           );
         })}
 
-        {/* Centre readout — dominant direction + avg speed. */}
+        {/* Centre readout — dominant direction + avg speed in black. */}
         <text
           x={cx}
           y={cy - 4}
           textAnchor="middle"
           dominantBaseline="central"
-          className="fill-on-surface text-[12px] font-bold tracking-widest"
-          style={{
-            paintOrder: "stroke",
-            stroke: "var(--color-surface-dim)",
-            strokeWidth: 3,
-            strokeLinejoin: "round",
-          }}
+          fill={INK_HEAVY}
+          className="text-[12px] font-bold tracking-widest"
         >
           {dominant.direction}
         </text>
@@ -313,29 +346,13 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
           y={cy + 9}
           textAnchor="middle"
           dominantBaseline="central"
-          className="fill-on-surface-variant text-[8px] font-semibold tabular-nums"
-          style={{
-            paintOrder: "stroke",
-            stroke: "var(--color-surface-dim)",
-            strokeWidth: 3,
-            strokeLinejoin: "round",
-          }}
+          fill={INK_HEAVY}
+          className="text-[8px] font-semibold tabular-nums"
+          opacity={0.7}
         >
           {dominant.avgSpeed} KT
         </text>
       </svg>
-
-      {/* Legend — thin colored bars + tabular labels */}
-      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5">
-        {SPEED_BANDS.map(([, , color, label]) => (
-          <div key={label} className="flex items-center gap-1.5">
-            <span className="block h-[3px] w-5" style={{ backgroundColor: color }} />
-            <span className="text-[10px] text-on-surface-variant font-medium tabular-nums tracking-wide">
-              {label}
-            </span>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

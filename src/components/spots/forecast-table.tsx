@@ -5,6 +5,7 @@ import { HourlyWind } from "@/types";
 import { recommendKiteSize } from "@/lib/scoring";
 import { SportMode } from "@/components/providers/sport-mode-provider";
 import { SPORT_CONFIG } from "@/lib/sport-config";
+import { bracketForKiteSize } from "@/lib/wind-color";
 
 // 3-hour intervals to display (matches Windy.app)
 const INTERVALS = [0, 3, 6, 9, 12, 15, 18, 21];
@@ -40,12 +41,15 @@ function getGustColor(kts: number): string {
   return "rgba(220, 38, 38, 0.65)";
 }
 
-function getKiteSizeBadgeColor(kts: number): string {
-  if (kts < 15) return "transparent";
-  if (kts < 20) return "rgba(34, 197, 94, 0.7)"; // green - light wind
-  if (kts < 25) return "rgba(212, 168, 67, 0.8)"; // gold - prime
-  if (kts < 30) return "rgba(196, 101, 58, 0.8)"; // terracotta - strong
-  return "rgba(239, 68, 68, 0.8)"; // red - overpowered
+// Badge bg + text color for a kite size string. Color is locked to the
+// kite's identity via bracketForKiteSize, so a "10m" badge always reads
+// the same color regardless of the hour's actual wind speed.
+// 10–15 (zinc-300) is the only bracket light enough to need dark text.
+function getKiteSizeBadgeStyle(sizeStr: string): { bg: string; fg: string } {
+  const bracket = bracketForKiteSize(sizeStr);
+  if (!bracket) return { bg: "transparent", fg: "#fff" };
+  const isLight = bracket.minKts === 10 && bracket.maxKts === 15;
+  return { bg: bracket.hex, fg: isLight ? "#1f1f1f" : "#fff" };
 }
 
 function getTempColor(tempC: number): string {
@@ -148,29 +152,43 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
     );
   }
 
-  const totalColumns = days.reduce((sum, d) => sum + d.hours.length, 0);
   const colId = (dayIdx: number, hourIdx: number) => `${dayIdx}-${hourIdx}`;
+  // Each interval cell is 44px (min-w-[44px]); the row-label column is 100px.
+  // Day-tab widths are derived from this so the tabs align exactly with the
+  // 8 hour-columns underneath them when the table scrolls horizontally.
+  const INTERVAL_PX = 44;
+  const ROW_LABEL_PX = 100;
 
   return (
     <div className="w-full overflow-hidden rounded-xl border border-outline-variant/20 bg-surface-container-low">
-      {/* Day tabs */}
-      <div className="flex border-b border-outline-variant/20 overflow-x-auto no-scrollbar">
-        {days.map((day, i) => (
-          <div
-            key={day.date}
-            className={`flex-shrink-0 flex flex-col items-center justify-center px-3 py-2 min-w-0 border-r border-outline-variant/10 last:border-r-0 ${
-              day.isWeekend ? "text-primary" : "text-on-surface-variant"
-            }`}
-            style={{ width: `${(day.hours.length / totalColumns) * 100}%`, minWidth: `${day.hours.length * 44}px` }}
-          >
-            <span className="text-[10px] font-bold uppercase tracking-wider">{day.dayLabel}</span>
-            <span className="text-xs font-semibold">{day.dateLabel}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* Scrollable table body */}
+      {/* Single scroll container — day tabs + table scroll together so the
+          date strip and the data columns stay aligned. Previously the tabs
+          lived outside this scroller, which left the dates frozen in place
+          while the data slid underneath them. */}
       <div className="overflow-x-auto no-scrollbar">
+        {/* Day tabs — inline-flex sized to match the table width so the
+            day cells line up with their 8 interval columns 1:1. */}
+        <div className="flex border-b border-outline-variant/20 w-max min-w-full">
+          <div
+            className="sticky left-0 z-30 bg-surface-container-low border-r border-outline-variant/10 flex-shrink-0"
+            style={{ width: `${ROW_LABEL_PX}px` }}
+          />
+          {days.map((day) => (
+            <div
+              key={day.date}
+              className={`flex-shrink-0 flex flex-col items-center justify-center px-3 py-2 border-r border-outline-variant/10 last:border-r-0 ${
+                day.isWeekend ? "text-primary" : "text-on-surface-variant"
+              }`}
+              style={{ width: `${day.hours.length * INTERVAL_PX}px` }}
+            >
+              <span className="text-[10px] font-bold uppercase tracking-wider">
+                {day.dayLabel}
+              </span>
+              <span className="text-xs font-semibold">{day.dateLabel}</span>
+            </div>
+          ))}
+        </div>
+
         <table className="w-max min-w-full border-collapse" role="table">
           <thead>
             {/* Time row */}
@@ -208,7 +226,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                   const sizeStr = h ? recommendKiteSize(kts, sportMode) : "";
                   const sizeNum = kiteSizeNumber(sizeStr);
                   const showBadge = kts >= minKts;
-                  const badgeBg = getKiteSizeBadgeColor(kts);
+                  const { bg: badgeBg, fg: badgeFg } = getKiteSizeBadgeStyle(sizeStr);
 
                   return (
                     <td
@@ -221,7 +239,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                       {showBadge && sizeNum ? (
                         <span
                           className="inline-flex items-center justify-center rounded-md text-[11px] font-mono font-bold min-w-[28px] px-1 py-0.5"
-                          style={{ backgroundColor: badgeBg, color: "#fff" }}
+                          style={{ backgroundColor: badgeBg, color: badgeFg }}
                           title={sizeStr}
                         >
                           {sizeNum}

@@ -76,6 +76,11 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
             flightOfferId: "",
             lastTicketingDate: null,
             isMock: json.reason === "mock",
+            outboundStops: json.outboundStops,
+            outboundDurationMin: json.outboundDurationMin,
+            outboundDepartTime: json.outboundDepartTime,
+            carrier: json.carrier,
+            carrierIata: json.carrierIata,
           });
           setUnavailable(false);
           setError(null);

@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAllSpots } from "@/lib/spots-db";
+import { getSpotsByIds } from "@/lib/spots-db";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 
 export const revalidate = 1800; // 30 minutes
 
-// 30 = enough for the deals page's destination-filtered candidate pool;
-// homepage uses just 10. With BATCH_SIZE=5 in wind-api this is ~1.2s worst
-// case, well under Open-Meteo's per-minute budget.
-const MAX_SPOT_IDS = 30;
+// 50 = enough for the homepage to show an extensive list of top spots
+// With BATCH_SIZE=5 in wind-api this is ~2s worst case, well under Open-Meteo's per-minute budget.
+const MAX_SPOT_IDS = 50;
 
 // Comma-separated spot IDs. Required — no fan-out fallback.
 // Capped at MAX_SPOT_IDS so a stale or malicious client can't trigger a
@@ -32,11 +31,10 @@ export async function GET(request: Request) {
     );
   }
 
-  const requestedIds = new Set(parsed.data.spotIds);
-
   try {
-    const allSpots = await getAllSpots();
-    const spots = allSpots.filter((s) => requestedIds.has(s.id));
+    // O(N) lookups via the module-level Map in spots-db. Skips the
+    // 339-spot linear scan the previous getAllSpots+filter shape forced.
+    const spots = getSpotsByIds(parsed.data.spotIds);
     const forecasts = await fetchAllWindForecasts(spots);
 
     const data: Record<string, unknown> = {};

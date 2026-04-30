@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
@@ -12,10 +13,21 @@ import { ProfilePreviewCard } from "@/components/profile/profile-preview-card";
 import { useProfile } from "@/hooks/useProfile";
 import { UserProfile } from "@/types";
 
+const SAVED_INDICATOR_MS = 2500;
+
 export function ProfileClient() {
   const { profile, setProfile, resetProfile, saveNow, mounted, savedAt } = useProfile();
-  const recentlySaved =
-    savedAt != null && Date.now() - savedAt < 2500;
+  // Drive the "Saved" pill via state + a timer instead of `Date.now()` in
+  // render. Pure-render lint rules forbid time-dependent computation here
+  // because each render returns a different value, breaking determinism.
+  const [recentlySaved, setRecentlySaved] = useState(false);
+  useEffect(() => {
+    if (savedAt == null) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Showing a transient "Saved" pill for 2.5s after savedAt changes is inherently a time-bound effect; the synchronous setState fires the show, the setTimeout below clears it.
+    setRecentlySaved(true);
+    const t = setTimeout(() => setRecentlySaved(false), SAVED_INDICATOR_MS);
+    return () => clearTimeout(t);
+  }, [savedAt]);
 
   const patch = (update: Partial<UserProfile>) =>
     setProfile((prev) => ({ ...prev, ...update }));

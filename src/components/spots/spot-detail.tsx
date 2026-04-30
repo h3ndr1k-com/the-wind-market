@@ -1,12 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { directionVerdict } from "@/lib/direction";
 import { getSpotImage } from "@/lib/spot-images";
+import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
@@ -25,6 +25,15 @@ import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { SpotAlertButton } from "@/components/ui/spot-alert-button";
 import { useSearchParams } from "next/navigation";
+import { regionForCountry } from "@/lib/regions";
+
+// "12.04°N" / "68.26°W" — short, signed-axis-letter form so the
+// coordinate line under the spot name reads naturally for non-engineers.
+function formatCoord(value: number, axis: "lat" | "lon"): string {
+  const dir =
+    axis === "lat" ? (value >= 0 ? "N" : "S") : (value >= 0 ? "E" : "W");
+  return `${Math.abs(value).toFixed(2)}°${dir}`;
+}
 
 const MONTH_NAMES_SHORT = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -106,106 +115,91 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
   })();
 
   return (
-    <>
-      {/* Flights section — only shown when origin is set */}
-      {origin && (
-        <section className="bg-surface-container p-6 rounded-xl border border-outline-variant/20 shadow-sm">
-          <div className="flex items-center gap-2 mb-4">
+    <div className="w-full">
+      {origin ? (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-primary">flight_takeoff</span>
             <h3 className="font-headline text-lg font-bold uppercase tracking-widest text-on-surface-variant">
               Flights from {origin}
             </h3>
           </div>
 
-          <div className="flex flex-col gap-4">
-            {/* Price chip — md size for detail page */}
-            <div className="flex items-center gap-3">
-              <FlightPriceChip
-                status={
-                  flightLoading
-                    ? "loading"
-                    : flightUnavailable || !flightPrice
-                    ? "unavailable"
-                    : "price"
+          <div className="flex flex-wrap items-center gap-3">
+            <FlightPriceChip
+              status={
+                flightLoading
+                  ? "loading"
+                  : flightUnavailable || !flightPrice
+                  ? "unavailable"
+                  : "price"
+              }
+              price={flightPrice}
+              size="md"
+            />
+            {pricePerKiteableHour && (
+              <span className="text-sm text-on-surface-variant border-l border-outline-variant/30 pl-3">
+                <span className="font-semibold text-on-surface">{pricePerKiteableHour}</span>/kiteable hr
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 mt-2">
+            <a
+              href={
+                flightPrice?.deepLinkUrl ||
+                buildSkyscannerUrl(origin, spot.nearestAirport, departStr, returnStr)
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary text-on-primary font-bold text-sm uppercase tracking-wider hover:opacity-90 transition-opacity flex-1"
+            >
+              <span className="material-symbols-outlined text-sm">open_in_new</span>
+              Book Skyscanner
+            </a>
+            {departStr && (
+              <SpotAlertButton
+                spotId={spot.id}
+                origin={origin}
+                destination={spot.nearestAirport}
+                departEarliest={departStr}
+                departLatest={returnStr ?? departStr}
+                defaultPriceUsd={
+                  flightPrice ? parseFloat(flightPrice.amount) : null
                 }
-                price={flightPrice}
                 size="md"
               />
-            </div>
-
-            {/* Price per kiteable hour — RANK-04 */}
-            {pricePerKiteableHour && (
-              <p className="text-sm text-on-surface-variant">
-                <span className="font-semibold text-on-surface">{pricePerKiteableHour}</span>
-                {" "}per kiteable hour
-              </p>
             )}
-
-            {/* Book CTA + Alert me */}
-            <div className="flex flex-wrap items-center gap-3">
-              <a
-                href={
-                  flightPrice?.deepLinkUrl ||
-                  buildSkyscannerUrl(origin, spot.nearestAirport, departStr, returnStr)
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-on-primary font-bold text-sm uppercase tracking-wider hover:opacity-90 transition-opacity w-fit"
-              >
-                <span className="material-symbols-outlined text-sm">open_in_new</span>
-                Book on Skyscanner
-              </a>
-              {departStr && (
-                <SpotAlertButton
-                  spotId={spot.id}
-                  origin={origin}
-                  destination={spot.nearestAirport}
-                  departEarliest={departStr}
-                  departLatest={returnStr ?? departStr}
-                  defaultPriceUsd={
-                    flightPrice ? parseFloat(flightPrice.amount) : null
-                  }
-                  size="md"
-                />
-              )}
-            </div>
           </div>
-        </section>
-      )}
-
-      {/* Fixed bottom Book CTA */}
-      <div className="fixed bottom-24 left-1/2 -translate-x-1/2 w-full px-6 max-w-xl z-50">
+        </div>
+      ) : (
         <a
-          href={
-            origin
-              ? (flightPrice?.deepLinkUrl || buildSkyscannerUrl(origin, spot.nearestAirport, departStr, returnStr))
-              : `https://www.skyscanner.net/transport/flights/${spot.nearestAirport.toLowerCase()}/`
-          }
+          href={`https://www.skyscanner.net/transport/flights/${spot.nearestAirport.toLowerCase()}/`}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full h-14 bg-gradient-to-r from-primary to-primary-container rounded-xl flex items-center justify-center gap-3 shadow-2xl shadow-primary/20 active:scale-[0.98] transition-all group"
+          className="w-full h-14 bg-gradient-to-r from-primary to-primary-container rounded-xl flex items-center justify-center gap-3 shadow-sm hover:shadow-md active:scale-[0.98] transition-all group"
         >
           <span className="font-headline font-bold text-on-primary uppercase tracking-tighter">
-            {origin ? "Book on Skyscanner" : "Search Flights"}
+            Search Flights
           </span>
           <span className="material-symbols-outlined text-on-primary group-hover:translate-x-1 transition-transform">
             arrow_forward
           </span>
         </a>
-      </div>
-    </>
+      )}
+    </div>
   );
 }
 
 // Fallback shown while FlightsUIContent is resolving (Suspense boundary)
 function FlightsUIFallback({ spot }: { spot: KiteSpot }) {
   return (
-    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 w-full px-6 max-w-xl z-50">
+    <div className="w-full">
       <a
         href={`https://www.skyscanner.net/transport/flights/${spot.nearestAirport.toLowerCase()}/`}
         target="_blank"
         rel="noopener noreferrer"
-        className="w-full h-14 bg-gradient-to-r from-primary to-primary-container rounded-xl flex items-center justify-center gap-3 shadow-2xl shadow-primary/20 active:scale-[0.98] transition-all group"
+        className="w-full h-14 bg-gradient-to-r from-primary to-primary-container rounded-xl flex items-center justify-center gap-3 shadow-sm hover:shadow-md active:scale-[0.98] transition-all group"
       >
         <span className="font-headline font-bold text-on-primary uppercase tracking-tighter">
           Search Flights
@@ -271,11 +265,11 @@ function WindValueForSpotContent({
   // of 14, i.e. below the 5-day minimum viable trip).
   if (total > 0 && kiteableDaysPct < KITEABLE_MIN_PCT) {
     return (
-      <div className="bg-surface-container p-6 rounded-xl border border-outline-variant/20 flex flex-col gap-3">
+      <div className="bg-surface-container px-4 py-3 md:px-5 rounded-xl border border-outline-variant/20 flex flex-col gap-1.5 h-full justify-center shadow-sm">
         <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
           Wind Value
         </span>
-        <p className="text-base text-on-surface">
+        <p className="text-sm md:text-base text-on-surface leading-tight">
           {kiteable === 0 ? (
             <>
               No days ≥ <span className="font-semibold">{minWindKts} kts</span>{" "}
@@ -288,7 +282,7 @@ function WindValueForSpotContent({
             </>
           )}
         </p>
-        <p className="text-xs text-on-surface-variant">
+        <p className="text-[10px] text-on-surface-variant">
           Try a lower minimum wind, or check back as the forecast updates.
         </p>
       </div>
@@ -437,116 +431,117 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             </span>
           </button>
 
-          <div className="absolute bottom-0 left-0 p-8 w-full">
+          <div className="absolute bottom-0 left-0 p-8 pb-16 w-full">
             <div className="flex flex-col gap-2">
+              {/* Region · Country breadcrumb — answers "where on earth is
+                  this?" before the user even reads the name. Region is
+                  derived from spot.country via regionForCountry(); falls
+                  back to country alone when the country isn't mapped. */}
               <span className="text-primary font-headline font-bold tracking-[0.2em] uppercase text-xs">
-                {spot.country}
+                {(() => {
+                  const region = regionForCountry(spot.country);
+                  const parts = [
+                    region,
+                    spot.country,
+                    spot.closestCity ? `Near ${spot.closestCity}` : null,
+                  ].filter(Boolean);
+                  return parts.join(" · ");
+                })()}
               </span>
-              <h2 className="text-5xl md:text-7xl font-headline font-bold tracking-tighter text-glow">
-                {spot.name}
-              </h2>
+              <div className="flex items-end gap-3 md:gap-4 flex-wrap">
+                <h2 className="text-4xl md:text-5xl lg:text-6xl font-headline font-bold tracking-tighter text-glow">
+                  {spot.name}
+                </h2>
+                {/* Map pin + coordinates — single click-target opens
+                    Google Maps centred on the spot's lat/lon. Lets the
+                    user orient themselves when the spot name alone is
+                    unfamiliar (e.g. "Atlantis" in Bonaire). */}
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lon}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-dim/60 backdrop-blur-md text-on-surface hover:text-primary hover:bg-surface-dim/80 transition-colors mb-3"
+                  title="Open in Google Maps"
+                >
+                  <span className="material-symbols-outlined text-base">
+                    location_on
+                  </span>
+                  <span className="text-[11px] font-mono tabular-nums tracking-tight">
+                    {formatCoord(spot.lat, "lat")},{" "}
+                    {formatCoord(spot.lon, "lon")}
+                  </span>
+                </a>
+              </div>
             </div>
           </div>
         </section>
 
         <div className="px-6 -mt-8 relative z-10 flex flex-col gap-8">
-          {/* Top info strip: Difficulty · Water · Wind Direction · Best Season.
-              Combines what used to be a standalone Difficulty badge + the lower
-              "Conditions" grid into one glanceable row. */}
-          <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {/* Difficulty */}
-            <div className="bg-surface-container p-4 rounded-xl border border-outline-variant/20 flex items-center gap-3">
-              <span className={`material-symbols-outlined ${getSkillColor(skillLabel)}`}>
-                {getSkillIcon(skillLabel)}
-              </span>
-              <div className="min-w-0">
-                <span className="block text-[9px] uppercase tracking-widest font-bold text-on-surface-variant">
-                  Difficulty
-                </span>
-                <span className={`text-sm font-semibold ${getSkillColor(skillLabel)}`}>
-                  {skillLabel}
-                </span>
-              </div>
-            </div>
-
-            {/* Water Type (flat / wave) */}
-            <div className="bg-surface-container p-4 rounded-xl border border-outline-variant/20 flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary">waves</span>
-              <div className="min-w-0">
-                <span className="block text-[9px] uppercase tracking-widest font-bold text-on-surface-variant">
-                  Water
-                </span>
-                <span className="text-sm font-semibold truncate block">
-                  {spot.conditions
-                    .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
-                    .join(" / ")}
-                </span>
-              </div>
-            </div>
-
-            {/* Wind Direction */}
-            <div
-              className={`p-4 rounded-xl border flex items-center gap-3 ${
-                verdict === "offshore"
-                  ? "bg-error-container/30 border-error/60"
-                  : verdict === "onshore"
-                    ? "bg-primary/5 border-primary/30"
-                    : "bg-surface-container border-outline-variant/20"
-              }`}
-            >
-              <span
-                className={`material-symbols-outlined ${
-                  verdict === "offshore" ? "text-error" : "text-primary"
-                }`}
-              >
-                {verdict === "offshore" ? "warning" : "air"}
-              </span>
-              <div className="min-w-0">
-                <span className="block text-[9px] uppercase tracking-widest font-bold text-on-surface-variant">
-                  Wind
-                </span>
-                <span className="text-sm font-semibold block">{windDir}</span>
-                {verdict !== "unknown" && (
-                  <span
-                    className={`block text-[9px] uppercase tracking-widest font-bold ${
-                      verdict === "offshore"
-                        ? "text-error"
-                        : verdict === "onshore"
-                          ? "text-primary"
-                          : "text-on-surface-variant"
-                    }`}
-                  >
-                    {verdict === "offshore"
-                      ? "Offshore"
-                      : verdict === "onshore"
-                        ? "Onshore"
-                        : "Side-shore"}
+          {/* Spot Overview & Wind Value combined into a cohesive 2-card block.
+              This replaces the 4 separate info cards to make it easier on the eyes. */}
+          <section className="grid md:grid-cols-3 gap-3 md:gap-4">
+            <div className="md:col-span-2 bg-surface-container px-4 py-3 md:px-5 border border-outline-variant/20 shadow-sm flex flex-col justify-center rounded-xl">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {/* Skill Levels */}
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[14px]">kitesurfing</span>
+                    Suitable For
                   </span>
-                )}
+                  <div className="flex flex-wrap gap-1.5">
+                    {spot.skillLevels.map((level) => (
+                      <span key={level} className={`flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim ${
+                        level === "advanced" ? "text-error" : 
+                        level === "intermediate" ? "text-primary-fixed-dim" : 
+                        "text-primary"
+                      }`}>
+                        {level}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Water Type */}
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[14px]">water</span>
+                    Water Type
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {spot.conditions.map((cond) => (
+                      <span key={cond} className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface">
+                        <span className="material-symbols-outlined text-[14px] text-primary">waves</span>
+                        {cond}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Best Season */}
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[14px]">calendar_month</span>
+                    Best Season
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface">
+                      {getBestSeasonLabel(spot)}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
-
-            {/* Best Season */}
-            <div className="bg-surface-container p-4 rounded-xl border border-outline-variant/20 flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary">calendar_month</span>
-              <div className="min-w-0">
-                <span className="block text-[9px] uppercase tracking-widest font-bold text-on-surface-variant">
-                  Season
-                </span>
-                <span className="text-sm font-semibold truncate block">
-                  {getBestSeasonLabel(spot)}
-                </span>
-              </div>
+            
+            <div className="md:col-span-1 [&>div]:h-full flex flex-col">
+              {/* Wind Value — adjusted rating, uses kiteable-days curve when
+                  min_wind is in the URL (searched-from-deals flow). */}
+              <WindValueForSpot
+                days={days}
+                avgWindKts={meanSpeed}
+                rideableHoursPct={ridingPct}
+              />
             </div>
           </section>
-
-          {/* Wind Value — adjusted rating, uses kiteable-days curve when
-              min_wind is in the URL (searched-from-deals flow). */}
-          <WindValueForSpot
-            days={days}
-            avgWindKts={meanSpeed}
-            rideableHoursPct={ridingPct}
-          />
 
           {/* Sport toggle: switches between Kite and Wing Foil scoring tables
               and kiteable-hour thresholds. Kept on the spot page only — it's
@@ -564,52 +559,87 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             <div className="bg-surface-container p-6 md:p-8 rounded-xl border border-outline-variant/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
               <div className="flex flex-col h-full justify-between md:col-span-3">
                 <QuiverRecommendation hourly={hourly} />
+                
+                <div className="mt-8 pt-6 border-t border-outline-variant/20">
+                  <FlightsUI spot={spot} kiteableHours={kiteableHours} />
+                </div>
               </div>
 
-              {/* Wind Rose overlaid on a map of the spot — coastline behind
-                  petals so wind direction reads relative to land/water. */}
-              <div className="flex flex-col items-center justify-center md:col-span-2 h-full min-h-[300px]">
-                <div className="relative w-[320px] h-[320px] mb-6">
-                  <SpotMap
-                    lat={spot.lat}
-                    lng={spot.lon}
-                    name={spot.name}
-                    className="absolute inset-0 w-full h-full opacity-70"
-                  />
+              {/* Wind Rose overlaid on a static B&W locator map — coastline
+                  behind the rose so wind direction reads relative to land/
+                  water. Map is non-interactive (pointer-events-none) and
+                  grayscaled so the rose stays the focal point. */}
+              <div className="flex flex-col items-center justify-center md:col-span-2 h-full min-h-[380px] w-full">
+                <div className="relative w-full max-w-[380px] aspect-square mb-6">
+                  {/* Interactive CartoDB map — squared off for more area and zoomed in. */}
+                  <div className="absolute inset-0 rounded-xl overflow-hidden border border-black/20 bg-white shadow-sm">
+                    <SpotMap
+                      lat={spot.lat}
+                      lng={spot.lon}
+                      name={spot.name}
+                      zoomDelta={0.015} // Zoomed in much closer
+                      className="absolute inset-0 w-full h-full"
+                    />
+                  </div>
+                  {/* Wind rose — overlaid on top. */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="bg-surface-dim/40 rounded-full p-1 backdrop-blur-[1px]">
-                      <WindRose hourly={hourlyForRose} size={300} />
-                    </div>
+                    <WindRose hourly={hourlyForRose} size={360} />
                   </div>
                 </div>
 
-                {/* 14-Day Toggle Slider */}
-                <div className="w-full max-w-[260px] pb-2">
-                  <div className="flex justify-between items-center w-full text-[10px] font-bold uppercase tracking-widest mb-3" style={{ fontFeatureSettings: "'tnum'" }}>
+                {/* Sexy 14-Day Toggle Slider */}
+                <div className="w-full max-w-[360px] bg-surface-container rounded-2xl p-4 shadow-sm border border-outline-variant/20 mt-2">
+                  <div className="flex justify-between items-end w-full mb-5">
                     <button
                       onClick={() => setRoseDayIndex(-1)}
-                      className={`transition-colors ${roseDayIndex === -1 ? "text-primary border-b-2 border-primary pb-0.5" : "text-on-surface-variant hover:text-on-surface"}`}
+                      className={`text-[10px] font-bold uppercase tracking-widest transition-colors ${
+                        roseDayIndex === -1 ? "text-primary" : "text-on-surface-variant hover:text-on-surface"
+                      }`}
                     >
-                      14-Day
+                      Aggregate
                     </button>
-                    <span className="text-primary">
-                      {roseDayIndex !== -1 && days[roseDayIndex] ? new Date(days[roseDayIndex].date).toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'}) : ''}
+                    
+                    <span className="text-xs font-semibold text-primary" style={{ fontFeatureSettings: "'tnum'" }}>
+                      {roseDayIndex === -1 
+                        ? "14-Day Forecast" 
+                        : days[roseDayIndex] ? new Date(days[roseDayIndex].date).toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'}) : ''}
                     </span>
-                    <button
-                      onClick={() => setRoseDayIndex(days.length - 1)}
-                      className={`text-on-surface-variant hover:text-on-surface transition-colors ${roseDayIndex === days.length - 1 ? 'text-primary' : ''}`}
-                    >
-                      Day {days.length}
-                    </button>
                   </div>
-                  <input
-                    type="range"
-                    min={-1}
-                    max={days.length - 1}
-                    value={roseDayIndex}
-                    onChange={(e) => setRoseDayIndex(Number(e.target.value))}
-                    className="w-full accent-primary cursor-grab active:cursor-grabbing"
-                  />
+                  
+                  <div className="relative w-full h-8 flex items-center group">
+                    {/* Custom Track */}
+                    <div className="absolute left-0 right-0 h-2 bg-surface-dim rounded-full overflow-hidden shadow-inner border border-outline-variant/10">
+                      <div 
+                        className="absolute left-0 top-0 bottom-0 bg-primary transition-all duration-150 ease-out" 
+                        style={{ width: `${((roseDayIndex + 1) / days.length) * 100}%` }}
+                      ></div>
+                    </div>
+                    
+                    {/* Native Slider (Invisible but interactive) */}
+                    <input
+                      type="range"
+                      min={-1}
+                      max={days.length - 1}
+                      value={roseDayIndex}
+                      onChange={(e) => setRoseDayIndex(Number(e.target.value))}
+                      className="absolute inset-0 w-full opacity-0 cursor-grab active:cursor-grabbing z-10"
+                    />
+                    
+                    {/* Custom Animated Thumb */}
+                    <div 
+                      className="absolute h-6 w-6 bg-on-surface border-[2px] border-white rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.3)] pointer-events-none transition-all duration-150 ease-out group-active:scale-95 group-active:shadow-sm flex items-center justify-center"
+                      style={{ 
+                        left: `calc(12px + (100% - 24px) * ${((roseDayIndex + 1) / Math.max(1, days.length))})`,
+                        transform: 'translateX(-50%)'
+                      }}
+                    >
+                      {/* Optional tiny grippers */}
+                      <div className="flex gap-0.5 opacity-80">
+                        <div className="w-[1px] h-2.5 bg-white rounded-full"></div>
+                        <div className="w-[1px] h-2.5 bg-white rounded-full"></div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -625,8 +655,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             </p>
           )}
 
-          {/* Flights section (inline) + fixed Book CTA — Suspense-wrapped for useSearchParams */}
-          <FlightsUI spot={spot} kiteableHours={kiteableHours} />
+          {/* Flights section and CTA are now inline within the Quiver card */}
 
           {/* 14-Day Forecast — Windy-style table */}
           <section>
@@ -646,19 +675,30 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             <WindTipPanel spot={spot} hourly={hourly} />
           </div>
 
-          {/* Description */}
-          <section className="relative py-8">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="h-[1px] flex-grow bg-outline-variant/30" />
-              <h4 className="font-headline text-sm font-bold tracking-widest uppercase text-on-surface-variant">
-                Technical Overview
-              </h4>
-              <div className="h-[1px] flex-grow bg-outline-variant/30" />
-            </div>
-            <p className="text-on-surface-variant leading-relaxed text-lg max-w-3xl">
-              {spot.description}
-            </p>
-          </section>
+          {/* Description + local notes */}
+          {(spot.description || SPOT_LOCAL_NOTES[spot.id]) && (
+            <section className="relative py-8">
+              <div className="flex items-center gap-4 mb-6">
+                <div className="h-[1px] flex-grow bg-outline-variant/30" />
+                <h4 className="font-headline text-sm font-bold tracking-widest uppercase text-on-surface-variant">
+                  Technical Overview
+                </h4>
+                <div className="h-[1px] flex-grow bg-outline-variant/30" />
+              </div>
+              <div className="space-y-4 max-w-3xl">
+                {spot.description && (
+                  <p className="text-on-surface-variant leading-relaxed text-lg">
+                    {spot.description}
+                  </p>
+                )}
+                {SPOT_LOCAL_NOTES[spot.id] && (
+                  <p className="text-on-surface-variant leading-relaxed text-lg">
+                    {SPOT_LOCAL_NOTES[spot.id]}
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
         </div>
       </main>
 
@@ -666,46 +706,6 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
       <div className="md:hidden">
         <WindTipPanel spot={spot} hourly={hourly} />
       </div>
-
-      {/* Bottom Nav */}
-      <nav className="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-6 pt-3 bg-surface-dim z-50 border-t border-outline-variant/20 shadow-[0_-4px_24px_rgba(0,0,0,0.08)]">
-        <Link
-          href="/"
-          className="flex flex-col items-center justify-center text-primary bg-primary/10 rounded-xl px-3 py-1"
-        >
-          <span className="material-symbols-outlined">explore</span>
-          <span className="text-[10px] font-medium tracking-wide uppercase mt-1">
-            Explore
-          </span>
-        </Link>
-        <Link
-          href="/"
-          className="flex flex-col items-center justify-center text-on-surface/60 px-3 py-1 hover:text-primary transition-colors"
-        >
-          <span className="material-symbols-outlined">sailing</span>
-          <span className="text-[10px] font-medium tracking-wide uppercase mt-1">
-            Trips
-          </span>
-        </Link>
-        <Link
-          href="/"
-          className="flex flex-col items-center justify-center text-on-surface/60 px-3 py-1 hover:text-primary transition-colors"
-        >
-          <span className="material-symbols-outlined">wind_power</span>
-          <span className="text-[10px] font-medium tracking-wide uppercase mt-1">
-            Alerts
-          </span>
-        </Link>
-        <Link
-          href="/"
-          className="flex flex-col items-center justify-center text-on-surface/60 px-3 py-1 hover:text-primary transition-colors"
-        >
-          <span className="material-symbols-outlined">person</span>
-          <span className="text-[10px] font-medium tracking-wide uppercase mt-1">
-            Profile
-          </span>
-        </Link>
-      </nav>
     </>
   );
 }

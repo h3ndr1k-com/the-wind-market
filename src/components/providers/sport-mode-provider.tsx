@@ -26,6 +26,7 @@ export function SportModeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const stored = window.localStorage.getItem("sportMode");
     if (isSportMode(stored)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration: localStorage isn't available during render, so the canonical Next.js pattern is to mirror it into state on mount.
       setSportModeState(stored);
     }
     setMounted(true);

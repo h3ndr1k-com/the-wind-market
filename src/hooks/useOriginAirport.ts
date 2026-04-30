@@ -4,20 +4,19 @@ import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 
 const STORAGE_KEY = "kite_origin_airport";
-const CLEARED_KEY = "kite_origin_airport_cleared";
+const LEGACY_CLEARED_KEY = "kite_origin_airport_cleared";
 const PARAM_KEY = "origin";
 const IATA_RE = /^[A-Z]{2,3}$/;
 
 function readLocalStorage(): string {
   if (typeof window === "undefined") return "";
   try {
+    // Migrate any user who hit the old "Clear" path: that wrote a sentinel
+    // that permanently suppressed the profile fallback. Profile is the
+    // durable default; the override layer is per-session only.
+    localStorage.removeItem(LEGACY_CLEARED_KEY);
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored && IATA_RE.test(stored.toUpperCase())) return stored.toUpperCase();
-    // If the user explicitly cleared the origin, respect that — don't keep
-    // resurrecting it from profile.homeAirport on every reload.
-    if (localStorage.getItem(CLEARED_KEY) === "1") return "";
-    // First-visit fallback: use profile.homeAirport so a brand-new user with
-    // a set home airport doesn't have to re-type it on the home page.
     const profileRaw = localStorage.getItem("kite_user_profile");
     if (profileRaw) {
       const profile = JSON.parse(profileRaw);
@@ -68,10 +67,10 @@ export function useOriginAirport(): {
       try {
         if (upper) {
           localStorage.setItem(STORAGE_KEY, upper);
-          localStorage.removeItem(CLEARED_KEY);
         } else {
+          // Empty input → reset to profile default. The hook re-reads profile
+          // on next mount; here we just drop the override so the fallback wins.
           localStorage.removeItem(STORAGE_KEY);
-          localStorage.setItem(CLEARED_KEY, "1");
         }
       } catch {}
 
@@ -88,11 +87,12 @@ export function useOriginAirport(): {
   );
 
   const clearOrigin = useCallback(() => {
-    setOriginState("");
     try {
       localStorage.removeItem(STORAGE_KEY);
-      localStorage.setItem(CLEARED_KEY, "1");
     } catch {}
+    // Re-read so that the profile.homeAirport fallback re-hydrates the field
+    // immediately. "Clear" means "reset to profile default", not "empty".
+    setOriginState(readLocalStorage());
 
     const params = new URLSearchParams(searchParams.toString());
     params.delete(PARAM_KEY);

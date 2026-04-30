@@ -21,7 +21,7 @@ export function SpotReviews() {
 
   // Filter and sort reviews
   const filteredReviews = useMemo(() => {
-    let reviews = selectedSpot
+    const reviews = selectedSpot
       ? MOCK_REVIEWS.filter((r) => r.spotId === selectedSpot)
       : [...MOCK_REVIEWS];
 
