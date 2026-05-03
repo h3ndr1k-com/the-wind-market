@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { SportModeProvider } from "@/components/providers/sport-mode-provider";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { WindBackground } from "@/components/layout/wind-background";
 import "./globals.css";
 
 const inter = Inter({
@@ -52,7 +53,10 @@ export default function RootLayout({
         className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased bg-surface-dim text-on-surface selection:bg-primary/30`}
       >
         <ThemeProvider>
-          <SportModeProvider>{children}</SportModeProvider>
+          <SportModeProvider>
+            <WindBackground />
+            {children}
+          </SportModeProvider>
         </ThemeProvider>
         <Analytics />
         <SpeedInsights />

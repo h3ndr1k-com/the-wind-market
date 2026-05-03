@@ -1,6 +1,7 @@
 "use client";
 
 import { GearItem, GearType, UserProfile } from "@/types";
+import { brandsForType, modelsForBrand } from "@/lib/gear-catalog";
 
 interface Props {
   profile: UserProfile;
@@ -90,10 +91,27 @@ export function ProfileGear({ profile, onChange }: Props) {
                 </span>
                 <input
                   value={item.brand}
-                  onChange={(e) => update(item.id, { brand: e.target.value })}
-                  placeholder="North"
+                  onChange={(e) => {
+                    // Clear the model when switching brands so a stale model
+                    // (e.g. "Switchblade" from Cabrinha) doesn't linger after
+                    // the user picks "Duotone".
+                    const next = e.target.value;
+                    const brandChanged =
+                      next.trim().toLowerCase() !== item.brand.trim().toLowerCase();
+                    update(item.id, {
+                      brand: next,
+                      ...(brandChanged ? { model: "" } : {}),
+                    });
+                  }}
+                  list={`brands-${item.type}-${item.id}`}
+                  placeholder="Pick or type"
                   className="bg-surface rounded-lg px-2 py-1.5 text-sm border border-outline-variant/20"
                 />
+                <datalist id={`brands-${item.type}-${item.id}`}>
+                  {brandsForType(item.type).map((b) => (
+                    <option key={b} value={b} />
+                  ))}
+                </datalist>
               </label>
               <label className="flex flex-col gap-1 md:col-span-2">
                 <span className="text-[10px] uppercase tracking-wider text-on-surface-variant/60 font-bold">
@@ -102,9 +120,15 @@ export function ProfileGear({ profile, onChange }: Props) {
                 <input
                   value={item.model}
                   onChange={(e) => update(item.id, { model: e.target.value })}
-                  placeholder="Reach"
+                  list={`models-${item.id}`}
+                  placeholder={item.brand ? "Pick or type" : "Pick brand first"}
                   className="bg-surface rounded-lg px-2 py-1.5 text-sm border border-outline-variant/20"
                 />
+                <datalist id={`models-${item.id}`}>
+                  {modelsForBrand(item.type, item.brand).map((m) => (
+                    <option key={m} value={m} />
+                  ))}
+                </datalist>
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] uppercase tracking-wider text-on-surface-variant/60 font-bold">

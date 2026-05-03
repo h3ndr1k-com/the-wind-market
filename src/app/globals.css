@@ -75,6 +75,27 @@
     0% { background-position: 0% 0%; }
     100% { background-position: 100% 100%; }
   }
+
+  --animate-flag-wave: flag-wave 20s ease-in-out infinite alternate;
+
+  @keyframes flag-wave {
+    0% {
+      border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+      transform: rotate(0deg) scale(1) translateY(0);
+    }
+    33% {
+      border-radius: 70% 30% 50% 50% / 30% 30% 70% 70%;
+      transform: rotate(3deg) scale(1.05) translateY(2%);
+    }
+    66% {
+      border-radius: 100% 60% 60% 100% / 100% 100% 60% 60%;
+      transform: rotate(-2deg) scale(0.95) translateY(-2%);
+    }
+    100% {
+      border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+      transform: rotate(0deg) scale(1) translateY(0);
+    }
+  }
 }
 
 /* === Light Theme === */

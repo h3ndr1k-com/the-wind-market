@@ -21,6 +21,7 @@ export const DEFAULT_PROFILE: UserProfile = {
     watchSpotIds: [],
     watchAirport: "",
     windThresholdKts: 18,
+    windThresholdPct: 60,
     maxFlightPriceUsd: null,
     alertWind: false,
     alertFlight: false,
@@ -32,6 +33,14 @@ export const DEFAULT_PROFILE: UserProfile = {
   },
   favoriteSpots: [],
   gear: [],
+  preferences: {
+    // null currency means "auto-derive from origin airport country" — see
+    // useCurrency. Users opt in to a fixed currency by picking one in the
+    // Profile > Preferences section.
+    currency: null,
+    // knots is the kiter native unit; the picker lets users switch to mph or km/h.
+    windSpeedUnit: "knots",
+  },
 };
 
 // Back-compat: favoriteSpots used to be [{ spotId, rating, note, visitedAt }].
@@ -100,6 +109,10 @@ function readProfile(): UserProfile {
       },
       favoriteSpots: (parsed.favoriteSpots ?? []).map(migrateFavorite),
       gear: parsed.gear ?? [],
+      preferences: {
+        ...DEFAULT_PROFILE.preferences,
+        ...(parsed.preferences ?? {}),
+      },
     };
   } catch {
     return DEFAULT_PROFILE;
@@ -117,8 +130,8 @@ export function useProfile() {
   const profileRef = useRef<UserProfile>(DEFAULT_PROFILE);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration: localStorage isn't available during render, so the canonical Next.js pattern is to mirror it into state on mount.
     const initial = readProfile();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration: localStorage isn't available during render, so the canonical Next.js pattern is to mirror it into state on mount.
     setProfileState(initial);
     profileRef.current = initial;
     setMounted(true);

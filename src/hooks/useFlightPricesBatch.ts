@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { FlightPrice } from "@/types";
+import { useCurrency } from "@/hooks/useCurrency";
 
 export interface PriceRoute {
   origin: string;
@@ -25,12 +26,14 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
   const [prices, setPrices] = useState<Map<string, FlightPrice | null>>(new Map());
   const [pending, setPending] = useState(0);
   const lastKeyRef = useRef<string>("");
+  const { currency: resolvedCurrency } = useCurrency();
 
   // The routes array changes identity on every render. Build a stable key
   // from the routes contents so we only refetch when something material
-  // actually changed.
+  // actually changed. resolvedCurrency is folded in so the sig flips when
+  // the user picks a new currency in Profile > Preferences.
   const sig = routes
-    .map((r) => `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? "EUR"}`)
+    .map((r) => `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? resolvedCurrency}`)
     .join(",");
 
   useEffect(() => {
@@ -65,7 +68,7 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
         url.searchParams.set("depart", r.depart);
         if (r.returnDate) url.searchParams.set("return", r.returnDate);
         url.searchParams.set("adults", String(r.adults ?? 1));
-        url.searchParams.set("currency", r.currency ?? "EUR");
+        url.searchParams.set("currency", r.currency ?? resolvedCurrency);
 
         const res = await fetch(url.toString());
         const json = await res.json();

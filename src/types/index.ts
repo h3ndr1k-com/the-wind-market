@@ -283,11 +283,22 @@ export type NotificationChannel = "email" | "sms";
 
 export type GearType = "kite" | "board" | "bar" | "harness" | "wetsuit";
 
+export type WindSpeedUnit = "knots" | "mph" | "kmh";
+
+// User-tunable display preferences. Currency is null = "auto-detect from origin
+// airport"; an explicit ISO 4217 code overrides auto-detection everywhere.
+// Wind unit is always set (defaults to knots — the kiter native unit).
+export interface Preferences {
+  currency: string | null;
+  windSpeedUnit: WindSpeedUnit;
+}
+
 export interface NotificationPreferences {
   channels: NotificationChannel[];
   watchSpotIds: string[];           // spots to watch; [] means "use home base region"
   watchAirport: string;             // IATA — used for flight-deal alerts
   windThresholdKts: number;         // minimum "good wind" in knots
+  windThresholdPct: number;         // 0-100; min % of forecast days that must be kiteable at windThresholdKts
   maxFlightPriceUsd: number | null; // null = any price is interesting
   // The three alert types the user can subscribe to. Toggling these on/off
   // is exposed both in the top-nav bell popover and the profile alerts section.
@@ -328,6 +339,7 @@ export interface UserProfile {
   notifications: NotificationPreferences;
   favoriteSpots: FavoriteSpot[];
   gear: GearItem[];
+  preferences: Preferences;
 }
 
 // Deal alert: user wants a ping when a spot's price drops below a threshold

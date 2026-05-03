@@ -168,6 +168,10 @@ export async function fetchCheapestPrice(
         slices,
         passengers: Array.from({ length: adults }, () => ({ type: "adult" })),
         cabin_class: "economy",
+        // Tell Duffel what currency to price offers in. Without this, prices
+        // come back in the carrier's native currency (typically USD for
+        // transatlantic), which ignores the user's Profile > Preferences pick.
+        currency,
       },
     });
 

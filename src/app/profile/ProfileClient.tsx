@@ -9,6 +9,7 @@ import { ProfileSkill } from "@/components/profile/profile-skill";
 import { ProfileNotifications } from "@/components/profile/profile-notifications";
 import { ProfileFavoriteSpots } from "@/components/profile/profile-favorite-spots";
 import { ProfileGear } from "@/components/profile/profile-gear";
+import { ProfilePreferences } from "@/components/profile/profile-preferences";
 import { ProfilePreviewCard } from "@/components/profile/profile-preview-card";
 import { useProfile } from "@/hooks/useProfile";
 import { UserProfile } from "@/types";
@@ -58,23 +59,9 @@ export function ProfileClient() {
 
       <main className="pt-24 pb-32">
         <div className="px-6 md:px-12 mb-8">
-          <div className="flex items-center justify-between flex-wrap gap-3 mb-2">
-            <h1 className="text-3xl md:text-4xl font-headline font-black text-on-surface">
-              Your Profile
-            </h1>
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] uppercase tracking-widest font-bold transition-opacity duration-500 ${
-                recentlySaved
-                  ? "bg-primary/15 text-primary opacity-100"
-                  : "bg-surface-container text-on-surface-variant/70 opacity-80"
-              }`}
-            >
-              <span className="material-symbols-outlined text-sm">
-                {recentlySaved ? "check_circle" : "cloud_done"}
-              </span>
-              {recentlySaved ? "Saved" : "Auto-saves as you type"}
-            </span>
-          </div>
+          <h1 className="text-3xl md:text-4xl font-headline font-black text-on-surface mb-2">
+            Your Profile
+          </h1>
           <p className="text-sm text-on-surface-variant/70 max-w-xl">
             Set your home base, choose how you want to hear about great wind and
             cheap flights, and build a kite card other riders can find you by.
@@ -84,6 +71,7 @@ export function ProfileClient() {
         <div className="px-6 md:px-12 grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
             <ProfileIdentity profile={profile} onChange={patch} />
+            <ProfilePreferences profile={profile} onChange={patch} />
             <ProfileSkill profile={profile} onChange={patch} />
             <ProfileNotifications profile={profile} onChange={patch} />
             <ProfileFavoriteSpots profile={profile} onChange={patch} />
@@ -92,9 +80,17 @@ export function ProfileClient() {
             <div className="relative flex items-center justify-center pt-2">
               <button
                 onClick={saveNow}
-                className="rounded-full bg-primary text-on-primary px-6 py-2.5 text-sm font-bold uppercase tracking-widest shadow-lg hover:bg-primary/90 transition-colors"
+                aria-live="polite"
+                className={`group inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold uppercase tracking-widest shadow-lg transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-[0.98] active:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
+                  recentlySaved
+                    ? "bg-primary/15 text-primary"
+                    : "bg-primary text-on-primary hover:bg-primary/90"
+                }`}
               >
-                Save
+                <span className="material-symbols-outlined text-base transition-transform duration-200 group-active:scale-90">
+                  {recentlySaved ? "check_circle" : "save"}
+                </span>
+                {recentlySaved ? "Saved" : "Save"}
               </button>
               <button
                 onClick={() => {
