@@ -85,51 +85,8 @@ export function ProfileGear({ profile, onChange }: Props) {
                   ))}
                 </select>
               </label>
-              <label className="flex flex-col gap-1 md:col-span-2">
-                <span className="text-[10px] uppercase tracking-wider text-on-surface-variant/60 font-bold">
-                  Brand
-                </span>
-                <input
-                  value={item.brand}
-                  onChange={(e) => {
-                    // Clear the model when switching brands so a stale model
-                    // (e.g. "Switchblade" from Cabrinha) doesn't linger after
-                    // the user picks "Duotone".
-                    const next = e.target.value;
-                    const brandChanged =
-                      next.trim().toLowerCase() !== item.brand.trim().toLowerCase();
-                    update(item.id, {
-                      brand: next,
-                      ...(brandChanged ? { model: "" } : {}),
-                    });
-                  }}
-                  list={`brands-${item.type}-${item.id}`}
-                  placeholder="Pick or type"
-                  className="bg-surface rounded-lg px-2 py-1.5 text-sm border border-outline-variant/20"
-                />
-                <datalist id={`brands-${item.type}-${item.id}`}>
-                  {brandsForType(item.type).map((b) => (
-                    <option key={b} value={b} />
-                  ))}
-                </datalist>
-              </label>
-              <label className="flex flex-col gap-1 md:col-span-2">
-                <span className="text-[10px] uppercase tracking-wider text-on-surface-variant/60 font-bold">
-                  Model
-                </span>
-                <input
-                  value={item.model}
-                  onChange={(e) => update(item.id, { model: e.target.value })}
-                  list={`models-${item.id}`}
-                  placeholder={item.brand ? "Pick or type" : "Pick brand first"}
-                  className="bg-surface rounded-lg px-2 py-1.5 text-sm border border-outline-variant/20"
-                />
-                <datalist id={`models-${item.id}`}>
-                  {modelsForBrand(item.type, item.brand).map((m) => (
-                    <option key={m} value={m} />
-                  ))}
-                </datalist>
-              </label>
+              <BrandField item={item} update={update} />
+              <ModelField item={item} update={update} />
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] uppercase tracking-wider text-on-surface-variant/60 font-bold">
                   Size
@@ -164,5 +121,120 @@ export function ProfileGear({ profile, onChange }: Props) {
         </div>
       )}
     </section>
+  );
+}
+
+// Sentinel value the brand/model selects use to mean "I want to type my own".
+// Picked something that can't legitimately be a brand string.
+const CUSTOM_VALUE = "__custom__";
+
+// Brand picker: dropdown pre-populated from the gear catalog (kite/board/etc.),
+// with an "Other…" option that swaps to a free-text input. We also auto-flip
+// to the input when the saved brand isn't in the catalog (e.g. an older entry
+// from when this was a free-text field), so existing data never gets lost.
+function BrandField({
+  item,
+  update,
+}: {
+  item: GearItem;
+  update: (id: string, patch: Partial<GearItem>) => void;
+}) {
+  const options = brandsForType(item.type);
+  const isCustom = item.brand !== "" && !options.includes(item.brand);
+  const selectValue = isCustom ? CUSTOM_VALUE : item.brand;
+
+  const onSelect = (next: string) => {
+    if (next === CUSTOM_VALUE) {
+      // Switching to custom: clear brand so the input shows empty, clear
+      // model so a stale option doesn't linger.
+      update(item.id, { brand: "", model: "" });
+      return;
+    }
+    const brandChanged = next.toLowerCase() !== item.brand.trim().toLowerCase();
+    update(item.id, { brand: next, ...(brandChanged ? { model: "" } : {}) });
+  };
+
+  return (
+    <label className="flex flex-col gap-1 md:col-span-2">
+      <span className="text-[10px] uppercase tracking-wider text-on-surface-variant/60 font-bold">
+        Brand
+      </span>
+      <select
+        value={selectValue}
+        onChange={(e) => onSelect(e.target.value)}
+        className="bg-surface rounded-lg px-2 py-1.5 text-sm border border-outline-variant/20"
+      >
+        <option value="">— Pick brand —</option>
+        {options.map((b) => (
+          <option key={b} value={b}>
+            {b}
+          </option>
+        ))}
+        <option value={CUSTOM_VALUE}>Other…</option>
+      </select>
+      {isCustom && (
+        <input
+          value={item.brand}
+          onChange={(e) => update(item.id, { brand: e.target.value })}
+          placeholder="Type brand"
+          className="bg-surface rounded-lg px-2 py-1.5 text-sm border border-outline-variant/20 mt-1"
+        />
+      )}
+    </label>
+  );
+}
+
+// Model picker: same dropdown-with-Other pattern, scoped to the brand's
+// catalog entry. Disabled until a brand is chosen so the empty model list
+// doesn't read as "no models exist."
+function ModelField({
+  item,
+  update,
+}: {
+  item: GearItem;
+  update: (id: string, patch: Partial<GearItem>) => void;
+}) {
+  const options = modelsForBrand(item.type, item.brand);
+  const hasBrand = item.brand !== "";
+  const inCatalog = options.includes(item.model);
+  const isCustom = item.model !== "" && !inCatalog;
+  const selectValue = isCustom ? CUSTOM_VALUE : item.model;
+
+  const onSelect = (next: string) => {
+    if (next === CUSTOM_VALUE) {
+      update(item.id, { model: "" });
+      return;
+    }
+    update(item.id, { model: next });
+  };
+
+  return (
+    <label className="flex flex-col gap-1 md:col-span-2">
+      <span className="text-[10px] uppercase tracking-wider text-on-surface-variant/60 font-bold">
+        Model
+      </span>
+      <select
+        value={selectValue}
+        onChange={(e) => onSelect(e.target.value)}
+        disabled={!hasBrand}
+        className="bg-surface rounded-lg px-2 py-1.5 text-sm border border-outline-variant/20 disabled:opacity-50"
+      >
+        <option value="">{hasBrand ? "— Pick model —" : "Pick brand first"}</option>
+        {options.map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+        {hasBrand && <option value={CUSTOM_VALUE}>Other…</option>}
+      </select>
+      {isCustom && (
+        <input
+          value={item.model}
+          onChange={(e) => update(item.id, { model: e.target.value })}
+          placeholder="Type model"
+          className="bg-surface rounded-lg px-2 py-1.5 text-sm border border-outline-variant/20 mt-1"
+        />
+      )}
+    </label>
   );
 }
