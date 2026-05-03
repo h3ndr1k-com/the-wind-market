@@ -9,7 +9,7 @@ import { getSpotImage } from "@/lib/spot-images";
 import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
+import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT, kiteableHoursPct } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
 import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
 import { WindTipPanel } from "@/components/spots/wind-tip-panel";
@@ -401,6 +401,83 @@ function selectPeriodHourly(
   return { periodHourly: filtered, periodLabel: label };
 }
 
+// ---- BestSeasonTile ---------------------------------------------------------
+// Tile in the spot-overview row showing three pieces of trip context:
+//   [ riding-time % for chosen period ]   [ chosen period ]   [ Best season ]
+// % is live (updates with depart/return), period text mirrors the URL,
+// season range is the historical climatology window from the spot's
+// bestMonths array. Wrapped in Suspense for useSearchParams.
+interface BestSeasonTileProps {
+  spot: KiteSpot;
+  hourly: HourlyWind[];
+}
+
+function BestSeasonTileContent({ spot, hourly }: BestSeasonTileProps) {
+  const searchParams = useSearchParams();
+  const departStr = searchParams.get("depart");
+  const returnStr = searchParams.get("return");
+
+  const { periodHourly, periodLabel } = useMemo(
+    () => selectPeriodHourly(hourly, departStr, returnStr),
+    [hourly, departStr, returnStr],
+  );
+
+  const effectiveHourly = periodHourly ?? hourly;
+  const ridePct = useMemo(
+    () => kiteableHoursPct(effectiveHourly, 12),
+    [effectiveHourly],
+  );
+  const periodText = periodLabel ?? "Next 14 Days";
+  const seasonText = getBestSeasonLabel(spot);
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
+        <span className="material-symbols-outlined text-[14px]">calendar_month</span>
+        Best Season
+      </span>
+      <div className="flex items-center gap-2 flex-wrap">
+        {/* Left — riding-time % for the chosen period */}
+        <span
+          className="text-base font-headline font-bold text-primary tabular-nums leading-none"
+          title="% riding time during your chosen period"
+        >
+          {ridePct}%
+        </span>
+        {/* Middle — chosen period (depart..return, or 14-day default) */}
+        <span className="flex-1 min-w-0 text-[10px] text-on-surface text-center truncate">
+          {periodText}
+        </span>
+        {/* Right — historical best-season range, shifted right */}
+        <span className="ml-auto flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
+          {seasonText}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function BestSeasonTile({ spot, hourly }: BestSeasonTileProps) {
+  const fallback = (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
+        <span className="material-symbols-outlined text-[14px]">calendar_month</span>
+        Best Season
+      </span>
+      <div className="flex flex-wrap gap-1.5">
+        <span className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface">
+          {getBestSeasonLabel(spot)}
+        </span>
+      </div>
+    </div>
+  );
+  return (
+    <Suspense fallback={fallback}>
+      <BestSeasonTileContent spot={spot} hourly={hourly} />
+    </Suspense>
+  );
+}
+
 // ---- SpotDetail main component ----------------------------------------------
 export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
   useEffect(() => {
@@ -607,18 +684,10 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                   </div>
                 </div>
 
-                {/* Best Season */}
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[14px]">calendar_month</span>
-                    Best Season
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    <span className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface">
-                      {getBestSeasonLabel(spot)}
-                    </span>
-                  </div>
-                </div>
+                {/* Best Season — tile shows kiteable % for the chosen
+                    period (left), the period itself (middle), and the
+                    historical season chip (right). */}
+                <BestSeasonTile spot={spot} hourly={hourly} />
               </div>
             </div>
             

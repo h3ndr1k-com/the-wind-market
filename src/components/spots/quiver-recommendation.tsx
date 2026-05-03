@@ -5,7 +5,7 @@ import { GearItem, HourlyWind } from "@/types";
 import { useSportMode, SportMode } from "@/components/providers/sport-mode-provider";
 import { useProfile } from "@/hooks/useProfile";
 import { useMemo } from "react";
-import { bracketForKiteSizeM, distributeByBracket } from "@/lib/wind-color";
+import { bracketForKiteSizeM, bracketForWind, distributeByBracket } from "@/lib/wind-color";
 import { KiteIcon, WingIcon, WindsurfIcon } from "@/components/ui/icons";
 
 function GearIconForSport({ sport, className }: { sport: SportMode; className?: string }) {
@@ -123,10 +123,16 @@ interface KiteCoverage {
   maxKts: number; // highest forecast wind this kite was binned to
 }
 
-// Bin each rideable daytime hour to the user's kite whose size is closest to
-// the optimal-for-that-wind size. Each hour belongs to one and only one kite,
-// so percentages sum to ≤ 100 (≤ because hours below RIDEABLE_FLOOR_KTS or
-// above RIDEABLE_CEILING_KTS are skipped — no kite covers them).
+// Bin each daytime hour to the user's kite whose *bracket* contains the
+// hour's wind, so per-kite % matches the Wind Distribution bar's per-bracket
+// %. The previous "argmin |kite.size − optimal|" rule could pull a 12m kite's
+// hours into the 10–15 bracket even though bracketForKiteSizeM(12) = 15–20,
+// causing the visible mismatch between the two charts.
+//
+// When multiple user kites share a bracket (e.g. a 9m and a 10m both in
+// 20–30), the closest-to-optimal kite for the hour breaks the tie. When no
+// user kite covers a bracket, those hours stay unassigned — the gap shows
+// up as kite-pcts summing to < 100, which is honest about the quiver hole.
 function buildKiteCoverage(
   hourly: HourlyWind[],
   weightKg: number,
@@ -143,15 +149,28 @@ function buildKiteCoverage(
     stats.set(k.id, { hours: 0, minKts: Infinity, maxKts: -Infinity });
   }
 
+  // Pre-compute each kite's bracket label once.
+  const kiteBracketLabel = new Map<string, string>(
+    kites.map((k) => [k.id, bracketForKiteSizeM(k.sizeM, sport).label]),
+  );
+
   let rideableHours = 0;
   for (const h of daytime) {
     const w = h.windSpeedKts;
-    if (w < RIDEABLE_FLOOR_KTS || w > RIDEABLE_CEILING_KTS) continue;
-    rideableHours++;
+    if (w >= RIDEABLE_FLOOR_KTS && w <= RIDEABLE_CEILING_KTS) rideableHours++;
+
+    const hourBracket = bracketForWind(w);
+    const matching = kites.filter(
+      (k) => kiteBracketLabel.get(k.id) === hourBracket.label,
+    );
+    if (matching.length === 0) continue;
+
+    // Tiebreak among kites in the same bracket: closest to the optimal
+    // size for this exact wind speed wins the hour.
     const optimal = sizeForWind(w, weightKg, sport);
-    let best = kites[0];
+    let best = matching[0];
     let bestDist = Math.abs(best.sizeM - optimal);
-    for (const k of kites) {
+    for (const k of matching) {
       const d = Math.abs(k.sizeM - optimal);
       if (d < bestDist) {
         best = k;
@@ -193,10 +212,10 @@ export function QuiverRecommendation({
   const weightKg = profile.weightKg ?? DEFAULT_WEIGHT_KG;
   const usingDefaultWeight = profile.weightKg == null;
   const gear = profile.gear;
-  // The distribution-bar input is the chosen period if provided, otherwise
-  // the full forecast. Quiver coverage below stays on the full forecast —
-  // it's about which kites the rider will use over the visible 14-day
-  // window, not the booking range.
+  // Both the Wind Distribution bar and the per-kite Riding Time use the
+  // chosen period (depart..return) when set. Same input → bracket % and
+  // kite % stay aligned: 32% in 10–15 kts means the kite mapped to that
+  // bracket also reads 32%.
   const distributionHourly = periodHourly ?? hourly;
   const distributionLabel = periodLabel ?? "Next 14 Days";
 
@@ -204,8 +223,8 @@ export function QuiverRecommendation({
 
   const result = useMemo(() => {
     if (kites.length === 0) return null;
-    return buildKiteCoverage(hourly, weightKg, sportMode, kites);
-  }, [hourly, weightKg, sportMode, kites]);
+    return buildKiteCoverage(distributionHourly, weightKg, sportMode, kites);
+  }, [distributionHourly, weightKg, sportMode, kites]);
 
   // Order rows by kite size ascending — small/strong-wind kite at top,
   // big/light-wind kite at bottom. Matches the bar-chart mock; the longest
@@ -252,7 +271,7 @@ export function QuiverRecommendation({
             </h3>
 
             {kites.length === 0 ? (
-              <NoKitesFallback hourly={hourly} weightKg={weightKg} sport={sportMode} />
+              <NoKitesFallback hourly={distributionHourly} weightKg={weightKg} sport={sportMode} />
             ) : !result || result.daytimeHours === 0 ? (
               <p className="text-sm text-on-surface-variant">
                 Not enough wind in the forecast for riding.
@@ -277,19 +296,18 @@ export function QuiverRecommendation({
   );
 }
 
-// Stacked horizontal bar where each bracket's segment width is proportional
-// to its share of the period's hours. Zero-pct brackets are hidden entirely.
-// Each visible segment carries its own bracket label (e.g. "15–20") and %,
-// rendered inline if the segment is wide enough; narrow segments fall back
-// to a hover-only title.
+// Fixed-width legend bar — each bracket gets equal real estate so the
+// row reads as a *colour key* the user decodes the kite bars below
+// against. The actual data view (per-kite riding time) lives in the
+// Quiver section, which is where bar widths reflect %. Keeping the top
+// bar static avoids two competing proportional charts in the same
+// section — the rider just needs "blue = 15–20 kts" anchored once.
 function TotalRidingTimeBar({
   distribution,
 }: {
   distribution: { bracket: { label: string; short: string; bgClass: string }; pct: number }[];
 }) {
-  const visible = distribution.filter((d) => d.pct > 0);
-
-  if (visible.length === 0) {
+  if (distribution.length === 0) {
     return (
       <p className="text-sm text-on-surface-variant text-center py-4">
         No forecast data.
@@ -297,51 +315,27 @@ function TotalRidingTimeBar({
     );
   }
 
-  // Threshold below which inline labels won't fit cleanly. Tuned for the
-  // smallest font size used in the segment (text-[10px]).
-  const INLINE_LABEL_MIN_PCT = 12;
-
   return (
-    <div className="w-full">
-      <div className="flex w-full gap-[2px] h-12 rounded-[2px] overflow-hidden">
-        {visible.map((d) => {
-          const pct = Math.round(d.pct);
-          const showInline = d.pct >= INLINE_LABEL_MIN_PCT;
-          return (
-            <div
-              key={d.bracket.short}
-              className={`${d.bracket.bgClass} flex flex-col items-center justify-center min-w-[6px] text-on-primary/90`}
-              style={{ flexGrow: d.pct, flexBasis: 0 }}
-              title={`${d.bracket.label}: ${pct}%`}
-            >
-              {showInline && (
-                <>
-                  <span className="text-[10px] md:text-xs font-bold leading-none whitespace-nowrap">
-                    {d.bracket.short}
-                  </span>
-                  <span className="text-[11px] md:text-sm font-bold tabular-nums leading-none mt-1">
-                    {pct}%
-                  </span>
-                </>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {/* Compact legend below the bar so narrow segments still get a label
-          + % the user can read without hovering. */}
-      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
-        {visible.map((d) => (
-          <span
-            key={`legend-${d.bracket.short}`}
-            className="inline-flex items-center gap-1.5 text-[10px] md:text-xs text-on-surface-variant"
-          >
-            <span className={`w-2.5 h-2.5 rounded-[2px] ${d.bracket.bgClass}`} />
-            <span className="font-bold tabular-nums">{d.bracket.short}</span>
-            <span className="tabular-nums">{Math.round(d.pct)}%</span>
+    <div className="flex w-full gap-[2px]">
+      {distribution.map((d) => (
+        <div
+          key={d.bracket.short}
+          className="flex-1 flex flex-col items-center"
+          title={`${d.bracket.label}: ${Math.round(d.pct)}%`}
+        >
+          <span className="text-[10px] md:text-xs font-bold text-on-surface-variant mb-1.5 whitespace-nowrap">
+            {d.bracket.short}
           </span>
-        ))}
-      </div>
+          <div className={`w-full h-3 rounded-[2px] ${d.bracket.bgClass}`} />
+          <span
+            className={`text-[11px] md:text-xs font-bold tabular-nums mt-1.5 ${
+              d.pct > 0 ? "text-on-surface" : "text-on-surface-variant/30"
+            }`}
+          >
+            {Math.round(d.pct)}%
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
