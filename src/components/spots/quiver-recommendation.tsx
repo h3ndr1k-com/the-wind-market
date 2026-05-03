@@ -5,7 +5,7 @@ import { GearItem, HourlyWind } from "@/types";
 import { useSportMode, SportMode } from "@/components/providers/sport-mode-provider";
 import { useProfile } from "@/hooks/useProfile";
 import { useMemo } from "react";
-import { bracketForKiteSizeM, distributeByBracket } from "@/lib/wind-color";
+import { bracketForKiteSizeM, bracketForWind, distributeByBracket } from "@/lib/wind-color";
 import { KiteIcon, WingIcon, WindsurfIcon } from "@/components/ui/icons";
 
 function GearIconForSport({ sport, className }: { sport: SportMode; className?: string }) {
@@ -16,6 +16,14 @@ function GearIconForSport({ sport, className }: { sport: SportMode; className?: 
 
 interface QuiverRecommendationProps {
   hourly: HourlyWind[];
+  // Subset of `hourly` filtered to the user's chosen booking window
+  // (depart..return). Drives the Wind Distribution bar so the % per
+  // bracket matches the dates the user is actually planning. Falls
+  // back to `hourly` upstream when no period is chosen.
+  periodHourly?: HourlyWind[];
+  // Human-readable label for the period (e.g. "May 5 – May 12",
+  // "Next 14 Days"). Rendered in the section heading.
+  periodLabel?: string;
 }
 
 // Reference sizing tables for a 70 kg rider. Linearly scales by weight/70 to
@@ -115,10 +123,16 @@ interface KiteCoverage {
   maxKts: number; // highest forecast wind this kite was binned to
 }
 
-// Bin each rideable daytime hour to the user's kite whose size is closest to
-// the optimal-for-that-wind size. Each hour belongs to one and only one kite,
-// so percentages sum to ≤ 100 (≤ because hours below RIDEABLE_FLOOR_KTS or
-// above RIDEABLE_CEILING_KTS are skipped — no kite covers them).
+// Bin each daytime hour to the user's kite whose *bracket* contains the
+// hour's wind, so per-kite % matches the Wind Distribution bar's per-bracket
+// %. The previous "argmin |kite.size − optimal|" rule could pull a 12m kite's
+// hours into the 10–15 bracket even though bracketForKiteSizeM(12) = 15–20,
+// causing the visible mismatch between the two charts.
+//
+// When multiple user kites share a bracket (e.g. a 9m and a 10m both in
+// 20–30), the closest-to-optimal kite for the hour breaks the tie. When no
+// user kite covers a bracket, those hours stay unassigned — the gap shows
+// up as kite-pcts summing to < 100, which is honest about the quiver hole.
 function buildKiteCoverage(
   hourly: HourlyWind[],
   weightKg: number,
@@ -135,15 +149,28 @@ function buildKiteCoverage(
     stats.set(k.id, { hours: 0, minKts: Infinity, maxKts: -Infinity });
   }
 
+  // Pre-compute each kite's bracket label once.
+  const kiteBracketLabel = new Map<string, string>(
+    kites.map((k) => [k.id, bracketForKiteSizeM(k.sizeM, sport).label]),
+  );
+
   let rideableHours = 0;
   for (const h of daytime) {
     const w = h.windSpeedKts;
-    if (w < RIDEABLE_FLOOR_KTS || w > RIDEABLE_CEILING_KTS) continue;
-    rideableHours++;
+    if (w >= RIDEABLE_FLOOR_KTS && w <= RIDEABLE_CEILING_KTS) rideableHours++;
+
+    const hourBracket = bracketForWind(w);
+    const matching = kites.filter(
+      (k) => kiteBracketLabel.get(k.id) === hourBracket.label,
+    );
+    if (matching.length === 0) continue;
+
+    // Tiebreak among kites in the same bracket: closest to the optimal
+    // size for this exact wind speed wins the hour.
     const optimal = sizeForWind(w, weightKg, sport);
-    let best = kites[0];
+    let best = matching[0];
     let bestDist = Math.abs(best.sizeM - optimal);
-    for (const k of kites) {
+    for (const k of matching) {
       const d = Math.abs(k.sizeM - optimal);
       if (d < bestDist) {
         best = k;
@@ -175,19 +202,29 @@ function buildKiteCoverage(
 // without forcing a CTA on the spot detail page (weight lives on /profile).
 const DEFAULT_WEIGHT_KG = 75;
 
-export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
+export function QuiverRecommendation({
+  hourly,
+  periodHourly,
+  periodLabel,
+}: QuiverRecommendationProps) {
   const { sportMode } = useSportMode();
   const { profile, mounted } = useProfile();
   const weightKg = profile.weightKg ?? DEFAULT_WEIGHT_KG;
   const usingDefaultWeight = profile.weightKg == null;
   const gear = profile.gear;
+  // Both the Wind Distribution bar and the per-kite Riding Time use the
+  // chosen period (depart..return) when set. Same input → bracket % and
+  // kite % stay aligned: 32% in 10–15 kts means the kite mapped to that
+  // bracket also reads 32%.
+  const distributionHourly = periodHourly ?? hourly;
+  const distributionLabel = periodLabel ?? "Next 14 Days";
 
   const kites = useMemo(() => userKites(gear), [gear]);
 
   const result = useMemo(() => {
     if (kites.length === 0) return null;
-    return buildKiteCoverage(hourly, weightKg, sportMode, kites);
-  }, [hourly, weightKg, sportMode, kites]);
+    return buildKiteCoverage(distributionHourly, weightKg, sportMode, kites);
+  }, [distributionHourly, weightKg, sportMode, kites]);
 
   // Order rows by kite size ascending — small/strong-wind kite at top,
   // big/light-wind kite at bottom. Matches the bar-chart mock; the longest
@@ -197,15 +234,16 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
     return [...result.coverage].sort((a, b) => a.kite.sizeM - b.kite.sizeM);
   }, [result]);
 
-  // Wind-bracket distribution across all daytime hours (rideable + not).
-  // Drives the stacked summary bar at the top of the section.
+  // Wind-bracket distribution across all daytime hours (rideable + not)
+  // for the chosen period. Drives the stacked summary bar at the top of
+  // the section.
   const distribution = useMemo(() => {
-    const daytime = hourly.filter((h) => {
+    const daytime = distributionHourly.filter((h) => {
       const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
       return hour >= 8 && hour <= 18;
     });
     return distributeByBracket(daytime.map((h) => h.windSpeedKts));
-  }, [hourly]);
+  }, [distributionHourly]);
 
   return (
     <div className="w-full">
@@ -219,8 +257,11 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
           {/* Wind Distribution — share of forecast hours per speed bracket.
               Independent from Riding Time below; tells the user "what kind of
               wind is even in the forecast" before the per-kite breakdown. */}
-          <h3 className="font-headline text-xs font-bold uppercase tracking-[0.2em] text-on-surface-variant mb-3">
-            Wind Distribution · Next 14 Days
+          <h3 className="font-headline text-xs font-bold uppercase tracking-[0.2em] text-on-surface-variant mb-3 flex items-center justify-between gap-2">
+            <span>Wind Distribution · {distributionLabel}</span>
+            <span className="text-[10px] text-on-surface-variant/60 normal-case tracking-normal">
+              speed in kts
+            </span>
           </h3>
           <TotalRidingTimeBar distribution={distribution.distribution} />
 
@@ -230,7 +271,7 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
             </h3>
 
             {kites.length === 0 ? (
-              <NoKitesFallback hourly={hourly} weightKg={weightKg} sport={sportMode} />
+              <NoKitesFallback hourly={distributionHourly} weightKg={weightKg} sport={sportMode} />
             ) : !result || result.daytimeHours === 0 ? (
               <p className="text-sm text-on-surface-variant">
                 Not enough wind in the forecast for riding.
@@ -255,10 +296,12 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
   );
 }
 
-// Uniform horizontal bar acting as the legend for the entire app's wind colors.
-// Instead of proportional widths, each bracket gets an equal share of the bar.
-// The label (e.g. "<10", "15-20") sits above, and the forecast distribution %
-// sits below the color block.
+// Fixed-width legend bar — each bracket gets equal real estate so the
+// row reads as a *colour key* the user decodes the kite bars below
+// against. The actual data view (per-kite riding time) lives in the
+// Quiver section, which is where bar widths reflect %. Keeping the top
+// bar static avoids two competing proportional charts in the same
+// section — the rider just needs "blue = 15–20 kts" anchored once.
 function TotalRidingTimeBar({
   distribution,
 }: {
@@ -275,22 +318,20 @@ function TotalRidingTimeBar({
   return (
     <div className="flex w-full gap-[2px]">
       {distribution.map((d) => (
-        <div key={d.bracket.short} className="flex-1 flex flex-col items-center group">
-          {/* Numbers above */}
+        <div
+          key={d.bracket.short}
+          className="flex-1 flex flex-col items-center"
+          title={`${d.bracket.label}: ${Math.round(d.pct)}%`}
+        >
           <span className="text-[10px] md:text-xs font-bold text-on-surface-variant mb-1.5 whitespace-nowrap">
             {d.bracket.short}
           </span>
-          
-          {/* Colored Bar block */}
-          <div 
-            className={`w-full h-3 rounded-[2px] ${d.bracket.bgClass}`}
-            title={`${d.bracket.label}: ${Math.round(d.pct)}%`}
-          />
-          
-          {/* Percentage under */}
-          <span className={`text-[11px] md:text-xs font-bold tabular-nums mt-1.5 ${
-            d.pct > 0 ? "text-on-surface" : "text-on-surface-variant/30"
-          }`}>
+          <div className={`w-full h-3 rounded-[2px] ${d.bracket.bgClass}`} />
+          <span
+            className={`text-[11px] md:text-xs font-bold tabular-nums mt-1.5 ${
+              d.pct > 0 ? "text-on-surface" : "text-on-surface-variant/30"
+            }`}
+          >
             {Math.round(d.pct)}%
           </span>
         </div>

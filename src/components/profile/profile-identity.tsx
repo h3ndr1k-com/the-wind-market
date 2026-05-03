@@ -118,6 +118,7 @@ export function ProfileIdentity({ profile, onChange }: Props) {
             name={profile.name || "Kiter"}
             url={profile.avatarUrl}
             size="xl"
+            tone="brand"
           />
           <span className="absolute inset-0 rounded-full bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
             <span className="material-symbols-outlined text-white opacity-0 group-hover:opacity-100 transition-opacity text-[22px]">
