@@ -16,6 +16,14 @@ function GearIconForSport({ sport, className }: { sport: SportMode; className?: 
 
 interface QuiverRecommendationProps {
   hourly: HourlyWind[];
+  // Subset of `hourly` filtered to the user's chosen booking window
+  // (depart..return). Drives the Wind Distribution bar so the % per
+  // bracket matches the dates the user is actually planning. Falls
+  // back to `hourly` upstream when no period is chosen.
+  periodHourly?: HourlyWind[];
+  // Human-readable label for the period (e.g. "May 5 – May 12",
+  // "Next 14 Days"). Rendered in the section heading.
+  periodLabel?: string;
 }
 
 // Reference sizing tables for a 70 kg rider. Linearly scales by weight/70 to
@@ -175,12 +183,22 @@ function buildKiteCoverage(
 // without forcing a CTA on the spot detail page (weight lives on /profile).
 const DEFAULT_WEIGHT_KG = 75;
 
-export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
+export function QuiverRecommendation({
+  hourly,
+  periodHourly,
+  periodLabel,
+}: QuiverRecommendationProps) {
   const { sportMode } = useSportMode();
   const { profile, mounted } = useProfile();
   const weightKg = profile.weightKg ?? DEFAULT_WEIGHT_KG;
   const usingDefaultWeight = profile.weightKg == null;
   const gear = profile.gear;
+  // The distribution-bar input is the chosen period if provided, otherwise
+  // the full forecast. Quiver coverage below stays on the full forecast —
+  // it's about which kites the rider will use over the visible 14-day
+  // window, not the booking range.
+  const distributionHourly = periodHourly ?? hourly;
+  const distributionLabel = periodLabel ?? "Next 14 Days";
 
   const kites = useMemo(() => userKites(gear), [gear]);
 
@@ -197,15 +215,16 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
     return [...result.coverage].sort((a, b) => a.kite.sizeM - b.kite.sizeM);
   }, [result]);
 
-  // Wind-bracket distribution across all daytime hours (rideable + not).
-  // Drives the stacked summary bar at the top of the section.
+  // Wind-bracket distribution across all daytime hours (rideable + not)
+  // for the chosen period. Drives the stacked summary bar at the top of
+  // the section.
   const distribution = useMemo(() => {
-    const daytime = hourly.filter((h) => {
+    const daytime = distributionHourly.filter((h) => {
       const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
       return hour >= 8 && hour <= 18;
     });
     return distributeByBracket(daytime.map((h) => h.windSpeedKts));
-  }, [hourly]);
+  }, [distributionHourly]);
 
   return (
     <div className="w-full">
@@ -219,8 +238,11 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
           {/* Wind Distribution — share of forecast hours per speed bracket.
               Independent from Riding Time below; tells the user "what kind of
               wind is even in the forecast" before the per-kite breakdown. */}
-          <h3 className="font-headline text-xs font-bold uppercase tracking-[0.2em] text-on-surface-variant mb-3">
-            Wind Distribution · Next 14 Days
+          <h3 className="font-headline text-xs font-bold uppercase tracking-[0.2em] text-on-surface-variant mb-3 flex items-center justify-between gap-2">
+            <span>Wind Distribution · {distributionLabel}</span>
+            <span className="text-[10px] text-on-surface-variant/60 normal-case tracking-normal">
+              speed in kts
+            </span>
           </h3>
           <TotalRidingTimeBar distribution={distribution.distribution} />
 
@@ -255,16 +277,19 @@ export function QuiverRecommendation({ hourly }: QuiverRecommendationProps) {
   );
 }
 
-// Uniform horizontal bar acting as the legend for the entire app's wind colors.
-// Instead of proportional widths, each bracket gets an equal share of the bar.
-// The label (e.g. "<10", "15-20") sits above, and the forecast distribution %
-// sits below the color block.
+// Stacked horizontal bar where each bracket's segment width is proportional
+// to its share of the period's hours. Zero-pct brackets are hidden entirely.
+// Each visible segment carries its own bracket label (e.g. "15–20") and %,
+// rendered inline if the segment is wide enough; narrow segments fall back
+// to a hover-only title.
 function TotalRidingTimeBar({
   distribution,
 }: {
   distribution: { bracket: { label: string; short: string; bgClass: string }; pct: number }[];
 }) {
-  if (distribution.length === 0) {
+  const visible = distribution.filter((d) => d.pct > 0);
+
+  if (visible.length === 0) {
     return (
       <p className="text-sm text-on-surface-variant text-center py-4">
         No forecast data.
@@ -272,29 +297,51 @@ function TotalRidingTimeBar({
     );
   }
 
+  // Threshold below which inline labels won't fit cleanly. Tuned for the
+  // smallest font size used in the segment (text-[10px]).
+  const INLINE_LABEL_MIN_PCT = 12;
+
   return (
-    <div className="flex w-full gap-[2px]">
-      {distribution.map((d) => (
-        <div key={d.bracket.short} className="flex-1 flex flex-col items-center group">
-          {/* Numbers above */}
-          <span className="text-[10px] md:text-xs font-bold text-on-surface-variant mb-1.5 whitespace-nowrap">
-            {d.bracket.short}
+    <div className="w-full">
+      <div className="flex w-full gap-[2px] h-12 rounded-[2px] overflow-hidden">
+        {visible.map((d) => {
+          const pct = Math.round(d.pct);
+          const showInline = d.pct >= INLINE_LABEL_MIN_PCT;
+          return (
+            <div
+              key={d.bracket.short}
+              className={`${d.bracket.bgClass} flex flex-col items-center justify-center min-w-[6px] text-on-primary/90`}
+              style={{ flexGrow: d.pct, flexBasis: 0 }}
+              title={`${d.bracket.label}: ${pct}%`}
+            >
+              {showInline && (
+                <>
+                  <span className="text-[10px] md:text-xs font-bold leading-none whitespace-nowrap">
+                    {d.bracket.short}
+                  </span>
+                  <span className="text-[11px] md:text-sm font-bold tabular-nums leading-none mt-1">
+                    {pct}%
+                  </span>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {/* Compact legend below the bar so narrow segments still get a label
+          + % the user can read without hovering. */}
+      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
+        {visible.map((d) => (
+          <span
+            key={`legend-${d.bracket.short}`}
+            className="inline-flex items-center gap-1.5 text-[10px] md:text-xs text-on-surface-variant"
+          >
+            <span className={`w-2.5 h-2.5 rounded-[2px] ${d.bracket.bgClass}`} />
+            <span className="font-bold tabular-nums">{d.bracket.short}</span>
+            <span className="tabular-nums">{Math.round(d.pct)}%</span>
           </span>
-          
-          {/* Colored Bar block */}
-          <div 
-            className={`w-full h-3 rounded-[2px] ${d.bracket.bgClass}`}
-            title={`${d.bracket.label}: ${Math.round(d.pct)}%`}
-          />
-          
-          {/* Percentage under */}
-          <span className={`text-[11px] md:text-xs font-bold tabular-nums mt-1.5 ${
-            d.pct > 0 ? "text-on-surface" : "text-on-surface-variant/30"
-          }`}>
-            {Math.round(d.pct)}%
-          </span>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

@@ -311,6 +311,96 @@ function WindValueForSpot(props: WindValueForSpotProps) {
   );
 }
 
+// ---- QuiverForPeriod --------------------------------------------------------
+// Reads the user's chosen booking window from the URL (`depart`, `return`)
+// and feeds the matching slice of `hourly` into QuiverRecommendation, so
+// the Wind Distribution bar reflects the days the user is actually planning.
+// Wrapped in Suspense because useSearchParams requires it under
+// generateStaticParams.
+function QuiverForPeriodContent({ hourly }: { hourly: HourlyWind[] }) {
+  const searchParams = useSearchParams();
+  const departStr = searchParams.get("depart");
+  const returnStr = searchParams.get("return");
+
+  const { periodHourly, periodLabel } = useMemo(
+    () => selectPeriodHourly(hourly, departStr, returnStr),
+    [hourly, departStr, returnStr],
+  );
+
+  return (
+    <QuiverRecommendation
+      hourly={hourly}
+      periodHourly={periodHourly}
+      periodLabel={periodLabel}
+    />
+  );
+}
+
+function QuiverForPeriod({ hourly }: { hourly: HourlyWind[] }) {
+  return (
+    <Suspense fallback={<QuiverRecommendation hourly={hourly} />}>
+      <QuiverForPeriodContent hourly={hourly} />
+    </Suspense>
+  );
+}
+
+// Pick which slice of the 14-day hourly forecast drives the Wind Distribution
+// bar, plus the human-readable label that names the period.
+//
+// Inputs:
+//   - hourly: full Open-Meteo hourly forecast for this spot (~14 days)
+//   - departStr / returnStr: ISO date strings from the URL ("2026-05-08"),
+//     or null if the user is browsing without dates
+//
+// TODO (you): decide the policy. Considerations:
+//   - depart + return both set → return only the hourly entries whose date
+//     falls in [depart, return] inclusive; label = "May 8 – May 12"
+//   - depart only → some kind of single-day or short window?
+//   - dates outside the forecast window (e.g. depart 30 days out) → fall
+//     back to the full forecast and label "Next 14 Days"? warn?
+//   - neither set → return undefined slice + label "Next 14 Days"
+//
+// Goal: the % per bracket the rider sees should match the days they're
+// actually planning to be on the water.
+function selectPeriodHourly(
+  hourly: HourlyWind[],
+  departStr: string | null,
+  returnStr: string | null,
+): { periodHourly?: HourlyWind[]; periodLabel?: string } {
+  if (!departStr) return { periodHourly: undefined, periodLabel: undefined };
+
+  // Both dates → filter to [depart, return]. Single depart → just that day.
+  const startKey = departStr;
+  const endKey = returnStr ?? departStr;
+  const filtered = hourly.filter((h) => {
+    const day = h.time.split("T")[0];
+    return day >= startKey && day <= endKey;
+  });
+
+  // Booking window outside the 14-day forecast (e.g. depart 30 days out)
+  // → no overlap. Show the full forecast and a label that names the gap,
+  // so the user isn't staring at "0 hours" without explanation.
+  if (filtered.length === 0) {
+    return {
+      periodHourly: undefined,
+      periodLabel: "Next 14 Days · trip window not yet in forecast",
+    };
+  }
+
+  const fmt = (iso: string) => {
+    const d = new Date(iso + "T12:00:00");
+    return Number.isNaN(d.getTime())
+      ? iso
+      : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  };
+  const label =
+    returnStr && returnStr !== departStr
+      ? `${fmt(departStr)} – ${fmt(returnStr)}`
+      : fmt(departStr);
+
+  return { periodHourly: filtered, periodLabel: label };
+}
+
 // ---- SpotDetail main component ----------------------------------------------
 export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
   useEffect(() => {
@@ -558,8 +648,8 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             {/* Riding Time & Quiver & Wind Rose */}
             <div className="bg-surface-container p-6 md:p-8 rounded-xl border border-outline-variant/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
               <div className="flex flex-col h-full justify-between md:col-span-3">
-                <QuiverRecommendation hourly={hourly} />
-                
+                <QuiverForPeriod hourly={hourly} />
+
                 <div className="mt-8 pt-6 border-t border-outline-variant/20">
                   <FlightsUI spot={spot} kiteableHours={kiteableHours} />
                 </div>
