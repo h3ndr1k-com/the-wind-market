@@ -28,11 +28,17 @@ interface UserAvatarProps {
   name: string;
   size?: "sm" | "md" | "lg" | "xl";
   url?: string;
+  // "auto" hashes the name to one of 4 container colors so a community feed
+  // shows visually distinct authors. "brand" forces the deep Apple blue —
+  // use it for the signed-in user's own avatar so their identity is stable.
+  tone?: "auto" | "brand";
 }
 
-export function UserAvatar({ name, size = "md", url }: UserAvatarProps) {
-  const colorIndex = hashString(name) % AVATAR_COLORS.length;
-  const bgColor = AVATAR_COLORS[colorIndex];
+export function UserAvatar({ name, size = "md", url, tone = "auto" }: UserAvatarProps) {
+  const bgColor =
+    tone === "brand"
+      ? "bg-primary-container"
+      : AVATAR_COLORS[hashString(name) % AVATAR_COLORS.length];
   const initials = getInitials(name);
 
   const sizeClasses = {
