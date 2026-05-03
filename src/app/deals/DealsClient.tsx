@@ -6,7 +6,7 @@ import { KiteSpot, RankedSpot, WaterCondition, SkillLevel } from "@/types";
 import {
   rankSpotsForWindow,
   rankSpotsByClimatology,
-  calculateWindValueScore,
+  calculateRoiScore,
   kiteableHoursPct,
   KITEABLE_MIN_PCT,
 } from "@/lib/scoring";
@@ -358,34 +358,45 @@ export function DealsClient({ spots }: DealsClientProps) {
   );
   const { prices: liftedPrices } = useFlightPricesBatch(priceRoutes);
 
-  // OBS-02: log top-3 Wind Value stars on every wind data load
+  // OBS-02: log top-3 Wind Value stars on every wind data load.
+  // Note: at this point liftedPrices may not have arrived yet, so the ROI
+  // score will fall back to 0★ until prices resolve. Logged here for the
+  // before/after comparison; sort below re-computes once prices arrive.
   useEffect(() => {
     if (rankedSpots.length === 0) return;
     const top3 = rankedSpots.slice(0, 3);
     top3.forEach((s, i) => {
-      const score = calculateWindValueScore({
-        avgWindKts: s.avgWindSpeedKts,
-        rideableHoursPct:
-          s.forecast.length > 0 ? kiteableHoursPct(s.forecast, rideableThreshold) : 0,
-        estimatedFlightCost: null,
-      });
+      const ridePct =
+        s.forecast.length > 0 ? kiteableHoursPct(s.forecast, rideableThreshold) : 0;
+      const score = calculateRoiScore({ ridingTimePct: ridePct, flightCost: null });
       console.log(
-        `[deals][OBS-02] rank=${i + 1} spot=${s.spot.name} windScore=${s.windScore} windValueStars=${score.stars}`
+        `[deals][OBS-02] rank=${i + 1} spot=${s.spot.name} windScore=${s.windScore} ridePct=${ridePct} windValueStars=${score.stars}`
       );
     });
   }, [rankedSpots, rideableThreshold]);
 
-  // Sort based on selected mode. Best Price uses lifted prices below; the
-  // other modes only need the wind data already in rankedSpots.
+  // Sort based on selected mode. Wind Value uses ROI = ridingPct / price,
+  // so it depends on liftedPrices being populated. Spots whose price hasn't
+  // resolved get raw=null and sink to the bottom — same fallback as Best
+  // Price.
   const sortedSpots = useMemo(() => {
     const list = rankedSpots.filter(matchesFilters);
-    const windValueOf = (s: RankedSpot) =>
-      calculateWindValueScore({
-        avgWindKts: s.avgWindSpeedKts,
-        rideableHoursPct:
-          s.forecast.length > 0 ? kiteableHoursPct(s.forecast, rideableThreshold) : 0,
-        estimatedFlightCost: null,
-      }).stars;
+    const priceOfSpot = (s: RankedSpot): number | null => {
+      if (!origin) return null;
+      const k = routeKey({
+        origin,
+        destination: s.spot.nearestAirport,
+        depart: effectiveDepart,
+      });
+      const p = liftedPrices.get(k);
+      const n = p ? parseFloat(p.amount) : NaN;
+      return Number.isFinite(n) && n > 0 ? n : null;
+    };
+    const windValueOf = (s: RankedSpot): { raw: number | null; stars: number } => {
+      const ridePct =
+        s.forecast.length > 0 ? kiteableHoursPct(s.forecast, rideableThreshold) : 0;
+      return calculateRoiScore({ ridingTimePct: ridePct, flightCost: priceOfSpot(s) });
+    };
 
     switch (sortMode) {
       case "windOnly":
@@ -420,17 +431,22 @@ export function DealsClient({ spots }: DealsClientProps) {
       }
       case "windValue":
       default:
-        // When two spots have meaningfully different Wind Value stars, stars
-        // win. When stars are near-tied (≤ 0.5 apart), prefer the closer
-        // spot — answers the user's ask: "from Montreal, Texas/Mexico should
-        // appear before Asia/Europe even if the far one has marginally more
-        // wind." Proximity still matters inside `windScore` via compositeScore,
-        // but the bucketing here makes it visible near the top of the list.
+        // ROI = ridingPct / flightPrice. Sort by raw ratio (more precision
+        // than the rounded stars). Spots with no price (raw=null) sink to
+        // the bottom, ordered by proximity so the user still sees nearby
+        // candidates while prices stream in.
         return list.sort((a, b) => {
-          const starsA = windValueOf(a);
-          const starsB = windValueOf(b);
-          const starDiff = starsB - starsA;
-          if (Math.abs(starDiff) > 0.5) return starDiff;
+          const va = windValueOf(a);
+          const vb = windValueOf(b);
+          const aHas = va.raw != null;
+          const bHas = vb.raw != null;
+          if (aHas && bHas) {
+            const diff = (vb.raw as number) - (va.raw as number);
+            if (diff !== 0) return diff;
+            return b.proximityScore - a.proximityScore;
+          }
+          if (aHas) return -1;
+          if (bHas) return 1;
           return b.proximityScore - a.proximityScore;
         });
     }
@@ -451,29 +467,10 @@ export function DealsClient({ spots }: DealsClientProps) {
     <>
       <TopNav />
 
-      {/* Page-wide gradient: blue at the top, fading into the surface
-          colour as you scroll down. Painted on <main> rather than the
-          hero section so there's no seam between the header and the
-          cards — the whole page reads as one continuous wash. */}
-      <main className="pt-16 pb-16 min-h-screen relative overflow-hidden bg-gradient-to-b from-primary/15 to-surface-dim">
-        {/* Decorative glow blobs sit on the page-level layer so they
-            still anchor the hero, but they bleed past it into the
-            content beneath rather than being clipped at a hard edge. */}
-        <div className="absolute -top-32 -left-20 w-[28rem] h-[28rem] bg-primary/15 blur-[120px] rounded-full pointer-events-none" />
-        <div className="absolute top-32 -right-20 w-[28rem] h-[28rem] bg-tertiary/10 blur-[140px] rounded-full pointer-events-none" />
-
-        {/* Waving flag ripple effect overlay */}
-        <div 
-          className="absolute inset-0 pointer-events-none opacity-30 mix-blend-screen animate-ripple"
-          style={{
-            backgroundImage: `
-              repeating-linear-gradient(45deg, transparent, rgba(41,151,255,0.06) 15%, transparent 30%),
-              repeating-linear-gradient(-45deg, transparent, rgba(94,92,230,0.04) 20%, transparent 40%)
-            `,
-            backgroundSize: '200% 200%'
-          }}
-        />
-
+      {/* Background (gradient + glow blobs + wind animation) is now mounted
+          globally via <WindBackground /> in app/layout.tsx — no per-page wash
+          needed. <main> stays transparent so the global layer shows through. */}
+      <main className="pt-16 pb-16 min-h-screen relative">
         {/* Hero — sits on top of the page-wide wash. No own background,
             no border-bottom, so it dissolves into the body instead of
             slamming a horizontal line across the page. */}

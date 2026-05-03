@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { FlightPrice, RankedSpot } from "@/types";
 import {
-  calculateWindValueScore,
+  calculateRoiScore,
   kiteableHoursPct,
 } from "@/lib/scoring";
 import { degreesToCardinal } from "@/lib/utils";
@@ -113,10 +113,12 @@ export function SpotDealCard({
   );
   const ridePct = ridePctOverride ?? computedRidePct;
 
-  const windValueScore = calculateWindValueScore({
-    avgWindKts: ranked.avgWindSpeedKts,
-    rideableHoursPct: ridePct,
-    estimatedFlightCost: price ? parseFloat(price.amount) : null,
+  // Wind Value on /deals = % riding time ÷ flight price.
+  // When price is unknown, raw is null and stars is 0 — the UI shows a
+  // neutral placeholder until the live price resolves.
+  const windValueScore = calculateRoiScore({
+    ridingTimePct: ridePct,
+    flightCost: price ? parseFloat(price.amount) : null,
   });
   const isEpic = windValueScore.stars >= 4.5;
 
@@ -207,15 +209,15 @@ export function SpotDealCard({
             </div>
             <div className="flex items-baseline gap-1">
               <span className="text-xl font-headline font-bold text-primary">
-                {windValueScore.stars.toFixed(1)}
+                {windValueScore.raw != null ? windValueScore.stars.toFixed(1) : "—"}
               </span>
               <span className="text-[10px] text-on-surface-variant">/ 5</span>
             </div>
             <span className="text-[10px] text-on-surface-variant block">
-              {Math.round(ranked.avgWindSpeedKts)} kts
+              {ridePct}%
               {priceAmount != null
-                ? ` × ${priceCurrency} ${priceAmount}`
-                : " × flight"}
+                ? ` ÷ ${priceCurrency} ${priceAmount}`
+                : " ÷ flight"}
             </span>
           </Link>
 

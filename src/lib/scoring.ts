@@ -738,3 +738,66 @@ export function calculateWindValueScore(input: WindValueInput): WindValueScore {
     flightValueStars: Math.round(flightValueStars * 10) / 10,
   };
 }
+
+// ── ROI score (deals page) ───────────────────────────────────────────────
+// The deals-page Wind Value rating is a literal ratio: % riding time
+// divided by flight price. This is the "how much wind do I get per
+// dollar spent on getting there" metric — independent from the blended
+// `calculateWindValueScore` used elsewhere.
+
+export interface RoiInput {
+  ridingTimePct: number;       // 0–100, % daytime hours at/over the rideable threshold
+  flightCost: number | null;   // round-trip in user-visible currency; null = unknown
+}
+
+export interface RoiScore {
+  raw: number | null;          // ridingTimePct / flightCost; null when price unknown
+  stars: number;               // 0–5, one decimal — calibrated from `raw` via anchors below
+}
+
+// Anchor points for the raw ratio → 0–5 stars mapping. Tune these to match
+// what *you* would call a 3★ vs 5★ deal — they aren't carved in stone.
+//
+//   raw = 0.30  e.g. 60% riding / $200 flight  → 5★ (rare steal)
+//   raw = 0.15  e.g. 60% riding / $400 flight  → 3★ (decent)
+//   raw = 0.05  e.g. 25% riding / $500 flight  → 1★ (marginal)
+//   raw = 0                                     → 0★
+const ROI_ANCHOR_5_STARS = 0.30;
+const ROI_ANCHOR_3_STARS = 0.15;
+const ROI_ANCHOR_1_STAR = 0.05;
+
+function roiRawToStars(raw: number): number {
+  if (raw >= ROI_ANCHOR_5_STARS) return 5;
+  if (raw >= ROI_ANCHOR_3_STARS) {
+    return 3 + ((raw - ROI_ANCHOR_3_STARS) / (ROI_ANCHOR_5_STARS - ROI_ANCHOR_3_STARS)) * 2;
+  }
+  if (raw >= ROI_ANCHOR_1_STAR) {
+    return 1 + ((raw - ROI_ANCHOR_1_STAR) / (ROI_ANCHOR_3_STARS - ROI_ANCHOR_1_STAR)) * 2;
+  }
+  return clamp((raw / ROI_ANCHOR_1_STAR) * 1, 0, 1);
+}
+
+/**
+ * Wind-value-per-dollar score for the deals page.
+ *
+ * raw = ridingTimePct / flightCost   (e.g. 60% / $400 = 0.15)
+ *
+ * When `flightCost` is null/0 (price unknown or pre-fetch), `raw` is null
+ * and `stars` is 0 — callers should display a neutral placeholder rather
+ * than a misleading rating. Once a price arrives, the score updates.
+ */
+export function calculateRoiScore(input: RoiInput): RoiScore {
+  if (
+    input.flightCost == null ||
+    input.flightCost <= 0 ||
+    !Number.isFinite(input.flightCost)
+  ) {
+    return { raw: null, stars: 0 };
+  }
+  const raw = input.ridingTimePct / input.flightCost;
+  const stars = clamp(roiRawToStars(raw), 0, 5);
+  return {
+    raw,
+    stars: Math.round(stars * 10) / 10,
+  };
+}
