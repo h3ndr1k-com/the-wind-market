@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { FavoriteSpot, UserProfile } from "@/types";
 import { KITE_LOCATIONS, KITE_SPOTS } from "@/lib/spots-data";
 
@@ -71,6 +71,19 @@ function migrateFavorite(raw: Partial<FavoriteSpot> & { spotId?: string }): Favo
   };
 }
 
+// A real 256x256 JPEG @ 0.85 quality is ~3-15kb in base64. Anything
+// significantly shorter is a test artefact / placeholder pixel that
+// shouldn't be shown as the user's profile photo. Self-heals stale
+// dev-mode pollution in localStorage so users never see a stuck red
+// dot on the profile page.
+const MIN_AVATAR_BYTES = 500;
+
+function isUsableAvatar(url: string | undefined): boolean {
+  if (!url) return false;
+  if (!url.startsWith("data:image/")) return true; // remote URLs trusted
+  return url.length >= MIN_AVATAR_BYTES;
+}
+
 function readProfile(): UserProfile {
   if (typeof window === "undefined") return DEFAULT_PROFILE;
   try {
@@ -80,6 +93,7 @@ function readProfile(): UserProfile {
     return {
       ...DEFAULT_PROFILE,
       ...parsed,
+      avatarUrl: isUsableAvatar(parsed.avatarUrl) ? parsed.avatarUrl! : "",
       notifications: {
         ...DEFAULT_PROFILE.notifications,
         ...(parsed.notifications ?? {}),
@@ -97,9 +111,16 @@ export function useProfile() {
   const [mounted, setMounted] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
+  // Mirror the latest profile into a ref so saveNow can read it without
+  // having to call the state setter (which would bail out on a same-ref
+  // return and silently drop the side-effect).
+  const profileRef = useRef<UserProfile>(DEFAULT_PROFILE);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration: localStorage isn't available during render, so the canonical Next.js pattern is to mirror it into state on mount.
-    setProfileState(readProfile());
+    const initial = readProfile();
+    setProfileState(initial);
+    profileRef.current = initial;
     setMounted(true);
   }, []);
 
@@ -107,6 +128,7 @@ export function useProfile() {
     (update: UserProfile | ((prev: UserProfile) => UserProfile)) => {
       setProfileState((prev) => {
         const next = typeof update === "function" ? update(prev) : update;
+        profileRef.current = next;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
           // Saved indicator: a timestamp consumers can watch to flash a "✓
@@ -121,22 +143,25 @@ export function useProfile() {
 
   const resetProfile = useCallback(() => {
     setProfileState(DEFAULT_PROFILE);
+    profileRef.current = DEFAULT_PROFILE;
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {}
   }, []);
 
-  // Explicit "Save" action. Auto-save already runs on every setProfile, so
-  // this is mostly affordance: re-writes the current profile and flashes the
-  // saved indicator so the user gets a clear "Saved" confirmation.
+  // Explicit "Save" action. Auto-save already persists on every setProfile,
+  // so this is purely affordance: re-write current state to localStorage
+  // and bump savedAt so the "Saved" pill flashes — giving the user clear
+  // confirmation when they click the button.
+  //
+  // Don't route through setProfileState here: returning the same reference
+  // makes React bail on the update, which can drop side-effects fired
+  // inside the updater. Read from the ref instead.
   const saveNow = useCallback(() => {
-    setProfileState((current) => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
-        setSavedAt(Date.now());
-      } catch {}
-      return current;
-    });
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profileRef.current));
+    } catch {}
+    setSavedAt(Date.now());
   }, []);
 
   return { profile, setProfile, resetProfile, saveNow, mounted, savedAt };

@@ -31,8 +31,20 @@ export function HeroSection({ spots = [], origin, onOriginChange }: HeroSectionP
       </div>
 
       {/* Background glow effects */}
-      <div className="absolute -top-24 -right-24 w-96 h-96 bg-primary/10 blur-[120px] rounded-full" />
-      <div className="absolute top-1/2 right-12 w-64 h-64 bg-tertiary/5 blur-[80px] rounded-full" />
+      <div className="absolute -top-24 -right-24 w-96 h-96 bg-primary/10 blur-[120px] rounded-full pointer-events-none" />
+      <div className="absolute top-1/2 right-12 w-64 h-64 bg-tertiary/5 blur-[80px] rounded-full pointer-events-none" />
+
+      {/* Waving flag ripple effect overlay */}
+      <div 
+        className="absolute inset-0 pointer-events-none opacity-30 mix-blend-screen animate-ripple"
+        style={{
+          backgroundImage: `
+            repeating-linear-gradient(45deg, transparent, rgba(41,151,255,0.06) 15%, transparent 30%),
+            repeating-linear-gradient(-45deg, transparent, rgba(94,92,230,0.04) 20%, transparent 40%)
+          `,
+          backgroundSize: '200% 200%'
+        }}
+      />
     </section>
   );
 }

@@ -67,6 +67,14 @@
 
   --color-outline: #38383a;
   --color-outline-variant: #424245;
+
+  --animate-ripple: ripple 15s ease-in-out infinite alternate;
+  --animate-ripple-fast: ripple 10s ease-in-out infinite alternate;
+
+  @keyframes ripple {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 100% 100%; }
+  }
 }
 
 /* === Light Theme === */

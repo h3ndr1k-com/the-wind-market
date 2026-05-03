@@ -8,7 +8,12 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "images:scrape": "python3 ../.tmp/apify/scrape_spot_images.py",
+    "images:sync": "python3 ../.tmp/apify/sync_images_to_notion.py",
+    "images:wikipedia": "node scripts/fetch-spot-images.mjs && python3 ../.tmp/apify/sync_wikipedia_to_notion.py",
+    "images:publish": "python3 ../.tmp/apify/notion_images_to_public.py",
+    "images:help": "echo '\\n  npm run images:scrape      → fetch images via Apify Google Maps\\n  npm run images:sync        → push scraped images to Notion review DB\\n  npm run images:wikipedia   → free fallback fetcher (covers famous spots)\\n  npm run images:publish     → after Notion review, copy Confirmed images to public/spots/\\n'"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.90.0",
@@ -23,6 +28,7 @@
     "react": "19.2.3",
     "react-day-picker": "^9.13.2",
     "react-dom": "19.2.3",
+    "react-easy-crop": "^5.5.7",
     "react-leaflet": "^5.0.0",
     "zod": "^4.3.6"
   },
