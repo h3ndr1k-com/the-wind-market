@@ -175,51 +175,22 @@ export function SpotDealCard({
             </div>
           </div>
 
-          <div className="flex flex-col items-end gap-1">
-            <StarRating score={windValueScore.stars} showNumeric />
-            {isEpic && (
-              <span className="text-[9px] uppercase tracking-widest font-bold text-primary">
+          {/* Header right slot reserved for the Epic flag only — the star
+              rating used to live here too but it's now the headline of the
+              Wind Value card below, so showing it twice was redundant. */}
+          {isEpic && (
+            <div className="flex flex-col items-end gap-1">
+              <span className="text-[9px] uppercase tracking-widest font-bold text-primary px-2 py-1 rounded-full bg-primary/10">
                 Epic
               </span>
-            )}
-          </div>
+            </div>
+          )}
         </Link>
 
         <div className="grid grid-cols-3 gap-4 mb-4">
-          {/* Zone 1 — WIND. Flag + cardinal direction sit on a single
-              chip so the country/wind context reads as one element. */}
-          <Link
-            href={`/spots/${ranked.spot.id}`}
-            className={`rounded-xl p-3 transition-colors block border-2 ${
-              sortMode === "windOnly"
-                ? "bg-primary/10 border-primary/80 shadow-md"
-                : "bg-black/40 border-transparent hover:border-outline-variant/20 hover:bg-black/20"
-            }`}
-          >
-            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
-              Wind
-            </span>
-            <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-headline font-bold">
-                {Math.round(ranked.avgWindSpeedKts)}
-              </span>
-              <span className="text-xs text-on-surface-variant">
-                –{Math.round(ranked.peakWindSpeedKts)} kts
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 mt-1">
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-container-high px-2 py-0.5 text-[10px] font-medium text-on-surface">
-                {flag && <span className="text-sm leading-none">{flag}</span>}
-                <span>{windDir}</span>
-              </span>
-            </div>
-            <span className="text-[10px] text-on-surface-variant block mt-1">
-              {ridePct}% riding time
-            </span>
-          </Link>
-
-          {/* Zone 2 — WIND VALUE. Star score + the math, so the rating is
-              self-explanatory: wind avg × best flight price = value. */}
+          {/* Zone 1 — WIND VALUE. Stars on top (the symbol), score below.
+              Eyes parse iconography ~5x faster than numbers, so the rating
+              should land before the digits do. */}
           <Link
             href={`/spots/${ranked.spot.id}`}
             className={`rounded-xl p-3 transition-colors block border-2 ${
@@ -231,28 +202,57 @@ export function SpotDealCard({
             <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
               Wind Value
             </span>
+            <div className="mb-1">
+              <StarRating score={windValueScore.stars} size="md" />
+            </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-headline font-bold text-primary">
+              <span className="text-xl font-headline font-bold text-primary">
                 {windValueScore.stars.toFixed(1)}
               </span>
-              <span className="text-xs text-on-surface-variant">/ 5</span>
+              <span className="text-[10px] text-on-surface-variant">/ 5</span>
             </div>
-            <span className="text-[10px] text-on-surface-variant">
+            <span className="text-[10px] text-on-surface-variant block">
               {Math.round(ranked.avgWindSpeedKts)} kts
               {priceAmount != null
                 ? ` × ${priceCurrency} ${priceAmount}`
                 : " × flight"}
             </span>
-            <div className="h-1 bg-surface-container-highest rounded-full overflow-hidden mt-1">
-              <div
-                className="h-full bg-primary rounded-full"
-                style={{ width: `${(windValueScore.stars / 5) * 100}%` }}
-              />
-            </div>
           </Link>
 
-          {/* Zone 3 — FLIGHT. Click target is a separate page (/flights) with
-              full carrier + stop + duration + book CTA. The card stays lean. */}
+          {/* Zone 2 — WIND. 5 air icons on top, filled to the riding-time
+              tier (Math.ceil(pct/20) so 81%→5, 80%→4, 21%→2). Riding time
+              is the headline metric here; raw kts are the detail line. */}
+          <Link
+            href={`/spots/${ranked.spot.id}`}
+            className={`rounded-xl p-3 transition-colors block border-2 ${
+              sortMode === "windOnly"
+                ? "bg-primary/10 border-primary/80 shadow-md"
+                : "bg-black/40 border-transparent hover:border-outline-variant/20 hover:bg-black/20"
+            }`}
+          >
+            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
+              Wind
+            </span>
+            <div className="mb-1">
+              <RidingTimeIcons pct={ridePct} />
+            </div>
+            <div className="flex items-baseline gap-1">
+              <span className="text-xl font-headline font-bold">
+                {ridePct}%
+              </span>
+              <span className="text-[10px] text-on-surface-variant">riding time</span>
+            </div>
+            <span className="text-[10px] text-on-surface-variant block">
+              {Math.round(ranked.avgWindSpeedKts)}–{Math.round(ranked.peakWindSpeedKts)} kts
+              {windDir ? ` · ${windDir}` : ""}
+              {flag ? ` ${flag}` : ""}
+            </span>
+          </Link>
+
+          {/* Zone 3 — FLIGHT. 3 dollar signs on top, count = price tier.
+              Cheap (steal/deal) reads as 1 $, normal/no-data as 3. Price
+              and route move to the detail line, so the symbol is the
+              first thing the eye lands on. */}
           <Link
             href={flightHref}
             className={`rounded-xl p-3 transition-colors block border-2 ${
@@ -260,59 +260,41 @@ export function SpotDealCard({
                 ? "bg-tertiary/10 border-tertiary/80 shadow-md"
                 : "bg-black/40 border-transparent hover:border-outline-variant/20 hover:bg-black/20"
             } ${
-              deal.tier === "steal" 
-                ? "!border-error/80" 
-                : deal.tier === "deal" 
-                  ? "!border-primary/80" 
+              deal.tier === "steal"
+                ? "!border-error/80"
+                : deal.tier === "deal"
+                  ? "!border-primary/80"
                   : ""
             }`}
           >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest">
-                Flight
-              </span>
-              {deal.tier !== "normal" && (
-                <span
-                  className={`text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 rounded ${
-                    deal.tier === "steal"
-                      ? "bg-error text-on-error"
-                      : deal.tier === "deal"
-                        ? "bg-primary text-on-primary"
-                        : "text-on-surface-variant"
-                  }`}
-                >
-                  {deal.tier === "steal"
-                    ? `Steal · ${deal.discountPct}% off`
-                    : deal.tier === "deal"
-                      ? `Deal · ${deal.discountPct}% off`
-                      : "Good price"}
-                </span>
-              )}
+            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
+              Flight
+            </span>
+            <div className="mb-1">
+              <PriceTierIcons tier={deal.tier} hasPrice={!!price} />
             </div>
-            <div className="flex items-baseline gap-1 min-h-[32px] items-center">
-              {origin ? (
-                <FlightPriceChip
-                  status={
-                    loading
-                      ? "loading"
-                      : unavailable || !price
-                        ? "unavailable"
-                        : "price"
-                  }
-                  price={price}
-                  size="sm"
-                  noLink
-                />
-              ) : (
-                <span className="text-[11px] text-on-surface-variant leading-tight inline-flex items-center gap-1">
-                  <span className="material-symbols-outlined text-sm">arrow_upward</span>
-                  Enter airport above
+            {origin ? (
+              <div className="flex items-baseline gap-1">
+                <span className="text-xl font-headline font-bold">
+                  {price && priceAmount != null
+                    ? `${priceCurrency} ${priceAmount}`
+                    : loading
+                      ? "…"
+                      : "—"}
                 </span>
-              )}
-            </div>
-            {quartiles && deal.tier !== "normal" && price && (
-              <span className="text-[10px] text-on-surface-variant block line-through">
-                Usually {Math.round(quartiles.median)} {quartiles.currency}
+                {deal.tier !== "normal" && deal.discountPct > 0 && (
+                  <span
+                    className={`text-[10px] font-bold uppercase tracking-wider ${
+                      deal.tier === "steal" ? "text-error" : "text-primary"
+                    }`}
+                  >
+                    -{deal.discountPct}%
+                  </span>
+                )}
+              </div>
+            ) : (
+              <span className="text-[11px] text-on-surface-variant leading-tight block min-h-[28px]">
+                Enter airport ↑
               </span>
             )}
             <span className="text-[10px] text-on-surface-variant block">
@@ -325,26 +307,96 @@ export function SpotDealCard({
                 {dateRange}
               </span>
             )}
-            <span className="text-[10px] uppercase tracking-widest font-bold text-primary block mt-2 group-hover:underline">
-              View flight →
-            </span>
           </Link>
         </div>
-
-        {ranked.kiteableDays != null &&
-          ranked.totalDays != null &&
-          ranked.totalDays > 0 && (
-            <Link
-              href={`/spots/${ranked.spot.id}`}
-              className="text-xs text-on-surface-variant block hover:text-on-surface transition-colors"
-            >
-              <span className="font-semibold">
-                {ranked.kiteableDays} of {ranked.totalDays} days
-              </span>{" "}
-              ≥ {ranked.minWindKts} kts during your trip
-            </Link>
-          )}
       </div>
+    </div>
+  );
+}
+
+// ── Visual primitives ─────────────────────────────────────────────────
+// Lightweight, card-local components that render the symbol bars on top
+// of each card. Kept inline here because they're only used by the deal
+// card; if a third caller appears, hoist to /components/ui/.
+
+// Five Material `air` icons; first N are filled (primary color), rest
+// are dim. Tier mapping is intentionally generous on the ceiling — at
+// 81% riding time you get the full 5/5, at 80% you drop to 4/5. Matches
+// the partner's mental model: "high-80s+ is max-out wind territory."
+function RidingTimeIcons({ pct }: { pct: number }) {
+  const filled = Math.max(0, Math.min(5, Math.ceil(pct / 20)));
+  return (
+    <div
+      className="flex items-center gap-0.5"
+      aria-label={`${filled} of 5 wind tier`}
+      role="img"
+    >
+      {Array.from({ length: 5 }).map((_, i) => (
+        <span
+          key={i}
+          className={`material-symbols-outlined text-[18px] leading-none ${
+            i < filled ? "text-primary" : "text-outline-variant/30"
+          }`}
+          style={i < filled ? { fontVariationSettings: "'FILL' 1" } : undefined}
+        >
+          air
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// Five $ glyphs; the fewer lit, the cheaper the ticket relative to the
+// route's historical median. Bar always renders 5 positions so the
+// "headroom" reads at a glance — a 3/5 ticket is mid-range with two
+// dim signs showing how expensive it could still go. Maps from
+// classifyDeal() tiers:
+//   steal  → $····    (1 lit, error-red, "rare deal")
+//   deal   → $$···    (2 lit, primary)
+//   good   → $$$··    (3 lit, primary)
+//   normal → $$$$·    (4 lit, muted — regular price)
+//   none   → 3 dim signs (price unknown, neutral default)
+function PriceTierIcons({
+  tier,
+  hasPrice,
+}: {
+  tier: "steal" | "deal" | "good" | "normal";
+  hasPrice: boolean;
+}) {
+  // No price yet → 3 of 5 dim placeholders so the layout doesn't jump
+  // when the live price resolves and the indicator fills in.
+  if (!hasPrice) {
+    return (
+      <div className="flex items-center gap-0.5 font-headline font-bold text-lg leading-none">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <span key={i} className="text-outline-variant/30">$</span>
+        ))}
+      </div>
+    );
+  }
+  const lit =
+    tier === "steal" ? 1 : tier === "deal" ? 2 : tier === "good" ? 3 : 4;
+  // "Steal" gets error-red so it screams "rare deal"; deal+good ride the
+  // primary brand colour; normal stays muted so a regular price doesn't
+  // shout louder than the cheap ones.
+  const litColor =
+    tier === "steal"
+      ? "text-error"
+      : tier === "deal"
+        ? "text-primary"
+        : tier === "good"
+          ? "text-primary/70"
+          : "text-on-surface-variant/60";
+  return (
+    <div className="flex items-center gap-0.5 font-headline font-bold text-lg leading-none">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <span
+          key={i}
+          className={i < lit ? litColor : "text-outline-variant/30"}
+        >
+          $
+        </span>
+      ))}
     </div>
   );
 }

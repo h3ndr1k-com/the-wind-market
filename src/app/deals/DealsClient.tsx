@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { KiteSpot, RankedSpot, WaterCondition, SkillLevel } from "@/types";
 import {
@@ -19,8 +19,8 @@ import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useFlightPricesBatch, routeKey } from "@/hooks/useFlightPricesBatch";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
-import { AlertSubscribeButton } from "@/components/ui/alert-subscribe-button";
 import { SpotDealCard } from "@/components/spots/spot-deal-card";
+import { CITY_AIRPORTS } from "@/lib/city-airports";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
 
@@ -77,10 +77,10 @@ export function DealsClient({ spots }: DealsClientProps) {
   const { sportMode } = useSportMode();
   const { origin, setOrigin, clearOrigin } = useOriginAirport();
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
-  // Paginate results: start at 10, "Load more" reveals the next 10.
-  const [visibleCount, setVisibleCount] = useState<number>(10);
+  // Paginate results: start at 5, "Load more" reveals the next 5.
+  const [visibleCount, setVisibleCount] = useState<number>(5);
 
-  const city = searchParams.get("city") || searchParams.get("from") || "";
+  const cityParam = searchParams.get("city") || searchParams.get("from") || "";
   const departStr = searchParams.get("depart") || "";
   const returnStr = searchParams.get("return") || "";
 
@@ -109,6 +109,19 @@ export function DealsClient({ spots }: DealsClientProps) {
   // rides from 15 kts up; lower wind is the waiting-on-the-beach zone).
   const rideableThreshold = minWind ?? 15;
 
+  // Display city for the page heading. Prefer the explicit ?city= param,
+  // otherwise derive from the IATA code (YUL → "Montreal") so the hero
+  // reads as "Deals from Montreal" instead of falling back to the
+  // generic "Best wind deals" title when only the airport is set.
+  const city = useMemo(() => {
+    if (cityParam) return cityParam;
+    if (!origin) return "";
+    const match = CITY_AIRPORTS.find(
+      (a) => a.iata.toUpperCase() === origin.toUpperCase(),
+    );
+    return match?.city ?? "";
+  }, [cityParam, origin]);
+
   // Count active filters for the UI indicator — excludes the default "world" scope
   // and origin (which is a free-text input, not a filter).
   const activeFilterCount =
@@ -124,6 +137,53 @@ export function DealsClient({ spots }: DealsClientProps) {
     console.log(`[deals] sort_mode_selected=${mode}`);
     setSortMode(mode);
   }
+
+  // ---- In-place filter editing ---------------------------------------
+  // Build a new URL string from the current params, mutate ONE key, push.
+  // Keeps unrelated params (depart/return/origin/etc) intact so changing
+  // a filter doesn't blow away the trip context.
+  function pushParams(mutator: (params: URLSearchParams) => void) {
+    const params = new URLSearchParams(searchParams.toString());
+    mutator(params);
+    const qs = params.toString();
+    router.push(qs ? `/deals?${qs}` : "/deals");
+  }
+
+  function setMinWind(value: number | null) {
+    pushParams((p) => {
+      if (value == null) p.delete("min_wind");
+      else p.set("min_wind", String(value));
+    });
+  }
+
+  function toggleArrayFilter(key: "water" | "skill", value: string) {
+    const current = (searchParams.get(key) || "").split(",").filter(Boolean);
+    const next = current.includes(value)
+      ? current.filter((v) => v !== value)
+      : [...current, value];
+    pushParams((p) => {
+      if (next.length === 0) p.delete(key);
+      else p.set(key, next.join(","));
+    });
+  }
+
+  // Filter popover open state + click-outside to close so the panel
+  // dismisses when the user clicks a card or anywhere off the dropdown.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersWrapperRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (
+        filtersWrapperRef.current &&
+        !filtersWrapperRef.current.contains(e.target as Node)
+      ) {
+        setFiltersOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [filtersOpen]);
 
   /**
    * Decides whether a ranked spot should be shown given the user's filters.
@@ -274,12 +334,10 @@ export function DealsClient({ spots }: DealsClientProps) {
     // distinctly so the user doesn't blame their filters for an empty page.
     const anySpotHasData = ranked.some((r) => (r.totalDays ?? 0) > 0);
 
-    // Hide both sub-floor spots AND spots with no usable forecast data (fetch
-    // failed or beyond 16-day horizon). A 0-kt card is never useful — better
-    // to omit it than to show a blank "0 kts" result that looks broken.
-    const filtered = ranked.filter(
-      (r) => (r.totalDays ?? 0) > 0 && (r.kiteableDaysPct ?? 0) >= KITEABLE_MIN_PCT
-    );
+    // Hide spots with no usable forecast data (fetch failed or beyond 16-day horizon).
+    // We no longer strictly filter out sub-floor spots, so the user can always 
+    // click 'Load more' to see the remaining spots even if their wind isn't great.
+    const filtered = ranked.filter((r) => (r.totalDays ?? 0) > 0);
     return { rankedSpots: filtered, forecastUnavailable: !anySpotHasData };
   }, [liveCandidates, forecasts, tripWindow, location, rideableThreshold]);
 
@@ -393,154 +451,270 @@ export function DealsClient({ spots }: DealsClientProps) {
     <>
       <TopNav />
 
-      <main className="pt-20 pb-16 min-h-screen">
-        {/* Header */}
-        <div className="px-6 md:px-12 py-8 relative overflow-hidden">
-          <div className="absolute -top-20 -right-20 w-80 h-80 bg-primary/10 blur-[100px] rounded-full" />
+      {/* Page-wide gradient: blue at the top, fading into the surface
+          colour as you scroll down. Painted on <main> rather than the
+          hero section so there's no seam between the header and the
+          cards — the whole page reads as one continuous wash. */}
+      <main className="pt-16 pb-16 min-h-screen relative overflow-hidden bg-gradient-to-b from-primary/15 to-surface-dim">
+        {/* Decorative glow blobs sit on the page-level layer so they
+            still anchor the hero, but they bleed past it into the
+            content beneath rather than being clipped at a hard edge. */}
+        <div className="absolute -top-32 -left-20 w-[28rem] h-[28rem] bg-primary/15 blur-[120px] rounded-full pointer-events-none" />
+        <div className="absolute top-32 -right-20 w-[28rem] h-[28rem] bg-tertiary/10 blur-[140px] rounded-full pointer-events-none" />
 
-          <button
-            onClick={() => router.back()}
-            className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary transition-colors mb-6"
-          >
-            <span className="material-symbols-outlined text-sm">
-              arrow_back
-            </span>
-            Back to search
-          </button>
+        {/* Waving flag ripple effect overlay */}
+        <div 
+          className="absolute inset-0 pointer-events-none opacity-30 mix-blend-screen animate-ripple"
+          style={{
+            backgroundImage: `
+              repeating-linear-gradient(45deg, transparent, rgba(41,151,255,0.06) 15%, transparent 30%),
+              repeating-linear-gradient(-45deg, transparent, rgba(94,92,230,0.04) 20%, transparent 40%)
+            `,
+            backgroundSize: '200% 200%'
+          }}
+        />
 
-          <h1 className="text-4xl md:text-5xl font-headline font-bold tracking-tighter mb-3">
-            {city ? (
-              <>
-                Deals from{" "}
-                <span className="text-primary italic">{city}</span>
-              </>
-            ) : (
-              <>
-                Best <span className="text-primary italic">wind deals</span>
-              </>
-            )}
-          </h1>
+        {/* Hero — sits on top of the page-wide wash. No own background,
+            no border-bottom, so it dissolves into the body instead of
+            slamming a horizontal line across the page. */}
+        <section className="relative">
 
-          {departStr && returnStr && (
-            <p className="text-on-surface-variant text-lg">
-              {formatDisplayDate(departStr)} —{" "}
-              {formatDisplayDate(returnStr)}
-              <span className="text-outline ml-2">
-                · {tripDays} {tripDays === 1 ? "night" : "nights"}
-              </span>
-            </p>
-          )}
+          <div className="relative px-6 md:px-12 pt-8 pb-12 max-w-6xl mx-auto w-full">
+            {/* Back link sits self-aligned left so it doesn't fight with
+                the centered heading below. */}
+            <button
+              onClick={() => router.back()}
+              className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary transition-colors mb-6"
+            >
+              <span className="material-symbols-outlined text-sm">arrow_back</span>
+              Back to search
+            </button>
 
-          <div className="flex flex-wrap items-center gap-3 mt-4">
-            <span className="text-[10px] uppercase tracking-widest font-bold text-outline">
-              {loading
-                ? "Loading..."
-                : `${rankedSpots.length} spots ranked by wind + value`}
-            </span>
-          </div>
+            <div className="text-center">
+              <h1 className="text-4xl md:text-6xl font-headline font-bold tracking-tighter mb-3">
+                {city ? (
+                  <>
+                    Deals for{" "}
+                    <span className="text-primary italic">{city}</span>
+                  </>
+                ) : (
+                  <>
+                    Best <span className="text-primary italic">wind deals</span>
+                  </>
+                )}
+              </h1>
 
-          {/* Origin airport — overrides profile.homeAirport for this page.
-              Drives the `origin` URL param via useOriginAirport, which is
-              what every flight-price lookup on the cards reads from. */}
-          <div className="mt-5 max-w-md">
-            <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-1.5">
-              Flying from (IATA)
-            </label>
-            <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30 focus-within:border-primary/60 transition-colors">
-              <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
-              <input
-                type="text"
-                placeholder="e.g. AMS, JFK, YUL"
-                value={origin}
-                onChange={(e) => setOrigin(e.target.value.toUpperCase().slice(0, 3))}
-                maxLength={3}
-                className="bg-transparent flex-1 text-sm font-medium text-on-surface placeholder:text-outline outline-none uppercase"
-              />
-              {origin && (
-                <button
-                  onClick={clearOrigin}
-                  className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant hover:text-primary transition-colors"
-                  title="Reset to profile airport"
-                >
-                  Reset
-                </button>
-              )}
+              {departStr && returnStr ? (
+                <p className="text-on-surface-variant text-base md:text-lg mb-2">
+                  {formatDisplayDate(departStr)} — {formatDisplayDate(returnStr)}
+                  <span className="text-outline ml-2">
+                    · {tripDays} {tripDays === 1 ? "night" : "nights"}
+                  </span>
+                </p>
+              ) : null}
+
+              <p className="text-[10px] uppercase tracking-widest font-bold text-outline mb-7">
+                {loading
+                  ? "Loading…"
+                  : `${rankedSpots.length} spots ranked by wind + value`}
+              </p>
+
+              {/* Centered search-style airport input. White-ish surface
+                  + larger touch target make it read as the primary
+                  control on the page. Drives `origin` via useOriginAirport,
+                  which feeds every flight-price call on the cards. */}
+              <div className="max-w-md mx-auto">
+                <div className="flex items-center gap-3 px-5 py-4 bg-surface-container-high rounded-2xl border border-outline-variant/40 focus-within:border-primary shadow-lg shadow-primary/5 transition-colors">
+                  <span className="material-symbols-outlined text-primary">flight_takeoff</span>
+                  <div className="flex-1 text-left min-w-0">
+                    <span className="block text-[9px] uppercase font-bold text-tertiary tracking-widest leading-none">
+                      Flying from
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="e.g. AMS, JFK, YUL"
+                      value={origin}
+                      onChange={(e) => setOrigin(e.target.value.toUpperCase().slice(0, 3))}
+                      maxLength={3}
+                      className="bg-transparent w-full text-base font-bold text-on-surface placeholder:text-outline/60 outline-none uppercase tracking-widest mt-0.5"
+                    />
+                  </div>
+                  {origin && (
+                    <button
+                      onClick={clearOrigin}
+                      className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant hover:text-primary transition-colors"
+                      title="Reset to profile airport"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+                <p className="text-[10px] text-outline mt-2">
+                  Overrides your profile airport — useful when you&apos;re traveling.
+                </p>
+              </div>
             </div>
-            <p className="text-[10px] text-outline mt-1.5">
-              Overrides your profile airport — useful when you&apos;re traveling.
-            </p>
           </div>
-        </div>
+        </section>
 
-        {/* Sort Filter Bar */}
-        <div className="px-6 md:px-12 mb-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <span className="text-[10px] uppercase tracking-widest font-bold text-outline">
-              Sort By
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {SORT_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => handleSortChange(opt.value)}
-                  className={`px-5 py-2.5 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all flex items-center gap-2 ${
-                    sortMode === opt.value
-                      ? "border-2 border-primary bg-primary/10 text-primary"
-                      : "border border-outline-variant/30 bg-surface-container-highest/20 text-on-surface-variant hover:bg-surface-container-highest/40"
+        {/* Sort + Filters row — single row containing sort modes + an
+            interactive Filters popover. The "Get notified" button moved
+            out (will become a global popup later); active filters are
+            now editable in-place via the popover instead of read-only. */}
+        <div className="px-6 md:px-12 my-8 max-w-6xl mx-auto w-full">
+          <div className="flex flex-wrap items-center justify-between gap-y-3 gap-x-4">
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="text-[10px] uppercase tracking-widest font-bold text-outline">
+                Sort By
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {SORT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    onClick={() => handleSortChange(opt.value)}
+                    className={`px-4 py-2 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all flex items-center gap-1.5 ${
+                      sortMode === opt.value
+                        ? "border-2 border-primary bg-primary/10 text-primary"
+                        : "border border-outline-variant/30 bg-surface-container-highest/20 text-on-surface-variant hover:bg-surface-container-highest/40"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-sm">
+                      {opt.icon}
+                    </span>
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Filters trigger + popover. Active count lives on the
+                button itself — no separate read-only badge. */}
+            <div className="relative" ref={filtersWrapperRef}>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((v) => !v)}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all border ${
+                  activeFilterCount > 0
+                    ? "border-2 border-primary bg-primary/10 text-primary"
+                    : "border-outline-variant/30 bg-surface-container-highest/20 text-on-surface-variant hover:bg-surface-container-highest/40"
+                }`}
+                aria-expanded={filtersOpen}
+                aria-haspopup="dialog"
+              >
+                <span className="material-symbols-outlined text-sm">tune</span>
+                Filters
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full bg-primary text-on-primary text-[10px] font-bold">
+                    {activeFilterCount}
+                  </span>
+                )}
+                <span
+                  className={`material-symbols-outlined text-sm transition-transform ${
+                    filtersOpen ? "rotate-180" : ""
                   }`}
                 >
-                  <span className="material-symbols-outlined text-sm">
-                    {opt.icon}
-                  </span>
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Bell-icon alert subscribe — scaffolded, no Supabase yet */}
-            <div className="sm:ml-auto">
-              <AlertSubscribeButton minStars={4} />
-            </div>
-
-            {/* Active filter indicator with one-click Reset */}
-            {activeFilterCount > 0 && (
-              <div className="flex items-center gap-2 ml-auto">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary border border-primary/30 px-3 py-1.5 text-[11px] font-bold">
-                  <span className="size-1.5 rounded-full bg-primary" />
-                  {activeFilterCount} active{" "}
-                  {activeFilterCount === 1 ? "filter" : "filters"}
+                  expand_more
                 </span>
-                <button
-                  onClick={() => {
-                    // Clear the persisted search-window state too, so the home
-                    // search panel doesn't silently reapply old filters later.
-                    try {
-                      localStorage.removeItem("kite_search_filters");
-                    } catch {}
-                    router.push("/deals");
-                  }}
-                  className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors"
-                  title="Clear all filters and show worldwide results"
+              </button>
+
+              {filtersOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Adjust filters"
+                  className="absolute right-0 top-[calc(100%+8px)] z-30 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface-container-high border border-outline-variant/30 shadow-2xl p-5 flex flex-col gap-5"
                 >
-                  Reset
-                </button>
-              </div>
-            )}
+                  {/* Min wind — chip group keeps it tappable on mobile.
+                      Each chip pushes a fresh URL with the new value;
+                      "Any" clears the param. */}
+                  <FilterGroup label="Minimum wind">
+                    {[
+                      { label: "Any", value: null },
+                      { label: "12+ kts", value: 12 },
+                      { label: "15+ kts", value: 15 },
+                      { label: "18+ kts", value: 18 },
+                      { label: "20+ kts", value: 20 },
+                    ].map(({ label, value }) => {
+                      const active = (minWind ?? null) === value;
+                      return (
+                        <FilterChip
+                          key={label}
+                          active={active}
+                          onClick={() => setMinWind(value)}
+                        >
+                          {label}
+                        </FilterChip>
+                      );
+                    })}
+                  </FilterGroup>
+
+                  <FilterGroup label="Water type">
+                    {(["flat", "chop", "wave"] as const).map((cond) => (
+                      <FilterChip
+                        key={cond}
+                        active={waterConditions.includes(cond)}
+                        onClick={() => toggleArrayFilter("water", cond)}
+                      >
+                        {cond.charAt(0).toUpperCase() + cond.slice(1)}
+                      </FilterChip>
+                    ))}
+                  </FilterGroup>
+
+                  <FilterGroup label="Skill level">
+                    {(["beginner", "intermediate", "advanced"] as const).map(
+                      (lvl) => (
+                        <FilterChip
+                          key={lvl}
+                          active={skillLevels.includes(lvl)}
+                          onClick={() => toggleArrayFilter("skill", lvl)}
+                        >
+                          {lvl.charAt(0).toUpperCase() + lvl.slice(1)}
+                        </FilterChip>
+                      ),
+                    )}
+                  </FilterGroup>
+
+                  {activeFilterCount > 0 && (
+                    <button
+                      onClick={() => {
+                        try {
+                          localStorage.removeItem("kite_search_filters");
+                        } catch {}
+                        // Preserve origin/dates/etc, drop only filters.
+                        pushParams((p) => {
+                          p.delete("min_wind");
+                          p.delete("min_ride");
+                          p.delete("max_price");
+                          p.delete("water");
+                          p.delete("skill");
+                          p.delete("dest_type");
+                          p.delete("dest");
+                        });
+                      }}
+                      className="self-end text-[11px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors"
+                    >
+                      Clear all
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Error */}
         {error && (
-          <div className="px-6 md:px-12 mb-6">
+          <div className="px-6 md:px-12 mb-6 max-w-6xl mx-auto w-full">
             <div className="rounded-xl bg-error-container/20 border border-error/30 p-4 text-sm text-error">
               Failed to load wind data. Please try refreshing.
             </div>
           </div>
         )}
 
-        {/* Results */}
-        <div className="px-6 md:px-12">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Results — single column at every breakpoint. Two columns on
+            wide screens forced the eye to ping-pong; one column reads
+            top-to-bottom and gives each card more visual weight. */}
+        <div className="px-6 md:px-12 max-w-6xl mx-auto w-full">
+          <div className="grid grid-cols-1 gap-4">
             {loading
               ? Array.from({ length: 6 }).map((_, i) => (
                   <SkeletonCard key={i} />
@@ -585,10 +759,11 @@ export function DealsClient({ spots }: DealsClientProps) {
           {!loading && sortedSpots.length > visibleCount && (
             <div className="flex flex-col items-center gap-2 mt-8">
               <button
-                onClick={() => setVisibleCount((n) => n + 10)}
-                className="px-8 py-3 rounded-xl bg-primary/10 border-2 border-primary text-primary font-bold text-[11px] tracking-widest uppercase hover:bg-primary/20 transition-colors"
+                onClick={() => setVisibleCount((n) => n + 5)}
+                className="px-8 py-3 rounded-xl bg-primary/10 border-2 border-primary text-primary font-bold text-[11px] tracking-widest uppercase hover:bg-primary/20 transition-colors flex items-center gap-2"
               >
-                Show 10 more
+                <span className="material-symbols-outlined text-base">expand_more</span>
+                Load more
               </button>
               <span className="text-[10px] uppercase tracking-widest text-outline">
                 {visibleCount} of {sortedSpots.length} spots
@@ -643,5 +818,49 @@ export function DealsClient({ spots }: DealsClientProps) {
 
       <Footer />
     </>
+  );
+}
+
+// Compact filter group block — uppercase label + a flex row of chips.
+function FilterGroup({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+        {label}
+      </span>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
+// Single filter chip with active/inactive states. Same visual language
+// as the Sort By buttons so the popover feels native to the row above.
+function FilterChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wider transition-all ${
+        active
+          ? "border-2 border-primary bg-primary/10 text-primary"
+          : "border border-outline-variant/30 bg-surface-container-highest/30 text-on-surface-variant hover:bg-surface-container-highest/60"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
