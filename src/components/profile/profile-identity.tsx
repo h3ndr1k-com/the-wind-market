@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { UserProfile } from "@/types";
 import { suggestAirports, CityAirport } from "@/lib/city-airports";
 import { PHONE_COUNTRIES, PhoneCountry } from "@/lib/phone-countries";
 import { UserAvatar } from "@/components/community/user-avatar";
+import { AvatarCropperModal } from "@/components/profile/avatar-cropper-modal";
 
 interface Props {
   profile: UserProfile;
@@ -27,52 +28,46 @@ function splitPhone(phone: string): { dial: string; local: string } {
   return { dial: "+1", local: trimmed };
 }
 
-// localStorage caps around 5 MB per origin in most browsers. We resize+re-
-// encode the uploaded avatar to a 256px square JPEG so profiles stay well
-// under quota even after bio + gear + spots + notification prefs.
-async function compressSquareAvatar(file: File, size = 256): Promise<string> {
-  const blobUrl = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((res, rej) => {
-      const el = new Image();
-      el.onload = () => res(el);
-      el.onerror = rej;
-      el.src = blobUrl;
-    });
-    const side = Math.min(img.width, img.height);
-    const sx = (img.width - side) / 2;
-    const sy = (img.height - side) / 2;
-    const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("canvas unsupported");
-    ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-    return canvas.toDataURL("image/jpeg", 0.85);
-  } finally {
-    URL.revokeObjectURL(blobUrl);
-  }
-}
-
 export function ProfileIdentity({ profile, onChange }: Props) {
   const [homeQuery, setHomeQuery] = useState(profile.homeBase);
   const [showSuggest, setShowSuggest] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Held while the cropper is open. Object-URL is revoked on unmount /
+  // confirm to avoid leaking the picked file's blob.
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
 
-  const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Cleanup any lingering object-URL if the component unmounts mid-crop.
+  useEffect(() => {
+    return () => {
+      if (cropSrc) URL.revokeObjectURL(cropSrc);
+    };
+  }, [cropSrc]);
+
+  const handlePickPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Allow re-uploading the same file later by clearing the input now.
+    if (fileInputRef.current) fileInputRef.current.value = "";
     if (!file) return;
-    try {
-      const dataUrl = await compressSquareAvatar(file);
-      onChange({ avatarUrl: dataUrl });
-    } catch {
-      // Intentionally swallow — if the browser can't decode the image we
-      // just keep the previous avatar. Surfacing an error toast would need
-      // a toast system we don't have on the profile page yet.
-    } finally {
-      // Allow re-uploading the same file by clearing the input.
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
+    // Open the crop modal — actual canvas work happens on confirm so users
+    // always get a chance to drag/zoom before the avatar is encoded.
+    const url = URL.createObjectURL(file);
+    setCropSrc(url);
+  };
+
+  const handleCropConfirm = (dataUrl: string) => {
+    onChange({ avatarUrl: dataUrl });
+    if (cropSrc) URL.revokeObjectURL(cropSrc);
+    setCropSrc(null);
+  };
+
+  const handleCropCancel = () => {
+    if (cropSrc) URL.revokeObjectURL(cropSrc);
+    setCropSrc(null);
+  };
+
+  const reAdjust = () => {
+    // Re-open the cropper on the existing avatar (data URL works as src).
+    if (profile.avatarUrl) setCropSrc(profile.avatarUrl);
   };
 
   const removePhoto = () => onChange({ avatarUrl: "" });
@@ -141,7 +136,7 @@ export function ProfileIdentity({ profile, onChange }: Props) {
           <span className="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant/60 font-bold">
             Profile photo
           </span>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -150,17 +145,34 @@ export function ProfileIdentity({ profile, onChange }: Props) {
               {profile.avatarUrl ? "Change" : "Upload"}
             </button>
             {profile.avatarUrl && (
-              <button
-                type="button"
-                onClick={removePhoto}
-                className="text-xs text-on-surface-variant/60 hover:text-error"
-              >
-                Remove
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={reAdjust}
+                  className="text-xs text-primary hover:underline"
+                >
+                  Adjust
+                </button>
+                <button
+                  type="button"
+                  onClick={removePhoto}
+                  className="text-xs text-on-surface-variant/60 hover:text-error"
+                >
+                  Remove
+                </button>
+              </>
             )}
           </div>
         </div>
       </div>
+
+      {cropSrc && (
+        <AvatarCropperModal
+          imageSrc={cropSrc}
+          onConfirm={handleCropConfirm}
+          onCancel={handleCropCancel}
+        />
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Field label="Name">
