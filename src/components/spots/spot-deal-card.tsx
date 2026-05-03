@@ -146,13 +146,25 @@ export function SpotDealCard({
     return `/flights?${params.toString()}`;
   })();
 
+  // Build /spots/<id> link with the trip context preserved — depart/return
+  // drive the Best Season tile and the Wind Distribution period on the
+  // spot page, so the dates the user picked a deal on must carry through.
+  const spotHref = (() => {
+    const params = new URLSearchParams();
+    if (depart) params.set("depart", depart);
+    if (returnDate) params.set("return", returnDate);
+    if (origin) params.set("origin", origin);
+    const qs = params.toString();
+    return qs ? `/spots/${ranked.spot.id}?${qs}` : `/spots/${ranked.spot.id}`;
+  })();
+
   return (
     <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 hover:border-primary/30 transition-all duration-300 overflow-hidden group">
       <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-60 group-hover:opacity-100 transition-opacity" />
 
       <div className="p-6">
         <Link
-          href={`/spots/${ranked.spot.id}`}
+          href={spotHref}
           className="flex items-start justify-between mb-4"
         >
           <div className="flex items-center gap-3">
@@ -194,7 +206,7 @@ export function SpotDealCard({
               Eyes parse iconography ~5x faster than numbers, so the rating
               should land before the digits do. */}
           <Link
-            href={`/spots/${ranked.spot.id}`}
+            href={spotHref}
             className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windValue"
                 ? "bg-primary/10 border-primary/80 shadow-md"
@@ -225,7 +237,7 @@ export function SpotDealCard({
               tier (Math.ceil(pct/20) so 81%→5, 80%→4, 21%→2). Riding time
               is the headline metric here; raw kts are the detail line. */}
           <Link
-            href={`/spots/${ranked.spot.id}`}
+            href={spotHref}
             className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windOnly"
                 ? "bg-primary/10 border-primary/80 shadow-md"
