@@ -9,7 +9,7 @@ import { getSpotImage } from "@/lib/spot-images";
 import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT, kiteableHoursPct } from "@/lib/scoring";
+import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
 import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
 import { WindTipPanel } from "@/components/spots/wind-tip-panel";
@@ -417,41 +417,35 @@ function BestSeasonTileContent({ spot, hourly }: BestSeasonTileProps) {
   const departStr = searchParams.get("depart");
   const returnStr = searchParams.get("return");
 
-  const { periodHourly, periodLabel } = useMemo(
+  const { periodLabel } = useMemo(
     () => selectPeriodHourly(hourly, departStr, returnStr),
     [hourly, departStr, returnStr],
   );
 
-  const effectiveHourly = periodHourly ?? hourly;
-  const ridePct = useMemo(
-    () => kiteableHoursPct(effectiveHourly, 12),
-    [effectiveHourly],
-  );
   const periodText = periodLabel ?? "Next 14 Days";
   const seasonText = getBestSeasonLabel(spot);
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
-        <span className="material-symbols-outlined text-[14px]">calendar_month</span>
-        Best Season
-      </span>
-      <div className="flex items-center gap-2 flex-wrap">
-        {/* Left — riding-time % for the chosen period */}
-        <span
-          className="text-base font-headline font-bold text-primary tabular-nums leading-none"
-          title="% riding time during your chosen period"
-        >
-          {ridePct}%
+    <div className="grid grid-cols-2 gap-3">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+          Best Season
         </span>
-        {/* Middle — chosen period (depart..return, or 14-day default) */}
-        <span className="flex-1 min-w-0 text-[10px] text-on-surface text-center truncate">
-          {periodText}
+        <div className="flex flex-wrap gap-1.5">
+          <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
+            {seasonText}
+          </span>
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+          Trip Date
         </span>
-        {/* Right — historical best-season range, shifted right */}
-        <span className="ml-auto flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
-          {seasonText}
-        </span>
+        <div className="flex flex-wrap gap-1.5">
+          <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
+            {periodText}
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -459,15 +453,26 @@ function BestSeasonTileContent({ spot, hourly }: BestSeasonTileProps) {
 
 function BestSeasonTile({ spot, hourly }: BestSeasonTileProps) {
   const fallback = (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
-        <span className="material-symbols-outlined text-[14px]">calendar_month</span>
-        Best Season
-      </span>
-      <div className="flex flex-wrap gap-1.5">
-        <span className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface">
-          {getBestSeasonLabel(spot)}
+    <div className="grid grid-cols-2 gap-3">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+          Best Season
         </span>
+        <div className="flex flex-wrap gap-1.5">
+          <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
+            {getBestSeasonLabel(spot)}
+          </span>
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+          Trip Date
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
+            Next 14 Days
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -651,15 +656,14 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {/* Skill Levels */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[14px]">kitesurfing</span>
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
                     Suitable For
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {spot.skillLevels.map((level) => (
-                      <span key={level} className={`flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim ${
-                        level === "advanced" ? "text-error" : 
-                        level === "intermediate" ? "text-primary-fixed-dim" : 
+                      <span key={level} className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim whitespace-nowrap ${
+                        level === "advanced" ? "text-error" :
+                        level === "intermediate" ? "text-primary-fixed-dim" :
                         "text-primary"
                       }`}>
                         {level}
@@ -670,14 +674,12 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
 
                 {/* Water Type */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[14px]">water</span>
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
                     Water Type
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {spot.conditions.map((cond) => (
-                      <span key={cond} className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface">
-                        <span className="material-symbols-outlined text-[14px] text-primary">waves</span>
+                      <span key={cond} className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
                         {cond}
                       </span>
                     ))}
