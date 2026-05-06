@@ -38,8 +38,9 @@ export function ActivityFeed() {
       {hasMore && (
         <button
           onClick={() => setVisibleCount((c) => c + LOAD_MORE_COUNT)}
-          className="w-full mt-4 py-3 rounded-xl border border-outline-variant/20 text-sm text-on-surface-variant hover:bg-surface-container-high transition-colors"
+          className="w-full mt-6 py-3 rounded-xl bg-surface-container-low/60 hover:bg-surface-container-high/60 text-sm font-medium text-primary transition-colors flex items-center justify-center gap-2"
         >
+          <span className="material-symbols-outlined text-[18px]">expand_more</span>
           Load more
         </button>
       )}

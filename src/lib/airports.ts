@@ -1,10 +1,21 @@
 // Airport metadata for the city/airport autocomplete in origin pickers.
-// Coverage: top global hubs + every kite-destination's likely origin airport.
-// Source-of-truth for airport → city/country/currency mapping; keep
-// airport-currencies.ts in sync (or migrate currency lookup to read from here).
 //
-// HOW TO EXTEND: drop a new entry into AIRPORTS. Currency code is optional —
-// when omitted, currencyForAirport falls back to FALLBACK_CURRENCY.
+// Sourced from two places:
+//   1. AIRPORTS — manually curated global hubs (~190) with proper city/airport
+//      names. The user types "Toronto" and gets YYZ.
+//   2. KITE_SPOTS — every spot's nearestAirport gets auto-synthesized into an
+//      entry, so niche kite-destination airports (TPS Trapani, BVC Boa Vista,
+//      MZG Magong, etc.) appear in the autocomplete without needing a manual
+//      entry. The synthesized entries use the spot's country as a city proxy
+//      and include all spot names that share the airport, so typing a spot
+//      name finds its nearest airport.
+//
+// HOW TO EXTEND:
+//   - For named hubs (where users will type a city), add to AIRPORTS below.
+//   - For kite-destination airports, just add the IATA in spots-data.ts —
+//     the autocomplete picks it up automatically.
+
+import { KITE_SPOTS } from "@/lib/spots-data";
 
 export interface Airport {
   iata: string;     // 3-letter IATA code, uppercase
@@ -235,9 +246,122 @@ export const AIRPORTS: Airport[] = [
   { iata: "ANU", city: "Antigua", country: "Antigua", name: "V. C. Bird", currency: "XCD" },
 ];
 
+// Country → ISO 4217 currency. Used when synthesizing entries from KITE_SPOTS
+// for airports that aren't in the curated AIRPORTS list. Covers every country
+// that appears as a kite destination; unknown countries fall back to EUR.
+const COUNTRY_CURRENCY: Record<string, string> = {
+  // Americas
+  USA: "USD", "United States": "USD", Canada: "CAD", Mexico: "MXN",
+  Brazil: "BRL", Argentina: "ARS", Chile: "CLP", Colombia: "COP",
+  Peru: "PEN", Uruguay: "UYU", Venezuela: "VES", Ecuador: "USD",
+  Panama: "USD", "Costa Rica": "CRC", Nicaragua: "NIO", Honduras: "HNL",
+  Belize: "BZD", Cuba: "CUP", "Dominican Republic": "DOP", Bahamas: "BSD",
+  Jamaica: "JMD", Haiti: "HTG", "Cayman Islands": "KYD",
+  Antigua: "XCD", "Antigua and Barbuda": "XCD", "Saint Lucia": "XCD",
+  "Saint Vincent and the Grenadines": "XCD", Grenada: "XCD", Dominica: "XCD",
+  "Saint Kitts and Nevis": "XCD", Anguilla: "XCD",
+  Barbados: "BBD", "Trinidad and Tobago": "TTD",
+  "Sint Maarten": "USD", "Saint Martin": "EUR",
+  Aruba: "AWG", Bonaire: "USD", "Curaçao": "ANG", Curacao: "ANG",
+  // Eurozone
+  Germany: "EUR", France: "EUR", Italy: "EUR", Spain: "EUR",
+  Portugal: "EUR", Netherlands: "EUR", Belgium: "EUR", Austria: "EUR",
+  Greece: "EUR", Ireland: "EUR", Finland: "EUR", Estonia: "EUR",
+  Latvia: "EUR", Lithuania: "EUR", Slovenia: "EUR", Slovakia: "EUR",
+  Croatia: "EUR", Cyprus: "EUR", Malta: "EUR", Luxembourg: "EUR",
+  Monaco: "EUR", "San Marino": "EUR", Vatican: "EUR",
+  // Other Europe
+  UK: "GBP", "United Kingdom": "GBP", Switzerland: "CHF",
+  Sweden: "SEK", Norway: "NOK", Denmark: "DKK", Iceland: "ISK",
+  Poland: "PLN", "Czech Republic": "CZK", Czechia: "CZK", Hungary: "HUF",
+  Romania: "RON", Bulgaria: "BGN", Serbia: "RSD", Albania: "ALL",
+  "Bosnia and Herzegovina": "BAM", Macedonia: "MKD", "North Macedonia": "MKD",
+  Turkey: "TRY", Russia: "RUB", Ukraine: "UAH", Belarus: "BYN",
+  Moldova: "MDL", Georgia: "GEL", Armenia: "AMD",
+  // Africa
+  Morocco: "MAD", Tunisia: "TND", Algeria: "DZD", Egypt: "EGP",
+  Libya: "LYD", "South Africa": "ZAR", Namibia: "NAD", Botswana: "BWP",
+  Mozambique: "MZN", Tanzania: "TZS", Kenya: "KES", Uganda: "UGX",
+  Madagascar: "MGA", Mauritius: "MUR", Seychelles: "SCR",
+  "Réunion": "EUR", Reunion: "EUR", Mayotte: "EUR",
+  "Cape Verde": "CVE", Senegal: "XOF", "Ivory Coast": "XOF",
+  "Côte d'Ivoire": "XOF", Ghana: "GHS", Togo: "XOF", Benin: "XOF",
+  Nigeria: "NGN", Cameroon: "XAF", Gabon: "XAF",
+  "Sao Tome and Principe": "STN",
+  // Middle East
+  UAE: "AED", "United Arab Emirates": "AED", "Saudi Arabia": "SAR",
+  Qatar: "QAR", Kuwait: "KWD", Oman: "OMR", Bahrain: "BHD",
+  Yemen: "YER", Israel: "ILS", Jordan: "JOD", Lebanon: "LBP",
+  // Asia
+  India: "INR", "Sri Lanka": "LKR", Pakistan: "PKR", Bangladesh: "BDT",
+  Nepal: "NPR", Maldives: "MVR",
+  China: "CNY", "Hong Kong": "HKD", Macao: "MOP", Taiwan: "TWD",
+  Japan: "JPY", "South Korea": "KRW",
+  Thailand: "THB", Vietnam: "VND", Cambodia: "KHR", Laos: "LAK",
+  Myanmar: "MMK", Malaysia: "MYR", Singapore: "SGD",
+  Indonesia: "IDR", Philippines: "PHP", Brunei: "BND",
+  // Oceania
+  Australia: "AUD", "New Zealand": "NZD",
+  Fiji: "FJD", Vanuatu: "VUV", "New Caledonia": "XPF",
+  "French Polynesia": "XPF", Samoa: "WST", Tonga: "TOP",
+  "Solomon Islands": "SBD", "Papua New Guinea": "PGK",
+  "Cook Islands": "NZD",
+};
+
+function currencyForCountry(country: string): string {
+  return COUNTRY_CURRENCY[country] ?? "EUR";
+}
+
+// Synthesize Airport entries from KITE_SPOTS for any IATAs not in the
+// curated AIRPORTS list above. Multiple spots may share one airport (e.g.
+// TPS = Trapani serves 6 Sicilian spots) — we group them and put all spot
+// names in the searchable `name` field so users can find the airport by
+// typing any associated spot name.
+function synthesizeFromSpots(): Airport[] {
+  const curatedIatas = new Set(AIRPORTS.map((a) => a.iata.toUpperCase()));
+  const byIata = new Map<string, { country: string; spotNames: string[] }>();
+
+  for (const spot of KITE_SPOTS) {
+    const iata = spot.nearestAirport?.toUpperCase() ?? "";
+    if (!iata || !/^[A-Z]{3}$/.test(iata)) continue;
+    if (curatedIatas.has(iata)) continue;
+
+    const existing = byIata.get(iata);
+    if (existing) {
+      existing.spotNames.push(spot.name);
+    } else {
+      byIata.set(iata, { country: spot.country, spotNames: [spot.name] });
+    }
+  }
+
+  return Array.from(byIata.entries()).map(([iata, { country, spotNames }]) => {
+    const sample = spotNames.slice(0, 3).join(", ");
+    const remainder = spotNames.length > 3 ? ` (+${spotNames.length - 3} more)` : "";
+    return {
+      iata,
+      // Best available city proxy — we don't store airport city for
+      // synthesized entries. Country reads sensibly in the suggestion row.
+      city: country,
+      country,
+      // Spot names go in `name` so the token-prefix matcher finds the
+      // airport when the user types a kite-spot name.
+      name: `near ${sample}${remainder}`,
+      currency: currencyForCountry(country),
+    };
+  });
+}
+
+// Unified airport list used by all lookup/search functions. Built once at
+// module load. Curated entries always take precedence — synthesized entries
+// only fill gaps, never override the proper city/name on a hub.
+export const ALL_AIRPORTS: Airport[] = [
+  ...AIRPORTS,
+  ...synthesizeFromSpots(),
+];
+
 // Quick-lookup map by IATA. Built once at module load.
 const BY_IATA = new Map<string, Airport>(
-  AIRPORTS.map((a) => [a.iata.toUpperCase(), a])
+  ALL_AIRPORTS.map((a) => [a.iata.toUpperCase(), a])
 );
 
 export function getAirportByIata(iata: string | null | undefined): Airport | undefined {
@@ -265,7 +389,7 @@ export function searchAirports(query: string, limit = 8): Airport[] {
   const tokens = q.split(/\s+/).filter(Boolean);
   const scored: Array<{ a: Airport; score: number }> = [];
 
-  for (const a of AIRPORTS) {
+  for (const a of ALL_AIRPORTS) {
     const haystack = [a.city, a.country, a.name, a.iata]
       .join(" ")
       .toLowerCase()

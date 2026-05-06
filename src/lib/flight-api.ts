@@ -39,7 +39,19 @@ interface CachedEntry {
 }
 
 const FLIGHT_CACHE = new Map<string, CachedEntry>();
-const FLIGHT_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+// Successful price → 6h TTL. Kite-trip flights are planned weeks ahead and
+// the cheapest fare for a given route+date doesn't materially shift hour-to-
+// hour. Bumped from 10min after we observed 234 SerpAPI calls in a single
+// testing session — most of which were re-fetches of routes already priced.
+const FLIGHT_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
+// Null result (no flights / route doesn't exist) → 24h TTL. A niche airport
+// like YGR or HYA isn't going to spontaneously gain Google Flights inventory,
+// and "successful but empty" still costs an API call. Cache the nothing.
+const FLIGHT_CACHE_NULL_TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+function ttlFor(entry: CachedEntry): number {
+  return entry.result === null ? FLIGHT_CACHE_NULL_TTL : FLIGHT_CACHE_TTL;
+}
 
 // Monotonically increasing call counter for OBS-01 logging.
 let callCount = 0;
@@ -134,10 +146,11 @@ export async function fetchCheapestPrice(
   const now = Date.now();
   const cached = FLIGHT_CACHE.get(cacheKey);
 
-  if (cached && now - cached.fetchedAt < FLIGHT_CACHE_TTL) {
-    const stale = now - cached.fetchedAt > FLIGHT_CACHE_TTL * 0.9;
+  if (cached && now - cached.fetchedAt < ttlFor(cached)) {
+    const ttl = ttlFor(cached);
+    const stale = now - cached.fetchedAt > ttl * 0.9;
     console.log(
-      `[duffel] cache_hit=true origin=${origin} dest=${destination} depart=${depart} age_ms=${now - cached.fetchedAt}`
+      `[flight-api] cache_hit origin=${origin} dest=${destination} depart=${depart} age_min=${Math.round((now - cached.fetchedAt) / 60000)} ttl_h=${Math.round(ttl / 3600000)} ${cached.result === null ? "(empty)" : "(price)"}`
     );
     return {
       price: cached.result,

@@ -777,10 +777,25 @@ function roiRawToStars(raw: number): number {
   return clamp((raw / ROI_ANCHOR_1_STAR) * 1, 0, 1);
 }
 
+// Cap on the wind contribution to the value-per-dollar score. Past this
+// threshold, additional riding time stops boosting the score — the spot is
+// already "great wind," and what differentiates trips becomes price.
+//
+// Reasoning: Aruba/Bonaire/Curaçao have ~80–90% riding time year-round, so
+// without a cap they always dominate the deals ranking even when their
+// flights are pricier than equally-good (60–70% wind) cheaper alternatives.
+// 70% riding time IS a great trip; anything beyond that is gravy and
+// shouldn't keep amplifying the score.
+//
+// Tunable: drop to 60 to surface even more variety, or raise to 80 to keep
+// rewarding the very-windy spots a bit longer.
+export const ROI_WIND_CAP_PCT = 70;
+
 /**
  * Wind-value-per-dollar score for the deals page.
  *
- * raw = ridingTimePct / flightCost   (e.g. 60% / $400 = 0.15)
+ * raw = min(ridingTimePct, ROI_WIND_CAP_PCT) / flightCost
+ *      (e.g. 60% / $400 = 0.15; 90% / $400 caps to 70/400 = 0.175)
  *
  * When `flightCost` is null/0 (price unknown or pre-fetch), `raw` is null
  * and `stars` is 0 — callers should display a neutral placeholder rather
@@ -794,7 +809,8 @@ export function calculateRoiScore(input: RoiInput): RoiScore {
   ) {
     return { raw: null, stars: 0 };
   }
-  const raw = input.ridingTimePct / input.flightCost;
+  const cappedPct = Math.min(input.ridingTimePct, ROI_WIND_CAP_PCT);
+  const raw = cappedPct / input.flightCost;
   const stars = clamp(roiRawToStars(raw), 0, 5);
   return {
     raw,

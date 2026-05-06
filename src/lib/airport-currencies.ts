@@ -3,10 +3,15 @@
 // explicitly chosen one in Profile > Preferences.
 //
 // Coverage strategy: top global hubs + every kite-destination's likely
-// origin airport. The long tail falls back to "EUR" — see fallbackCurrency.
+// origin airport. The long tail falls back to airports.ts (synthesized
+// entries from KITE_SPOTS), then to FALLBACK_CURRENCY ("EUR").
 //
-// HOW TO EXTEND: drop new IATA codes into the appropriate currency block.
-// The lookup is O(1) on a flat map built from the blocks below.
+// HOW TO EXTEND: drop new IATA codes into the appropriate currency block
+// for high-confidence overrides. Niche kite-destination airports added to
+// spots-data.ts will get their currency derived automatically via the
+// fallback chain — no manual entry required here.
+
+import { getAirportByIata } from "@/lib/airports";
 
 const BY_CURRENCY: Record<string, string[]> = {
   USD: ["JFK", "LGA", "EWR", "LAX", "SFO", "SEA", "ORD", "MDW", "ATL", "DFW", "IAH", "MIA", "FLL", "MCO", "BOS", "PHL", "DCA", "IAD", "BWI", "DEN", "PHX", "LAS", "SAN", "DTW", "MSP", "STL", "AUS", "TPA", "PDX", "HNL", "OGG", "KOA", "SJC", "OAK", "RDU", "BNA", "PIT", "CLT", "MSY"],
@@ -81,7 +86,21 @@ export const FALLBACK_CURRENCY = "EUR";
 
 // Lookup. Returns FALLBACK_CURRENCY for unknown airports so callers can stay
 // branchless. The IATA arg is normalized to upper-case.
+//
+// Resolution order:
+//   1. The hand-curated BY_CURRENCY map above (high-confidence, manually
+//      verified for major hubs).
+//   2. The Airport entry in airports.ts (which includes synthesized entries
+//      for kite-destination airports derived from KITE_SPOTS' country).
+//   3. FALLBACK_CURRENCY ("EUR").
+//
+// Step 2 is what gives MZG (Magong, Taiwan) → TWD without anyone manually
+// adding TWD here — the spots-data lists Taiwan, the synthesized entry
+// derives TWD from the country, and we read it back here.
 export function currencyForAirport(iata: string | null | undefined): string {
   if (!iata) return FALLBACK_CURRENCY;
-  return AIRPORT_TO_CURRENCY[iata.toUpperCase()] ?? FALLBACK_CURRENCY;
+  const upper = iata.toUpperCase();
+  const curated = AIRPORT_TO_CURRENCY[upper];
+  if (curated) return curated;
+  return getAirportByIata(upper)?.currency ?? FALLBACK_CURRENCY;
 }

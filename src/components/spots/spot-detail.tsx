@@ -171,6 +171,18 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
               />
             )}
           </div>
+
+          {/* Where to stay — affiliate deep-link buttons. Hotels are
+              intentionally a passthrough (Phase 5 was scrapped); we just
+              hand the user off to their preferred booking site with the
+              destination + dates pre-filled. Trip dates are optional;
+              when missing, the search lands on the destination homepage
+              and the user picks their own dates. */}
+          <HotelBookingButtons
+            spot={spot}
+            departStr={departStr}
+            returnStr={returnStr}
+          />
         </div>
       ) : (
         <a
@@ -208,6 +220,117 @@ function FlightsUIFallback({ spot }: { spot: KiteSpot }) {
           arrow_forward
         </span>
       </a>
+    </div>
+  );
+}
+
+// ---- Hotel booking deep-links ------------------------------------------------
+// Phase 2 keeps hotels as a pure passthrough — we send users to their preferred
+// booking site with destination + dates pre-filled. Three providers cover the
+// realistic kite-traveler set:
+//   - Booking.com: best global coverage, especially Caribbean / Mediterranean
+//   - Agoda:       best Asia inventory + deals (Bali, Phuket, Mui Ne, Boracay)
+//   - Hostelworld: kite trips often skew group/budget, so a hostel option
+//                  beats a third Booking-clone slot
+//
+// Affiliate marker comes from NEXT_PUBLIC_AFFILIATE_MARKER. When unset, the
+// links still work (no commission earned). Each provider also accepts a
+// per-provider override env so power-users can attribute brands separately:
+//   - NEXT_PUBLIC_BOOKING_AID
+//   - NEXT_PUBLIC_AGODA_CID
+//   - NEXT_PUBLIC_HOSTELWORLD_AFFILIATE
+//
+// All env vars are NEXT_PUBLIC_ because the URLs are constructed client-side
+// when the user clicks. They contain only an attribution ID, no secret.
+
+const FALLBACK_MARKER = process.env.NEXT_PUBLIC_AFFILIATE_MARKER ?? "";
+const BOOKING_AID = process.env.NEXT_PUBLIC_BOOKING_AID ?? FALLBACK_MARKER;
+const AGODA_CID = process.env.NEXT_PUBLIC_AGODA_CID ?? FALLBACK_MARKER;
+const HOSTELWORLD_AFFILIATE = process.env.NEXT_PUBLIC_HOSTELWORLD_AFFILIATE ?? FALLBACK_MARKER;
+
+function buildBookingUrl(query: string, depart: string | null, returnDate: string | null): string {
+  const url = new URL("https://www.booking.com/searchresults.html");
+  url.searchParams.set("ss", query);
+  if (depart) url.searchParams.set("checkin", depart);
+  if (returnDate) url.searchParams.set("checkout", returnDate);
+  if (BOOKING_AID) url.searchParams.set("aid", BOOKING_AID);
+  return url.toString();
+}
+
+function buildAgodaUrl(query: string, depart: string | null, returnDate: string | null): string {
+  const url = new URL("https://www.agoda.com/search");
+  url.searchParams.set("city", query);
+  if (depart) url.searchParams.set("checkIn", depart);
+  if (returnDate) url.searchParams.set("checkOut", returnDate);
+  if (AGODA_CID) url.searchParams.set("cid", AGODA_CID);
+  return url.toString();
+}
+
+function buildHostelworldUrl(query: string, depart: string | null, returnDate: string | null): string {
+  const url = new URL("https://www.hostelworld.com/s");
+  url.searchParams.set("q", query);
+  if (depart) url.searchParams.set("date-start", depart);
+  if (returnDate) url.searchParams.set("date-end", returnDate);
+  if (HOSTELWORLD_AFFILIATE) url.searchParams.set("affiliate", HOSTELWORLD_AFFILIATE);
+  return url.toString();
+}
+
+interface HotelBookingButtonsProps {
+  spot: KiteSpot;
+  departStr: string | null;
+  returnStr: string | null;
+}
+
+function HotelBookingButtons({ spot, departStr, returnStr }: HotelBookingButtonsProps) {
+  // Search query: prefer the named city when we have one, fall back to the
+  // spot's own name. Both readable, both find the right area on the booking
+  // sites. Country gets appended for disambiguation (a "Sal" search without
+  // "Cape Verde" lands on the wrong continent).
+  const cityOrSpot = spot.closestCity || spot.name;
+  const query = `${cityOrSpot}, ${spot.country}`;
+
+  const providers: Array<{
+    name: string;
+    icon: string;
+    href: string;
+  }> = [
+    { name: "Booking.com", icon: "hotel", href: buildBookingUrl(query, departStr, returnStr) },
+    { name: "Agoda", icon: "apartment", href: buildAgodaUrl(query, departStr, returnStr) },
+    { name: "Hostelworld", icon: "groups", href: buildHostelworldUrl(query, departStr, returnStr) },
+  ];
+
+  return (
+    <div className="mt-6 pt-6 border-t border-outline-variant/15">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-headline text-lg font-bold uppercase tracking-widest text-on-surface-variant">
+          Where to stay
+        </h3>
+        <span className="text-[11px] text-on-surface-variant/60">
+          {departStr && returnStr
+            ? `Pre-filled for ${departStr} → ${returnStr}`
+            : "Pick your own dates"}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {providers.map((p) => (
+          <a
+            key={p.name}
+            href={p.href}
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+            // Uniform blue resting state, uniform purple hover. The kite-app
+            // tertiary token IS purple (#5e5ce6), so swapping primary→tertiary
+            // on hover gives the cohesive blue-to-purple shift the user wants
+            // without per-brand color noise.
+            className="group/hotel inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-primary/15 text-primary border border-primary/25 font-bold text-sm uppercase tracking-wider transition-all hover:bg-tertiary hover:text-on-tertiary hover:border-tertiary hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+          >
+            <span className="material-symbols-outlined text-base">
+              {p.icon}
+            </span>
+            <span className="leading-none">{p.name}</span>
+          </a>
+        ))}
+      </div>
     </div>
   );
 }
