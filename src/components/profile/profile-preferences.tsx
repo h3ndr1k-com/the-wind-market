@@ -3,8 +3,7 @@
 import { Preferences, UserProfile, WindSpeedUnit } from "@/types";
 import { CURRENCIES } from "@/lib/currencies";
 import { windUnitName } from "@/lib/units";
-import { useOriginAirport } from "@/hooks/useOriginAirport";
-import { currencyForAirport, FALLBACK_CURRENCY } from "@/lib/airport-currencies";
+import { useCurrency } from "@/hooks/useCurrency";
 
 interface Props {
   profile: UserProfile;
@@ -19,17 +18,24 @@ const WIND_UNIT_OPTIONS: { id: WindSpeedUnit; label: string; hint: string }[] = 
 
 export function ProfilePreferences({ profile, onChange }: Props) {
   const prefs = profile.preferences;
-  const { origin } = useOriginAirport();
+  // Use the same resolver the rest of the app uses, so the picker label
+  // always reflects what would actually be applied. The hook also gives
+  // us a signalLabel ("from your locale (en-CA)" / "from origin YUL")
+  // that we surface below the dropdown.
+  const { currency: resolvedCurrency, signalLabel } = useCurrency();
 
   const setPref = <K extends keyof Preferences>(key: K, value: Preferences[K]) =>
     onChange({ preferences: { ...prefs, [key]: value } });
 
-  // The "Auto" placeholder shows what we'd derive if the user clears the
-  // explicit choice. Falls back to "EUR" for unknown origin airports.
-  const autoCurrency = origin ? currencyForAirport(origin) : FALLBACK_CURRENCY;
-  const autoLabel = origin
-    ? `Auto · ${autoCurrency} (from ${origin})`
-    : `Auto · ${FALLBACK_CURRENCY} (set an origin airport for smart default)`;
+  // The "Auto" placeholder shows what would resolve if the user clears the
+  // explicit choice. We *force* the auto-resolution by pretending preference
+  // is null — useCurrency already returns that exact value when no profile
+  // override is set, so we just read it directly.
+  const autoCurrency = prefs.currency ? null : resolvedCurrency;
+  const autoSignal = prefs.currency ? "" : signalLabel;
+  const autoLabel = autoCurrency
+    ? `Auto · ${autoCurrency}${autoSignal ? ` (${autoSignal})` : ""}`
+    : `Auto · resolved when needed`;
 
   // Sort once per render — catalog order is by global volume, but the picker
   // reads better alphabetized by code.
@@ -58,7 +64,14 @@ export function ProfilePreferences({ profile, onChange }: Props) {
             }
             className="w-full bg-surface-container rounded-xl px-4 py-2.5 text-sm text-on-surface border border-outline-variant/20 focus:border-primary/50 focus:outline-none transition-colors"
           >
-            <option value="">{autoLabel}</option>
+            {/* The Auto option is prefixed with → so it visually doesn't look
+                like just another currency in the list. Otherwise users can
+                accidentally select an explicit currency that matches their
+                current auto-derived one (e.g. picking "EUR — Euro" while on
+                AMS origin) and lock in an override that doesn't follow when
+                they switch origin. */}
+            <option value="">→ {autoLabel}</option>
+            <option value="" disabled>──────────</option>
             {sortedCurrencies.map((c) => (
               <option key={c.code} value={c.code}>
                 {c.code} — {c.name} ({c.symbol})
@@ -66,7 +79,9 @@ export function ProfilePreferences({ profile, onChange }: Props) {
             ))}
           </select>
           <span className="text-[11px] text-on-surface-variant/60 leading-snug">
-            Pick a currency, or leave on Auto to use your origin airport&rsquo;s.
+            {prefs.currency
+              ? `Locked to ${prefs.currency}. Picking the top "Auto" option follows your browser locale and origin airport.`
+              : "Auto: prefers your browser locale, falls back to the origin airport. Pick a currency below to override."}
           </span>
         </label>
 

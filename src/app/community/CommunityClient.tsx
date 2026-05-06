@@ -15,10 +15,10 @@ export function CommunityClient() {
   const [activeTab, setActiveTab] = useState<SectionTab>("feed");
 
   return (
-    <>
+    <div className="min-h-screen flex flex-col">
       <TopNav activeTab="community" />
 
-      <main className="pt-24 pb-32">
+      <main className="pt-24 pb-32 flex-1">
         <CommunityHero activeTab={activeTab} onTabChange={setActiveTab} />
 
         {/* Mobile: show active tab only */}
@@ -41,7 +41,7 @@ export function CommunityClient() {
                 <h3 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-4">
                   Top Riders
                 </h3>
-                <UserProfiles />
+                <UserProfiles compact />
               </div>
             )}
             {activeTab !== "feed" && (
@@ -58,6 +58,6 @@ export function CommunityClient() {
 
       <Footer />
       <BottomNav />
-    </>
+    </div>
   );
 }

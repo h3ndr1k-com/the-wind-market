@@ -172,7 +172,7 @@ export function SpotAlertButton({
         e.stopPropagation();
         setState(profile?.email ? "form" : "needs-email");
       }}
-      className={`inline-flex items-center gap-1.5 ${pad} rounded-lg ${fontSize} font-bold tracking-widest uppercase border border-outline-variant/40 text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors`}
+      className={`inline-flex items-center gap-1.5 ${pad} rounded-lg ${fontSize} font-bold tracking-widest uppercase border-2 border-white/20 text-on-surface-variant hover:text-primary hover:border-primary/60 transition-colors`}
     >
       <span className="material-symbols-outlined text-sm">
         {state === "error" ? "error" : "notifications"}

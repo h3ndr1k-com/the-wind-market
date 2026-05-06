@@ -254,19 +254,22 @@ export function QuiverRecommendation({
         </div>
       ) : (
         <>
-          {/* Wind Distribution — share of forecast hours per speed bracket.
-              Independent from Riding Time below; tells the user "what kind of
-              wind is even in the forecast" before the per-kite breakdown. */}
-          <h3 className="font-headline text-xs font-bold uppercase tracking-[0.2em] text-on-surface-variant mb-3 flex items-center justify-between gap-2">
-            <span>Wind Distribution · {distributionLabel}</span>
-            <span className="text-[10px] text-on-surface-variant/60 normal-case tracking-normal">
-              speed in kts
-            </span>
-          </h3>
-          <TotalRidingTimeBar distribution={distribution.distribution} />
+          {/* Wind Distribution — own bordered card. Share of forecast hours
+              per speed bracket. Independent from Riding Time below. */}
+          <div className="rounded-xl border-2 border-white/20 p-4 mb-4">
+            <h3 className="font-headline text-sm font-bold uppercase tracking-[0.2em] text-on-surface mb-3 flex items-center justify-between gap-2">
+              <span>Wind Distribution · {distributionLabel}</span>
+              <span className="text-xs text-on-surface/85 normal-case tracking-normal font-semibold">
+                speed in kts
+              </span>
+            </h3>
+            <TotalRidingTimeBar distribution={distribution.distribution} />
+          </div>
 
-          <div className="mt-8 pt-6 border-t border-outline-variant/20">
-            <h3 className="font-headline text-xs font-bold uppercase tracking-[0.2em] text-on-surface-variant mb-4">
+          {/* Riding Time — own bordered card. Per-kite coverage of the
+              forecast window using the user's quiver. */}
+          <div className="rounded-xl border-2 border-white/20 p-4">
+            <h3 className="font-headline text-sm font-bold uppercase tracking-[0.2em] text-on-surface mb-4">
               Riding Time · Your Quiver
             </h3>
 
@@ -284,7 +287,7 @@ export function QuiverRecommendation({
               </div>
             )}
 
-            <p className="text-[10px] text-on-surface-variant/70 mt-5 uppercase tracking-wider">
+            <p className="text-sm text-on-surface mt-5 font-medium">
               Based on {weightKg}kg rider
               {usingDefaultWeight ? " (default)" : ""}
               {result ? ` · ${result.rideableHours} of ${result.daytimeHours} forecast hours rideable` : ""}
@@ -323,7 +326,7 @@ function TotalRidingTimeBar({
           className="flex-1 flex flex-col items-center"
           title={`${d.bracket.label}: ${Math.round(d.pct)}%`}
         >
-          <span className="text-[10px] md:text-xs font-bold text-on-surface-variant mb-1.5 whitespace-nowrap">
+          <span className="text-xs md:text-sm font-bold text-on-surface mb-1.5 whitespace-nowrap">
             {d.bracket.short}
           </span>
           <div className={`w-full h-3 rounded-[2px] ${d.bracket.bgClass}`} />
@@ -421,14 +424,14 @@ function NoKitesFallback({
           <div className="text-[10px] uppercase font-bold text-primary tracking-wider mb-1">
             {sport === "wing" ? "Suggested wing" : sport === "windsurf" ? "Suggested sail" : "Suggested kite"}
           </div>
-          <div className="text-xs text-on-surface-variant">
-            <span className="font-bold text-on-surface">{ridingPct}%</span> riding
+          <div className="text-sm text-on-surface font-medium">
+            <span className="font-bold">{ridingPct}%</span> riding
             time · based on {weightKg}kg rider
           </div>
         </div>
       </div>
 
-      <div className="rounded-xl border border-outline-variant/30 bg-surface-container/60 p-4">
+      <div className="rounded-xl border-2 border-white/20 bg-surface-container/60 p-4">
         <p className="text-xs text-on-surface-variant mb-2">
           Add your kites in your profile to see riding time for each one.
         </p>

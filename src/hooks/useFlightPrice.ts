@@ -34,8 +34,10 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
   const effectiveCurrency = opts.currency ?? resolvedCurrency;
 
   useEffect(() => {
-    // FAIL-01: missing origin → immediate null return, zero network requests
-    if (!opts.origin || !opts.depart) {
+    // FAIL-01: missing origin/destination/depart → immediate null return,
+    // zero network requests. Some kite spots have no nearestAirport assigned
+    // (empty string), which would otherwise 400 the API every render.
+    if (!opts.origin || !opts.destination || !opts.depart) {
       setPrice(null);
       setLoading(false);
       setError(null);

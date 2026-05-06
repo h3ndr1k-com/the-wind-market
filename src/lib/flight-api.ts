@@ -11,14 +11,21 @@ const DUFFEL_BASE_URL = "https://api.duffel.com";
 const DUFFEL_TOKEN = process.env.DUFFEL_ACCESS_TOKEN ?? "";
 const DUFFEL_VERSION = process.env.DUFFEL_API_VERSION ?? "v2";
 
+// Duffel test tokens (`duffel_test_*`) return fictional "Duffel Airways"
+// offers at arbitrary prices for sandbox testing. They must NEVER reach
+// users — even as a fallback. We treat the chain as "Duffel-disabled"
+// whenever the token starts with the test prefix, so empty SerpAPI/Amadeus
+// results show "—" instead of a fake price.
+const DUFFEL_IS_LIVE = !!DUFFEL_TOKEN && !DUFFEL_TOKEN.startsWith("duffel_test_");
+
 // Source-of-truth chain for live prices:
 //   1. SerpAPI Google Flights — the same prices users see on google.com/flights.
 //      Best accuracy, no booking. Free 250/mo, scaling to paid above that.
 //   2. Amadeus Self-Service — broader GDS coverage than Duffel for legacy/intl
 //      carriers. Sign-ups are closed to new indie devs (May 2026), but kept
 //      wired up for any account that already has keys.
-//   3. Duffel — last-resort fallback, also the v3 booking path. Test token
-//      returns sandbox-only "Duffel Airways" data; live token requires KYC.
+//   3. Duffel LIVE — last-resort fallback. Only reached when token is a real
+//      live token; test tokens are skipped to avoid showing sandbox prices.
 //
 // First source that returns a non-null offer wins. Each source is independently
 // gated by its env var so a missing key just skips that source silently.
@@ -226,10 +233,34 @@ export async function fetchCheapestPrice(
     }
   }
 
-  // --- Mock mode: no Duffel token AND Amadeus didn't resolve ---
-  if (!DUFFEL_TOKEN) {
+  // --- No live source remaining ---
+  // Three sub-cases:
+  //   (a) Duffel live → fall through to the Duffel block below
+  //   (b) Duffel test token → return null (sandbox data must NOT be shown
+  //       to users — that's what produced "Duffel Airways $62" for routes
+  //       SerpAPI/Amadeus didn't have)
+  //   (c) No Duffel token at all → mock for fresh-dev convenience
+  if (!DUFFEL_IS_LIVE) {
+    if (DUFFEL_TOKEN) {
+      // Test token present, but we refuse to surface sandbox prices.
+      console.log(
+        `[flight-api] no_live_source origin=${origin} dest=${destination} depart=${depart} (Duffel is test-only; not shown)`
+      );
+      FLIGHT_CACHE.set(cacheKey, {
+        result: null,
+        reason: "no_source",
+        fetchedAt: now,
+      });
+      return {
+        price: null,
+        reason: "no_source",
+        cachedAt: new Date(now).toISOString(),
+        stale: false,
+      };
+    }
+    // Truly nothing configured — mock so a fresh dev still sees a populated UI.
     console.log(
-      `[duffel] mock=true origin=${origin} dest=${destination} depart=${depart} (no DUFFEL_ACCESS_TOKEN set)`
+      `[duffel] mock=true origin=${origin} dest=${destination} depart=${depart} (no API tokens configured)`
     );
     const price = generateMockPrice(
       origin,
@@ -251,7 +282,7 @@ export async function fetchCheapestPrice(
     };
   }
 
-  // --- Fallback source: Duffel (also v3 booking source) ---
+  // --- Last-resort source: Duffel LIVE (also v3 booking source) ---
   callCount++;
   const callId = callCount;
   const start = Date.now();

@@ -265,7 +265,7 @@ function WindValueForSpotContent({
   // of 14, i.e. below the 5-day minimum viable trip).
   if (total > 0 && kiteableDaysPct < KITEABLE_MIN_PCT) {
     return (
-      <div className="bg-surface-container px-4 py-3 md:px-5 rounded-xl border border-outline-variant/20 flex flex-col gap-1.5 h-full justify-center shadow-sm">
+      <div className="bg-surface-container px-4 py-3 md:px-5 rounded-xl border-2 border-white/20 flex flex-col gap-1.5 h-full justify-center shadow-sm">
         <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
           Wind Value
         </span>
@@ -425,8 +425,11 @@ function BestSeasonTileContent({ spot, hourly }: BestSeasonTileProps) {
   const periodText = periodLabel ?? "Next 14 Days";
   const seasonText = getBestSeasonLabel(spot);
 
+  // Returns a Fragment so Best Season + Trip Date become two sibling grid
+  // cells in the parent's 4-col layout — keeps spacing even with the other
+  // top-card items rather than cramming both into one column.
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <>
       <div className="flex flex-col gap-1.5">
         <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
           Best Season
@@ -447,13 +450,13 @@ function BestSeasonTileContent({ spot, hourly }: BestSeasonTileProps) {
           </span>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
 function BestSeasonTile({ spot, hourly }: BestSeasonTileProps) {
   const fallback = (
-    <div className="grid grid-cols-2 gap-3">
+    <>
       <div className="flex flex-col gap-1.5">
         <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
           Best Season
@@ -474,7 +477,7 @@ function BestSeasonTile({ spot, hourly }: BestSeasonTileProps) {
           </span>
         </div>
       </div>
-    </div>
+    </>
   );
   return (
     <Suspense fallback={fallback}>
@@ -652,8 +655,8 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           {/* Spot Overview & Wind Value combined into a cohesive 2-card block.
               This replaces the 4 separate info cards to make it easier on the eyes. */}
           <section className="grid md:grid-cols-3 gap-3 md:gap-4">
-            <div className="md:col-span-2 bg-surface-container px-4 py-3 md:px-5 border border-outline-variant/20 shadow-sm flex flex-col justify-center rounded-xl">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="md:col-span-2 bg-surface-container px-4 py-3 md:px-5 border-2 border-white/20 shadow-sm flex flex-col justify-center rounded-xl">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 {/* Skill Levels */}
                 <div className="flex flex-col gap-1.5">
                   <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
@@ -717,7 +720,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           {/* Score Breakdown */}
           <section className="grid md:grid-cols-2 gap-6">
             {/* Riding Time & Quiver & Wind Rose */}
-            <div className="bg-surface-container p-6 md:p-8 rounded-xl border border-outline-variant/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
+            <div className="bg-surface-container p-6 md:p-8 rounded-xl border-2 border-white/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
               <div className="flex flex-col h-full justify-between md:col-span-3">
                 <QuiverForPeriod hourly={hourly} />
 
@@ -749,7 +752,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                 </div>
 
                 {/* Sexy 14-Day Toggle Slider */}
-                <div className="w-full max-w-[360px] bg-surface-container rounded-2xl p-4 shadow-sm border border-outline-variant/20 mt-2">
+                <div className="w-full max-w-[360px] bg-surface-container rounded-2xl p-4 shadow-sm border-2 border-white/20 mt-2">
                   <div className="flex justify-between items-end w-full mb-5">
                     <button
                       onClick={() => setRoseDayIndex(-1)}
@@ -769,7 +772,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                   
                   <div className="relative w-full h-8 flex items-center group">
                     {/* Custom Track */}
-                    <div className="absolute left-0 right-0 h-2 bg-surface-dim rounded-full overflow-hidden shadow-inner border border-outline-variant/10">
+                    <div className="absolute left-0 right-0 h-2 bg-surface-dim rounded-full overflow-hidden shadow-inner border-2 border-white/20">
                       <div 
                         className="absolute left-0 top-0 bottom-0 bg-primary transition-all duration-150 ease-out" 
                         style={{ width: `${((roseDayIndex + 1) / days.length) * 100}%` }}

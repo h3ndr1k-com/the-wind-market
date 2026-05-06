@@ -160,7 +160,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
   const ROW_LABEL_PX = 100;
 
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-outline-variant/20 bg-surface-container-low">
+    <div className="w-full overflow-hidden rounded-xl border-2 border-white/20 bg-surface-container-low">
       {/* Single scroll container — day tabs + table scroll together so the
           date strip and the data columns stay aligned. Previously the tabs
           lived outside this scroller, which left the dates frozen in place
@@ -193,7 +193,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
           <thead>
             {/* Time row */}
             <tr>
-              <th className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-left text-[10px] text-on-surface-variant uppercase tracking-wider font-medium whitespace-nowrap min-w-[100px]">
+              <th className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-left text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap min-w-[100px]">
                 Interval
               </th>
               {days.map((day, dayIdx) =>
@@ -205,7 +205,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                     } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
                     onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                   >
-                    <span className="text-on-surface-variant">
+                    <span className="text-on-surface font-semibold">
                       {String(INTERVALS[hourIdx]).padStart(2, "0")}
                     </span>
                   </th>
@@ -216,7 +216,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
           <tbody>
             {/* Kite size row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-[10px] text-on-surface-variant uppercase tracking-wider font-medium whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
                 Kite size
               </td>
               {days.map((day, dayIdx) =>
@@ -253,7 +253,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Wind direction row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-[10px] text-on-surface-variant uppercase tracking-wider font-medium whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
                 Direction
               </td>
               {days.map((day, dayIdx) =>
@@ -267,7 +267,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                   >
                     {h ? (
                       <span
-                        className="inline-block text-on-surface-variant text-sm"
+                        className="inline-block text-on-surface text-base font-bold"
                         style={{ transform: `rotate(${h.windDirectionDeg + 180}deg)` }}
                         title={`${h.windDirectionDeg}°`}
                       >
@@ -281,7 +281,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Wind speed row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-[10px] text-on-surface-variant uppercase tracking-wider font-medium whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
                 Wind (kts)
               </td>
               {days.map((day, dayIdx) =>
@@ -308,7 +308,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Gust row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-[10px] text-on-surface-variant uppercase tracking-wider font-medium whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
                 Gusts (kts)
               </td>
               {days.map((day, dayIdx) =>
@@ -335,7 +335,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Temperature row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-[10px] text-on-surface-variant uppercase tracking-wider font-medium whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
                 Temp (°C)
               </td>
               {days.map((day, dayIdx) =>
@@ -360,7 +360,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Precipitation row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-[10px] text-on-surface-variant uppercase tracking-wider font-medium whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
                 Rain (mm)
               </td>
               {days.map((day, dayIdx) =>
@@ -388,7 +388,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Moon phase row — one per day, spans all intervals */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-[10px] text-on-surface-variant uppercase tracking-wider font-medium whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
                 Moon
               </td>
               {days.map((day, dayIdx) => {
@@ -414,7 +414,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
       {/* Wind speed legend */}
       <div className="flex items-center gap-3 px-4 py-2 border-t border-outline-variant/10 overflow-x-auto no-scrollbar">
-        <span className="text-[9px] text-on-surface-variant uppercase tracking-wider shrink-0">Wind scale</span>
+        <span className="text-[10px] text-on-surface font-semibold uppercase tracking-wider shrink-0">Wind scale</span>
         {[
           { label: "<10", bg: getWindSpeedColor(5) },
           { label: "10-14", bg: getWindSpeedColor(12) },
@@ -425,10 +425,10 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
         ].map(({ label, bg }) => (
           <div key={label} className="flex items-center gap-1 shrink-0">
             <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: bg }} />
-            <span className="text-[9px] text-on-surface-variant font-mono">{label}</span>
+            <span className="text-[10px] text-on-surface font-semibold font-mono">{label}</span>
           </div>
         ))}
-        <span className="text-[9px] text-on-surface-variant ml-1 shrink-0">kts</span>
+        <span className="text-[10px] text-on-surface font-semibold ml-1 shrink-0">kts</span>
       </div>
     </div>
   );

@@ -207,15 +207,36 @@ html.light body {
   background-attachment: fixed;
 }
 
+/* Light-mode adaptations for utilities tuned for dark mode. The white-on-low-
+   alpha borders disappear on light surfaces, so we flip them to dark-on-low-
+   alpha. The hardcoded dark-blue search card bg becomes white so the card
+   "lights up" properly in light mode. */
+html.light .border-white\/15 {
+  border-color: rgba(0, 0, 0, 0.12);
+}
+html.light .border-white\/20 {
+  border-color: rgba(0, 0, 0, 0.15);
+}
+html.light .border-white\/40 {
+  border-color: rgba(0, 0, 0, 0.30);
+}
+html.light .bg-\[\#0c162a\] {
+  background-color: #ffffff;
+}
+
 @layer components {
 
   .glass-card,
   .glass-panel {
-    background: rgba(30, 30, 30, 0.45);
+    /* Solid dark blue at high opacity — reads as a real surface, not a
+       see-through veil. Backdrop saturate still enriches what little bleeds
+       through, giving the card visual depth without being transparent. */
+    background: rgba(12, 22, 42, 0.88);
     backdrop-filter: blur(24px) saturate(1.5);
     -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    border: 1px solid rgba(94, 92, 230, 0.4);
-    /* Tertiary (#5e5ce6) outline */
+    /* 2px white border at low alpha — visible on every card across the app,
+       gives surfaces clear definition against the dark background. */
+    border: 2px solid rgba(255, 255, 255, 0.20);
   }
 
   html.light .glass-card,

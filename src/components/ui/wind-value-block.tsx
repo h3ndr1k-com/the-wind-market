@@ -35,7 +35,7 @@ export function WindValueBlock({
   }
 
   return (
-    <div className="bg-surface-container px-4 py-3 md:px-5 rounded-xl border border-outline-variant/20 shadow-sm flex flex-col justify-center h-full gap-2">
+    <div className="bg-surface-container px-4 py-3 md:px-5 rounded-xl border-2 border-white/20 shadow-sm flex flex-col justify-center h-full gap-2">
       <div>
         <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
           {WIND_VALUE_LABEL}

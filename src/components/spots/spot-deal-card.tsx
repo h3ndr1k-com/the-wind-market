@@ -159,7 +159,7 @@ export function SpotDealCard({
   })();
 
   return (
-    <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 hover:border-primary/30 transition-all duration-300 overflow-hidden group">
+    <div className="bg-surface-container-low rounded-2xl border-2 border-white/20 hover:border-white/40 transition-all duration-300 overflow-hidden group">
       <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-60 group-hover:opacity-100 transition-opacity" />
 
       <div className="p-6">

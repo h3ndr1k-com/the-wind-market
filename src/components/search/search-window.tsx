@@ -138,17 +138,20 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
 
   return (
     <div className="w-full">
-      <div className="glass-card rounded-2xl border border-outline-variant/20 overflow-hidden">
+      {/* Solid dark blue, NOT a glass card — unified single surface so the
+          inner fields (which now have no background, just borders) sit on
+          one consistent color rather than nested translucent layers. */}
+      <div className="rounded-2xl overflow-hidden border-2 border-white/20 bg-[#0c162a]">
         {/* ─── BASIC ─── */}
         <div className="p-5 md:p-6 space-y-4">
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant mb-4">
+          <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-primary mb-4">
             Search
           </h3>
 
           {/* Row 1: Departure + Destination */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Departure */}
-            <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+            <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
               <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
               <div className="flex-1">
                 <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
@@ -159,13 +162,13 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                   placeholder="City or airport"
                   value={filters.departure}
                   onChange={(e) => update({ departure: e.target.value })}
-                  className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none"
+                  className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
                 />
               </div>
             </div>
 
             {/* Destination */}
-            <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+            <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
               <span className="material-symbols-outlined text-tertiary text-xl">pin_drop</span>
               <div className="flex-1">
                 <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
@@ -240,7 +243,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
           {/* Row 2: When */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {/* Date mode toggle */}
-            <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+            <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
               <span className="material-symbols-outlined text-tertiary text-xl">event</span>
               <div className="flex-1">
                 <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-1">
@@ -252,7 +255,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                     className={`px-3 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
                       filters.dateMode === "fixed"
                         ? "bg-primary text-on-primary"
-                        : "bg-surface-container text-on-surface-variant hover:text-on-surface"
+                        : "bg-surface-container text-on-surface/80 hover:text-on-surface"
                     }`}
                   >
                     Fixed
@@ -262,7 +265,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                     className={`px-3 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
                       filters.dateMode === "flex"
                         ? "bg-primary text-on-primary"
-                        : "bg-surface-container text-on-surface-variant hover:text-on-surface"
+                        : "bg-surface-container text-on-surface/80 hover:text-on-surface"
                     }`}
                   >
                     Flex
@@ -274,7 +277,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             {filters.dateMode === "fixed" ? (
               <>
                 {/* Depart date */}
-                <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
                   <span className="material-symbols-outlined text-tertiary text-xl">calendar_today</span>
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
@@ -289,7 +292,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                   </div>
                 </div>
                 {/* Return date */}
-                <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
                   <span className="material-symbols-outlined text-tertiary text-xl">event_repeat</span>
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
@@ -305,7 +308,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                 </div>
               </>
             ) : (
-              <div className="md:col-span-2 flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+              <div className="md:col-span-2 flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
                 <span className="material-symbols-outlined text-tertiary text-xl">date_range</span>
                 <div className="flex-1">
                   <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
@@ -320,7 +323,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                     onChange={(e) =>
                       update({ tripLength: e.target.value ? Number(e.target.value) : null })
                     }
-                    className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none"
+                    className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
                   />
                 </div>
               </div>
@@ -369,7 +372,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                       className={`px-4 py-2 rounded-lg text-xs font-bold uppercase border transition-colors ${
                         filters.waterFlat
                           ? "bg-primary/20 border-primary text-primary"
-                          : "bg-surface-container border-outline-variant/30 text-on-surface-variant hover:text-on-surface"
+                          : "bg-surface-container border-outline-variant/30 text-on-surface/80 hover:text-on-surface"
                       }`}
                     >
                       Flat
@@ -379,7 +382,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                       className={`px-4 py-2 rounded-lg text-xs font-bold uppercase border transition-colors ${
                         filters.waterWave
                           ? "bg-primary/20 border-primary text-primary"
-                          : "bg-surface-container border-outline-variant/30 text-on-surface-variant hover:text-on-surface"
+                          : "bg-surface-container border-outline-variant/30 text-on-surface/80 hover:text-on-surface"
                       }`}
                     >
                       Wave
@@ -402,7 +405,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                           className={`px-3 py-2 rounded-lg text-xs font-bold uppercase border transition-colors ${
                             filters[key]
                               ? "bg-primary/20 border-primary text-primary"
-                              : "bg-surface-container border-outline-variant/30 text-on-surface-variant hover:text-on-surface"
+                              : "bg-surface-container border-outline-variant/30 text-on-surface/80 hover:text-on-surface"
                           }`}
                         >
                           {level}
@@ -415,7 +418,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
 
               {/* Min wind + Min riding */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
                   <span className="material-symbols-outlined text-tertiary text-xl">air</span>
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
@@ -430,11 +433,11 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                       onChange={(e) =>
                         update({ minWindSpeed: e.target.value ? Number(e.target.value) : null })
                       }
-                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none"
+                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
                     />
                   </div>
                 </div>
-                <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
                   <span className="material-symbols-outlined text-tertiary text-xl">speed</span>
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
@@ -451,7 +454,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                           minRidingTimePct: e.target.value ? Number(e.target.value) : null,
                         })
                       }
-                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none"
+                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
                     />
                   </div>
                 </div>
@@ -490,7 +493,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
               {/* Origin airport — drives flight-price lookups. Type a city
                   name or 3-letter code; the autocomplete commits the IATA
                   on selection so router.push fires once, not per-keystroke. */}
-              <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+              <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
                 <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
                 <div className="flex-1">
                   <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
@@ -500,14 +503,14 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                     value={origin}
                     onChange={onOriginChange}
                     placeholder="City or airport"
-                    className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none"
+                    className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {/* Stops */}
-                <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
                       Max Stops
@@ -528,7 +531,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                 </div>
 
                 {/* Max Duration */}
-                <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
                       Max Duration (hrs)
@@ -544,13 +547,13 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                           maxDurationHrs: e.target.value ? Number(e.target.value) : null,
                         })
                       }
-                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none"
+                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
                     />
                   </div>
                 </div>
 
                 {/* Max Price */}
-                <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
                       Max Price (USD)
@@ -564,7 +567,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                       onChange={(e) =>
                         update({ maxPriceUsd: e.target.value ? Number(e.target.value) : null })
                       }
-                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none"
+                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
                     />
                   </div>
                 </div>
@@ -572,7 +575,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {/* Airlines */}
-                <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
                       Preferred Airlines
@@ -589,13 +592,13 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                             .filter(Boolean),
                         })
                       }
-                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none"
+                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
                     />
                   </div>
                 </div>
 
                 {/* Max trip length */}
-                <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
                       Max Trip Length (days)
@@ -611,7 +614,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                           maxTripLength: e.target.value ? Number(e.target.value) : null,
                         })
                       }
-                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none"
+                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
                     />
                   </div>
                 </div>
