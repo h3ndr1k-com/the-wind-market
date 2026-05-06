@@ -21,6 +21,7 @@ import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { SpotDealCard } from "@/components/spots/spot-deal-card";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
+import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
 
@@ -467,9 +468,6 @@ export function DealsClient({ spots }: DealsClientProps) {
     <>
       <TopNav />
 
-      {/* Background (gradient + glow blobs + wind animation) is now mounted
-          globally via <WindBackground /> in app/layout.tsx — no per-page wash
-          needed. <main> stays transparent so the global layer shows through. */}
       <main className="pt-16 pb-16 min-h-screen relative">
         {/* Hero — sits on top of the page-wide wash. No own background,
             no border-bottom, so it dissolves into the body instead of
@@ -527,13 +525,11 @@ export function DealsClient({ spots }: DealsClientProps) {
                     <span className="block text-[9px] uppercase font-bold text-tertiary tracking-widest leading-none">
                       Flying from
                     </span>
-                    <input
-                      type="text"
-                      placeholder="e.g. AMS, JFK, YUL"
+                    <AirportAutocomplete
                       value={origin}
-                      onChange={(e) => setOrigin(e.target.value.toUpperCase().slice(0, 3))}
-                      maxLength={3}
-                      className="bg-transparent w-full text-base font-bold text-on-surface placeholder:text-outline/60 outline-none uppercase tracking-widest mt-0.5"
+                      onChange={(iata) => setOrigin(iata)}
+                      placeholder="City or airport"
+                      className="bg-transparent w-full text-base font-bold text-on-surface placeholder:text-outline/60 outline-none mt-0.5"
                     />
                   </div>
                   {origin && (

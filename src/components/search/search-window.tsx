@@ -9,6 +9,7 @@ import {
   Region,
   KiteSpot,
 } from "@/types";
+import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 
 const REGIONS: Region[] = [
   "North America",
@@ -486,20 +487,20 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             }`}
           >
             <div className="px-5 md:px-6 pb-5 space-y-3">
-              {/* Origin Airport (IATA) — drives flight-price lookups */}
+              {/* Origin airport — drives flight-price lookups. Type a city
+                  name or 3-letter code; the autocomplete commits the IATA
+                  on selection so router.push fires once, not per-keystroke. */}
               <div className="flex items-center gap-3 px-4 py-3 bg-surface-bright/40 rounded-xl border border-outline-variant/30">
                 <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
                 <div className="flex-1">
                   <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                    Your Airport (IATA)
+                    Your Airport
                   </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. AMS, JFK, YUL"
+                  <AirportAutocomplete
                     value={origin}
-                    onChange={(e) => onOriginChange(e.target.value.toUpperCase().slice(0, 3))}
-                    maxLength={3}
-                    className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none uppercase"
+                    onChange={onOriginChange}
+                    placeholder="City or airport"
+                    className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-outline outline-none"
                   />
                 </div>
               </div>

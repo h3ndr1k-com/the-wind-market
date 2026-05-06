@@ -152,3 +152,183 @@ export async function fetchPriceAnalysis(
   ANALYTICS_CACHE.set(key, { data: quartiles, fetchedAt: Date.now() });
   return quartiles;
 }
+
+// ── Flight Offers Search ──────────────────────────────────────────────
+// Amadeus Self-Service offers broader inventory than Duffel for "look but
+// don't book" pricing. Used as the primary live-price source on the deals
+// page. Self-Service tier prices are not always bookable end-to-end — for
+// real bookings (v3+) the app falls back to Duffel or upgrades to Amadeus
+// Production. Docs: https://developers.amadeus.com/self-service/category/flights/api-doc/flight-offers-search
+//
+// Coverage caveats (vs Duffel): Amadeus has stronger GDS coverage (legacy
+// carriers, transatlantic, Asia-Pacific) but weaker LCC/ULCC content.
+// For Phase 2 testing with kite destinations this is the right trade.
+
+export interface AmadeusOfferResult {
+  amount: string;
+  currency: string;
+  offerId: string;
+  outboundStops: number;
+  outboundDurationMin?: number;
+  outboundDepartTime?: string;
+  carrier?: string;
+  carrierIata?: string;
+  lastTicketingDate: string | null;
+}
+
+interface CachedAmadeusOffer {
+  result: AmadeusOfferResult | null;
+  fetchedAt: number;
+}
+
+const OFFERS_CACHE = new Map<string, CachedAmadeusOffer>();
+const OFFERS_TTL = 10 * 60 * 1000; // 10 min, matches Duffel cache
+
+function offersCacheKey(
+  origin: string,
+  destination: string,
+  depart: string,
+  returnDate: string | undefined,
+  adults: number,
+  currency: string
+): string {
+  return [origin, destination, depart, returnDate ?? "OW", adults, currency]
+    .join("|")
+    .toUpperCase();
+}
+
+function parseISODurationToMinutes(iso: string | undefined): number | undefined {
+  if (!iso) return undefined;
+  const m = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/);
+  if (!m) return undefined;
+  const hours = m[1] ? Number(m[1]) : 0;
+  const minutes = m[2] ? Number(m[2]) : 0;
+  return hours * 60 + minutes;
+}
+
+interface AmadeusFlightOffer {
+  id: string;
+  lastTicketingDate?: string;
+  price: { total: string; currency: string };
+  itineraries: Array<{
+    duration?: string;
+    segments: Array<{
+      departure: { iataCode: string; at: string };
+      arrival: { iataCode: string; at: string };
+      carrierCode: string;
+      operating?: { carrierCode?: string };
+    }>;
+  }>;
+  validatingAirlineCodes?: string[];
+}
+
+interface AmadeusFlightOffersResponse {
+  data?: AmadeusFlightOffer[];
+  dictionaries?: { carriers?: Record<string, string> };
+}
+
+/**
+ * Fetch the cheapest Amadeus flight offer for a route, capped at one
+ * connection per slice (so no 3-stop nightmares). Returns null when:
+ *   - credentials missing
+ *   - Amadeus API errors
+ *   - no offers available within the 1-stop constraint
+ *
+ * Callers should treat null as "Amadeus has nothing for this route" and
+ * fall back to Duffel or display "—".
+ */
+export async function fetchAmadeusCheapestOffer(
+  origin: string,
+  destination: string,
+  depart: string,
+  returnDate: string | undefined,
+  adults: number,
+  currency: string
+): Promise<AmadeusOfferResult | null> {
+  const key = offersCacheKey(origin, destination, depart, returnDate, adults, currency);
+  const now = Date.now();
+  const cached = OFFERS_CACHE.get(key);
+  if (cached && now - cached.fetchedAt < OFFERS_TTL) {
+    return cached.result;
+  }
+
+  const token = await getAccessToken();
+  if (!token) return null;
+
+  const url = new URL(`${AMADEUS_BASE_URL}/v2/shopping/flight-offers`);
+  url.searchParams.set("originLocationCode", origin.toUpperCase());
+  url.searchParams.set("destinationLocationCode", destination.toUpperCase());
+  url.searchParams.set("departureDate", depart);
+  if (returnDate) url.searchParams.set("returnDate", returnDate);
+  url.searchParams.set("adults", String(adults));
+  url.searchParams.set("currencyCode", currency.toUpperCase());
+  // Cap response size — we only need the cheapest few. Higher max raises
+  // latency and quota burn without changing the answer.
+  url.searchParams.set("max", "20");
+
+  const start = Date.now();
+  const res = await fetch(url.toString(), {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const latencyMs = Date.now() - start;
+
+  if (!res.ok) {
+    // 400/404 here typically means no offers for this route+date combo
+    // (impossible date, route doesn't exist). Cache null so retries don't
+    // hammer the endpoint for niche routes.
+    console.log(
+      `[amadeus] offers_error status=${res.status} origin=${origin} dest=${destination} depart=${depart} latency_ms=${latencyMs}`
+    );
+    OFFERS_CACHE.set(key, { result: null, fetchedAt: now });
+    return null;
+  }
+
+  const json = (await res.json()) as AmadeusFlightOffersResponse;
+  const offers = json.data ?? [];
+
+  // Filter to ≤1 stop per slice (matches the Duffel max_connections=1 fix).
+  // Amadeus doesn't expose this as a request param — it's a post-filter.
+  const sane = offers.filter((o) =>
+    o.itineraries.every((it) => it.segments.length <= 2)
+  );
+
+  if (sane.length === 0) {
+    console.log(
+      `[amadeus] offers_empty_after_filter origin=${origin} dest=${destination} depart=${depart} raw=${offers.length} latency_ms=${latencyMs}`
+    );
+    OFFERS_CACHE.set(key, { result: null, fetchedAt: now });
+    return null;
+  }
+
+  // Cheapest by total price, parsed for numeric ordering.
+  sane.sort((a, b) => parseFloat(a.price.total) - parseFloat(b.price.total));
+  const cheapest = sane[0];
+
+  const outbound = cheapest.itineraries[0];
+  const outboundSegments = outbound?.segments ?? [];
+  const outboundStops = outboundSegments.length > 0 ? outboundSegments.length - 1 : 0;
+  const carrierIata =
+    outboundSegments[0]?.carrierCode ?? cheapest.validatingAirlineCodes?.[0];
+  const carrier = carrierIata
+    ? json.dictionaries?.carriers?.[carrierIata] ?? carrierIata
+    : undefined;
+
+  const result: AmadeusOfferResult = {
+    amount: cheapest.price.total,
+    currency: cheapest.price.currency,
+    offerId: cheapest.id,
+    outboundStops,
+    outboundDurationMin: parseISODurationToMinutes(outbound?.duration),
+    outboundDepartTime: outboundSegments[0]?.departure.at,
+    carrier,
+    carrierIata,
+    lastTicketingDate: cheapest.lastTicketingDate ?? null,
+  };
+
+  console.log(
+    `[amadeus] offers_ok origin=${origin} dest=${destination} depart=${depart} amount=${result.amount} ${result.currency} stops=${outboundStops} latency_ms=${latencyMs}`
+  );
+
+  OFFERS_CACHE.set(key, { result, fetchedAt: now });
+  return result;
+}

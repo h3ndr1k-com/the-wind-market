@@ -49,7 +49,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased bg-surface-dim text-on-surface selection:bg-primary/30`}
+        className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased text-on-surface selection:bg-primary/30`}
       >
         <ThemeProvider>
           <SportModeProvider>{children}</SportModeProvider>

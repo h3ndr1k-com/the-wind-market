@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function Footer() {
   return (
-    <footer className="bg-surface-container-high w-full py-8 border-t border-outline-variant/30">
+    <footer className="bg-surface-container-high/40 backdrop-blur-md w-full py-8 border-t border-outline-variant/30">
       <div className="flex flex-col md:flex-row justify-between items-center px-8 gap-4">
         <div className="text-xs tracking-wide text-on-surface-variant">
           &copy; {new Date().getFullYear()} The Wind Market

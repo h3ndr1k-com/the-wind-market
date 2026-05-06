@@ -3,11 +3,26 @@
 // DUFFEL_ACCESS_TOKEN is consumed here. It never leaves this module.
 
 import { FlightPrice } from "@/types";
+import { fetchAmadeusCheapestOffer } from "@/lib/amadeus";
+import { fetchSerpapiCheapestOffer, SERPAPI_CONFIGURED } from "@/lib/serpapi-flights";
 
 // --- Config ---
 const DUFFEL_BASE_URL = "https://api.duffel.com";
 const DUFFEL_TOKEN = process.env.DUFFEL_ACCESS_TOKEN ?? "";
 const DUFFEL_VERSION = process.env.DUFFEL_API_VERSION ?? "v2";
+
+// Source-of-truth chain for live prices:
+//   1. SerpAPI Google Flights — the same prices users see on google.com/flights.
+//      Best accuracy, no booking. Free 250/mo, scaling to paid above that.
+//   2. Amadeus Self-Service — broader GDS coverage than Duffel for legacy/intl
+//      carriers. Sign-ups are closed to new indie devs (May 2026), but kept
+//      wired up for any account that already has keys.
+//   3. Duffel — last-resort fallback, also the v3 booking path. Test token
+//      returns sandbox-only "Duffel Airways" data; live token requires KYC.
+//
+// First source that returns a non-null offer wins. Each source is independently
+// gated by its env var so a missing key just skips that source silently.
+const AMADEUS_CONFIGURED = !!process.env.AMADEUS_CLIENT_ID;
 
 // --- In-memory cache (mirrors wind-api.ts pattern) ---
 interface CachedEntry {
@@ -125,7 +140,93 @@ export async function fetchCheapestPrice(
     };
   }
 
-  // --- Mock mode: no token configured ---
+  // --- Primary source: SerpAPI Google Flights ---
+  // Same prices as google.com/flights — the cross-check users do anyway. When
+  // SerpAPI is missing or quota-exhausted, we fall through to Amadeus, then
+  // Duffel. When none are configured, we land in mock mode at the bottom.
+  if (SERPAPI_CONFIGURED) {
+    try {
+      const offer = await fetchSerpapiCheapestOffer(
+        origin,
+        destination,
+        depart,
+        returnDate,
+        adults,
+        currency
+      );
+      if (offer) {
+        const price: FlightPrice = {
+          amount: offer.amount,
+          currency: offer.currency,
+          isRoundTrip: returnDate !== undefined,
+          deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
+          flightOfferId: offer.offerId,
+          lastTicketingDate: offer.lastTicketingDate,
+          outboundStops: offer.outboundStops,
+          outboundDurationMin: offer.outboundDurationMin,
+          outboundDepartTime: offer.outboundDepartTime,
+          carrier: offer.carrier,
+          carrierIata: offer.carrierIata,
+        };
+        FLIGHT_CACHE.set(cacheKey, { result: price, fetchedAt: now });
+        return { price, cachedAt: new Date(now).toISOString(), stale: false };
+      }
+      // SerpAPI returned null — fall through to Amadeus.
+      console.log(
+        `[serpapi] empty origin=${origin} dest=${destination} depart=${depart} — falling back to Amadeus/Duffel`
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "unknown";
+      console.warn(
+        `[serpapi] error origin=${origin} dest=${destination} depart=${depart} msg=${msg} — falling back to Amadeus/Duffel`
+      );
+    }
+  }
+
+  // --- Secondary source: Amadeus Self-Service ---
+  // Broader GDS inventory than Duffel for legacy/intl carriers. Skipped
+  // when no credentials configured (the typical case post-2025 since
+  // Amadeus closed self-service signup).
+  if (AMADEUS_CONFIGURED) {
+    try {
+      const offer = await fetchAmadeusCheapestOffer(
+        origin,
+        destination,
+        depart,
+        returnDate,
+        adults,
+        currency
+      );
+      if (offer) {
+        const price: FlightPrice = {
+          amount: offer.amount,
+          currency: offer.currency,
+          isRoundTrip: returnDate !== undefined,
+          deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
+          flightOfferId: offer.offerId,
+          lastTicketingDate: offer.lastTicketingDate,
+          outboundStops: offer.outboundStops,
+          outboundDurationMin: offer.outboundDurationMin,
+          outboundDepartTime: offer.outboundDepartTime,
+          carrier: offer.carrier,
+          carrierIata: offer.carrierIata,
+        };
+        FLIGHT_CACHE.set(cacheKey, { result: price, fetchedAt: now });
+        return { price, cachedAt: new Date(now).toISOString(), stale: false };
+      }
+      // Amadeus returned null — log and fall through to Duffel as backup.
+      console.log(
+        `[amadeus] empty origin=${origin} dest=${destination} depart=${depart} — falling back to Duffel`
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "unknown";
+      console.warn(
+        `[amadeus] error origin=${origin} dest=${destination} depart=${depart} msg=${msg} — falling back to Duffel`
+      );
+    }
+  }
+
+  // --- Mock mode: no Duffel token AND Amadeus didn't resolve ---
   if (!DUFFEL_TOKEN) {
     console.log(
       `[duffel] mock=true origin=${origin} dest=${destination} depart=${depart} (no DUFFEL_ACCESS_TOKEN set)`
@@ -150,17 +251,21 @@ export async function fetchCheapestPrice(
     };
   }
 
-  // --- Live mode: call Duffel ---
+  // --- Fallback source: Duffel (also v3 booking source) ---
   callCount++;
   const callId = callCount;
   const start = Date.now();
 
   try {
-    const slices: Array<{ origin: string; destination: string; departure_date: string }> = [
-      { origin, destination, departure_date: depart },
+    // max_connections=1 caps each slice at one connection so we don't return
+    // 3-stop, 18-hour itineraries just because they're a few dollars cheaper.
+    // Without this, YYZ→AUA returns $287 for a multi-stop nightmare while the
+    // realistic 1-stop or nonstop price is $700+. Set per-slice (Duffel API).
+    const slices: Array<{ origin: string; destination: string; departure_date: string; max_connections: number }> = [
+      { origin, destination, departure_date: depart, max_connections: 1 },
     ];
     if (returnDate) {
-      slices.push({ origin: destination, destination: origin, departure_date: returnDate });
+      slices.push({ origin: destination, destination: origin, departure_date: returnDate, max_connections: 1 });
     }
 
     const body = JSON.stringify({

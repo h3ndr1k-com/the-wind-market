@@ -1,11 +1,13 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { RankedSpot } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
 import { getSpotImage } from "@/lib/spot-images";
+import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
+import { StarRating } from "@/components/ui/star-rating";
 
 interface TrendingSpotsProps {
   spots: RankedSpot[];
@@ -43,17 +45,6 @@ function getSkillLabel(spot: RankedSpot): string {
   return "Beginner";
 }
 
-function getScoreColor(score: number): string {
-  if (score >= 80) return "bg-tertiary-container/20 text-tertiary-fixed-dim";
-  if (score >= 60) return "bg-primary-container/20 text-primary";
-  return "bg-surface-container-highest/40 text-on-surface-variant";
-}
-
-function getScoreDotColor(score: number): string {
-  if (score >= 80) return "bg-tertiary-fixed-dim";
-  return "bg-primary";
-}
-
 function SkeletonCard() {
   return (
     <div className="min-w-[280px] md:min-w-[320px] glass-card rounded-2xl overflow-hidden animate-pulse">
@@ -84,6 +75,19 @@ function TrendingCard({ ranked, index }: TrendingCardProps) {
   // until both wind + price had resolved.
   const skillLabel = getSkillLabel(ranked);
 
+  // Canonical 1.0–5.0 Wind Value Score (same metric as deals page). With no
+  // flight cost on the home page, calculateWindValueScore falls back to wind
+  // quality alone — exactly what we want here.
+  const windValueScore = useMemo(
+    () =>
+      calculateWindValueScore({
+        avgWindKts: ranked.avgWindSpeedKts,
+        rideableHoursPct: kiteableHoursPct(ranked.forecast, 12),
+        kiteableDaysPct: ranked.kiteableDaysPct,
+      }),
+    [ranked.avgWindSpeedKts, ranked.forecast, ranked.kiteableDaysPct],
+  );
+
   return (
     <Link
       href={`/spots/${ranked.spot.id}`}
@@ -106,13 +110,12 @@ function TrendingCard({ ranked, index }: TrendingCardProps) {
           </div>
         </div>
         <div className="absolute top-3 right-3">
-          <div
-            className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase flex items-center gap-1 ${getScoreColor(ranked.windScore)}`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${getScoreDotColor(ranked.windScore)}`}
+          <div className="px-2.5 py-1.5 rounded-full bg-surface-container/80 backdrop-blur-sm">
+            <StarRating
+              score={windValueScore.stars}
+              size="xs"
+              showNumeric
             />
-            Score {(ranked.windScore / 10).toFixed(1)}
           </div>
         </div>
       </div>
@@ -183,9 +186,22 @@ export function TrendingSpots({
   // Strong wind is the only filter on the home page. Flight-deal filtering
   // is /deals territory; doing it here cost a per-card price fetch that
   // dominated first-paint latency.
-  const qualified = spots.filter(
-    (r) => r.avgWindSpeedKts >= MIN_TRENDING_WIND_KTS,
-  );
+  // Then rank by Wind Value Score (descending) so the row leads with the
+  // highest-scoring spots — same metric the card badge displays.
+  const qualified = useMemo(() => {
+    return spots
+      .filter((r) => r.avgWindSpeedKts >= MIN_TRENDING_WIND_KTS)
+      .map((r) => ({
+        ranked: r,
+        score: calculateWindValueScore({
+          avgWindKts: r.avgWindSpeedKts,
+          rideableHoursPct: kiteableHoursPct(r.forecast, 12),
+          kiteableDaysPct: r.kiteableDaysPct,
+        }).stars,
+      }))
+      .sort((a, b) => b.score - a.score)
+      .map((x) => x.ranked);
+  }, [spots]);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
