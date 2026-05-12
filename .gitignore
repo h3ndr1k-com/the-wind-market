@@ -36,6 +36,9 @@ yarn-error.log*
 # intermediate/temp files
 .tmp/
 
+# Notion CSV exports (transient — re-exportable from Notion)
+.planning/*.csv
+
 # credentials
 credentials.json
 token.json
