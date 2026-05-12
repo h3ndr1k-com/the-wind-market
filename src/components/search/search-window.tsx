@@ -341,7 +341,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-primary text-lg">kitesurfing</span>
               <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
-                More Kite Options
+                Kite Options
               </span>
             </div>
             <span
@@ -472,7 +472,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-primary text-lg">flight</span>
               <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
-                More Flight Options
+                Flight Options
               </span>
             </div>
             <span
