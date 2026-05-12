@@ -22,6 +22,7 @@ import { Footer } from "@/components/layout/footer";
 import { SpotDealCard } from "@/components/spots/spot-deal-card";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
+import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
 
@@ -702,6 +703,10 @@ export function DealsClient({ spots }: DealsClientProps) {
             </div>
           </div>
         )}
+
+        {/* Quiver nudge — contextual on /deals, kite mode only, hidden if
+            user has any kite gear or has dismissed. See kite-size-nudge.tsx. */}
+        <KiteSizeNudge />
 
         {/* Results — single column at every breakpoint. Two columns on
             wide screens forced the eye to ping-pong; one column reads

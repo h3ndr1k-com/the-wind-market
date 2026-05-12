@@ -1,0 +1,245 @@
+"use client";
+
+import { useMemo, useState, FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useProfile } from "@/hooks/useProfile";
+import { useSportMode, SportMode } from "@/components/providers/sport-mode-provider";
+import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
+import { CURRENCIES } from "@/lib/currencies";
+
+const IATA_RE = /^[A-Z]{3}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const SPORTS: { value: SportMode; label: string; emoji: string }[] = [
+  { value: "kite", label: "Kite", emoji: "🪁" },
+  { value: "wing", label: "Wing", emoji: "🪽" },
+  { value: "windsurf", label: "Windsurf", emoji: "🏄" },
+];
+
+// Curated subset shown first in the currency picker (kiter-relevant majors).
+// Everything else from CURRENCIES is appended below in alphabetical order.
+const TOP_CURRENCIES = ["USD", "EUR", "GBP", "CHF", "CAD", "AUD", "ZAR", "BRL", "MXN"];
+
+export function WelcomeClient() {
+  const router = useRouter();
+  const { setProfile } = useProfile();
+  const { sportMode, setSportMode } = useSportMode();
+
+  const [airport, setAirport] = useState("");
+  const [currency, setCurrency] = useState("USD");
+  const [budget, setBudget] = useState<string>("800");
+  const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const orderedCurrencies = useMemo(() => {
+    const top = TOP_CURRENCIES
+      .map((code) => CURRENCIES.find((c) => c.code === code))
+      .filter((c): c is (typeof CURRENCIES)[number] => Boolean(c));
+    const rest = CURRENCIES
+      .filter((c) => !TOP_CURRENCIES.includes(c.code))
+      .sort((a, b) => a.code.localeCompare(b.code));
+    return { top, rest };
+  }, []);
+
+  const currencySymbol = useMemo(
+    () => CURRENCIES.find((c) => c.code === currency)?.symbol ?? "$",
+    [currency],
+  );
+
+  function validate(): Record<string, string> {
+    const errs: Record<string, string> = {};
+    if (!IATA_RE.test(airport)) {
+      errs.airport = "Pick your home city from the list.";
+    }
+    const budgetNum = Number(budget);
+    if (!Number.isFinite(budgetNum) || budgetNum < 100 || budgetNum > 10000) {
+      errs.budget = "Pick a budget between 100 and 10,000.";
+    }
+    if (!EMAIL_RE.test(email.trim())) {
+      errs.email = "Enter a valid email address.";
+    }
+    return errs;
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const errs = validate();
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+
+    setSubmitting(true);
+    const budgetNum = Number(budget);
+    const emailNorm = email.trim().toLowerCase();
+
+    setSportMode(sportMode);
+    setProfile((prev) => ({
+      ...prev,
+      homeAirport: airport,
+      email: emailNorm,
+      notifications: {
+        ...prev.notifications,
+        // Field is named *Usd for legacy reasons. The number stored here is in
+        // the user's selected currency (`preferences.currency`); display code
+        // formats with that currency, so the visible price stays correct.
+        maxFlightPriceUsd: budgetNum,
+        watchAirport: prev.notifications.watchAirport || airport,
+      },
+      preferences: {
+        ...prev.preferences,
+        currency,
+      },
+    }));
+
+    fetch("/api/profile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: emailNorm, sport: sportMode, homeAirport: airport }),
+    }).catch(() => {});
+
+    router.replace("/");
+  }
+
+  return (
+    <main className="min-h-screen flex items-center justify-center px-6 py-12 bg-background">
+      <div className="w-full max-w-md">
+        <div className="mb-8 text-center">
+          <div className="text-4xl mb-3">🪁</div>
+          <h1 className="text-3xl md:text-4xl font-headline font-black text-on-surface mb-2">
+            Create your profile
+          </h1>
+          <p className="text-sm text-on-surface-variant/80">
+            We use this to show the best wind for your money — personalized to your home city, sport, and budget.
+          </p>
+        </div>
+
+        <form onSubmit={onSubmit} className="space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-on-surface mb-2">Sport</label>
+            <div className="grid grid-cols-3 gap-2">
+              {SPORTS.map((s) => (
+                <button
+                  key={s.value}
+                  type="button"
+                  onClick={() => setSportMode(s.value)}
+                  className={`px-3 py-3 rounded-xl border text-sm font-medium transition ${
+                    sportMode === s.value
+                      ? "border-primary bg-primary/15 text-on-surface"
+                      : "border-outline-variant/40 bg-surface-container/40 text-on-surface-variant hover:border-outline-variant"
+                  }`}
+                >
+                  <div className="text-xl mb-1">{s.emoji}</div>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-on-surface mb-2">Home city</label>
+            <AirportAutocomplete
+              value={airport}
+              onChange={setAirport}
+              placeholder="Type a city — e.g. Berlin, Cape Town, Tarifa"
+              className="w-full px-4 py-3 rounded-xl bg-surface-container/40 border border-outline-variant/40 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary"
+            />
+            {errors.airport ? (
+              <p className="mt-1 text-xs text-red-400">{errors.airport}</p>
+            ) : (
+              <p className="mt-1 text-xs text-on-surface-variant/60">
+                Type your home city and pick from the list. We&apos;ll use the matching airport as your default flight origin.
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="budget" className="block text-sm font-medium text-on-surface mb-2">
+              Trip budget
+            </label>
+            <div className="flex gap-2">
+              <select
+                aria-label="Currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="px-3 py-3 rounded-xl bg-surface-container/40 border border-outline-variant/40 text-on-surface text-sm focus:outline-none focus:border-primary"
+              >
+                <optgroup label="Common">
+                  {orderedCurrencies.top.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.symbol} · {c.code}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="All currencies">
+                  {orderedCurrencies.rest.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.symbol} · {c.code}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+              <div className="relative flex-1">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant/60">
+                  {currencySymbol}
+                </span>
+                <input
+                  id="budget"
+                  type="number"
+                  inputMode="numeric"
+                  min={100}
+                  max={10000}
+                  step={50}
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                  placeholder="800"
+                  className="w-full pl-12 pr-4 py-3 rounded-xl bg-surface-container/40 border border-outline-variant/40 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary"
+                />
+              </div>
+            </div>
+            {errors.budget ? (
+              <p className="mt-1 text-xs text-red-400">{errors.budget}</p>
+            ) : (
+              <p className="mt-1 text-xs text-on-surface-variant/60">
+                Max round-trip flight price you&apos;d consider. We use this to rank spots.
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium text-on-surface mb-2">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full px-4 py-3 rounded-xl bg-surface-container/40 border border-outline-variant/40 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary"
+            />
+            {errors.email ? (
+              <p className="mt-1 text-xs text-red-400">{errors.email}</p>
+            ) : (
+              <p className="mt-1 text-xs text-on-surface-variant/60">
+                We&apos;ll only email you about beta updates and wind/price alerts. No spam, ever.
+              </p>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full px-6 py-3 rounded-xl bg-primary text-on-primary font-semibold transition hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {submitting ? "Creating…" : "Find my wind"}
+          </button>
+
+          <p className="text-center text-xs text-on-surface-variant/50">
+            No account, no password. Your profile is stored on this device. You can edit it anytime.
+          </p>
+        </form>
+      </div>
+    </main>
+  );
+}
