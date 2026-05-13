@@ -13,7 +13,7 @@ import { classifyDeal } from "@/lib/deal-tier";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useFlightPriceAnalysis } from "@/hooks/useFlightPriceAnalysis";
 import { StarRating } from "@/components/ui/star-rating";
-import { FlightPriceChip } from "@/components/ui/flight-price-chip";
+import { formatCurrencyAmount } from "@/lib/currencies";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
 
@@ -159,7 +159,7 @@ export function SpotDealCard({
   })();
 
   return (
-    <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 hover:border-primary/30 transition-all duration-300 overflow-hidden group">
+    <div className="bg-surface-container-low rounded-2xl border-2 border-white/20 hover:border-white/40 transition-all duration-300 overflow-hidden group">
       <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-60 group-hover:opacity-100 transition-opacity" />
 
       <div className="p-6">
@@ -210,7 +210,7 @@ export function SpotDealCard({
             className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windValue"
                 ? "bg-primary/10 border-primary/80 shadow-md"
-                : "bg-black/40 border-transparent hover:border-outline-variant/20 hover:bg-black/20"
+                : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
             }`}
           >
             <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
@@ -228,7 +228,7 @@ export function SpotDealCard({
             <span className="text-[10px] text-on-surface-variant block">
               {ridePct}%
               {priceAmount != null
-                ? ` ÷ ${priceCurrency} ${priceAmount}`
+                ? ` ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
                 : " ÷ flight"}
             </span>
           </Link>
@@ -241,7 +241,7 @@ export function SpotDealCard({
             className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windOnly"
                 ? "bg-primary/10 border-primary/80 shadow-md"
-                : "bg-black/40 border-transparent hover:border-outline-variant/20 hover:bg-black/20"
+                : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
             }`}
           >
             <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
@@ -272,7 +272,7 @@ export function SpotDealCard({
             className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "bestPrice"
                 ? "bg-tertiary/10 border-tertiary/80 shadow-md"
-                : "bg-black/40 border-transparent hover:border-outline-variant/20 hover:bg-black/20"
+                : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
             } ${
               deal.tier === "steal"
                 ? "!border-error/80"
@@ -291,7 +291,7 @@ export function SpotDealCard({
               <div className="flex items-baseline gap-1">
                 <span className="text-xl font-headline font-bold">
                   {price && priceAmount != null
-                    ? `${priceCurrency} ${priceAmount}`
+                    ? formatCurrencyAmount(priceAmount, priceCurrency)
                     : loading
                       ? "…"
                       : "—"}
@@ -316,11 +316,26 @@ export function SpotDealCard({
                 ? `${origin} → ${ranked.spot.nearestAirport} · ${tripDays}n`
                 : `${tripDays} nights`}
             </span>
-            {dateRange && (
-              <span className="text-[10px] text-on-surface-variant block">
-                {dateRange}
-              </span>
-            )}
+            {/* Date range and Check Flight CTA share the same row so the CTA
+                doesn't add card height. CTA collapses gracefully when there
+                are no dates yet (origin chosen but flex date mode). */}
+            <div className="flex items-baseline justify-between gap-2 min-h-[14px]">
+              {dateRange ? (
+                <span className="text-[10px] text-on-surface-variant truncate">
+                  {dateRange}
+                </span>
+              ) : (
+                <span />
+              )}
+              {origin && (
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
+                  Check flight
+                  <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
+                    arrow_forward
+                  </span>
+                </span>
+              )}
+            </div>
           </Link>
         </div>
       </div>
@@ -349,7 +364,7 @@ function RidingTimeIcons({ pct }: { pct: number }) {
         <span
           key={i}
           className={`material-symbols-outlined text-[18px] leading-none ${
-            i < filled ? "text-primary" : "text-outline-variant/30"
+            i < filled ? "text-primary" : "text-outline/50"
           }`}
           style={i < filled ? { fontVariationSettings: "'FILL' 1" } : undefined}
         >
@@ -383,7 +398,7 @@ function PriceTierIcons({
     return (
       <div className="flex items-center gap-0.5 font-headline font-bold text-lg leading-none">
         {Array.from({ length: 5 }).map((_, i) => (
-          <span key={i} className="text-outline-variant/30">$</span>
+          <span key={i} className="text-outline/50">$</span>
         ))}
       </div>
     );
@@ -406,7 +421,7 @@ function PriceTierIcons({
       {Array.from({ length: 5 }).map((_, i) => (
         <span
           key={i}
-          className={i < lit ? litColor : "text-outline-variant/30"}
+          className={i < lit ? litColor : "text-outline/50"}
         >
           $
         </span>

@@ -19,13 +19,15 @@
   --color-surface-bright: #1c1c1e;
   --color-surface-container-lowest: #000000;
   --color-surface-container-low: #1c1c1e;
-  --color-surface-container: #1c1c1e; /* Card background */
+  --color-surface-container: #1c1c1e;
+  /* Card background */
   --color-surface-container-high: #2c2c2e;
   --color-surface-container-highest: #3a3a3c;
   --color-surface-variant: #1c1c1e;
   --color-surface-tint: #2997ff;
 
-  --color-primary: #2997ff; /* Apple dark mode blue */
+  --color-primary: #2997ff;
+  /* Apple dark mode blue */
   --color-primary-container: #0040dd;
   --color-primary-fixed: #0071e3;
   --color-primary-fixed-dim: #2997ff;
@@ -58,8 +60,10 @@
   --color-on-error: #ffffff;
   --color-on-error-container: #ffffff;
 
-  --color-on-surface: #f5f5f7; /* Crisp white text, not blowing out */
-  --color-on-surface-variant: #86868b; /* Apple muted gray */
+  --color-on-surface: #f5f5f7;
+  /* Crisp white text, not blowing out */
+  --color-on-surface-variant: #86868b;
+  /* Apple muted gray */
   --color-on-background: #f5f5f7;
   --color-background: #000000;
   --color-inverse-surface: #f5f5f7;
@@ -72,8 +76,13 @@
   --animate-ripple-fast: ripple 10s ease-in-out infinite alternate;
 
   @keyframes ripple {
-    0% { background-position: 0% 0%; }
-    100% { background-position: 100% 100%; }
+    0% {
+      background-position: 0% 0%;
+    }
+
+    100% {
+      background-position: 100% 100%;
+    }
   }
 }
 
@@ -84,14 +93,17 @@ html.light {
   --color-surface: #ffffff;
   --color-surface-bright: #ffffff;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #f8f8fc; /* Subtle off-white for table rows */
-  --color-surface-container: #ffffff; /* Card background — white on #f2f2f7 bg */
+  --color-surface-container-low: #f8f8fc;
+  /* Subtle off-white for table rows */
+  --color-surface-container: #ffffff;
+  /* Card background — white on #f2f2f7 bg */
   --color-surface-container-high: #eeeef3;
   --color-surface-container-highest: #e5e5ea;
   --color-surface-variant: #f5f5fa;
   --color-surface-tint: #0071e3;
 
-  --color-primary: #0071e3; /* Apple light mode blue */
+  --color-primary: #0071e3;
+  /* Apple light mode blue */
   --color-primary-container: #d2e4f9;
   --color-primary-fixed: #0071e3;
   --color-primary-fixed-dim: #005bb5;
@@ -124,10 +136,12 @@ html.light {
   --color-on-error: #ffffff;
   --color-on-error-container: #410002;
 
-  --color-on-surface: #1d1d1f; /* Absolute crisp black/dark gray */
+  --color-on-surface: #1d1d1f;
+  /* Absolute crisp black/dark gray */
   --color-on-surface-variant: #86868b;
   --color-on-background: #1d1d1f;
-  --color-background: #f2f2f7; /* Very light cool gray for main background */
+  --color-background: #f2f2f7;
+  /* Very light cool gray for main background */
   --color-inverse-surface: #1c1c1e;
   --color-inverse-on-surface: #f5f5f7;
 
@@ -135,37 +149,96 @@ html.light {
   --color-outline-variant: #e5e5ea;
 }
 
+/* Body background — mostly black with three soft blue hue spots and a
+   barely-there noise overlay. Stacked top-down:
+   1) Very subtle SVG noise (alpha 0.05) — adds atmosphere, not grain.
+   2) Three small radial gradients: top-left, center, bottom-right.
+   3) Near-black base.
+   background-attachment: fixed anchors everything to the viewport. */
 body {
   color-scheme: dark;
-  background: var(--color-surface-dim);
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.7  0 0 0 0 0.85  0 0 0 0 1  0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(
+      ellipse 45% 40% at 12% 15%,
+      rgba(41, 151, 255, 0.28) 0%,
+      rgba(41, 151, 255, 0.10) 40%,
+      rgba(2, 4, 10, 0) 75%
+    ),
+    radial-gradient(
+      ellipse 55% 45% at 50% 50%,
+      rgba(41, 151, 255, 0.16) 0%,
+      rgba(41, 151, 255, 0.06) 45%,
+      rgba(2, 4, 10, 0) 80%
+    ),
+    radial-gradient(
+      ellipse 45% 40% at 88% 85%,
+      rgba(41, 151, 255, 0.22) 0%,
+      rgba(41, 151, 255, 0.08) 40%,
+      rgba(2, 4, 10, 0) 75%
+    ),
+    #02040a;
+  background-attachment: fixed;
   color: var(--color-on-surface);
   font-family: var(--font-body);
-  /* Perfect text rendering for that Apple look */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.3s ease, color 0.3s ease;
-  /* Pin footer to bottom of viewport on short pages: body fills the screen,
-     main grows to push the footer down. */
+  transition: color 0.3s ease;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
-body > main {
+body>main {
   flex: 1 0 auto;
 }
 
 html.light body {
   color-scheme: light;
+  background:
+    radial-gradient(
+      ellipse 140% 120% at 8% 8%,
+      rgba(0, 113, 227, 0.22) 0%,
+      rgba(0, 113, 227, 0.10) 30%,
+      rgba(0, 113, 227, 0.04) 60%,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    #f2f2f7;
+  background-attachment: fixed;
+}
+
+/* Light-mode adaptations for utilities tuned for dark mode. The white-on-low-
+   alpha borders disappear on light surfaces, so we flip them to dark-on-low-
+   alpha. The hardcoded dark-blue search card bg becomes white so the card
+   "lights up" properly in light mode. */
+html.light .border-white\/15 {
+  border-color: rgba(0, 0, 0, 0.12);
+}
+html.light .border-white\/20 {
+  border-color: rgba(0, 0, 0, 0.15);
+}
+html.light .border-white\/40 {
+  border-color: rgba(0, 0, 0, 0.30);
+}
+html.light .bg-\[\#0c162a\] {
+  background-color: #ffffff;
 }
 
 @layer components {
-  .glass-card, .glass-panel {
-    background: rgba(30, 30, 30, 0.45);
+
+  .glass-card,
+  .glass-panel {
+    /* Solid dark blue at high opacity — reads as a real surface, not a
+       see-through veil. Backdrop saturate still enriches what little bleeds
+       through, giving the card visual depth without being transparent. */
+    background: rgba(12, 22, 42, 0.88);
     backdrop-filter: blur(24px) saturate(1.5);
     -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    border: 1px solid rgba(94, 92, 230, 0.4); /* Tertiary (#5e5ce6) outline */
+    /* 2px white border at low alpha — visible on every card across the app,
+       gives surfaces clear definition against the dark background. */
+    border: 2px solid rgba(255, 255, 255, 0.20);
   }
+
   html.light .glass-card,
   html.light .glass-panel {
     background: rgba(255, 255, 255, 0.85);
@@ -174,19 +247,24 @@ html.light body {
     border: 1px solid rgba(0, 0, 0, 0.08);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.04);
   }
+
   .text-glow {
     text-shadow: 0 0 16px rgba(41, 151, 255, 0.4);
   }
+
   html.light .text-glow {
     text-shadow: 0 0 16px rgba(0, 113, 227, 0.2);
   }
+
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
   .riding-time-gradient {
     background: linear-gradient(90deg, #22c55e 0%, #22c55e 25%, #eab308 25%, #eab308 50%, #ef4444 50%, #ef4444 75%, #a855f7 75%, #a855f7 100%);
   }

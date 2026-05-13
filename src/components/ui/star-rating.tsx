@@ -2,9 +2,30 @@
 
 interface StarRatingProps {
   score: number; // 0-5
-  size?: "sm" | "md";
+  size?: "xs" | "sm" | "md";
   showNumeric?: boolean;
 }
+
+// xs renders icons + numeric at the SAME pixel size for tight badges where
+// the star glyph should feel balanced with the number rather than dominate it.
+// xs also adds a soft glow to filled stars so the rating pops at small sizes.
+const SIZE_TOKENS = {
+  xs: {
+    icon: "text-[12px]",
+    numeric: "text-[12px]",
+    glow: true,
+  },
+  sm: {
+    icon: "text-[14px]",
+    numeric: "text-[10px]",
+    glow: false,
+  },
+  md: {
+    icon: "text-[20px]",
+    numeric: "text-xs",
+    glow: false,
+  },
+} as const;
 
 export function StarRating({ score, size = "sm", showNumeric = false }: StarRatingProps) {
   const clamped = Math.max(0, Math.min(5, score));
@@ -12,8 +33,10 @@ export function StarRating({ score, size = "sm", showNumeric = false }: StarRati
   const full = Math.floor(rounded);
   const hasHalf = rounded - full >= 0.5;
 
-  const iconSize = size === "sm" ? "text-[14px]" : "text-[20px]";
-  const numericSize = size === "sm" ? "text-[10px]" : "text-xs";
+  const tokens = SIZE_TOKENS[size];
+  const filledStarClass = tokens.glow
+    ? `material-symbols-outlined ${tokens.icon} text-tertiary-fixed-dim drop-shadow-[0_0_4px_rgba(94,92,230,0.55)]`
+    : `material-symbols-outlined ${tokens.icon} text-tertiary`;
 
   const stars = [];
 
@@ -21,7 +44,7 @@ export function StarRating({ score, size = "sm", showNumeric = false }: StarRati
     stars.push(
       <span
         key={`full-${i}`}
-        className={`material-symbols-outlined ${iconSize} text-tertiary`}
+        className={filledStarClass}
         style={{ fontVariationSettings: "'FILL' 1" }}
       >
         star
@@ -33,7 +56,7 @@ export function StarRating({ score, size = "sm", showNumeric = false }: StarRati
     stars.push(
       <span
         key="half"
-        className={`material-symbols-outlined ${iconSize} text-tertiary`}
+        className={filledStarClass}
         style={{ fontVariationSettings: "'FILL' 1" }}
       >
         star_half
@@ -45,7 +68,7 @@ export function StarRating({ score, size = "sm", showNumeric = false }: StarRati
     stars.push(
       <span
         key={`empty-${stars.length}`}
-        className={`material-symbols-outlined ${iconSize} text-outline-variant/40`}
+        className={`material-symbols-outlined ${tokens.icon} text-outline/50`}
       >
         star
       </span>
@@ -56,7 +79,7 @@ export function StarRating({ score, size = "sm", showNumeric = false }: StarRati
     <div className="flex items-center gap-1">
       <div className="flex">{stars}</div>
       {showNumeric && (
-        <span className={`${numericSize} text-on-surface-variant font-medium`}>
+        <span className={`${tokens.numeric} text-on-surface font-semibold`}>
           {clamped.toFixed(1)}
         </span>
       )}

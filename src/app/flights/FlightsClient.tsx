@@ -120,22 +120,36 @@ export function FlightsClient() {
             </div>
           )}
 
-          {/* Error / unavailable */}
+          {/* Error / unavailable. Always offers a Skyscanner deep-link as
+              the recovery path — even when our pricing API has nothing,
+              Skyscanner aggregates from every other source and is the most
+              likely place a real fare still exists. */}
           {!loading && (error || unavailable || !price) && (
             <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 p-8 text-center">
               <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
-                flight_class
+                {error ? "warning" : "flight_class"}
               </span>
               <p className="text-on-surface text-lg mb-2">
                 {error
-                  ? "Failed to load flight details."
-                  : "No flights found for this route on these dates."}
+                  ? "Couldn't load live prices for this route."
+                  : "No flights found for these dates."}
               </p>
-              <p className="text-sm text-on-surface-variant">
+              <p className="text-sm text-on-surface-variant mb-6 max-w-md mx-auto">
                 {error
-                  ? "Please try again in a moment."
-                  : "Try different dates or search Skyscanner directly for alternatives."}
+                  ? `Our pricing partner returned an error (${error}). The route itself may still be flyable — try Skyscanner for live availability.`
+                  : "This route might require multiple connections, fly seasonally, or have no scheduled service yet. Skyscanner aggregates from every airline — give it a shot."}
               </p>
+              {origin && destination && depart && (
+                <a
+                  href={`https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${depart.replace(/-/g, "").slice(2)}/${returnDate ? returnDate.replace(/-/g, "").slice(2) + "/" : ""}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-5 py-2.5 text-sm font-bold uppercase tracking-widest shadow-lg hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-[0.98] transition-all"
+                >
+                  <span className="material-symbols-outlined text-base">open_in_new</span>
+                  Search on Skyscanner
+                </a>
+              )}
             </div>
           )}
 

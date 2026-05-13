@@ -9,7 +9,7 @@ import { getSpotImage } from "@/lib/spot-images";
 import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT, kiteableHoursPct } from "@/lib/scoring";
+import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
 import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
 import { WindTipPanel } from "@/components/spots/wind-tip-panel";
@@ -171,6 +171,18 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
               />
             )}
           </div>
+
+          {/* Where to stay — affiliate deep-link buttons. Hotels are
+              intentionally a passthrough (Phase 5 was scrapped); we just
+              hand the user off to their preferred booking site with the
+              destination + dates pre-filled. Trip dates are optional;
+              when missing, the search lands on the destination homepage
+              and the user picks their own dates. */}
+          <HotelBookingButtons
+            spot={spot}
+            departStr={departStr}
+            returnStr={returnStr}
+          />
         </div>
       ) : (
         <a
@@ -208,6 +220,117 @@ function FlightsUIFallback({ spot }: { spot: KiteSpot }) {
           arrow_forward
         </span>
       </a>
+    </div>
+  );
+}
+
+// ---- Hotel booking deep-links ------------------------------------------------
+// Phase 2 keeps hotels as a pure passthrough — we send users to their preferred
+// booking site with destination + dates pre-filled. Three providers cover the
+// realistic kite-traveler set:
+//   - Booking.com: best global coverage, especially Caribbean / Mediterranean
+//   - Agoda:       best Asia inventory + deals (Bali, Phuket, Mui Ne, Boracay)
+//   - Hostelworld: kite trips often skew group/budget, so a hostel option
+//                  beats a third Booking-clone slot
+//
+// Affiliate marker comes from NEXT_PUBLIC_AFFILIATE_MARKER. When unset, the
+// links still work (no commission earned). Each provider also accepts a
+// per-provider override env so power-users can attribute brands separately:
+//   - NEXT_PUBLIC_BOOKING_AID
+//   - NEXT_PUBLIC_AGODA_CID
+//   - NEXT_PUBLIC_HOSTELWORLD_AFFILIATE
+//
+// All env vars are NEXT_PUBLIC_ because the URLs are constructed client-side
+// when the user clicks. They contain only an attribution ID, no secret.
+
+const FALLBACK_MARKER = process.env.NEXT_PUBLIC_AFFILIATE_MARKER ?? "";
+const BOOKING_AID = process.env.NEXT_PUBLIC_BOOKING_AID ?? FALLBACK_MARKER;
+const AGODA_CID = process.env.NEXT_PUBLIC_AGODA_CID ?? FALLBACK_MARKER;
+const HOSTELWORLD_AFFILIATE = process.env.NEXT_PUBLIC_HOSTELWORLD_AFFILIATE ?? FALLBACK_MARKER;
+
+function buildBookingUrl(query: string, depart: string | null, returnDate: string | null): string {
+  const url = new URL("https://www.booking.com/searchresults.html");
+  url.searchParams.set("ss", query);
+  if (depart) url.searchParams.set("checkin", depart);
+  if (returnDate) url.searchParams.set("checkout", returnDate);
+  if (BOOKING_AID) url.searchParams.set("aid", BOOKING_AID);
+  return url.toString();
+}
+
+function buildAgodaUrl(query: string, depart: string | null, returnDate: string | null): string {
+  const url = new URL("https://www.agoda.com/search");
+  url.searchParams.set("city", query);
+  if (depart) url.searchParams.set("checkIn", depart);
+  if (returnDate) url.searchParams.set("checkOut", returnDate);
+  if (AGODA_CID) url.searchParams.set("cid", AGODA_CID);
+  return url.toString();
+}
+
+function buildHostelworldUrl(query: string, depart: string | null, returnDate: string | null): string {
+  const url = new URL("https://www.hostelworld.com/s");
+  url.searchParams.set("q", query);
+  if (depart) url.searchParams.set("date-start", depart);
+  if (returnDate) url.searchParams.set("date-end", returnDate);
+  if (HOSTELWORLD_AFFILIATE) url.searchParams.set("affiliate", HOSTELWORLD_AFFILIATE);
+  return url.toString();
+}
+
+interface HotelBookingButtonsProps {
+  spot: KiteSpot;
+  departStr: string | null;
+  returnStr: string | null;
+}
+
+function HotelBookingButtons({ spot, departStr, returnStr }: HotelBookingButtonsProps) {
+  // Search query: prefer the named city when we have one, fall back to the
+  // spot's own name. Both readable, both find the right area on the booking
+  // sites. Country gets appended for disambiguation (a "Sal" search without
+  // "Cape Verde" lands on the wrong continent).
+  const cityOrSpot = spot.closestCity || spot.name;
+  const query = `${cityOrSpot}, ${spot.country}`;
+
+  const providers: Array<{
+    name: string;
+    icon: string;
+    href: string;
+  }> = [
+    { name: "Booking.com", icon: "hotel", href: buildBookingUrl(query, departStr, returnStr) },
+    { name: "Agoda", icon: "apartment", href: buildAgodaUrl(query, departStr, returnStr) },
+    { name: "Hostelworld", icon: "groups", href: buildHostelworldUrl(query, departStr, returnStr) },
+  ];
+
+  return (
+    <div className="mt-6 pt-6 border-t border-outline-variant/15">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-headline text-lg font-bold uppercase tracking-widest text-on-surface-variant">
+          Where to stay
+        </h3>
+        <span className="text-[11px] text-on-surface-variant/60">
+          {departStr && returnStr
+            ? `Pre-filled for ${departStr} → ${returnStr}`
+            : "Pick your own dates"}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {providers.map((p) => (
+          <a
+            key={p.name}
+            href={p.href}
+            target="_blank"
+            rel="noopener noreferrer sponsored"
+            // Uniform blue resting state, uniform purple hover. The kite-app
+            // tertiary token IS purple (#5e5ce6), so swapping primary→tertiary
+            // on hover gives the cohesive blue-to-purple shift the user wants
+            // without per-brand color noise.
+            className="group/hotel inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-primary/15 text-primary border border-primary/25 font-bold text-sm uppercase tracking-wider transition-all hover:bg-tertiary hover:text-on-tertiary hover:border-tertiary hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+          >
+            <span className="material-symbols-outlined text-base">
+              {p.icon}
+            </span>
+            <span className="leading-none">{p.name}</span>
+          </a>
+        ))}
+      </div>
     </div>
   );
 }
@@ -265,7 +388,7 @@ function WindValueForSpotContent({
   // of 14, i.e. below the 5-day minimum viable trip).
   if (total > 0 && kiteableDaysPct < KITEABLE_MIN_PCT) {
     return (
-      <div className="bg-surface-container px-4 py-3 md:px-5 rounded-xl border border-outline-variant/20 flex flex-col gap-1.5 h-full justify-center shadow-sm">
+      <div className="bg-surface-container px-4 py-3 md:px-5 rounded-xl border-2 border-white/20 flex flex-col gap-1.5 h-full justify-center shadow-sm">
         <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
           Wind Value
         </span>
@@ -417,59 +540,67 @@ function BestSeasonTileContent({ spot, hourly }: BestSeasonTileProps) {
   const departStr = searchParams.get("depart");
   const returnStr = searchParams.get("return");
 
-  const { periodHourly, periodLabel } = useMemo(
+  const { periodLabel } = useMemo(
     () => selectPeriodHourly(hourly, departStr, returnStr),
     [hourly, departStr, returnStr],
   );
 
-  const effectiveHourly = periodHourly ?? hourly;
-  const ridePct = useMemo(
-    () => kiteableHoursPct(effectiveHourly, 12),
-    [effectiveHourly],
-  );
   const periodText = periodLabel ?? "Next 14 Days";
   const seasonText = getBestSeasonLabel(spot);
 
+  // Returns a Fragment so Best Season + Trip Date become two sibling grid
+  // cells in the parent's 4-col layout — keeps spacing even with the other
+  // top-card items rather than cramming both into one column.
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
-        <span className="material-symbols-outlined text-[14px]">calendar_month</span>
-        Best Season
-      </span>
-      <div className="flex items-center gap-2 flex-wrap">
-        {/* Left — riding-time % for the chosen period */}
-        <span
-          className="text-base font-headline font-bold text-primary tabular-nums leading-none"
-          title="% riding time during your chosen period"
-        >
-          {ridePct}%
+    <>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+          Best Season
         </span>
-        {/* Middle — chosen period (depart..return, or 14-day default) */}
-        <span className="flex-1 min-w-0 text-[10px] text-on-surface text-center truncate">
-          {periodText}
-        </span>
-        {/* Right — historical best-season range, shifted right */}
-        <span className="ml-auto flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
-          {seasonText}
-        </span>
+        <div className="flex flex-wrap gap-1.5">
+          <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
+            {seasonText}
+          </span>
+        </div>
       </div>
-    </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+          Trip Date
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
+            {periodText}
+          </span>
+        </div>
+      </div>
+    </>
   );
 }
 
 function BestSeasonTile({ spot, hourly }: BestSeasonTileProps) {
   const fallback = (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
-        <span className="material-symbols-outlined text-[14px]">calendar_month</span>
-        Best Season
-      </span>
-      <div className="flex flex-wrap gap-1.5">
-        <span className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface">
-          {getBestSeasonLabel(spot)}
+    <>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+          Best Season
         </span>
+        <div className="flex flex-wrap gap-1.5">
+          <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
+            {getBestSeasonLabel(spot)}
+          </span>
+        </div>
       </div>
-    </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+          Trip Date
+        </span>
+        <div className="flex flex-wrap gap-1.5">
+          <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
+            Next 14 Days
+          </span>
+        </div>
+      </div>
+    </>
   );
   return (
     <Suspense fallback={fallback}>
@@ -647,19 +778,18 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           {/* Spot Overview & Wind Value combined into a cohesive 2-card block.
               This replaces the 4 separate info cards to make it easier on the eyes. */}
           <section className="grid md:grid-cols-3 gap-3 md:gap-4">
-            <div className="md:col-span-2 bg-surface-container px-4 py-3 md:px-5 border border-outline-variant/20 shadow-sm flex flex-col justify-center rounded-xl">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="md:col-span-2 bg-surface-container px-4 py-3 md:px-5 border-2 border-white/20 shadow-sm flex flex-col justify-center rounded-xl">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 {/* Skill Levels */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[14px]">kitesurfing</span>
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
                     Suitable For
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {spot.skillLevels.map((level) => (
-                      <span key={level} className={`flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim ${
-                        level === "advanced" ? "text-error" : 
-                        level === "intermediate" ? "text-primary-fixed-dim" : 
+                      <span key={level} className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim whitespace-nowrap ${
+                        level === "advanced" ? "text-error" :
+                        level === "intermediate" ? "text-primary-fixed-dim" :
                         "text-primary"
                       }`}>
                         {level}
@@ -670,14 +800,12 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
 
                 {/* Water Type */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[14px]">water</span>
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
                     Water Type
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {spot.conditions.map((cond) => (
-                      <span key={cond} className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface">
-                        <span className="material-symbols-outlined text-[14px] text-primary">waves</span>
+                      <span key={cond} className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest bg-surface-dim text-on-surface whitespace-nowrap">
                         {cond}
                       </span>
                     ))}
@@ -715,7 +843,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           {/* Score Breakdown */}
           <section className="grid md:grid-cols-2 gap-6">
             {/* Riding Time & Quiver & Wind Rose */}
-            <div className="bg-surface-container p-6 md:p-8 rounded-xl border border-outline-variant/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
+            <div className="bg-surface-container p-6 md:p-8 rounded-xl border-2 border-white/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
               <div className="flex flex-col h-full justify-between md:col-span-3">
                 <QuiverForPeriod hourly={hourly} />
 
@@ -747,7 +875,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                 </div>
 
                 {/* Sexy 14-Day Toggle Slider */}
-                <div className="w-full max-w-[360px] bg-surface-container rounded-2xl p-4 shadow-sm border border-outline-variant/20 mt-2">
+                <div className="w-full max-w-[360px] bg-surface-container rounded-2xl p-4 shadow-sm border-2 border-white/20 mt-2">
                   <div className="flex justify-between items-end w-full mb-5">
                     <button
                       onClick={() => setRoseDayIndex(-1)}
@@ -767,7 +895,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                   
                   <div className="relative w-full h-8 flex items-center group">
                     {/* Custom Track */}
-                    <div className="absolute left-0 right-0 h-2 bg-surface-dim rounded-full overflow-hidden shadow-inner border border-outline-variant/10">
+                    <div className="absolute left-0 right-0 h-2 bg-surface-dim rounded-full overflow-hidden shadow-inner border-2 border-white/20">
                       <div 
                         className="absolute left-0 top-0 bottom-0 bg-primary transition-all duration-150 ease-out" 
                         style={{ width: `${((roseDayIndex + 1) / days.length) * 100}%` }}

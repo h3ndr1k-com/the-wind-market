@@ -45,11 +45,15 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
   }, [alertOpen]);
 
   return (
-    <nav className="fixed top-0 w-full z-50 bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-6 py-4">
+    <>
+    <nav className="fixed top-0 w-full z-[110] bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-6 py-4">
       <Link href="/" className="flex items-center gap-2">
         <span className="material-symbols-outlined text-primary">waves</span>
         <span className="text-xl font-black text-primary tracking-wide uppercase font-headline">
           The Wind Market
+        </span>
+        <span className="rounded-full bg-primary/15 text-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider leading-none">
+          Beta
         </span>
       </Link>
 
@@ -94,8 +98,6 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         >
           <span className="material-symbols-outlined">search</span>
         </button>
-
-        <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
 
         {/* Alert bell */}
         <div className="relative" ref={popoverRef}>
@@ -191,5 +193,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         </Link>
       </div>
     </nav>
+    <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
+    </>
   );
 }

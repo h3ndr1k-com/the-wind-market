@@ -36,7 +36,7 @@ export function ProfileNotifications({ profile, onChange }: Props) {
       key: "alertWind",
       label: "Best Wind",
       icon: "air",
-      hint: "When wind hits your knots threshold.",
+      hint: "When the forecast meets both your % chance and kts thresholds.",
     },
     {
       key: "alertWindValue",
@@ -121,25 +121,52 @@ export function ProfileNotifications({ profile, onChange }: Props) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <label className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-3 md:col-span-2">
           <span className="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant/60 font-bold">
-            Alert when wind is at or above
+            Best wind alert — fire when both thresholds are met
           </span>
-          <div className="flex items-center gap-2">
-            <input
-              type="range"
-              min={10}
-              max={35}
-              step={1}
-              value={notifications.windThresholdKts}
-              onChange={(e) => setField("windThresholdKts", Number(e.target.value))}
-              className="flex-1 accent-primary cursor-grab active:cursor-grabbing"
-            />
-            <span className="text-sm font-bold text-primary w-14 text-right">
-              {notifications.windThresholdKts} kt
-            </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5 bg-surface-container/40 rounded-xl px-4 py-3">
+              <span className="text-[11px] text-on-surface-variant/80">
+                Min % of forecast days that must be kiteable
+              </span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  step={5}
+                  value={notifications.windThresholdPct}
+                  onChange={(e) => setField("windThresholdPct", Number(e.target.value))}
+                  className="flex-1 accent-primary cursor-grab active:cursor-grabbing"
+                />
+                <span className="text-sm font-bold text-primary w-14 text-right">
+                  {notifications.windThresholdPct}%
+                </span>
+              </div>
+            </label>
+
+            <label className="flex flex-col gap-1.5 bg-surface-container/40 rounded-xl px-4 py-3">
+              <span className="text-[11px] text-on-surface-variant/80">
+                Min wind speed that counts as kiteable
+              </span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="range"
+                  min={10}
+                  max={35}
+                  step={1}
+                  value={notifications.windThresholdKts}
+                  onChange={(e) => setField("windThresholdKts", Number(e.target.value))}
+                  className="flex-1 accent-primary cursor-grab active:cursor-grabbing"
+                />
+                <span className="text-sm font-bold text-primary w-14 text-right">
+                  {notifications.windThresholdKts} kt
+                </span>
+              </div>
+            </label>
           </div>
-        </label>
+        </div>
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant/60 font-bold">

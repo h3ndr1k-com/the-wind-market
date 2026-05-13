@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SportModeProvider } from "@/components/providers/sport-mode-provider";
+import { RequireProfile } from "@/components/providers/require-profile";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -49,10 +50,12 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased bg-surface-dim text-on-surface selection:bg-primary/30`}
+        className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased text-on-surface selection:bg-primary/30`}
       >
         <ThemeProvider>
-          <SportModeProvider>{children}</SportModeProvider>
+          <SportModeProvider>
+            <RequireProfile>{children}</RequireProfile>
+          </SportModeProvider>
         </ThemeProvider>
         <Analytics />
         <SpeedInsights />

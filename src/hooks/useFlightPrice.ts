@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { FlightPrice } from "@/types";
+import { useCurrency } from "@/hooks/useCurrency";
 
 interface UseFlightPriceOptions {
   origin: string | null | undefined;
@@ -9,6 +10,9 @@ interface UseFlightPriceOptions {
   depart: string | null;
   returnDate?: string | null;
   adults?: number;
+  // Optional override. When omitted (the common case), the hook resolves the
+  // currency from the user's Profile > Preferences with an origin-airport
+  // smart default — see useCurrency.
   currency?: string;
 }
 
@@ -26,10 +30,14 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const { currency: resolvedCurrency } = useCurrency();
+  const effectiveCurrency = opts.currency ?? resolvedCurrency;
 
   useEffect(() => {
-    // FAIL-01: missing origin → immediate null return, zero network requests
-    if (!opts.origin || !opts.depart) {
+    // FAIL-01: missing origin/destination/depart → immediate null return,
+    // zero network requests. Some kite spots have no nearestAirport assigned
+    // (empty string), which would otherwise 400 the API every render.
+    if (!opts.origin || !opts.destination || !opts.depart) {
       setPrice(null);
       setLoading(false);
       setError(null);
@@ -48,7 +56,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
         url.searchParams.set("depart", opts.depart!);
         if (opts.returnDate) url.searchParams.set("return", opts.returnDate);
         url.searchParams.set("adults", String(opts.adults ?? 1));
-        url.searchParams.set("currency", opts.currency ?? "EUR");
+        url.searchParams.set("currency", effectiveCurrency);
 
         const res = await fetch(url.toString());
         if (cancelled) return;
@@ -105,7 +113,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
     opts.depart,
     opts.returnDate,
     opts.adults,
-    opts.currency,
+    effectiveCurrency,
   ]);
 
   return { price, loading, error, unavailable };

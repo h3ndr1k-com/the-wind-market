@@ -256,7 +256,7 @@ export function RoiLeaderboard({
         <div className="flex justify-center mt-6">
           <button
             onClick={() => setLimit((prev) => prev + 5)}
-            className="px-6 py-3 border border-outline-variant/30 rounded-full text-[10px] font-bold uppercase tracking-widest text-on-surface hover:bg-surface-container-high transition-colors shadow-sm"
+            className="px-6 py-3 bg-primary text-on-primary border-2 border-white/20 rounded-full text-[10px] font-bold uppercase tracking-widest hover:bg-primary-container hover:border-white/40 transition-colors shadow-sm"
           >
             Load More Spots
           </button>

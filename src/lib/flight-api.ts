@@ -3,11 +3,33 @@
 // DUFFEL_ACCESS_TOKEN is consumed here. It never leaves this module.
 
 import { FlightPrice } from "@/types";
+import { fetchAmadeusCheapestOffer } from "@/lib/amadeus";
+import { fetchSerpapiCheapestOffer, SERPAPI_CONFIGURED } from "@/lib/serpapi-flights";
 
 // --- Config ---
 const DUFFEL_BASE_URL = "https://api.duffel.com";
 const DUFFEL_TOKEN = process.env.DUFFEL_ACCESS_TOKEN ?? "";
 const DUFFEL_VERSION = process.env.DUFFEL_API_VERSION ?? "v2";
+
+// Duffel test tokens (`duffel_test_*`) return fictional "Duffel Airways"
+// offers at arbitrary prices for sandbox testing. They must NEVER reach
+// users — even as a fallback. We treat the chain as "Duffel-disabled"
+// whenever the token starts with the test prefix, so empty SerpAPI/Amadeus
+// results show "—" instead of a fake price.
+const DUFFEL_IS_LIVE = !!DUFFEL_TOKEN && !DUFFEL_TOKEN.startsWith("duffel_test_");
+
+// Source-of-truth chain for live prices:
+//   1. SerpAPI Google Flights — the same prices users see on google.com/flights.
+//      Best accuracy, no booking. Free 250/mo, scaling to paid above that.
+//   2. Amadeus Self-Service — broader GDS coverage than Duffel for legacy/intl
+//      carriers. Sign-ups are closed to new indie devs (May 2026), but kept
+//      wired up for any account that already has keys.
+//   3. Duffel LIVE — last-resort fallback. Only reached when token is a real
+//      live token; test tokens are skipped to avoid showing sandbox prices.
+//
+// First source that returns a non-null offer wins. Each source is independently
+// gated by its env var so a missing key just skips that source silently.
+const AMADEUS_CONFIGURED = !!process.env.AMADEUS_CLIENT_ID;
 
 // --- In-memory cache (mirrors wind-api.ts pattern) ---
 interface CachedEntry {
@@ -17,7 +39,19 @@ interface CachedEntry {
 }
 
 const FLIGHT_CACHE = new Map<string, CachedEntry>();
-const FLIGHT_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+// Successful price → 6h TTL. Kite-trip flights are planned weeks ahead and
+// the cheapest fare for a given route+date doesn't materially shift hour-to-
+// hour. Bumped from 10min after we observed 234 SerpAPI calls in a single
+// testing session — most of which were re-fetches of routes already priced.
+const FLIGHT_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
+// Null result (no flights / route doesn't exist) → 24h TTL. A niche airport
+// like YGR or HYA isn't going to spontaneously gain Google Flights inventory,
+// and "successful but empty" still costs an API call. Cache the nothing.
+const FLIGHT_CACHE_NULL_TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+function ttlFor(entry: CachedEntry): number {
+  return entry.result === null ? FLIGHT_CACHE_NULL_TTL : FLIGHT_CACHE_TTL;
+}
 
 // Monotonically increasing call counter for OBS-01 logging.
 let callCount = 0;
@@ -112,10 +146,11 @@ export async function fetchCheapestPrice(
   const now = Date.now();
   const cached = FLIGHT_CACHE.get(cacheKey);
 
-  if (cached && now - cached.fetchedAt < FLIGHT_CACHE_TTL) {
-    const stale = now - cached.fetchedAt > FLIGHT_CACHE_TTL * 0.9;
+  if (cached && now - cached.fetchedAt < ttlFor(cached)) {
+    const ttl = ttlFor(cached);
+    const stale = now - cached.fetchedAt > ttl * 0.9;
     console.log(
-      `[duffel] cache_hit=true origin=${origin} dest=${destination} depart=${depart} age_ms=${now - cached.fetchedAt}`
+      `[flight-api] cache_hit origin=${origin} dest=${destination} depart=${depart} age_min=${Math.round((now - cached.fetchedAt) / 60000)} ttl_h=${Math.round(ttl / 3600000)} ${cached.result === null ? "(empty)" : "(price)"}`
     );
     return {
       price: cached.result,
@@ -125,10 +160,120 @@ export async function fetchCheapestPrice(
     };
   }
 
-  // --- Mock mode: no token configured ---
-  if (!DUFFEL_TOKEN) {
+  // --- Primary source: SerpAPI Google Flights ---
+  // Same prices as google.com/flights — the cross-check users do anyway. When
+  // SerpAPI is missing or quota-exhausted, we fall through to Amadeus, then
+  // Duffel. When none are configured, we land in mock mode at the bottom.
+  if (SERPAPI_CONFIGURED) {
+    try {
+      const offer = await fetchSerpapiCheapestOffer(
+        origin,
+        destination,
+        depart,
+        returnDate,
+        adults,
+        currency
+      );
+      if (offer) {
+        const price: FlightPrice = {
+          amount: offer.amount,
+          currency: offer.currency,
+          isRoundTrip: returnDate !== undefined,
+          deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
+          flightOfferId: offer.offerId,
+          lastTicketingDate: offer.lastTicketingDate,
+          outboundStops: offer.outboundStops,
+          outboundDurationMin: offer.outboundDurationMin,
+          outboundDepartTime: offer.outboundDepartTime,
+          carrier: offer.carrier,
+          carrierIata: offer.carrierIata,
+        };
+        FLIGHT_CACHE.set(cacheKey, { result: price, fetchedAt: now });
+        return { price, cachedAt: new Date(now).toISOString(), stale: false };
+      }
+      // SerpAPI returned null — fall through to Amadeus.
+      console.log(
+        `[serpapi] empty origin=${origin} dest=${destination} depart=${depart} — falling back to Amadeus/Duffel`
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "unknown";
+      console.warn(
+        `[serpapi] error origin=${origin} dest=${destination} depart=${depart} msg=${msg} — falling back to Amadeus/Duffel`
+      );
+    }
+  }
+
+  // --- Secondary source: Amadeus Self-Service ---
+  // Broader GDS inventory than Duffel for legacy/intl carriers. Skipped
+  // when no credentials configured (the typical case post-2025 since
+  // Amadeus closed self-service signup).
+  if (AMADEUS_CONFIGURED) {
+    try {
+      const offer = await fetchAmadeusCheapestOffer(
+        origin,
+        destination,
+        depart,
+        returnDate,
+        adults,
+        currency
+      );
+      if (offer) {
+        const price: FlightPrice = {
+          amount: offer.amount,
+          currency: offer.currency,
+          isRoundTrip: returnDate !== undefined,
+          deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
+          flightOfferId: offer.offerId,
+          lastTicketingDate: offer.lastTicketingDate,
+          outboundStops: offer.outboundStops,
+          outboundDurationMin: offer.outboundDurationMin,
+          outboundDepartTime: offer.outboundDepartTime,
+          carrier: offer.carrier,
+          carrierIata: offer.carrierIata,
+        };
+        FLIGHT_CACHE.set(cacheKey, { result: price, fetchedAt: now });
+        return { price, cachedAt: new Date(now).toISOString(), stale: false };
+      }
+      // Amadeus returned null — log and fall through to Duffel as backup.
+      console.log(
+        `[amadeus] empty origin=${origin} dest=${destination} depart=${depart} — falling back to Duffel`
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "unknown";
+      console.warn(
+        `[amadeus] error origin=${origin} dest=${destination} depart=${depart} msg=${msg} — falling back to Duffel`
+      );
+    }
+  }
+
+  // --- No live source remaining ---
+  // Three sub-cases:
+  //   (a) Duffel live → fall through to the Duffel block below
+  //   (b) Duffel test token → return null (sandbox data must NOT be shown
+  //       to users — that's what produced "Duffel Airways $62" for routes
+  //       SerpAPI/Amadeus didn't have)
+  //   (c) No Duffel token at all → mock for fresh-dev convenience
+  if (!DUFFEL_IS_LIVE) {
+    if (DUFFEL_TOKEN) {
+      // Test token present, but we refuse to surface sandbox prices.
+      console.log(
+        `[flight-api] no_live_source origin=${origin} dest=${destination} depart=${depart} (Duffel is test-only; not shown)`
+      );
+      FLIGHT_CACHE.set(cacheKey, {
+        result: null,
+        reason: "no_source",
+        fetchedAt: now,
+      });
+      return {
+        price: null,
+        reason: "no_source",
+        cachedAt: new Date(now).toISOString(),
+        stale: false,
+      };
+    }
+    // Truly nothing configured — mock so a fresh dev still sees a populated UI.
     console.log(
-      `[duffel] mock=true origin=${origin} dest=${destination} depart=${depart} (no DUFFEL_ACCESS_TOKEN set)`
+      `[duffel] mock=true origin=${origin} dest=${destination} depart=${depart} (no API tokens configured)`
     );
     const price = generateMockPrice(
       origin,
@@ -150,17 +295,21 @@ export async function fetchCheapestPrice(
     };
   }
 
-  // --- Live mode: call Duffel ---
+  // --- Last-resort source: Duffel LIVE (also v3 booking source) ---
   callCount++;
   const callId = callCount;
   const start = Date.now();
 
   try {
-    const slices: Array<{ origin: string; destination: string; departure_date: string }> = [
-      { origin, destination, departure_date: depart },
+    // max_connections=1 caps each slice at one connection so we don't return
+    // 3-stop, 18-hour itineraries just because they're a few dollars cheaper.
+    // Without this, YYZ→AUA returns $287 for a multi-stop nightmare while the
+    // realistic 1-stop or nonstop price is $700+. Set per-slice (Duffel API).
+    const slices: Array<{ origin: string; destination: string; departure_date: string; max_connections: number }> = [
+      { origin, destination, departure_date: depart, max_connections: 1 },
     ];
     if (returnDate) {
-      slices.push({ origin: destination, destination: origin, departure_date: returnDate });
+      slices.push({ origin: destination, destination: origin, departure_date: returnDate, max_connections: 1 });
     }
 
     const body = JSON.stringify({
@@ -168,6 +317,10 @@ export async function fetchCheapestPrice(
         slices,
         passengers: Array.from({ length: adults }, () => ({ type: "adult" })),
         cabin_class: "economy",
+        // Tell Duffel what currency to price offers in. Without this, prices
+        // come back in the carrier's native currency (typically USD for
+        // transatlantic), which ignores the user's Profile > Preferences pick.
+        currency,
       },
     });
 

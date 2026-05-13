@@ -4,11 +4,15 @@
 // Migration path: replace RATE_LIMIT_MAP with @upstash/ratelimit when production traffic warrants it.
 
 const RATE_LIMIT_MAP = new Map<string, { count: number; windowStart: number }>();
-const RATE_LIMIT_MAX = 20;        // requests per window
-const RATE_LIMIT_WINDOW = 60_000; // 1 minute in milliseconds
+// Deals page fires ~30 concurrent flight-price calls on render. The cap has
+// to comfortably cover one full page-load burst plus follow-up churn from
+// origin changes, sort toggles, and date edits. 120/min = ~30/render with
+// 4× headroom; above this is almost certainly a runaway client loop.
+const RATE_LIMIT_MAX = 120;        // requests per window
+const RATE_LIMIT_WINDOW = 60_000;  // 1 minute in milliseconds
 
 /**
- * Sliding-window rate limiter: 20 requests per 60 seconds per IP.
+ * Sliding-window rate limiter: 120 requests per 60 seconds per IP.
  * On window expiry, the window resets — count starts again from 1.
  * Returns allowed=true if under limit, allowed=false with retryAfter seconds if over.
  */
