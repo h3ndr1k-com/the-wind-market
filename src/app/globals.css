@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+:root {
+  --profile-banner-h: 0px;
+}
+html[data-profile-banner="true"] {
+  --profile-banner-h: 44px;
+}
+html[data-profile-banner="true"] main {
+  padding-top: calc(6rem + var(--profile-banner-h));
+}
+
 @theme {
   /* Fonts */
   --font-headline: "Space Grotesk", system-ui, sans-serif;

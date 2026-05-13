@@ -46,7 +46,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
 
   return (
     <>
-    <nav className="fixed top-0 w-full z-[110] bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-6 py-4">
+    <nav className="fixed top-[var(--profile-banner-h,0px)] w-full z-[110] bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-6 py-4 transition-[top] duration-200">
       <Link href="/" className="flex items-center gap-2">
         <span className="material-symbols-outlined text-primary">waves</span>
         <span className="text-xl font-black text-primary tracking-wide uppercase font-headline">

@@ -2,6 +2,7 @@
 
 import { KiteSpot } from "@/types";
 import { SearchWindow } from "@/components/search/search-window";
+import { SilkBackground } from "@/components/ui/silk-background";
 
 interface HeroSectionProps {
   spots?: KiteSpot[];
@@ -12,6 +13,9 @@ interface HeroSectionProps {
 export function HeroSection({ spots = [], origin, onOriginChange }: HeroSectionProps) {
   return (
     <section className="px-6 md:px-12 mb-20 relative overflow-hidden">
+      {/* Silk canvas animation — sits behind everything */}
+      <SilkBackground className="absolute inset-0 w-full h-full pointer-events-none opacity-40" />
+
       <div className="w-full max-w-[1400px] mx-auto relative z-10">
         <div className="max-w-4xl mb-10">
           <h1 className="text-5xl md:text-7xl font-headline font-bold tracking-tighter mb-6 leading-[0.9] text-on-surface">
@@ -33,18 +37,6 @@ export function HeroSection({ spots = [], origin, onOriginChange }: HeroSectionP
       {/* Background glow effects */}
       <div className="absolute -top-24 -right-24 w-96 h-96 bg-primary/10 blur-[120px] rounded-full pointer-events-none" />
       <div className="absolute top-1/2 right-12 w-64 h-64 bg-tertiary/5 blur-[80px] rounded-full pointer-events-none" />
-
-      {/* Waving flag ripple effect overlay */}
-      <div 
-        className="absolute inset-0 pointer-events-none opacity-30 mix-blend-screen animate-ripple"
-        style={{
-          backgroundImage: `
-            repeating-linear-gradient(45deg, transparent, rgba(41,151,255,0.06) 15%, transparent 30%),
-            repeating-linear-gradient(-45deg, transparent, rgba(94,92,230,0.04) 20%, transparent 40%)
-          `,
-          backgroundSize: '200% 200%'
-        }}
-      />
     </section>
   );
 }
