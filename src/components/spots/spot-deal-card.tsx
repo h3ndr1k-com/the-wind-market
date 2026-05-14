@@ -314,7 +314,7 @@ export function SpotDealCard({
                     )}
                   </div>
                   <span className="text-lg font-headline font-bold text-on-surface leading-none truncate min-w-0">
-                    {getAirportByIata(origin)?.city ?? origin} → {ranked.spot.country}
+                    {getAirportByIata(origin)?.city ?? origin} → {getAirportByIata(ranked.spot.nearestAirport)?.city ?? ranked.spot.name}
                   </span>
                 </div>
                 <div className="text-right text-[9px] text-on-surface-variant/60 leading-tight tabular-nums">
