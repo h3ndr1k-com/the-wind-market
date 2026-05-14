@@ -447,13 +447,19 @@ export function DealsClient({ spots }: DealsClientProps) {
 
     switch (sortMode) {
       case "windOnly":
-        // Pure wind: raw avg speed, peak as tiebreaker. windScore is a
-        // composite that mixes proximity and kiteable %, which isn't what
-        // "Wind Only" advertises.
+        // Sort by the metric displayed on the Wind tile: kiteable-hours %
+        // (riding time at >= rideableThreshold). Avg speed is misleading
+        // here — a spot averaging 12 kts can have lower riding-time % than
+        // one averaging 11 kts that spikes above the threshold on more
+        // hours. Tiebreaks: peak wind, then avg wind.
         return list.sort((a, b) => {
-          const diff = b.avgWindSpeedKts - a.avgWindSpeedKts;
-          if (Math.abs(diff) > 0.5) return diff;
-          return b.peakWindSpeedKts - a.peakWindSpeedKts;
+          const aPct = a.forecast.length > 0 ? kiteableHoursPct(a.forecast, rideableThreshold) : 0;
+          const bPct = b.forecast.length > 0 ? kiteableHoursPct(b.forecast, rideableThreshold) : 0;
+          if (aPct !== bPct) return bPct - aPct;
+          if (Math.abs(b.peakWindSpeedKts - a.peakWindSpeedKts) > 0.5) {
+            return b.peakWindSpeedKts - a.peakWindSpeedKts;
+          }
+          return b.avgWindSpeedKts - a.avgWindSpeedKts;
         });
       case "bestPrice": {
         // Sort by cheapest flight first using the prices lifted into the
