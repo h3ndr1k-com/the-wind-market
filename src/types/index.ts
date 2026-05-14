@@ -50,7 +50,7 @@ export interface KiteSpot {
   // Derived from OSM coastlines (script staged in .tmp/spot-directions.json).
   // Optional so existing data without direction info keeps rendering.
   shoreNormalDeg?: number;          // compass bearing water → land (0-359)
-  usableDirections?: CompassDirection[];
+  usableDirections?: readonly CompassDirection[];
   directionConfidence?: "high" | "medium" | "low" | "unknown";
 }
 

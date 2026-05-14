@@ -6,7 +6,7 @@ import { CompassDirection } from "@/types";
 
 export interface SpotDirection {
   shoreNormalDeg: number;
-  usableDirections: CompassDirection[];
+  usableDirections: readonly CompassDirection[];
   confidence: "high" | "medium" | "low" | "unknown";
 }
 
