@@ -49,7 +49,13 @@ export function UserAvatar({ name, size = "md", url, tone = "auto" }: UserAvatar
   };
 
   if (url) {
+    // Avatar URLs come from arbitrary hosts (Supabase storage, Gravatar,
+    // OAuth providers). Adding every possible host to next.config.ts
+    // remotePatterns is fragile; next/image with unoptimized defeats the
+    // optimization. For 40px-ish avatars the optimization gain is negligible
+    // — a plain <img> is the right call here.
     return (
+      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={url}
         alt={name}

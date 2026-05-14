@@ -57,7 +57,6 @@ export function useWindData(spotIds: string[]) {
     // resets are the documented exception to set-state-in-effect.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setError(null);
 
     fetchWindChunks(spotIds, signal)

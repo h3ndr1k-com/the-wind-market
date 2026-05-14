@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   SearchFilters,
   DestinationType,
-  DateMode,
   Region,
   KiteSpot,
 } from "@/types";
@@ -24,7 +23,6 @@ const REGIONS: Region[] = [
 ];
 
 const DEFAULT_FILTERS: SearchFilters = {
-  departure: "",
   destinationType: "world",
   destinationValue: "",
   dateMode: "fixed",
@@ -101,7 +99,6 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
 
   function handleSearch() {
     const params = new URLSearchParams();
-    if (filters.departure) params.set("from", filters.departure);
     if (origin) params.set("origin", origin);
     params.set("dest_type", filters.destinationType);
     if (filters.destinationValue) params.set("dest", filters.destinationValue);
@@ -150,18 +147,20 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
 
           {/* Row 1: Departure + Destination */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {/* Departure */}
+            {/* Departure — IATA airport via autocomplete. Writes through to
+                `origin` (useOriginAirport), the same source the /deals page
+                reads. Editable downstream: the user can clear and re-type
+                on /deals to fly from a different city. */}
             <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
               <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
                   Departure
                 </label>
-                <input
-                  type="text"
+                <AirportAutocomplete
+                  value={origin}
+                  onChange={onOriginChange}
                   placeholder="City or airport"
-                  value={filters.departure}
-                  onChange={(e) => update({ departure: e.target.value })}
                   className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
                 />
               </div>
@@ -490,24 +489,6 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             }`}
           >
             <div className="px-5 md:px-6 pb-5 space-y-3">
-              {/* Origin airport — drives flight-price lookups. Type a city
-                  name or 3-letter code; the autocomplete commits the IATA
-                  on selection so router.push fires once, not per-keystroke. */}
-              <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
-                <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
-                <div className="flex-1">
-                  <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                    Your Airport
-                  </label>
-                  <AirportAutocomplete
-                    value={origin}
-                    onChange={onOriginChange}
-                    placeholder="City or airport"
-                    className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
-                  />
-                </div>
-              </div>
-
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {/* Stops */}
                 <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">

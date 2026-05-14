@@ -145,7 +145,6 @@ export type Region =
 
 export interface SearchFilters {
   // Basic
-  departure: string;
   destinationType: DestinationType;
   destinationValue: string; // spot slug, country name, or region
   dateMode: DateMode;
