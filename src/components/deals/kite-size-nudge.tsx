@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useProfile } from "@/hooks/useProfile";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { GearItem } from "@/types";
@@ -32,13 +32,9 @@ function makeKiteGearItem(size: string): GearItem {
 export function KiteSizeNudge() {
   const { profile, setProfile, mounted } = useProfile();
   const { sportMode } = useSportMode();
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, setDismissed] = useState(() => readDismissed());
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState(false);
-
-  useEffect(() => {
-    setDismissed(readDismissed());
-  }, []);
 
   if (!mounted) return null;
   if (sportMode !== "kite") return null;

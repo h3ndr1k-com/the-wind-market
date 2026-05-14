@@ -50,14 +50,14 @@ export function useWindData(spotIds: string[]) {
   const idsKey = spotIds.join(",");
 
   useEffect(() => {
-    if (spotIds.length === 0) {
-      setForecasts(null);
-      setLoading(false);
-      return;
-    }
+    if (spotIds.length === 0) return;
 
     const signal = { cancelled: false };
+    // Reset loading + error at the start of every fetch. Genuine in-effect state
+    // resets are the documented exception to set-state-in-effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setError(null);
 
     fetchWindChunks(spotIds, signal)
@@ -76,7 +76,13 @@ export function useWindData(spotIds: string[]) {
     return () => { signal.cancelled = true; };
   }, [idsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { forecasts, loading, error };
+  // Empty list → callers always see null/false regardless of any stale internal state.
+  const isEmpty = idsKey === "";
+  return {
+    forecasts: isEmpty ? null : forecasts,
+    loading: isEmpty ? false : loading,
+    error: isEmpty ? null : error,
+  };
 }
 
 /**
@@ -94,10 +100,7 @@ export function useWindDataPrefetch(spotIds: string[]) {
   const idsKey = spotIds.join(",");
 
   useEffect(() => {
-    if (spotIds.length === 0) {
-      setForecasts(null);
-      return;
-    }
+    if (spotIds.length === 0) return;
 
     const signal = { cancelled: false };
     let idleHandle: number | undefined;
@@ -140,5 +143,5 @@ export function useWindDataPrefetch(spotIds: string[]) {
     };
   }, [idsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { forecasts };
+  return { forecasts: idsKey === "" ? null : forecasts };
 }
