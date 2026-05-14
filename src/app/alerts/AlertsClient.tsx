@@ -54,8 +54,9 @@ export function AlertsClient() {
       if (res.ok) {
         setAlerts((prev) => (prev ? prev.filter((a) => a.id !== id) : prev));
       }
-    } catch {
-      /* ignore — stale state will show until next reload */
+    } catch (err) {
+      // Stale state will show until next reload — still log so repeated failures surface.
+      console.warn("[alerts] delete failed", err);
     }
   }
 
