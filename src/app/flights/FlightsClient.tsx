@@ -8,6 +8,7 @@ import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { countryToFlag } from "@/lib/country-flag";
+import { getAirportByIata } from "@/lib/airports";
 
 const ALLOWED_BOOKING_DOMAINS = [
   "https://www.kiwi.com",
@@ -89,11 +90,21 @@ export function FlightsClient() {
             Back
           </button>
 
-          <h1 className="text-3xl md:text-4xl font-headline font-bold tracking-tighter mb-2">
-            <span className="text-primary italic">{origin || "—"}</span>
+          <h1 className="text-3xl md:text-4xl font-headline font-bold tracking-tighter mb-1">
+            <span className="text-primary italic">
+              {getAirportByIata(origin)?.city ?? (origin || "—")}
+            </span>
             <span className="mx-3 text-outline">→</span>
-            <span className="text-primary italic">{destination || "—"}</span>
+            <span className="text-primary italic">
+              {spot?.country ?? getAirportByIata(destination)?.city ?? (destination || "—")}
+            </span>
           </h1>
+
+          {origin && destination && (
+            <p className="text-xs text-outline/70 uppercase tracking-widest mb-2 font-mono">
+              {origin} → {destination}
+            </p>
+          )}
 
           {spot && (
             <p className="text-on-surface-variant text-lg mb-1">
@@ -164,7 +175,7 @@ export function FlightsClient() {
                   <div className="flex items-baseline justify-between gap-4 flex-wrap">
                     <div>
                       <span className="text-[10px] uppercase tracking-widest font-bold text-outline block mb-1">
-                        Cheapest Round-Trip
+                        {price.isRoundTrip ? "Cheapest Round-Trip" : "Cheapest One-Way"}
                       </span>
                       <div className="flex items-baseline gap-2">
                         <span className="text-4xl md:text-5xl font-headline font-bold text-primary">
