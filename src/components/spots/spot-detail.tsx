@@ -707,14 +707,14 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
 
       <main className="pt-16 pb-32">
         {/* Hero Image */}
-        <section className="relative h-[530px] w-full overflow-hidden bg-surface-container">
+        <section className="relative h-[340px] sm:h-[440px] md:h-[530px] w-full overflow-hidden bg-surface-container">
           <Image
-            src={getSpotImage(spot.locationSlug)}
+            src={getSpotImage(spot.id)}
             alt={`${spot.name}, ${spot.country}`}
             fill
             priority
             className="object-cover"
-            sizes="100vw"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1200px"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-surface-dim via-surface-dim/40 to-transparent" />
 
@@ -725,7 +725,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             onClick={toggleFavorite}
             aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
             aria-pressed={isFavorited}
-            className={`absolute top-4 right-4 z-10 w-12 h-12 rounded-full bg-surface-dim/60 backdrop-blur-md flex items-center justify-center transition-all hover:bg-surface-dim/80 ${
+            className={`absolute top-3 right-3 sm:top-4 sm:right-4 z-10 w-12 h-12 rounded-full bg-surface-dim/60 backdrop-blur-md flex items-center justify-center transition-all hover:bg-surface-dim/80 active:scale-95 ${
               isFavorited ? "text-error" : "text-on-surface"
             }`}
           >
@@ -737,13 +737,13 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             </span>
           </button>
 
-          <div className="absolute bottom-0 left-0 p-8 pb-16 w-full">
+          <div className="absolute bottom-0 left-0 px-4 pb-10 sm:p-8 sm:pb-16 w-full">
             <div className="flex flex-col gap-2">
               {/* Region · Country breadcrumb — answers "where on earth is
                   this?" before the user even reads the name. Region is
                   derived from spot.country via regionForCountry(); falls
                   back to country alone when the country isn't mapped. */}
-              <span className="text-primary font-headline font-bold tracking-[0.2em] uppercase text-xs">
+              <span className="text-primary font-headline font-bold tracking-[0.2em] uppercase text-[10px] sm:text-xs">
                 {(() => {
                   const region = regionForCountry(spot.country);
                   const parts = [
@@ -755,7 +755,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                 })()}
               </span>
               <div className="flex items-end gap-3 md:gap-4 flex-wrap">
-                <h2 className="text-4xl md:text-5xl lg:text-6xl font-headline font-bold tracking-tighter text-glow">
+                <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-headline font-bold tracking-tighter text-glow">
                   {spot.name}
                 </h2>
                 {/* Map pin + coordinates — single click-target opens
@@ -782,7 +782,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           </div>
         </section>
 
-        <div className="px-6 -mt-8 relative z-10 flex flex-col gap-8">
+        <div className="px-4 sm:px-6 -mt-8 relative z-10 flex flex-col gap-6 sm:gap-8">
           {/* Spot Overview & Wind Value combined into a cohesive 2-card block.
               This replaces the 4 separate info cards to make it easier on the eyes. */}
           <section className="grid md:grid-cols-3 gap-3 md:gap-4">
@@ -851,11 +851,11 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           {/* Score Breakdown */}
           <section className="grid md:grid-cols-2 gap-6">
             {/* Riding Time & Quiver & Wind Rose */}
-            <div className="bg-surface-container p-6 md:p-8 rounded-xl border-2 border-white/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
+            <div className="bg-surface-container p-4 sm:p-6 md:p-8 rounded-xl border-2 border-white/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-6 sm:gap-8 items-center">
               <div className="flex flex-col h-full justify-between md:col-span-3">
                 <QuiverForPeriod hourly={hourly} />
 
-                <div className="mt-8 pt-6 border-t border-outline-variant/20">
+                <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-outline-variant/20">
                   <FlightsUI spot={spot} kiteableHours={kiteableHours} />
                 </div>
               </div>
@@ -864,8 +864,8 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                   behind the rose so wind direction reads relative to land/
                   water. Map is non-interactive (pointer-events-none) and
                   grayscaled so the rose stays the focal point. */}
-              <div className="flex flex-col items-center justify-center md:col-span-2 h-full min-h-[380px] w-full">
-                <div className="relative w-full max-w-[380px] aspect-square mb-6">
+              <div className="flex flex-col items-center justify-center md:col-span-2 h-full min-h-[320px] sm:min-h-[380px] w-full">
+                <div className="relative w-full max-w-[380px] aspect-square mb-5 sm:mb-6">
                   {/* Interactive CartoDB map — squared off for more area and zoomed in. */}
                   <div className="absolute inset-0 rounded-xl overflow-hidden border border-black/20 bg-white shadow-sm">
                     <SpotMap
