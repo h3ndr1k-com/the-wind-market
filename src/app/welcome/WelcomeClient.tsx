@@ -77,6 +77,10 @@ export function WelcomeClient() {
       ...prev,
       homeAirport: airport,
       email: emailNorm,
+      // Mark onboarding complete so RequireProfile stops nagging. Preserves
+      // the original completion time on re-submit (e.g. user comes back to
+      // /welcome to tweak something).
+      completedAt: prev.completedAt ?? new Date().toISOString(),
       notifications: {
         ...prev.notifications,
         // Field is named *Usd for legacy reasons. The number stored here is in

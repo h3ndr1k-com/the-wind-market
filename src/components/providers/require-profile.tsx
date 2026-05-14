@@ -17,8 +17,11 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   const exempt = isExemptPath(pathname);
-  const hasProfile = Boolean(profile.homeAirport && profile.email);
-  const showBanner = mounted && !exempt && !hasProfile;
+  // "Completed" = user has gone through /welcome at least once (durable
+  // timestamp), NOT "both fields are populated right now". This way
+  // clearing a field later in /profile doesn't re-trigger the nag.
+  const hasCompleted = Boolean(profile.completedAt);
+  const showBanner = mounted && !exempt && !hasCompleted;
 
   useEffect(() => {
     const root = document.documentElement;

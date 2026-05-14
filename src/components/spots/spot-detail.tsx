@@ -80,6 +80,23 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
   const departStr = searchParams.get("depart") ?? null;
   const returnStr  = searchParams.get("return")  ?? null;
 
+  // Fallback trip window for the alert button when the user lands on a spot
+  // page without explicit dates: a week starting 30 days from now. Alerts
+  // mostly trigger off price/wind thresholds; the date range just bounds
+  // which flights the cron checks against.
+  const fallbackDepart = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 30);
+    return d.toISOString().slice(0, 10);
+  })();
+  const fallbackReturn = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 37);
+    return d.toISOString().slice(0, 10);
+  })();
+  const alertDepart = departStr ?? fallbackDepart;
+  const alertReturn = returnStr ?? fallbackReturn;
+
   const { price: flightPrice, loading: flightLoading, unavailable: flightUnavailable } = useFlightPrice({
     origin: origin || null,
     destination: spot.nearestAirport,
@@ -139,19 +156,17 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
               <span className="material-symbols-outlined text-sm">open_in_new</span>
               Book Skyscanner
             </a>
-            {departStr && (
-              <SpotAlertButton
-                spotId={spot.id}
-                origin={origin}
-                destination={spot.nearestAirport}
-                departEarliest={departStr}
-                departLatest={returnStr ?? departStr}
-                defaultPriceUsd={
-                  flightPrice ? parseFloat(flightPrice.amount) : null
-                }
-                size="md"
-              />
-            )}
+            <SpotAlertButton
+              spotId={spot.id}
+              origin={origin}
+              destination={spot.nearestAirport}
+              departEarliest={alertDepart}
+              departLatest={alertReturn}
+              defaultPriceUsd={
+                flightPrice ? parseFloat(flightPrice.amount) : null
+              }
+              size="md"
+            />
           </div>
 
           {/* Where to stay — affiliate deep-link buttons. Hotels are

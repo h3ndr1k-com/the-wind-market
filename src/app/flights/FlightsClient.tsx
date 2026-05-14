@@ -101,30 +101,39 @@ export function FlightsClient() {
           </h1>
 
           {origin && destination && (
-            <p className="text-xs text-outline/70 uppercase tracking-widest mb-2 font-mono">
+            <p className="text-xs text-on-surface-variant uppercase tracking-widest mb-2 font-mono">
               {origin} → {destination}
             </p>
           )}
 
           {spot && (
-            <p className="text-on-surface-variant text-lg mb-1">
+            <p className="text-on-surface text-lg mb-1">
               {countryToFlag(spot.country)} {spot.name}, {spot.country}
             </p>
           )}
 
-          <p className="text-sm text-outline mb-8">
-            {departDayLabel ?? depart}
-            {returnDayLabel && (
-              <>
-                <span className="mx-2">·</span>
-                Return {returnDayLabel}
-              </>
+          <div className="flex items-center gap-2 mb-8">
+            <span className="text-sm text-on-surface-variant">
+              {departDayLabel ?? depart}
+              {returnDayLabel && (
+                <>
+                  <span className="mx-2">·</span>
+                  Return {returnDayLabel}
+                </>
+              )}
+            </span>
+            {/* Trip-type pill — makes round-trip vs one-way readable at a
+                glance, before the user has to scan the price label below. */}
+            {price && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary/15 border border-primary/40 text-[10px] font-bold uppercase tracking-widest text-primary">
+                {price.isRoundTrip ? "Round-trip" : "One-way"}
+              </span>
             )}
-          </p>
+          </div>
 
           {/* Loading skeleton */}
           {loading && (
-            <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 p-6 space-y-4 animate-pulse">
+            <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 p-6 space-y-4 animate-pulse">
               <div className="h-8 w-32 bg-surface-container rounded" />
               <div className="h-4 w-48 bg-surface-container rounded" />
               <div className="h-4 w-40 bg-surface-container rounded" />
@@ -136,7 +145,7 @@ export function FlightsClient() {
               Skyscanner aggregates from every other source and is the most
               likely place a real fare still exists. */}
           {!loading && (error || unavailable || !price) && (
-            <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 p-8 text-center">
+            <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 p-8 text-center">
               <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
                 {error ? "warning" : "flight_class"}
               </span>
@@ -167,14 +176,14 @@ export function FlightsClient() {
           {/* Loaded flight */}
           {!loading && price && (
             <>
-              <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 overflow-hidden mb-6">
-                <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-60" />
+              <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 overflow-hidden mb-6">
+                <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-80" />
 
                 <div className="p-6 space-y-6">
                   {/* Headline price */}
                   <div className="flex items-baseline justify-between gap-4 flex-wrap">
                     <div>
-                      <span className="text-[10px] uppercase tracking-widest font-bold text-outline block mb-1">
+                      <span className="text-xs uppercase tracking-widest font-bold text-on-surface-variant block mb-1">
                         {price.isRoundTrip ? "Cheapest Round-Trip" : "Cheapest One-Way"}
                       </span>
                       <div className="flex items-baseline gap-2">
@@ -193,13 +202,13 @@ export function FlightsClient() {
                     </div>
                     {price.carrier && (
                       <div className="text-right">
-                        <span className="text-[10px] uppercase tracking-widest font-bold text-outline block mb-1">
+                        <span className="text-xs uppercase tracking-widest font-bold text-on-surface-variant block mb-1">
                           Carrier
                         </span>
                         <span className="text-base font-semibold text-on-surface">
                           {price.carrier}
                           {price.carrierIata && (
-                            <span className="text-outline ml-2 text-sm">
+                            <span className="text-on-surface-variant ml-2 text-sm">
                               · {price.carrierIata}
                             </span>
                           )}
@@ -209,13 +218,13 @@ export function FlightsClient() {
                   </div>
 
                   {/* Outbound segment */}
-                  <div className="border-t border-outline-variant/15 pt-5">
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-outline block mb-3">
+                  <div className="border-t border-white/15 pt-5">
+                    <span className="text-xs uppercase tracking-widest font-bold text-on-surface-variant block mb-3">
                       Outbound · {departDayLabel ?? depart}
                     </span>
                     <div className="grid grid-cols-3 gap-4">
                       <div>
-                        <span className="text-[9px] uppercase tracking-widest text-outline block">
+                        <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
                           Stops
                         </span>
                         <span
@@ -227,7 +236,7 @@ export function FlightsClient() {
                         </span>
                       </div>
                       <div>
-                        <span className="text-[9px] uppercase tracking-widest text-outline block">
+                        <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
                           Duration
                         </span>
                         <span className="text-lg font-bold text-on-surface">
@@ -235,7 +244,7 @@ export function FlightsClient() {
                         </span>
                       </div>
                       <div>
-                        <span className="text-[9px] uppercase tracking-widest text-outline block">
+                        <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
                           Departs
                         </span>
                         <span className="text-lg font-bold text-on-surface">
@@ -249,11 +258,11 @@ export function FlightsClient() {
                       return slice in the same shape we extract; we show the
                       date so the user has full trip context. */}
                   {price.isRoundTrip && returnDayLabel && (
-                    <div className="border-t border-outline-variant/15 pt-5">
-                      <span className="text-[10px] uppercase tracking-widest font-bold text-outline block mb-3">
+                    <div className="border-t border-white/15 pt-5">
+                      <span className="text-xs uppercase tracking-widest font-bold text-on-surface-variant block mb-3">
                         Return · {returnDayLabel}
                       </span>
-                      <p className="text-sm text-on-surface-variant">
+                      <p className="text-sm text-on-surface">
                         Round-trip price includes the return leg. Carrier and
                         timing finalized at booking.
                       </p>
