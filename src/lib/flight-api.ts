@@ -4,37 +4,30 @@
 
 import { FlightPrice } from "@/types";
 import { fetchAmadeusCheapestOffer } from "@/lib/amadeus";
-import { fetchSerpapiCheapestOffer, SERPAPI_CONFIGURED } from "@/lib/serpapi-flights";
 
 // --- Config ---
 const DUFFEL_BASE_URL = "https://api.duffel.com";
 const DUFFEL_TOKEN = process.env.DUFFEL_ACCESS_TOKEN ?? "";
 const DUFFEL_VERSION = process.env.DUFFEL_API_VERSION ?? "v2";
 
-// Duffel test tokens (`duffel_test_*`) return fictional "Duffel Airways"
-// offers at arbitrary prices for sandbox testing. They must NEVER reach
-// users — even as a fallback. We treat the chain as "Duffel-disabled"
-// whenever the token starts with the test prefix, so empty SerpAPI/Amadeus
-// results show "—" instead of a fake price.
 // Live tokens (duffel_live_*) are always honored. Test tokens (duffel_test_*)
-// are honored ONLY in non-production builds so sandbox fares can never leak
-// to real users on Vercel. In dev this lets us iterate on the UI against
-// real Duffel offers while a live key is pending.
+// are honored ONLY in non-production builds so sandbox "Duffel Airways" fares
+// can never leak to real users on Vercel. In dev this lets us iterate on the
+// UI against real Duffel offers while a live key is pending.
 const DUFFEL_IS_LIVE =
   !!DUFFEL_TOKEN &&
   (!DUFFEL_TOKEN.startsWith("duffel_test_") || process.env.NODE_ENV !== "production");
 
 // Source-of-truth chain for live prices:
-//   1. SerpAPI Google Flights — the same prices users see on google.com/flights.
-//      Best accuracy, no booking. Free 250/mo, scaling to paid above that.
-//   2. Amadeus Self-Service — broader GDS coverage than Duffel for legacy/intl
-//      carriers. Sign-ups are closed to new indie devs (May 2026), but kept
-//      wired up for any account that already has keys.
-//   3. Duffel LIVE — last-resort fallback. Only reached when token is a real
-//      live token; test tokens are skipped to avoid showing sandbox prices.
+//   1. Duffel LIVE — primary. Real bookable inventory.
+//   2. Amadeus Self-Service — fallback for routes Duffel doesn't cover.
+//      Currently dormant: signups are closed to new indie devs (May 2026), so
+//      AMADEUS_CONFIGURED is false in dev/prod until an enterprise account is
+//      provisioned. Code stays wired so it activates the moment keys land.
 //
-// First source that returns a non-null offer wins. Each source is independently
-// gated by its env var so a missing key just skips that source silently.
+// When Duffel returns no offer for a route and Amadeus is unconfigured, the
+// chain falls through to mock prices in dev (no token) or "—" in prod
+// (test token in prod is blocked above).
 const AMADEUS_CONFIGURED = !!process.env.AMADEUS_CLIENT_ID;
 
 // --- In-memory cache (mirrors wind-api.ts pattern) ---
@@ -198,53 +191,12 @@ export async function fetchCheapestPrice(
     };
   }
 
-  // --- Primary source: SerpAPI Google Flights ---
-  // Same prices as google.com/flights — the cross-check users do anyway. When
-  // SerpAPI is missing or quota-exhausted, we fall through to Amadeus, then
-  // Duffel. When none are configured, we land in mock mode at the bottom.
-  if (SERPAPI_CONFIGURED) {
-    try {
-      const offer = await fetchSerpapiCheapestOffer(
-        origin,
-        destination,
-        depart,
-        returnDate,
-        adults,
-        currency
-      );
-      if (offer) {
-        const price: FlightPrice = {
-          amount: offer.amount,
-          currency: offer.currency,
-          isRoundTrip: returnDate !== undefined,
-          deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
-          flightOfferId: offer.offerId,
-          lastTicketingDate: offer.lastTicketingDate,
-          outboundStops: offer.outboundStops,
-          outboundDurationMin: offer.outboundDurationMin,
-          outboundDepartTime: offer.outboundDepartTime,
-          carrier: offer.carrier,
-          carrierIata: offer.carrierIata,
-        };
-        FLIGHT_CACHE.set(cacheKey, { result: price, fetchedAt: now });
-        return { price, cachedAt: new Date(now).toISOString(), stale: false };
-      }
-      // SerpAPI returned null — fall through to Amadeus.
-      console.log(
-        `[serpapi] empty origin=${origin} dest=${destination} depart=${depart} — falling back to Amadeus/Duffel`
-      );
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "unknown";
-      console.warn(
-        `[serpapi] error origin=${origin} dest=${destination} depart=${depart} msg=${msg} — falling back to Amadeus/Duffel`
-      );
-    }
-  }
-
-  // --- Secondary source: Amadeus Self-Service ---
-  // Broader GDS inventory than Duffel for legacy/intl carriers. Skipped
-  // when no credentials configured (the typical case post-2025 since
-  // Amadeus closed self-service signup).
+  // --- Fallback source: Amadeus Self-Service ---
+  // Reserved for future routes Duffel doesn't cover. Currently dormant —
+  // signups closed post-May 2026 — so AMADEUS_CONFIGURED is false until an
+  // enterprise account is provisioned. Kept wired so it activates the moment
+  // keys land. NOTE: when Amadeus is re-enabled, move the Duffel block above
+  // this so Duffel stays primary.
   if (AMADEUS_CONFIGURED) {
     try {
       const offer = await fetchAmadeusCheapestOffer(
