@@ -123,19 +123,6 @@ export interface RankedLocation {
   compositeScore: number;
 }
 
-export interface MockHotel {
-  id: string;
-  locationSlug: string;
-  name: string;
-  distanceToSpotKm: number;
-  pricePerNightUsd: number;
-  priceRange: "$" | "$$" | "$$$";
-  rating: number;
-  reviewCount: number;
-  amenities: string[];
-  bookingUrl: string;
-}
-
 export interface TripSearch {
   departDate: Date;
   returnDate: Date;

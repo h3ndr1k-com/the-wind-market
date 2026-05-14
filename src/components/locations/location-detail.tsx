@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import { KiteSpot, KiteLocation, MockHotel, HourlyWind } from "@/types";
+import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
 import { scoreWind, groupForecastByDay } from "@/lib/scoring";
 import { Badge } from "@/components/ui/badge";
 import { WindIndicator } from "@/components/ui/wind-indicator";
 import { degreesToCardinal, windQualityLabel, windQualityBg } from "@/lib/utils";
-import { HotelCard } from "./hotel-card";
+import { HotelBookingButtons } from "@/components/affiliate/hotel-booking-buttons";
 import { BottomNav } from "@/components/layout/bottom-nav";
 
 const MONTH_NAMES = [
@@ -77,10 +77,9 @@ interface LocationDetailProps {
   location: KiteLocation;
   spots: KiteSpot[];
   forecasts: Record<string, HourlyWind[]>;
-  hotels: MockHotel[];
 }
 
-export function LocationDetail({ location, spots, forecasts, hotels }: LocationDetailProps) {
+export function LocationDetail({ location, spots, forecasts }: LocationDetailProps) {
   const { sportMode } = useSportMode();
 
   // Find best wind among child spots for the hero card
@@ -180,23 +179,12 @@ export function LocationDetail({ location, spots, forecasts, hotels }: LocationD
         </div>
       </section>
 
-      {/* Hotels */}
-      {hotels.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 md:pb-14">
-          <h2 className="text-xl md:text-2xl font-bold text-on-surface mb-1">
-            Where to Stay
-          </h2>
-          <p className="text-sm text-on-surface-variant mb-6">
-            Accommodation near the best kite spots — booking coming soon
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {hotels.map((hotel) => (
-              <HotelCard key={hotel.id} hotel={hotel} />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* Where to stay — affiliate deep-links to Booking.com / Agoda / Hostelworld
+          pre-filled with the location's search query. No dates available at the
+          location level; users pick on the booking site. */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 md:pb-14">
+        <HotelBookingButtons searchQuery={`${location.name}, ${location.country}`} />
+      </section>
 
       {/* Location info */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 md:pb-20">

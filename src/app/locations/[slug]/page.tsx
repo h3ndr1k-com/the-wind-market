@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getAllLocations, getLocationBySlug, getSpotsByLocationSlug, getHotelsByLocationSlug } from "@/lib/locations-data-helpers";
+import { getAllLocations, getLocationBySlug, getSpotsByLocationSlug } from "@/lib/locations-data-helpers";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 import { LocationDetail } from "@/components/locations/location-detail";
 
@@ -18,7 +18,6 @@ export default async function LocationPage({
   if (!location) notFound();
 
   const spots = getSpotsByLocationSlug(slug);
-  const hotels = getHotelsByLocationSlug(slug);
   const forecasts = await fetchAllWindForecasts(spots);
 
   return (
@@ -26,7 +25,6 @@ export default async function LocationPage({
       location={location}
       spots={spots}
       forecasts={Object.fromEntries(forecasts)}
-      hotels={hotels}
     />
   );
 }
