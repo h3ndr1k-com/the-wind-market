@@ -2,7 +2,6 @@
 
 import { KiteSpot } from "@/types";
 import { SearchWindow } from "@/components/search/search-window";
-import { SilkBackground } from "@/components/ui/silk-background";
 
 interface HeroSectionProps {
   spots?: KiteSpot[];
@@ -12,10 +11,7 @@ interface HeroSectionProps {
 
 export function HeroSection({ spots = [], origin, onOriginChange }: HeroSectionProps) {
   return (
-    <section className="px-6 md:px-12 mb-20 relative overflow-hidden">
-      {/* Silk canvas animation — sits behind everything */}
-      <SilkBackground className="absolute inset-0 w-full h-full pointer-events-none opacity-40" />
-
+    <section className="px-6 md:px-12 mb-20 relative">
       <div className="w-full max-w-[1400px] mx-auto relative z-10">
         <div className="max-w-4xl mb-10">
           <h1 className="text-5xl md:text-7xl font-headline font-bold tracking-tighter mb-6 leading-[0.9] text-on-surface">
