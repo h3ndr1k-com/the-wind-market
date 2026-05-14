@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAlert, listAlertsForEmail } from "@/lib/alerts";
+import { checkAlertRateLimit } from "@/lib/alerts-rate-limiter";
 
 // POST /api/alerts  → create an alert
 // GET  /api/alerts?email=foo@bar.com → list active alerts for that email
@@ -40,6 +41,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json(
       { error: "invalid_payload", issues: parsed.error.issues },
       { status: 400 }
+    );
+  }
+
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    request.headers.get("x-real-ip") ??
+    "unknown";
+  const rate = checkAlertRateLimit(ip, parsed.data.email);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited", reason: rate.reason },
+      { status: 429, headers: { "Retry-After": "86400" } }
     );
   }
 
