@@ -267,7 +267,21 @@ export interface CombinedRankedSpot extends RankedSpot {
 
 export type NotificationChannel = "email" | "sms";
 
-export type GearType = "kite" | "board" | "bar" | "harness" | "wetsuit";
+// `board` is the legacy kiteboard type — kept as-is so existing user
+// profiles in localStorage don't lose their kite boards on this migration.
+// Wing + windsurf gear types are explicit prefixes so future filters can
+// scope by sport without parsing the string.
+export type GearType =
+  | "kite"
+  | "board"
+  | "bar"
+  | "harness"
+  | "wetsuit"
+  | "wing"
+  | "wing_board"
+  | "wing_foil"
+  | "windsurf_sail"
+  | "windsurf_board";
 
 export type WindSpeedUnit = "knots" | "mph" | "kmh";
 
