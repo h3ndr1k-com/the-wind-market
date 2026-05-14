@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { KiteSpot, RankedSpot, WaterCondition, SkillLevel } from "@/types";
+import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind } from "@/types";
 import {
   rankSpotsForWindow,
   rankSpotsByClimatology,
@@ -13,7 +13,7 @@ import {
 import { regionForCountry } from "@/lib/regions";
 import { curatedSpots } from "@/lib/curated-spots";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import { useWindData } from "@/hooks/useWindData";
+import { useWindData, useWindDataPrefetch } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useFlightPricesBatch, routeKey } from "@/hooks/useFlightPricesBatch";
@@ -67,10 +67,16 @@ function SkeletonCard() {
   );
 }
 
-// Cap matches MAX_SPOT_IDS in /api/wind/route.ts. Open-Meteo limits force a
-// pre-selection step: we climatology-rank the user's filtered candidate pool
-// and only fetch live forecasts for the top N.
-const MAX_LIVE_CANDIDATES = 30;
+// Two-tier wind fetching:
+//  - Tier 1 (visible): live wind for the spots currently rendered (visibleCount)
+//  - Tier 2 (prefetch): background-fetched wind for the next climatology-ranked
+//    spots up to PREFETCH_LIMIT, so sort modes (Wind Only / Wind Value) can
+//    surface a hidden champion before the user clicks Load more.
+// PREFETCH_LIMIT caps at 50 to stay inside Open-Meteo's 10k/day free per-IP
+// limit at realistic traffic (~200 sessions/day). Tunable — drop to 30 if
+// we start hitting the ceiling, or raise once we move to paid Open-Meteo.
+const PREFETCH_LIMIT = 50;
+const PAGINATION_STRIDE = 10;
 
 export function DealsClient({ spots }: DealsClientProps) {
   const searchParams = useSearchParams();
@@ -79,8 +85,11 @@ export function DealsClient({ spots }: DealsClientProps) {
   const { sportMode } = useSportMode();
   const { origin, setOrigin, clearOrigin } = useOriginAirport();
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
-  // Paginate results: start at 5, "Load more" reveals the next 5.
-  const [visibleCount, setVisibleCount] = useState<number>(5);
+  // Paginate results: start at PAGINATION_STRIDE, "Load more" reveals the
+  // next stride. Wind data for the visible set is fetched eagerly; wind for
+  // climatology-ranked spots up to PREFETCH_LIMIT is fetched in the
+  // background so sort modes can surface hidden champions.
+  const [visibleCount, setVisibleCount] = useState<number>(PAGINATION_STRIDE);
 
   const cityParam = searchParams.get("city") || searchParams.get("from") || "";
   const departStr = searchParams.get("depart") || "";
@@ -310,15 +319,47 @@ export function DealsClient({ spots }: DealsClientProps) {
       return true;
     });
     const month = tripWindow.start.getMonth() + 1;
-    return rankSpotsByClimatology(filtered, month, sportMode).slice(0, MAX_LIVE_CANDIDATES);
-  }, [spots, destType, destValue, waterConditions, skillLevels, tripWindow, sportMode]);
+    // Pool size grows past PREFETCH_LIMIT as the user clicks Load more, so
+    // newly-revealed spots can be wind-fetched on demand. Never shrinks below
+    // PREFETCH_LIMIT so Tier 2 always has spots to background-fetch.
+    const poolSize = Math.max(visibleCount, PREFETCH_LIMIT);
+    return rankSpotsByClimatology(filtered, month, sportMode).slice(0, poolSize);
+  }, [spots, destType, destValue, waterConditions, skillLevels, tripWindow, sportMode, visibleCount]);
 
   const candidateIds = useMemo(
     () => liveCandidates.map((s) => s.id),
     [liveCandidates],
   );
 
-  const { forecasts, loading, error } = useWindData(candidateIds);
+  // Tier 1 (visible): eager fetch for the spots actually being rendered.
+  const visibleIds = useMemo(
+    () => candidateIds.slice(0, visibleCount),
+    [candidateIds, visibleCount],
+  );
+  // Tier 2 (prefetch): idle-priority fetch for climatology-ranked spots
+  // beyond what's visible, up to PREFETCH_LIMIT. Empty once the user has
+  // paginated past the prefetch ceiling.
+  const prefetchIds = useMemo(
+    () =>
+      visibleCount >= PREFETCH_LIMIT
+        ? []
+        : candidateIds.slice(visibleCount, PREFETCH_LIMIT),
+    [candidateIds, visibleCount],
+  );
+
+  const { forecasts: visibleForecasts, loading, error } = useWindData(visibleIds);
+  const { forecasts: prefetchForecasts } = useWindDataPrefetch(prefetchIds);
+
+  // Merge both tiers so the ranker sees one map. Cache layer in wind-api
+  // already dedupes, but merging on the consumer side keeps the rank logic
+  // unchanged regardless of how the data was fetched.
+  const forecasts = useMemo<Map<string, HourlyWind[]> | null>(() => {
+    if (!visibleForecasts && !prefetchForecasts) return null;
+    const merged = new Map<string, HourlyWind[]>();
+    if (visibleForecasts) for (const [k, v] of visibleForecasts) merged.set(k, v);
+    if (prefetchForecasts) for (const [k, v] of prefetchForecasts) merged.set(k, v);
+    return merged;
+  }, [visibleForecasts, prefetchForecasts]);
 
   const { rankedSpots, forecastUnavailable } = useMemo(() => {
     if (!forecasts) return { rankedSpots: [] as RankedSpot[], forecastUnavailable: false };
@@ -346,17 +387,21 @@ export function DealsClient({ spots }: DealsClientProps) {
   // Lift flight prices up to the parent so we can sort Best Price by them.
   // Cards still call useFlightPriceAnalysis individually for quartiles, but
   // their useFlightPrice call short-circuits when an injected price is passed.
+  // Flight prices fetch for the visible slice only — provider quota
+  // (Duffel/SerpAPI) is real money and we shouldn't pay for routes the user
+  // can't see. When the user clicks Load more, visibleCount grows and the
+  // newly-revealed cards start fetching their prices.
   const priceRoutes = useMemo(
     () =>
       origin
-        ? rankedSpots.map((r) => ({
+        ? rankedSpots.slice(0, visibleCount).map((r) => ({
             origin,
             destination: r.spot.nearestAirport,
             depart: effectiveDepart,
             returnDate: effectiveReturn,
           }))
         : [],
-    [rankedSpots, origin, effectiveDepart, effectiveReturn],
+    [rankedSpots, origin, effectiveDepart, effectiveReturn, visibleCount],
   );
   const { prices: liftedPrices } = useFlightPricesBatch(priceRoutes);
 
@@ -402,13 +447,19 @@ export function DealsClient({ spots }: DealsClientProps) {
 
     switch (sortMode) {
       case "windOnly":
-        // Pure wind: raw avg speed, peak as tiebreaker. windScore is a
-        // composite that mixes proximity and kiteable %, which isn't what
-        // "Wind Only" advertises.
+        // Sort by the metric displayed on the Wind tile: kiteable-hours %
+        // (riding time at >= rideableThreshold). Avg speed is misleading
+        // here — a spot averaging 12 kts can have lower riding-time % than
+        // one averaging 11 kts that spikes above the threshold on more
+        // hours. Tiebreaks: peak wind, then avg wind.
         return list.sort((a, b) => {
-          const diff = b.avgWindSpeedKts - a.avgWindSpeedKts;
-          if (Math.abs(diff) > 0.5) return diff;
-          return b.peakWindSpeedKts - a.peakWindSpeedKts;
+          const aPct = a.forecast.length > 0 ? kiteableHoursPct(a.forecast, rideableThreshold) : 0;
+          const bPct = b.forecast.length > 0 ? kiteableHoursPct(b.forecast, rideableThreshold) : 0;
+          if (aPct !== bPct) return bPct - aPct;
+          if (Math.abs(b.peakWindSpeedKts - a.peakWindSpeedKts) > 0.5) {
+            return b.peakWindSpeedKts - a.peakWindSpeedKts;
+          }
+          return b.avgWindSpeedKts - a.avgWindSpeedKts;
         });
       case "bestPrice": {
         // Sort by cheapest flight first using the prices lifted into the
@@ -460,9 +511,10 @@ export function DealsClient({ spots }: DealsClientProps) {
   }, [rankedSpots, sortMode, rideableThreshold, liftedPrices, origin, effectiveDepart]);
 
   // Reset pagination when filters or sort change — otherwise a user who
-  // scrolled to 30 on a big list silently keeps 30 showing after a new search.
+  // scrolled deep on a big list silently keeps that many showing after a
+  // new search.
   useEffect(() => {
-    setVisibleCount(10);
+    setVisibleCount(PAGINATION_STRIDE);
   }, [sortedSpots.length, sortMode]);
 
   return (
@@ -757,7 +809,7 @@ export function DealsClient({ spots }: DealsClientProps) {
           {!loading && sortedSpots.length > visibleCount && (
             <div className="flex flex-col items-center gap-2 mt-8">
               <button
-                onClick={() => setVisibleCount((n) => n + 5)}
+                onClick={() => setVisibleCount((n) => n + PAGINATION_STRIDE)}
                 className="px-8 py-3 rounded-xl bg-primary/10 border-2 border-primary text-primary font-bold text-[11px] tracking-widest uppercase hover:bg-primary/20 transition-colors flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-base">expand_more</span>

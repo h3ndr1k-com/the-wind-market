@@ -4,7 +4,7 @@ const FEEDBACK_FORM_URL = "https://tally.so/r/2E1eze";
 
 export function Footer() {
   return (
-    <footer className="bg-surface-container-high/40 backdrop-blur-md w-full py-8 border-t border-outline-variant/30">
+    <footer className="relative z-10 bg-[#02040a] w-full py-8 border-t border-outline-variant/30">
       <div className="flex flex-col md:flex-row justify-between items-center px-8 gap-4">
         <div className="flex items-center gap-3 text-xs tracking-wide text-on-surface-variant">
           <span>&copy; {new Date().getFullYear()} The Wind Market</span>

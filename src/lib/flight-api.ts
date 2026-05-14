@@ -16,7 +16,13 @@ const DUFFEL_VERSION = process.env.DUFFEL_API_VERSION ?? "v2";
 // users — even as a fallback. We treat the chain as "Duffel-disabled"
 // whenever the token starts with the test prefix, so empty SerpAPI/Amadeus
 // results show "—" instead of a fake price.
-const DUFFEL_IS_LIVE = !!DUFFEL_TOKEN && !DUFFEL_TOKEN.startsWith("duffel_test_");
+// Live tokens (duffel_live_*) are always honored. Test tokens (duffel_test_*)
+// are honored ONLY in non-production builds so sandbox fares can never leak
+// to real users on Vercel. In dev this lets us iterate on the UI against
+// real Duffel offers while a live key is pending.
+const DUFFEL_IS_LIVE =
+  !!DUFFEL_TOKEN &&
+  (!DUFFEL_TOKEN.startsWith("duffel_test_") || process.env.NODE_ENV !== "production");
 
 // Source-of-truth chain for live prices:
 //   1. SerpAPI Google Flights — the same prices users see on google.com/flights.
@@ -98,6 +104,8 @@ function buildSkyscannerUrl(
 
 // --- Mock price generator ---
 // Deterministic per route — same query returns the same mock price.
+// Used only when no real provider is configured (Duffel/SerpAPI keys missing
+// or being debugged). Marked isMock=true so the UI can warn the user.
 function generateMockPrice(
   origin: string,
   destination: string,
@@ -109,15 +117,45 @@ function generateMockPrice(
     (origin + destination + depart)
       .split("")
       .reduce((s, c) => s + c.charCodeAt(0), 0) % 400;
-  const amount = (120 + seed).toFixed(2); // €120–€520 range
+  // One-way mock: €120-€520. Round-trip mock: roughly 1.7× one-way (the
+  // real-world ratio is closer to 1.6-1.9× depending on direction-of-travel
+  // pricing tricks). Keeps the demo realistic enough to test the UI without
+  // pretending it's a real fare.
+  const oneWay = 120 + seed;
+  const amount = (returnDate ? Math.round(oneWay * 1.7) : oneWay).toFixed(2);
+
+  // Deterministic but believable outbound metadata so /flights doesn't show
+  // "—" everywhere when running on mock prices. Real Duffel responses
+  // overwrite these with actual segments.
+  const carriers = [
+    { name: "Air Canada", iata: "AC" },
+    { name: "Lufthansa", iata: "LH" },
+    { name: "TAP Air Portugal", iata: "TP" },
+    { name: "United Airlines", iata: "UA" },
+    { name: "Iberia", iata: "IB" },
+    { name: "KLM", iata: "KL" },
+  ];
+  const carrier = carriers[seed % carriers.length];
+  const stops = seed % 3 === 0 ? 0 : seed % 4 === 0 ? 2 : 1;
+  // 5h-14h depending on route hash; rough proxy for "long-haul vs short-haul"
+  const durationMin = 300 + ((seed * 7) % 540);
+  // Pick a believable departure time between 06:00 and 22:00
+  const hour = 6 + (seed % 16);
+  const departIso = `${depart}T${String(hour).padStart(2, "0")}:${String((seed * 3) % 60).padStart(2, "0")}:00Z`;
 
   return {
     amount,
     currency,
     isRoundTrip: returnDate !== undefined,
+    isMock: true,
     deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
     flightOfferId: `mock-${origin}-${destination}-${depart}`,
     lastTicketingDate: null,
+    outboundStops: stops,
+    outboundDurationMin: durationMin,
+    outboundDepartTime: departIso,
+    carrier: carrier.name,
+    carrierIata: carrier.iata,
   };
 }
 

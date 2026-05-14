@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""
+Build src/lib/spots-data.ts directly from a Notion CSV export.
+
+Why this exists: the original build_spots_data.py reads the legacy XLSX
+(French country names, numeric DB Spot IDs, hotel columns). The Notion DB
+has cleaner schema but different column shape, so this is a parallel
+builder. Use whichever source you actually edit.
+
+The two builders write the SAME target file (src/lib/spots-data.ts). Don't
+run both back-to-back — last writer wins. Pick one workflow and stick to it.
+
+Slug-based climatology preservation:
+  Notion does NOT have bestMonths / kiteableHoursByMonth fields — those are
+  derived from Open-Meteo wind data and live in spot-climatology.json (keyed
+  by numeric XLSX DB ID, which Notion doesn't use). To avoid losing them on
+  every Notion sync, we re-read the EXISTING spots-data.ts and copy those
+  fields forward by slug match. New Notion spots (no existing TS entry) get
+  empty bestMonths and no kiteableHoursByMonth until you run a climatology
+  refresh separately.
+
+Filtering:
+  - Spots with Status == "Removed" are dropped.
+  - Spots with empty Lat or Lon are dropped (can't render on a map).
+  - Spots without a parsable 3-letter IATA in Nearest Airport keep an empty
+    nearestAirport string; the existing fallback chain handles that.
+
+Run:
+  python scripts/build_spots_data_from_notion.py --dry   # writes to .tmp/
+  python scripts/build_spots_data_from_notion.py --write # writes the real file
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import shutil
+import sys
+import unicodedata
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+SCRIPT_DIR = Path(__file__).resolve().parent       # kite-app/scripts/
+KITE_APP = SCRIPT_DIR.parent                       # kite-app/
+DEFAULT_CSV = KITE_APP / "data" / "kitespots" / ".notion-export" / "Private _ Shared" / "_ Kite App _ Spots Master List a81c35a816114300abf8446e07d0b73a_all.csv"
+SPOTS_TS_PATH = KITE_APP / "src" / "lib" / "spots-data.ts"
+TMP_DIR = KITE_APP / ".tmp"
+
+WATER_TYPE_MAP = {
+    "flat": "flat",
+    "chop": "chop",
+    "wave": "wave",
+}
+SKILL_MAP = {
+    "beginner": "beginner",
+    "intermediate": "intermediate",
+    "advanced": "advanced",
+}
+# Notion lists continents in English already, but normalize to be safe.
+CONTINENT_MAP = {
+    "americas": "Americas",
+    "europe": "Europe",
+    "africa": "Africa",
+    "asia": "Asia",
+    "oceania": "Oceania",
+}
+
+IATA_PATTERN = re.compile(r"\(([A-Z]{3})\)")
+
+
+def slugify(text: str) -> str:
+    """ASCII slug. Matches the convention used in existing spots-data.ts."""
+    s = unicodedata.normalize("NFKD", text or "")
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    s = s.lower()
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return s or "spot"
+
+
+def parse_csv_list(value: str) -> list[str]:
+    """Split a Notion comma-separated list cell, lowercased + trimmed."""
+    if not value:
+        return []
+    return [s.strip().lower() for s in value.split(",") if s.strip()]
+
+
+def parse_iata(airport_field: str) -> str:
+    """Extract a 3-letter IATA code from the verbose Notion airport string.
+
+    Notion stores values like 'Argyle International (SVD) — 15 km, ~20 min'.
+    We pull the code in parens. Falls back to empty string when none found.
+    """
+    if not airport_field:
+        return ""
+    m = IATA_PATTERN.search(airport_field)
+    return m.group(1) if m else ""
+
+
+def parse_existing_climatology(ts_path: Path) -> dict[str, dict[str, Any]]:
+    """Parse existing spots-data.ts to extract (bestMonths, kiteableHoursByMonth)
+    per slug. We re-emit these for any spot whose slug matches Notion, so the
+    climatology survives a Notion-driven rebuild.
+    """
+    if not ts_path.exists():
+        return {}
+    text = ts_path.read_text(encoding="utf-8")
+    # Each entry begins with id: "slug". Slice between entries and pull fields.
+    id_re = re.compile(r'\bid:\s*"([^"]+)"')
+    best_months_re = re.compile(r"bestMonths:\s*(\[[^\]]*\])")
+    kite_hrs_re = re.compile(r"kiteableHoursByMonth:\s*(\[[^\]]*\])")
+    # description field is hand-written and absent from Notion — preserve it
+    # forward so we don't lose curated copy on every sync. Handles both
+    # escaped quotes and basic Unicode.
+    description_re = re.compile(r'description:\s*("(?:\\.|[^"\\])*")')
+
+    matches = list(id_re.finditer(text))
+    result: dict[str, dict[str, Any]] = {}
+    for i, m in enumerate(matches):
+        start = m.end()
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+        block = text[start:end]
+        slug = m.group(1)
+        entry: dict[str, Any] = {}
+        bm = best_months_re.search(block)
+        if bm:
+            try:
+                entry["bestMonths"] = json.loads(bm.group(1))
+            except json.JSONDecodeError:
+                pass
+        kh = kite_hrs_re.search(block)
+        if kh:
+            try:
+                entry["kiteableHoursByMonth"] = json.loads(kh.group(1))
+            except json.JSONDecodeError:
+                pass
+        dm = description_re.search(block)
+        if dm:
+            try:
+                entry["description"] = json.loads(dm.group(1))
+            except json.JSONDecodeError:
+                pass
+        result[slug] = entry
+    return result
+
+
+def parse_notion_row(row: dict[str, str]) -> dict[str, Any] | None:
+    """Return a normalized spot dict, or None if the row should be skipped."""
+    status = (row.get("Status") or "").strip()
+    if status == "Removed":
+        return None
+
+    slug = (row.get("Spot ID") or "").strip()
+    if not slug:
+        return None
+
+    lat_raw = (row.get("Lat") or "").strip()
+    lon_raw = (row.get("Lon") or "").strip()
+    if not lat_raw or not lon_raw:
+        return None
+    try:
+        lat = float(lat_raw)
+        lon = float(lon_raw)
+    except ValueError:
+        return None
+
+    raw_conditions = parse_csv_list(row.get("Water Type") or "")
+    conditions = [WATER_TYPE_MAP[w] for w in raw_conditions if w in WATER_TYPE_MAP]
+
+    raw_skills = parse_csv_list(row.get("Skill Level") or "")
+    # Sort by canonical order so the array reads the same as XLSX output.
+    skill_order = ["beginner", "intermediate", "advanced"]
+    skills = sorted(
+        (SKILL_MAP[s] for s in raw_skills if s in SKILL_MAP),
+        key=skill_order.index,
+    )
+
+    name = (row.get("Name") or "").strip()
+    country = (row.get("Country") or "").strip() or "Unknown"
+    closest_city = (row.get("Closest City") or "").strip() or None
+    continent_raw = (row.get("Continent") or "").strip().lower()
+    continent = CONTINENT_MAP.get(continent_raw)
+
+    return {
+        "id": slug,
+        "name": name,
+        "country": country,
+        "lat": lat,
+        "lon": lon,
+        "conditions": conditions,
+        "skillLevels": skills,
+        "nearestAirport": parse_iata(row.get("Nearest Airport") or ""),
+        "closestCity": closest_city,
+        "continent": continent,
+        "locationSlug": slugify(closest_city) if closest_city else slug,
+    }
+
+
+def emit_ts(spots: list[dict[str, Any]], csv_path: Path, climatology: dict[str, dict[str, Any]]) -> str:
+    out: list[str] = []
+    out.append("// AUTO-GENERATED by scripts/build_spots_data_from_notion.py — do not edit by hand.")
+    out.append(f"// Source: {csv_path.name}")
+    out.append(f"// Generated: {date.today().isoformat()}")
+    out.append(f"// Spots: {len(spots)}")
+    out.append("")
+    out.append('import type { KiteSpot, KiteLocation } from "@/types";')
+    out.append("")
+    out.append("export const KITE_SPOTS: KiteSpot[] = [")
+    for s in spots:
+        carried = climatology.get(s["id"], {})
+        best_months = carried.get("bestMonths", [])
+        kite_hrs = carried.get("kiteableHoursByMonth")
+        description = carried.get("description")
+
+        out.append("  {")
+        out.append(f"    id: {json.dumps(s['id'])},")
+        out.append(f"    locationSlug: {json.dumps(s['locationSlug'])},")
+        out.append(f"    name: {json.dumps(s['name'])},")
+        out.append(f"    country: {json.dumps(s['country'])},")
+        out.append(f"    lat: {s['lat']},")
+        out.append(f"    lon: {s['lon']},")
+        out.append(f"    conditions: {json.dumps(s['conditions'])},")
+        out.append(f"    skillLevels: {json.dumps(s['skillLevels'])},")
+        out.append(f"    bestMonths: {json.dumps(best_months)},")
+        out.append(f"    nearestAirport: {json.dumps(s['nearestAirport'])},")
+        if description:
+            out.append(f"    description: {json.dumps(description, ensure_ascii=False)},")
+        if s.get("closestCity"):
+            out.append(f"    closestCity: {json.dumps(s['closestCity'])},")
+        if s.get("continent"):
+            out.append(f"    continent: {json.dumps(s['continent'])},")
+        if kite_hrs is not None:
+            out.append(f"    kiteableHoursByMonth: {json.dumps(kite_hrs)},")
+        out.append("  },")
+    out.append("];")
+    out.append("")
+
+    # KiteLocation: one entry per unique locationSlug. Falls back to spot id
+    # when closestCity is missing. Mirrors the existing builder.
+    by_loc: dict[str, list[dict[str, Any]]] = {}
+    for s in spots:
+        by_loc.setdefault(s["locationSlug"], []).append(s)
+
+    out.append("// KiteLocation: derived as one entry per closestCity. Falls back to spot.id")
+    out.append("// when closestCity is missing. Description omitted (optional).")
+    out.append("export const KITE_LOCATIONS: KiteLocation[] = [")
+    for loc_slug, group in sorted(by_loc.items()):
+        leader = group[0]
+        all_months: set[int] = set()
+        for s in group:
+            for m in climatology.get(s["id"], {}).get("bestMonths", []):
+                all_months.add(m)
+        # KiteLocation requires nearestAirport — use the leader spot's airport.
+        # When the leader has none, scan the group for the first non-empty one.
+        airport = leader["nearestAirport"] or next(
+            (s["nearestAirport"] for s in group if s["nearestAirport"]), ""
+        )
+        out.append("  {")
+        out.append(f"    slug: {json.dumps(loc_slug)},")
+        out.append(f"    name: {json.dumps(leader.get('closestCity') or leader['name'])},")
+        out.append(f"    country: {json.dumps(leader['country'])},")
+        out.append(f"    lat: {leader['lat']},")
+        out.append(f"    lon: {leader['lon']},")
+        out.append(f"    nearestAirport: {json.dumps(airport)},")
+        out.append(f"    bestMonths: {json.dumps(sorted(all_months))},")
+        out.append("  },")
+    out.append("];")
+    out.append("")
+    return "\n".join(out)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--csv", type=Path, default=DEFAULT_CSV, help="Path to Notion CSV export.")
+    ap.add_argument("--dry", action="store_true", help="Write to .tmp/ instead of the real spots-data.ts.")
+    ap.add_argument("--write", action="store_true", help="Overwrite src/lib/spots-data.ts (backs up first).")
+    args = ap.parse_args()
+
+    if not args.dry and not args.write:
+        ap.error("specify --dry or --write")
+
+    if not args.csv.exists():
+        print(f"ERROR: CSV not found at {args.csv}", file=sys.stderr)
+        return 1
+
+    print(f"Reading Notion CSV: {args.csv}")
+    with args.csv.open("r", encoding="utf-8-sig") as f:
+        notion_rows = list(csv.DictReader(f))
+    print(f"  raw rows: {len(notion_rows)}")
+
+    print(f"Reading existing climatology from: {SPOTS_TS_PATH}")
+    climatology = parse_existing_climatology(SPOTS_TS_PATH)
+    print(f"  slugs with climatology: {len(climatology)}")
+
+    spots: list[dict[str, Any]] = []
+    dropped = 0
+    for row in notion_rows:
+        spot = parse_notion_row(row)
+        if spot is None:
+            dropped += 1
+            continue
+        spots.append(spot)
+
+    # Sort by continent (canonical order), then by name for stable output.
+    continent_order = {"Americas": 0, "Europe": 1, "Africa": 2, "Asia": 3, "Oceania": 4}
+    spots.sort(key=lambda s: (continent_order.get(s.get("continent") or "", 99), s["name"]))
+
+    new_count = sum(1 for s in spots if s["id"] not in climatology)
+    print(f"  spots written: {len(spots)}  (dropped {dropped}, new since last build: {new_count})")
+
+    ts_text = emit_ts(spots, args.csv, climatology)
+
+    if args.dry:
+        TMP_DIR.mkdir(parents=True, exist_ok=True)
+        out_path = TMP_DIR / "spots-data.ts"
+        out_path.write_text(ts_text, encoding="utf-8")
+        print(f"\nDRY RUN → wrote {out_path}")
+        print(f"Diff: diff {SPOTS_TS_PATH} {out_path}")
+    else:
+        backup = SPOTS_TS_PATH.with_suffix(".ts.bak")
+        if SPOTS_TS_PATH.exists():
+            shutil.copy2(SPOTS_TS_PATH, backup)
+            print(f"  backed up existing → {backup.name}")
+        SPOTS_TS_PATH.write_text(ts_text, encoding="utf-8")
+        print(f"\nWROTE {SPOTS_TS_PATH}")
+        print(f"  bytes: {SPOTS_TS_PATH.stat().st_size}")
+        print(f"  next: git diff src/lib/spots-data.ts")
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

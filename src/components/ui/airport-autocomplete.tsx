@@ -54,12 +54,31 @@ export function AirportAutocomplete({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const suggestions = open ? searchAirports(query, 8) : [];
+  // Compute suggestions regardless of dropdown open state so the Enter key
+  // and the Go button can resolve a query even if the dropdown happened to
+  // be closed (e.g., user typed, then alt-tabbed, came back, pressed Enter).
+  const suggestions = query.trim() ? searchAirports(query, 8) : [];
+  const visibleSuggestions = open ? suggestions : [];
+
+  // Show the "Go" affordance when the user has typed something that isn't
+  // already the committed value — i.e., an uncommitted edit. Hides when the
+  // input matches what's been committed (no work to do).
+  const committedLabel = (() => {
+    const a = getAirportByIata(value);
+    return a ? formatLabel(a) : value ?? "";
+  })();
+  const hasPendingEdit = query.trim().length > 0 && query !== committedLabel;
+  const canGo = hasPendingEdit && suggestions.length > 0;
 
   const commit = (a: Airport) => {
     onChange(a.iata);
     setQuery(formatLabel(a));
     setOpen(false);
+  };
+
+  const commitBest = () => {
+    if (suggestions.length === 0) return;
+    commit(suggestions[0]);
   };
 
   const clear = () => {
@@ -90,16 +109,24 @@ export function AirportAutocomplete({
           if (value) e.currentTarget.select();
         }}
         onKeyDown={(e) => {
-          if (!open || suggestions.length === 0) return;
+          // Enter always commits the top suggestion (or highlighted one if
+          // the dropdown is open). Works even when the dropdown happens to
+          // be closed — typing "YYZ" then pressing Enter should always
+          // resolve, no matter what.
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (suggestions.length > 0) {
+              commit(open ? suggestions[highlight] : suggestions[0]);
+            }
+            return;
+          }
+          if (!open || visibleSuggestions.length === 0) return;
           if (e.key === "ArrowDown") {
             e.preventDefault();
-            setHighlight((h) => Math.min(h + 1, suggestions.length - 1));
+            setHighlight((h) => Math.min(h + 1, visibleSuggestions.length - 1));
           } else if (e.key === "ArrowUp") {
             e.preventDefault();
             setHighlight((h) => Math.max(h - 1, 0));
-          } else if (e.key === "Enter") {
-            e.preventDefault();
-            commit(suggestions[highlight]);
           } else if (e.key === "Escape") {
             setOpen(false);
           }
@@ -112,11 +139,33 @@ export function AirportAutocomplete({
         aria-expanded={open}
         aria-autocomplete="list"
         aria-controls={listboxId}
-        // pr-8 always reserves room for the always-visible clear button so
-        // the X doesn't visually overlap a long city name like
-        // "Christchurch · New Zealand".
-        className={`${className} pr-8`}
+        // pr-16 reserves room for both the Go button and the Clear X so
+        // neither visually overlaps a long city name like "Christchurch ·
+        // New Zealand".
+        className={`${className} pr-16`}
       />
+      {/* Go button — visible only when there's a pending uncommitted edit
+          that resolves to at least one airport. Click commits the top
+          suggestion. Solves the "I typed YYZ but nothing happened" UX gap
+          where users didn't know they had to press Enter or click a
+          dropdown row. */}
+      {canGo && (
+        <button
+          type="button"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            commitBest();
+          }}
+          className="absolute right-9 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary text-on-primary text-[10px] font-bold uppercase tracking-wider hover:bg-tertiary transition-colors"
+          aria-label={`Use ${suggestions[0]?.iata}`}
+          title={`Use ${suggestions[0]?.iata} — ${suggestions[0]?.city}`}
+        >
+          Go
+          <span className="material-symbols-outlined text-[14px] leading-none">
+            arrow_forward
+          </span>
+        </button>
+      )}
       {(value || query) && (
         <button
           type="button"
@@ -134,13 +183,13 @@ export function AirportAutocomplete({
         </button>
       )}
 
-      {open && suggestions.length > 0 && (
+      {open && visibleSuggestions.length > 0 && (
         <ul
           id={listboxId}
           role="listbox"
           className="absolute left-0 right-0 top-full mt-1 z-30 bg-surface-container-high border border-outline-variant/30 rounded-xl shadow-2xl shadow-black/20 overflow-hidden max-h-72 overflow-y-auto"
         >
-          {suggestions.map((a, i) => (
+          {visibleSuggestions.map((a, i) => (
             <li
               key={a.iata}
               role="option"

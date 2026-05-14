@@ -91,12 +91,19 @@ export function WelcomeClient() {
       },
     }));
 
+    // Fire-and-forget: tell the server about the new profile.
     fetch("/api/profile", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: emailNorm, sport: sportMode, homeAirport: airport }),
     }).catch(() => {});
 
+    // Defer navigation to the next microtask so React finishes committing
+    // the profile state update before Next.js processes the route change.
+    // Without this, router.replace can be silently dropped in Next.js 16
+    // when called synchronously inside a batched state update, causing the
+    // form to appear "stuck" on the welcome page.
+    await Promise.resolve();
     router.replace("/");
   }
 

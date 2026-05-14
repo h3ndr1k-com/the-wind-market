@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { KiteSpot, RankedSpot } from "@/types";
-import { rankSpots, rankSpotsByClimatology } from "@/lib/scoring";
+import { rankSpotsForWindow, rankSpotsByClimatology } from "@/lib/scoring";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -14,6 +14,7 @@ import { Footer } from "@/components/layout/footer";
 import { HeroSection } from "@/components/home/hero-section";
 import { TrendingSpots } from "@/components/home/trending-spots";
 import { RoiLeaderboard } from "@/components/home/roi-leaderboard";
+import { SilkBackground } from "@/components/ui/silk-background";
 
 interface HomeClientProps {
   spots: KiteSpot[];
@@ -58,19 +59,35 @@ export function HomeClient({ spots }: HomeClientProps) {
 
   // RankedSpot[] only — RoiLeaderboard and TrendingSpots both expect the
   // wind-wrapped shape. Empty until live forecasts arrive (skeleton renders).
+  // Uses rankSpotsForWindow over a 14-day horizon (Open-Meteo's full window)
+  // so kiteableDaysPct flows into the Wind Value score — without it, the
+  // function falls back to a wind-speed curve and trending spots can show
+  // 5★ while the spot page shows 3.3★ for the same location. Threshold 15 kt
+  // matches the spot page default.
   const rankedSpots = useMemo<RankedSpot[]>(() => {
     if (!forecasts) return [];
     const top = climatologyRanked.slice(0, TOP_N_LIVE);
-    return rankSpots(top, forecasts, null, location, sportMode);
+    const now = new Date();
+    const end = new Date(now);
+    end.setDate(end.getDate() + 14);
+    return rankSpotsForWindow(top, forecasts, now, end, location, 15, sportMode);
   }, [climatologyRanked, forecasts, location, sportMode]);
 
   const trendingSpots = rankedSpots.slice(0, 20);
 
   return (
     <>
+      {/* Fixed silk backdrop — covers the viewport so it stays as the
+          atmospheric background across the whole homepage as the user
+          scrolls. Sized to viewport (not page content) to keep the canvas
+          render cost bounded. */}
+      <div className="fixed inset-0 z-0 pointer-events-none">
+        <SilkBackground className="absolute inset-0 w-full h-full pointer-events-none opacity-40" />
+      </div>
+
       <TopNav />
 
-      <main className="pt-24 pb-32">
+      <main className="pt-24 pb-32 relative z-10">
         <HeroSection spots={spots} origin={origin} onOriginChange={setOrigin} />
 
         {error && (

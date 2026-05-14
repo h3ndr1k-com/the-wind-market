@@ -9,6 +9,7 @@ import {
 } from "@/lib/scoring";
 import { degreesToCardinal } from "@/lib/utils";
 import { countryToFlag } from "@/lib/country-flag";
+import { getAirportByIata } from "@/lib/airports";
 import { classifyDeal } from "@/lib/deal-tier";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useFlightPriceAnalysis } from "@/hooks/useFlightPriceAnalysis";
@@ -154,6 +155,10 @@ export function SpotDealCard({
     if (depart) params.set("depart", depart);
     if (returnDate) params.set("return", returnDate);
     if (origin) params.set("origin", origin);
+    // Forward the flight price so the spot page's Wind Value tile blends
+    // wind quality + flight value instead of falling back to wind-quality
+    // only — otherwise the same spot can show 1.9★ on /deals and 4.6★ here.
+    if (priceAmount != null) params.set("price", String(priceAmount));
     const qs = params.toString();
     return qs ? `/spots/${ranked.spot.id}?${qs}` : `/spots/${ranked.spot.id}`;
   })();
@@ -288,34 +293,44 @@ export function SpotDealCard({
               <PriceTierIcons tier={deal.tier} hasPrice={!!price} />
             </div>
             {origin ? (
-              <div className="flex items-baseline gap-1">
-                <span className="text-xl font-headline font-bold">
-                  {price && priceAmount != null
-                    ? formatCurrencyAmount(priceAmount, priceCurrency)
-                    : loading
-                      ? "…"
-                      : "—"}
-                </span>
-                {deal.tier !== "normal" && deal.discountPct > 0 && (
-                  <span
-                    className={`text-[10px] font-bold uppercase tracking-wider ${
-                      deal.tier === "steal" ? "text-error" : "text-primary"
-                    }`}
-                  >
-                    -{deal.discountPct}%
+              <>
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-xl font-headline font-bold">
+                      {price && priceAmount != null
+                        ? formatCurrencyAmount(priceAmount, priceCurrency)
+                        : loading
+                          ? "…"
+                          : "—"}
+                    </span>
+                    {deal.tier !== "normal" && deal.discountPct > 0 && (
+                      <span
+                        className={`text-[10px] font-bold uppercase tracking-wider ${
+                          deal.tier === "steal" ? "text-error" : "text-primary"
+                        }`}
+                      >
+                        -{deal.discountPct}%
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-lg font-headline font-bold text-on-surface leading-none truncate min-w-0">
+                    {getAirportByIata(origin)?.city ?? origin} → {ranked.spot.country}
                   </span>
-                )}
-              </div>
+                </div>
+                <div className="text-right text-[9px] text-on-surface-variant/60 leading-tight tabular-nums">
+                  {origin} → {ranked.spot.nearestAirport} · {tripDays}n
+                </div>
+              </>
             ) : (
-              <span className="text-[11px] text-on-surface-variant leading-tight block min-h-[28px]">
-                Enter airport ↑
-              </span>
+              <>
+                <span className="text-[11px] text-on-surface-variant leading-tight block min-h-[28px]">
+                  Enter airport ↑
+                </span>
+                <span className="text-[10px] text-on-surface-variant block">
+                  {tripDays} nights
+                </span>
+              </>
             )}
-            <span className="text-[10px] text-on-surface-variant block">
-              {origin
-                ? `${origin} → ${ranked.spot.nearestAirport} · ${tripDays}n`
-                : `${tripDays} nights`}
-            </span>
             {/* Date range and Check Flight CTA share the same row so the CTA
                 doesn't add card height. CTA collapses gracefully when there
                 are no dates yet (origin chosen but flex date mode). */}

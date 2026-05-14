@@ -3,6 +3,7 @@
 import { RankedSpot } from "@/types";
 import { HeroSpotCard } from "./hero-spot-card";
 import { HeroCardSkeleton } from "@/components/ui/loading-skeleton";
+import { SilkBackground } from "@/components/ui/silk-background";
 
 interface HeroBannerProps {
   spots: RankedSpot[];
@@ -11,14 +12,10 @@ interface HeroBannerProps {
 
 export function HeroBanner({ spots, loading }: HeroBannerProps) {
   return (
-    <section className="relative bg-gradient-to-br from-kite-950 via-kite-800 to-kite-600 overflow-hidden">
-      {/* Decorative background elements */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-10 left-10 w-72 h-72 rounded-full bg-surface-bright blur-3xl" />
-        <div className="absolute bottom-10 right-10 w-96 h-96 rounded-full bg-kite-400 blur-3xl" />
-      </div>
+    <section className="relative overflow-hidden bg-[#02040a]">
+      <SilkBackground />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
         <div className="text-center mb-10 md:mb-14">
           <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold text-white mb-4">
             Where&apos;s the wind?
