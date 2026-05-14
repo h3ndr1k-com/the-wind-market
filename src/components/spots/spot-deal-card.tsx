@@ -164,8 +164,8 @@ export function SpotDealCard({
   })();
 
   return (
-    <div className="bg-surface-container-low rounded-2xl border-2 border-white/20 hover:border-white/40 transition-all duration-300 overflow-hidden group">
-      <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-60 group-hover:opacity-100 transition-opacity" />
+    <div className="bg-surface-container-low rounded-2xl border-2 border-white/35 hover:border-white/60 shadow-lg shadow-black/20 transition-all duration-300 overflow-hidden group">
+      <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-80 group-hover:opacity-100 transition-opacity" />
 
       <div className="p-4 sm:p-6">
         <Link
@@ -350,11 +350,18 @@ export function SpotDealCard({
                     )}
                   </div>
                   <span className="text-lg font-headline font-bold text-on-surface leading-none truncate min-w-0">
-                    {getAirportByIata(origin)?.city ?? origin} → {getAirportByIata(ranked.spot.nearestAirport)?.city ?? ranked.spot.name}
+                    {getAirportByIata(origin)?.city ?? origin} → {ranked.spot.closestCity ?? ranked.spot.name}
                   </span>
                 </div>
-                <div className="text-on-surface-variant/60 leading-tight tabular-nums text-[10px] sm:text-[9px] mt-1 sm:mt-0 sm:text-right">
-                  {origin} → {ranked.spot.nearestAirport} · {tripDays}n
+                <div className="text-on-surface-variant leading-tight tabular-nums text-[10px] sm:text-[9px] mt-1 sm:mt-0 sm:text-right flex items-center gap-1.5 sm:justify-end flex-wrap">
+                  <span>
+                    {origin} → {ranked.spot.nearestAirport} · {tripDays}n
+                  </span>
+                  {price && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-primary/15 border border-primary/40 text-[9px] font-bold uppercase tracking-widest text-primary leading-none">
+                      {price.isRoundTrip ? "Round-trip" : "One-way"}
+                    </span>
+                  )}
                 </div>
               </>
             ) : (
