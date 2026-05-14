@@ -72,8 +72,10 @@ html[data-profile-banner="true"] main {
 
   --color-on-surface: #f5f5f7;
   /* Crisp white text, not blowing out */
-  --color-on-surface-variant: #86868b;
-  /* Apple muted gray */
+  --color-on-surface-variant: #c7c7cc;
+  /* Apple iOS dark-mode secondary label — readable on black backgrounds.
+     Was #86868b (5.1:1 contrast); #c7c7cc is ~10.4:1 and matches the brightness
+     of Apple's stock UI labels in dark mode. */
   --color-on-background: #f5f5f7;
   --color-background: #000000;
   --color-inverse-surface: #f5f5f7;
@@ -174,6 +176,23 @@ html.light {
 html,
 body {
   overflow-x: hidden;
+}
+
+/* iOS Safari auto-zooms when input font-size < 16px. Force 16px on every
+   form control to suppress that zoom, regardless of Tailwind text-* class. */
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* iPhone home-indicator clearance for the fixed bottom nav. The class is
+   applied on the <nav> in bottom-nav.tsx; env() is zero on devices without
+   a safe area so Android stays unaffected. */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
 body {

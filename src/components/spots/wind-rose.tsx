@@ -149,13 +149,14 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
 
   return (
     <div
-      className="relative flex items-center justify-center"
-      style={{ width: size, height: size }}
+      className="relative flex items-center justify-center w-full h-full"
+      style={{ maxWidth: size, maxHeight: size }}
     >
       <svg
         viewBox={`0 0 ${viewBox} ${viewBox}`}
-        width={size}
-        height={size}
+        width="100%"
+        height="100%"
+        preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label={`Wind rose: dominant ${dominant.direction} at ${dominant.avgSpeed} kts`}
       >

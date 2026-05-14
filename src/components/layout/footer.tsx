@@ -4,15 +4,15 @@ const FEEDBACK_FORM_URL = "https://tally.so/r/2E1eze";
 
 export function Footer() {
   return (
-    <footer className="relative z-10 bg-[#02040a] w-full py-8 border-t border-outline-variant/30">
-      <div className="flex flex-col md:flex-row justify-between items-center px-8 gap-4">
+    <footer className="relative z-10 bg-[#02040a] w-full pt-8 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] md:pb-8 border-t border-outline-variant/30">
+      <div className="flex flex-col md:flex-row justify-between items-center px-6 md:px-8 gap-5 md:gap-4">
         <div className="flex items-center gap-3 text-xs tracking-wide text-on-surface-variant">
           <span>&copy; {new Date().getFullYear()} The Wind Market</span>
           <span className="rounded-full bg-primary/15 text-primary px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">
             Beta
           </span>
         </div>
-        <div className="flex items-center gap-8">
+        <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-3 md:gap-8">
           <a
             href={FEEDBACK_FORM_URL}
             target="_blank"

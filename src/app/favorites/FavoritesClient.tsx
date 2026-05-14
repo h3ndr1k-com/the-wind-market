@@ -98,8 +98,9 @@ function FavoriteCard({ fav }: { fav: ReturnType<typeof useProfile>["profile"]["
   );
   
   const targetId = spot?.id || fav.spotId || fav.city.toLowerCase().replace(/\s+/g, '-');
-  const imageSlug = spot?.locationSlug || fav.city.toLowerCase().replace(/\s+/g, '-');
-  const imageUrl = getSpotImage(imageSlug);
+  // getSpotImage keys by spot.id now (one photo per spot, not per location).
+  // Falls back to the favorite's city slug only when we couldn't match a spot.
+  const imageUrl = getSpotImage(spot?.id || targetId);
 
   const inner = (
     <div className="relative min-h-[250px] flex flex-col justify-end p-6 md:p-8 z-10 w-full">

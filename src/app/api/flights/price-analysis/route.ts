@@ -12,6 +12,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { fetchPriceAnalysis } from "@/lib/amadeus";
+import { checkRateLimit } from "@/lib/flight-rate-limiter";
 
 // Next.js route cache: 24h. Historical quartiles change on a monthly scale.
 export const revalidate = 86400;
@@ -24,6 +25,11 @@ const QuerySchema = z.object({
 });
 
 export async function GET(request: Request): Promise<NextResponse> {
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    request.headers.get("x-real-ip") ??
+    "unknown";
+
   const url = new URL(request.url);
   const parsed = QuerySchema.safeParse(
     Object.fromEntries(url.searchParams.entries())
@@ -33,6 +39,17 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json(
       { error: "invalid_params", details: parsed.error.flatten().fieldErrors },
       { status: 400 }
+    );
+  }
+
+  const rateCheck = checkRateLimit("price-analysis:" + ip);
+  if (!rateCheck.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited", retryAfter: rateCheck.retryAfter },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateCheck.retryAfter ?? 60) },
+      }
     );
   }
 

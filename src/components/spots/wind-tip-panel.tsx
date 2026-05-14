@@ -20,6 +20,7 @@ function getGreeting(spot: KiteSpot): string {
 export function WindTipPanel({ spot }: WindTipPanelProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
+  const [isHiddenByScroll, setIsHiddenByScroll] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     { role: "assistant", text: getGreeting(spot) },
@@ -36,6 +37,31 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
   useEffect(() => {
     return () => abortRef.current?.abort();
   }, []);
+
+  // Hide on scroll-down, reveal on scroll-up (mobile only). The expanded
+  // sheet stays put — losing the chat mid-message would be hostile. A small
+  // jitter threshold prevents the panel from flickering on micro-scrolls.
+  useEffect(() => {
+    if (isExpanded) return;
+    let lastY = window.scrollY;
+    let ticking = false;
+    const THRESHOLD = 8;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        const dy = y - lastY;
+        if (Math.abs(dy) > THRESHOLD) {
+          setIsHiddenByScroll(dy > 0 && y > 120);
+          lastY = y;
+        }
+        ticking = false;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [isExpanded]);
 
   if (isDismissed) return null;
 
@@ -114,6 +140,27 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
 
   return (
     <>
+      {/* Mobile: collapsed state is a small floating AI button. Sits above
+          the bottom nav (uses env(safe-area-inset-bottom) so it never gets
+          covered by the iPhone home indicator). Tap to expand into the
+          full chat sheet — same expanded layout as desktop. */}
+      {!isExpanded && (
+        <button
+          onClick={() => setIsExpanded(true)}
+          aria-label={`Ask Wind AI about ${spot.name}`}
+          className={`md:hidden fixed right-4 z-50 inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary text-on-primary shadow-[0_4px_20px_rgba(41,151,255,0.4)] border-2 border-white/20 backdrop-blur-md transition-all duration-300 ease-out active:scale-90
+            ${isHiddenByScroll ? "translate-y-[200%] opacity-0 pointer-events-none" : "translate-y-0 opacity-100"}
+          `}
+          style={{ bottom: "calc(env(safe-area-inset-bottom) + 5.5rem)" }}
+        >
+          <span className="text-2xl leading-none">&#10022;</span>
+          <span className="absolute top-1 right-1 flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-300 shadow-[0_0_8px_rgba(6,182,212,0.8)]" />
+          </span>
+        </button>
+      )}
+
       {/* Backdrop when expanded on mobile */}
       {isExpanded && (
         <div
@@ -122,12 +169,15 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
         />
       )}
 
-      {/* Panel */}
+      {/* Panel — full chat sheet. Mobile: only renders when expanded.
+          Desktop: always inline at md:relative. */}
       <div
         className={`
-          fixed left-0 right-0 z-50 transition-all duration-300 ease-out
-          md:relative md:mt-8 md:mb-0 md:left-auto md:right-auto
-          ${isExpanded ? "bottom-0" : "bottom-[140px] md:bottom-auto"}
+          z-50 transition-all duration-300 ease-out
+          md:relative md:mt-8 md:mb-0 md:left-auto md:right-auto md:translate-y-0 md:opacity-100 md:pointer-events-auto md:block
+          ${isExpanded
+            ? "fixed inset-x-0 bottom-0"
+            : "hidden md:block md:bottom-auto"}
         `}
       >
         <div
@@ -182,21 +232,6 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
             </button>
           </div>
 
-          {/* Collapsed preview — tap to expand on mobile */}
-          {!isExpanded && (
-            <div
-              className="relative z-10 px-5 py-4 cursor-pointer md:hidden bg-surface-container-low/20 backdrop-blur-sm"
-              onClick={() => setIsExpanded(true)}
-            >
-              <p className="text-sm text-on-surface-variant">
-                Ask about {spot.name} conditions...
-              </p>
-              <div className="flex items-center gap-1 mt-1 text-xs text-primary/60">
-                <span>Tap to chat</span>
-                <span className="material-symbols-outlined text-sm">expand_less</span>
-              </div>
-            </div>
-          )}
 
           <div
             className={`

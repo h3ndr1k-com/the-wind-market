@@ -8,6 +8,7 @@ import { directionVerdict } from "@/lib/direction";
 import { getSpotImage } from "@/lib/spot-images";
 import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
+import { BottomNav } from "@/components/layout/bottom-nav";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
@@ -24,6 +25,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { SpotAlertButton } from "@/components/ui/spot-alert-button";
+import { HotelBookingButtons } from "@/components/affiliate/hotel-booking-buttons";
 import { useSearchParams } from "next/navigation";
 import { regionForCountry } from "@/lib/regions";
 
@@ -179,7 +181,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
               when missing, the search lands on the destination homepage
               and the user picks their own dates. */}
           <HotelBookingButtons
-            spot={spot}
+            searchQuery={`${spot.closestCity || spot.name}, ${spot.country}`}
             departStr={departStr}
             returnStr={returnStr}
           />
@@ -220,117 +222,6 @@ function FlightsUIFallback({ spot }: { spot: KiteSpot }) {
           arrow_forward
         </span>
       </a>
-    </div>
-  );
-}
-
-// ---- Hotel booking deep-links ------------------------------------------------
-// Phase 2 keeps hotels as a pure passthrough — we send users to their preferred
-// booking site with destination + dates pre-filled. Three providers cover the
-// realistic kite-traveler set:
-//   - Booking.com: best global coverage, especially Caribbean / Mediterranean
-//   - Agoda:       best Asia inventory + deals (Bali, Phuket, Mui Ne, Boracay)
-//   - Hostelworld: kite trips often skew group/budget, so a hostel option
-//                  beats a third Booking-clone slot
-//
-// Affiliate marker comes from NEXT_PUBLIC_AFFILIATE_MARKER. When unset, the
-// links still work (no commission earned). Each provider also accepts a
-// per-provider override env so power-users can attribute brands separately:
-//   - NEXT_PUBLIC_BOOKING_AID
-//   - NEXT_PUBLIC_AGODA_CID
-//   - NEXT_PUBLIC_HOSTELWORLD_AFFILIATE
-//
-// All env vars are NEXT_PUBLIC_ because the URLs are constructed client-side
-// when the user clicks. They contain only an attribution ID, no secret.
-
-const FALLBACK_MARKER = process.env.NEXT_PUBLIC_AFFILIATE_MARKER ?? "";
-const BOOKING_AID = process.env.NEXT_PUBLIC_BOOKING_AID ?? FALLBACK_MARKER;
-const AGODA_CID = process.env.NEXT_PUBLIC_AGODA_CID ?? FALLBACK_MARKER;
-const HOSTELWORLD_AFFILIATE = process.env.NEXT_PUBLIC_HOSTELWORLD_AFFILIATE ?? FALLBACK_MARKER;
-
-function buildBookingUrl(query: string, depart: string | null, returnDate: string | null): string {
-  const url = new URL("https://www.booking.com/searchresults.html");
-  url.searchParams.set("ss", query);
-  if (depart) url.searchParams.set("checkin", depart);
-  if (returnDate) url.searchParams.set("checkout", returnDate);
-  if (BOOKING_AID) url.searchParams.set("aid", BOOKING_AID);
-  return url.toString();
-}
-
-function buildAgodaUrl(query: string, depart: string | null, returnDate: string | null): string {
-  const url = new URL("https://www.agoda.com/search");
-  url.searchParams.set("city", query);
-  if (depart) url.searchParams.set("checkIn", depart);
-  if (returnDate) url.searchParams.set("checkOut", returnDate);
-  if (AGODA_CID) url.searchParams.set("cid", AGODA_CID);
-  return url.toString();
-}
-
-function buildHostelworldUrl(query: string, depart: string | null, returnDate: string | null): string {
-  const url = new URL("https://www.hostelworld.com/s");
-  url.searchParams.set("q", query);
-  if (depart) url.searchParams.set("date-start", depart);
-  if (returnDate) url.searchParams.set("date-end", returnDate);
-  if (HOSTELWORLD_AFFILIATE) url.searchParams.set("affiliate", HOSTELWORLD_AFFILIATE);
-  return url.toString();
-}
-
-interface HotelBookingButtonsProps {
-  spot: KiteSpot;
-  departStr: string | null;
-  returnStr: string | null;
-}
-
-function HotelBookingButtons({ spot, departStr, returnStr }: HotelBookingButtonsProps) {
-  // Search query: prefer the named city when we have one, fall back to the
-  // spot's own name. Both readable, both find the right area on the booking
-  // sites. Country gets appended for disambiguation (a "Sal" search without
-  // "Cape Verde" lands on the wrong continent).
-  const cityOrSpot = spot.closestCity || spot.name;
-  const query = `${cityOrSpot}, ${spot.country}`;
-
-  const providers: Array<{
-    name: string;
-    icon: string;
-    href: string;
-  }> = [
-    { name: "Booking.com", icon: "hotel", href: buildBookingUrl(query, departStr, returnStr) },
-    { name: "Agoda", icon: "apartment", href: buildAgodaUrl(query, departStr, returnStr) },
-    { name: "Hostelworld", icon: "groups", href: buildHostelworldUrl(query, departStr, returnStr) },
-  ];
-
-  return (
-    <div className="mt-6 pt-6 border-t border-outline-variant/15">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="font-headline text-lg font-bold uppercase tracking-widest text-on-surface-variant">
-          Where to stay
-        </h3>
-        <span className="text-[11px] text-on-surface-variant/60">
-          {departStr && returnStr
-            ? `Pre-filled for ${departStr} → ${returnStr}`
-            : "Pick your own dates"}
-        </span>
-      </div>
-      <div className="grid grid-cols-3 gap-2">
-        {providers.map((p) => (
-          <a
-            key={p.name}
-            href={p.href}
-            target="_blank"
-            rel="noopener noreferrer sponsored"
-            // Uniform blue resting state, uniform purple hover. The kite-app
-            // tertiary token IS purple (#5e5ce6), so swapping primary→tertiary
-            // on hover gives the cohesive blue-to-purple shift the user wants
-            // without per-brand color noise.
-            className="group/hotel inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-primary/15 text-primary border border-primary/25 font-bold text-sm uppercase tracking-wider transition-all hover:bg-tertiary hover:text-on-tertiary hover:border-tertiary hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
-          >
-            <span className="material-symbols-outlined text-base">
-              {p.icon}
-            </span>
-            <span className="leading-none">{p.name}</span>
-          </a>
-        ))}
-      </div>
     </div>
   );
 }
@@ -707,14 +598,14 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
 
       <main className="pt-16 pb-32">
         {/* Hero Image */}
-        <section className="relative h-[530px] w-full overflow-hidden bg-surface-container">
+        <section className="relative h-[340px] sm:h-[440px] md:h-[530px] w-full overflow-hidden bg-surface-container">
           <Image
-            src={getSpotImage(spot.locationSlug)}
+            src={getSpotImage(spot.id)}
             alt={`${spot.name}, ${spot.country}`}
             fill
             priority
             className="object-cover"
-            sizes="100vw"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1200px"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-surface-dim via-surface-dim/40 to-transparent" />
 
@@ -725,7 +616,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             onClick={toggleFavorite}
             aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
             aria-pressed={isFavorited}
-            className={`absolute top-4 right-4 z-10 w-12 h-12 rounded-full bg-surface-dim/60 backdrop-blur-md flex items-center justify-center transition-all hover:bg-surface-dim/80 ${
+            className={`absolute top-3 right-3 sm:top-4 sm:right-4 z-10 w-12 h-12 rounded-full bg-surface-dim/60 backdrop-blur-md flex items-center justify-center transition-all hover:bg-surface-dim/80 active:scale-95 ${
               isFavorited ? "text-error" : "text-on-surface"
             }`}
           >
@@ -737,13 +628,13 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             </span>
           </button>
 
-          <div className="absolute bottom-0 left-0 p-8 pb-16 w-full">
+          <div className="absolute bottom-0 left-0 px-4 pb-10 sm:p-8 sm:pb-16 w-full">
             <div className="flex flex-col gap-2">
               {/* Region · Country breadcrumb — answers "where on earth is
                   this?" before the user even reads the name. Region is
                   derived from spot.country via regionForCountry(); falls
                   back to country alone when the country isn't mapped. */}
-              <span className="text-primary font-headline font-bold tracking-[0.2em] uppercase text-xs">
+              <span className="text-primary font-headline font-bold tracking-[0.2em] uppercase text-[10px] sm:text-xs">
                 {(() => {
                   const region = regionForCountry(spot.country);
                   const parts = [
@@ -755,7 +646,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                 })()}
               </span>
               <div className="flex items-end gap-3 md:gap-4 flex-wrap">
-                <h2 className="text-4xl md:text-5xl lg:text-6xl font-headline font-bold tracking-tighter text-glow">
+                <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-headline font-bold tracking-tighter text-glow">
                   {spot.name}
                 </h2>
                 {/* Map pin + coordinates — single click-target opens
@@ -782,7 +673,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           </div>
         </section>
 
-        <div className="px-6 -mt-8 relative z-10 flex flex-col gap-8">
+        <div className="px-4 sm:px-6 -mt-8 relative z-10 flex flex-col gap-6 sm:gap-8">
           {/* Spot Overview & Wind Value combined into a cohesive 2-card block.
               This replaces the 4 separate info cards to make it easier on the eyes. */}
           <section className="grid md:grid-cols-3 gap-3 md:gap-4">
@@ -851,11 +742,11 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           {/* Score Breakdown */}
           <section className="grid md:grid-cols-2 gap-6">
             {/* Riding Time & Quiver & Wind Rose */}
-            <div className="bg-surface-container p-6 md:p-8 rounded-xl border-2 border-white/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-8 items-center">
+            <div className="bg-surface-container p-4 sm:p-6 md:p-8 rounded-xl border-2 border-white/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-6 sm:gap-8 items-center">
               <div className="flex flex-col h-full justify-between md:col-span-3">
                 <QuiverForPeriod hourly={hourly} />
 
-                <div className="mt-8 pt-6 border-t border-outline-variant/20">
+                <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-outline-variant/20">
                   <FlightsUI spot={spot} kiteableHours={kiteableHours} />
                 </div>
               </div>
@@ -864,8 +755,8 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                   behind the rose so wind direction reads relative to land/
                   water. Map is non-interactive (pointer-events-none) and
                   grayscaled so the rose stays the focal point. */}
-              <div className="flex flex-col items-center justify-center md:col-span-2 h-full min-h-[380px] w-full">
-                <div className="relative w-full max-w-[380px] aspect-square mb-6">
+              <div className="flex flex-col items-center justify-center md:col-span-2 h-full min-h-[320px] sm:min-h-[380px] w-full">
+                <div className="relative w-full max-w-[380px] aspect-square mb-5 sm:mb-6">
                   {/* Interactive CartoDB map — squared off for more area and zoomed in. */}
                   <div className="absolute inset-0 rounded-xl overflow-hidden border border-black/20 bg-white shadow-sm">
                     <SpotMap
@@ -1001,6 +892,8 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
       <div className="md:hidden">
         <WindTipPanel spot={spot} hourly={hourly} />
       </div>
+
+      <BottomNav />
     </>
   );
 }

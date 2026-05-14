@@ -95,7 +95,7 @@ function TrendingCard({ ranked, index }: TrendingCardProps) {
     >
       <div className="relative h-40 w-full bg-surface-container-low">
         <Image
-          src={getSpotImage(ranked.spot.locationSlug)}
+          src={getSpotImage(ranked.spot.id)}
           alt={`${ranked.spot.name}, ${ranked.spot.country}`}
           fill
           sizes="(max-width: 768px) 280px, 320px"

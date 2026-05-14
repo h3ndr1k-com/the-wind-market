@@ -17,10 +17,54 @@ const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://thewindmarket.com";
+
 export const metadata: Metadata = {
-  title: "The Wind Market — Find Wind, Book Trips",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "The Wind Market — Find Wind, Book Trips",
+    template: "%s — The Wind Market",
+  },
   description:
-    "Find the best wind for your money. We track wind consistency, local costs, and water conditions across 450+ global spots — thewindmarket.com",
+    "Find the best wind for your money. We track wind consistency, local costs, and water conditions across 450+ global spots.",
+  applicationName: "The Wind Market",
+  keywords: [
+    "kitesurfing",
+    "kiteboarding",
+    "wing foiling",
+    "windsurfing",
+    "wind forecast",
+    "kite spots",
+    "kite travel",
+    "kite trip planner",
+    "best wind",
+  ],
+  authors: [{ name: "The Wind Market" }],
+  openGraph: {
+    type: "website",
+    siteName: "The Wind Market",
+    title: "The Wind Market — Find Wind, Book Trips",
+    description:
+      "Find the best wind for your money. Wind forecasts + flight prices across 450+ global kite, wing, and windsurf spots.",
+    url: SITE_URL,
+    locale: "en_US",
+    // Add an /og.png (1200×630) to /public when ready and uncomment:
+    // images: [{ url: "/og.png", width: 1200, height: 630, alt: "The Wind Market" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "The Wind Market — Find Wind, Book Trips",
+    description:
+      "Find the best wind for your money. Wind forecasts + flight prices across 450+ global kite, wing, and windsurf spots.",
+    // images: ["/og.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+  icons: {
+    icon: "/favicon.ico",
+  },
 };
 
 const themeScript = `

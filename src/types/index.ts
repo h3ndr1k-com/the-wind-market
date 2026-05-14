@@ -50,7 +50,7 @@ export interface KiteSpot {
   // Derived from OSM coastlines (script staged in .tmp/spot-directions.json).
   // Optional so existing data without direction info keeps rendering.
   shoreNormalDeg?: number;          // compass bearing water → land (0-359)
-  usableDirections?: CompassDirection[];
+  usableDirections?: readonly CompassDirection[];
   directionConfidence?: "high" | "medium" | "low" | "unknown";
 }
 
@@ -121,19 +121,6 @@ export interface RankedLocation {
   spotCount: number;
   avgWindSpeedKts: number;
   compositeScore: number;
-}
-
-export interface MockHotel {
-  id: string;
-  locationSlug: string;
-  name: string;
-  distanceToSpotKm: number;
-  pricePerNightUsd: number;
-  priceRange: "$" | "$$" | "$$$";
-  rating: number;
-  reviewCount: number;
-  amenities: string[];
-  bookingUrl: string;
 }
 
 export interface TripSearch {

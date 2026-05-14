@@ -11,16 +11,16 @@ interface HeroSectionProps {
 
 export function HeroSection({ spots = [], origin, onOriginChange }: HeroSectionProps) {
   return (
-    <section className="px-6 md:px-12 mb-20 relative">
+    <section className="px-4 sm:px-6 md:px-12 mb-12 sm:mb-20 relative">
       <div className="w-full max-w-[1400px] mx-auto relative z-10">
-        <div className="max-w-4xl mb-10">
-          <h1 className="text-5xl md:text-7xl font-headline font-bold tracking-tighter mb-6 leading-[0.9] text-on-surface">
+        <div className="max-w-4xl mb-6 sm:mb-10">
+          <h1 className="text-4xl sm:text-5xl md:text-7xl font-headline font-bold tracking-tighter mb-4 sm:mb-6 leading-[0.95] sm:leading-[0.9] text-on-surface">
             The best{" "}
             <span className="text-primary italic">deal</span> for your{" "}
             <span className="text-tertiary">wind</span>
           </h1>
 
-          <p className="text-lg text-on-surface/90 max-w-xl leading-relaxed">
+          <p className="text-base sm:text-lg text-on-surface/90 max-w-xl leading-relaxed">
             Find the best wind for your money. We track wind consistency, local
             costs, and water conditions across 450+ global spots to maximize your
             session time and savings.

@@ -1,11 +1,31 @@
 import { notFound } from "next/navigation";
-import { getAllLocations, getLocationBySlug, getSpotsByLocationSlug, getHotelsByLocationSlug } from "@/lib/locations-data-helpers";
+import type { Metadata } from "next";
+import { getAllLocations, getLocationBySlug, getSpotsByLocationSlug } from "@/lib/locations-data-helpers";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 import { LocationDetail } from "@/components/locations/location-detail";
 
 export async function generateStaticParams() {
   const locations = getAllLocations();
   return locations.map((l) => ({ slug: l.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const location = getLocationBySlug(slug);
+  if (!location) return {};
+  const title = `${location.name}, ${location.country}`;
+  const description = `${location.name} kite destination — best months, wind forecast across local spots, where to stay, and how to get there.`;
+  return {
+    title,
+    description,
+    openGraph: { title, description, type: "article" },
+    twitter: { card: "summary_large_image", title, description },
+    alternates: { canonical: `/locations/${location.slug}` },
+  };
 }
 
 export default async function LocationPage({
@@ -18,7 +38,6 @@ export default async function LocationPage({
   if (!location) notFound();
 
   const spots = getSpotsByLocationSlug(slug);
-  const hotels = getHotelsByLocationSlug(slug);
   const forecasts = await fetchAllWindForecasts(spots);
 
   return (
@@ -26,7 +45,6 @@ export default async function LocationPage({
       location={location}
       spots={spots}
       forecasts={Object.fromEntries(forecasts)}
-      hotels={hotels}
     />
   );
 }

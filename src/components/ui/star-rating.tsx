@@ -21,8 +21,10 @@ const SIZE_TOKENS = {
     glow: false,
   },
   md: {
-    icon: "text-[20px]",
-    numeric: "text-xs",
+    // Smaller on mobile so the 3-up deal card stops feeling crammed;
+    // scales back up at sm: for tablet/desktop where there's room.
+    icon: "text-[12px] sm:text-[20px]",
+    numeric: "text-[10px] sm:text-xs",
     glow: false,
   },
 } as const;
@@ -68,7 +70,7 @@ export function StarRating({ score, size = "sm", showNumeric = false }: StarRati
     stars.push(
       <span
         key={`empty-${stars.length}`}
-        className={`material-symbols-outlined ${tokens.icon} text-outline/50`}
+        className={`material-symbols-outlined ${tokens.icon} text-on-surface-variant/40`}
       >
         star
       </span>

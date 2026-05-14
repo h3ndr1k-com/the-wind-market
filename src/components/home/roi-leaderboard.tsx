@@ -69,20 +69,24 @@ function LeaderboardRow({
   return (
     <tr className="bg-surface-container hover:bg-surface-container-high transition-colors group cursor-pointer shadow-sm border border-outline-variant/10">
       <td
-        className={`px-8 py-6 rounded-l-2xl font-headline font-bold italic ${
+        className={`px-3 sm:px-8 py-4 sm:py-6 rounded-l-2xl font-headline font-bold italic ${
           rank === 1 ? "text-primary" : "text-on-surface-variant"
         }`}
       >
         #{String(rank).padStart(2, "0")}
       </td>
-      <td className="px-8 py-6">
+      <td className="px-3 sm:px-8 py-4 sm:py-6">
         <Link href={`/spots/${ranked.spot.id}`} className="flex flex-col">
-          <span className="text-on-surface font-bold">
+          <span className="text-on-surface font-bold text-sm sm:text-base">
             {ranked.spot.name}, {ranked.spot.country}
+          </span>
+          <span className="sm:hidden text-[10px] text-on-surface-variant mt-0.5">
+            <span className={`font-bold uppercase ${getSkillColor(skillLabel)}`}>{skillLabel}</span>
+            <span> · {Math.round(ranked.avgWindSpeedKts)} kts</span>
           </span>
         </Link>
       </td>
-      <td className="px-8 py-6">
+      <td className="hidden sm:table-cell px-8 py-6">
         <div className="flex flex-col">
           <span
             className={`text-[10px] font-bold uppercase ${getSkillColor(skillLabel)}`}
@@ -97,14 +101,14 @@ function LeaderboardRow({
           </span>
         </div>
       </td>
-      <td className="px-8 py-6">
+      <td className="hidden sm:table-cell px-8 py-6">
         <div className="flex items-center gap-3">
           <span className="font-bold">{Math.round(ranked.avgWindSpeedKts)}</span>
           <span className="text-[10px] text-on-surface-variant">kts avg</span>
         </div>
       </td>
       {origin && (
-        <td className="px-8 py-6">
+        <td className="hidden sm:table-cell px-8 py-6">
           <FlightPriceChip
             status={
               loading ? "loading" : unavailable || !price ? "unavailable" : "price"
@@ -114,7 +118,7 @@ function LeaderboardRow({
           />
         </td>
       )}
-      <td className="px-8 py-6 text-right rounded-r-2xl">
+      <td className="px-3 sm:px-8 py-4 sm:py-6 text-right rounded-r-2xl">
         <div className="flex justify-end">
           <WindValueBlock score={windValueScore} variant="compact" />
         </div>
@@ -151,24 +155,24 @@ export function RoiLeaderboard({
   const topSpots = sorted.slice(0, limit);
 
   return (
-    <section className="px-6 md:px-12 mb-24">
-      <div className="mb-8">
-        <h2 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-2">
+    <section className="px-4 sm:px-6 md:px-12 mb-16 sm:mb-24">
+      <div className="mb-6 sm:mb-8">
+        <h2 className="text-[10px] sm:text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-2">
           Algorithm Pick
         </h2>
-        <h3 className="text-3xl font-headline font-bold">Best Holiday Value</h3>
-        <p className="text-on-surface-variant mt-2 max-w-lg">
+        <h3 className="text-2xl sm:text-3xl font-headline font-bold">Best Holiday Value</h3>
+        <p className="text-sm sm:text-base text-on-surface-variant mt-2 max-w-lg">
           Spots ranked by the Wind Value score — good wind relative to what the
           flight costs.
         </p>
       </div>
 
       {/* Sort buttons */}
-      <div className="flex flex-col sm:flex-row items-center gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 mb-5 sm:mb-6">
         <span className="text-[10px] uppercase tracking-widest font-bold text-outline">
           Sort By
         </span>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 -mx-1 sm:mx-0 overflow-x-auto no-scrollbar">
           {(["windValue", "windOnly", "bestPrice"] as const).map((mode) => (
             <button
               key={mode}
@@ -176,7 +180,7 @@ export function RoiLeaderboard({
                 setSortMode(mode);
                 setLimit(5); // Reset limit when sorting changes
               }}
-              className={`px-5 py-2 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all ${
+              className={`px-4 sm:px-5 min-h-[40px] rounded-lg text-[10px] font-bold tracking-widest uppercase whitespace-nowrap transition-all active:scale-95 ${
                 sortMode === mode
                   ? "border-2 border-primary bg-primary/10 text-primary"
                   : "border border-outline-variant/30 bg-surface-container-highest/20 text-on-surface-variant hover:bg-surface-container-highest/40"
@@ -196,16 +200,16 @@ export function RoiLeaderboard({
         <div className="overflow-x-auto">
           <table
             className="w-full text-left border-separate"
-            style={{ borderSpacing: "0 12px" }}
+            style={{ borderSpacing: "0 8px" }}
           >
             <thead>
               <tr className="text-[10px] uppercase tracking-widest text-tertiary font-bold">
-                <th className="px-8 py-4 w-16">Rank</th>
-                <th className="px-8 py-4">Destination</th>
-                <th className="px-8 py-4">Profile</th>
-                <th className="px-8 py-4">Wind</th>
-                {origin && <th className="px-8 py-4">Flight</th>}
-                <th className="px-8 py-4 text-right">Wind Value</th>
+                <th className="px-3 sm:px-8 py-3 sm:py-4 w-12 sm:w-16">Rank</th>
+                <th className="px-3 sm:px-8 py-3 sm:py-4">Destination</th>
+                <th className="hidden sm:table-cell px-8 py-4">Profile</th>
+                <th className="hidden sm:table-cell px-8 py-4">Wind</th>
+                {origin && <th className="hidden sm:table-cell px-8 py-4">Flight</th>}
+                <th className="px-3 sm:px-8 py-3 sm:py-4 text-right">Value</th>
               </tr>
             </thead>
             <tbody>
@@ -215,24 +219,24 @@ export function RoiLeaderboard({
                       key={i}
                       className="animate-pulse bg-surface-container shadow-sm border border-outline-variant/10"
                     >
-                      <td className="px-8 py-6 rounded-l-2xl">
+                      <td className="px-3 sm:px-8 py-4 sm:py-6 rounded-l-2xl">
                         <div className="h-5 w-8 bg-surface-container rounded" />
                       </td>
-                      <td className="px-8 py-6">
+                      <td className="px-3 sm:px-8 py-4 sm:py-6">
                         <div className="h-5 w-32 bg-surface-container rounded" />
                       </td>
-                      <td className="px-8 py-6">
+                      <td className="hidden sm:table-cell px-8 py-6">
                         <div className="h-5 w-20 bg-surface-container rounded" />
                       </td>
-                      <td className="px-8 py-6">
+                      <td className="hidden sm:table-cell px-8 py-6">
                         <div className="h-5 w-16 bg-surface-container rounded" />
                       </td>
                       {origin && (
-                        <td className="px-8 py-6">
+                        <td className="hidden sm:table-cell px-8 py-6">
                           <div className="h-5 w-20 bg-surface-container rounded" />
                         </td>
                       )}
-                      <td className="px-8 py-6 rounded-r-2xl">
+                      <td className="px-3 sm:px-8 py-4 sm:py-6 rounded-r-2xl">
                         <div className="h-5 w-20 bg-surface-container rounded ml-auto" />
                       </td>
                     </tr>

@@ -19,9 +19,18 @@ export interface DealAssessment {
 
 export function classifyDeal(
   priceAmount: number,
-  quartiles: PriceQuartiles | null
+  quartiles: PriceQuartiles | null,
+  priceCurrency?: string
 ): DealAssessment {
   if (!quartiles || priceAmount <= 0) {
+    return { tier: "normal", discountPct: 0 };
+  }
+
+  // Currency-safety: Duffel may return a live offer in USD/GBP while the
+  // analytics endpoint returns quartiles in EUR. Comparing those is nonsense
+  // and produces false "steal"/"deal" badges. When we know both currencies
+  // and they disagree, refuse to tier.
+  if (priceCurrency && priceCurrency.toUpperCase() !== quartiles.currency.toUpperCase()) {
     return { tier: "normal", discountPct: 0 };
   }
 
