@@ -154,6 +154,10 @@ export function SpotDealCard({
     if (depart) params.set("depart", depart);
     if (returnDate) params.set("return", returnDate);
     if (origin) params.set("origin", origin);
+    // Forward the flight price so the spot page's Wind Value tile blends
+    // wind quality + flight value instead of falling back to wind-quality
+    // only — otherwise the same spot can show 1.9★ on /deals and 4.6★ here.
+    if (priceAmount != null) params.set("price", String(priceAmount));
     const qs = params.toString();
     return qs ? `/spots/${ranked.spot.id}?${qs}` : `/spots/${ranked.spot.id}`;
   })();

@@ -364,6 +364,14 @@ function WindValueForSpotContent({
   const minWindKts = searchParams.get("min_wind")
     ? Math.max(1, Number(searchParams.get("min_wind")))
     : 15;
+  // `price` is forwarded from /deals so this tile blends wind quality with
+  // flight value (same formula the deal card uses) — without it the score
+  // would be wind-quality-only and the two pages would disagree.
+  const priceParam = searchParams.get("price");
+  const estimatedFlightCost =
+    priceParam && Number.isFinite(Number(priceParam)) && Number(priceParam) > 0
+      ? Number(priceParam)
+      : null;
 
   const { score, kiteable, total, kiteableDaysPct } = useMemo(() => {
     const k = days.filter((d) => isDayKiteable(d, minWindKts)).length;
@@ -373,14 +381,14 @@ function WindValueForSpotContent({
       score: calculateWindValueScore({
         avgWindKts,
         rideableHoursPct,
-        estimatedFlightCost: null,
+        estimatedFlightCost,
         kiteableDaysPct: pct,
       }),
       kiteable: k,
       total: t,
       kiteableDaysPct: pct,
     };
-  }, [days, avgWindKts, rideableHoursPct, minWindKts]);
+  }, [days, avgWindKts, rideableHoursPct, minWindKts, estimatedFlightCost]);
 
   // Trigger the honest "not enough wind" message whenever the spot falls below
   // the 1-star floor — same threshold /deals uses to hide spots. Shows either
