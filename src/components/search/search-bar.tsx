@@ -72,7 +72,7 @@ export function SearchBar({
           {/* Location */}
           <button
             onClick={onLocationToggle}
-            className="flex items-center gap-2 px-4 py-3 rounded-xl hover:bg-surface-container-low transition-colors text-left sm:border-r border-outline min-w-0 sm:min-w-[200px]"
+            className="flex items-center gap-2 px-4 py-3 min-h-[56px] rounded-xl hover:bg-surface-container-low active:bg-surface-container transition-colors text-left sm:border-r border-outline min-w-0 sm:min-w-[200px]"
           >
             <svg
               className={`w-5 h-5 flex-shrink-0 ${userLocation ? "text-kite-500" : "text-on-surface-variant"}`}
@@ -113,7 +113,7 @@ export function SearchBar({
           <div className="relative flex-1 sm:border-r border-outline">
             <button
               onClick={() => setActiveCalendar(activeCalendar === "depart" ? null : "depart")}
-              className="w-full text-left px-4 py-3 rounded-xl hover:bg-surface-container-low transition-colors"
+              className="w-full text-left px-4 py-3 min-h-[56px] rounded-xl hover:bg-surface-container-low active:bg-surface-container transition-colors"
             >
               <p className="text-xs text-on-surface-variant leading-tight">Depart</p>
               {departDate ? (
@@ -126,7 +126,7 @@ export function SearchBar({
             </button>
 
             {activeCalendar === "depart" && (
-              <div className="absolute top-full left-0 mt-2 bg-surface-bright rounded-xl shadow-2xl border border-outline p-3 z-50">
+              <div className="absolute top-full left-0 right-0 sm:right-auto mt-2 mx-auto sm:mx-0 max-w-[min(360px,calc(100vw-1rem))] bg-surface-bright rounded-xl shadow-2xl border border-outline p-3 z-50">
                 <DayPicker
                   mode="single"
                   selected={departDate}
@@ -146,7 +146,7 @@ export function SearchBar({
           <div className="relative flex-1 sm:border-r border-outline">
             <button
               onClick={() => setActiveCalendar(activeCalendar === "return" ? null : "return")}
-              className="w-full text-left px-4 py-3 rounded-xl hover:bg-surface-container-low transition-colors"
+              className="w-full text-left px-4 py-3 min-h-[56px] rounded-xl hover:bg-surface-container-low active:bg-surface-container transition-colors"
             >
               <p className="text-xs text-on-surface-variant leading-tight">Return</p>
               {returnDate ? (
@@ -159,7 +159,7 @@ export function SearchBar({
             </button>
 
             {activeCalendar === "return" && (
-              <div className="absolute top-full left-0 mt-2 bg-surface-bright rounded-xl shadow-2xl border border-outline p-3 z-50">
+              <div className="absolute top-full left-0 right-0 sm:left-auto sm:right-0 mt-2 mx-auto sm:mx-0 max-w-[min(360px,calc(100vw-1rem))] bg-surface-bright rounded-xl shadow-2xl border border-outline p-3 z-50">
                 <DayPicker
                   mode="single"
                   selected={returnDate}
@@ -183,7 +183,7 @@ export function SearchBar({
             <button
               onClick={handleSearchClick}
               disabled={!canSearch}
-              className="w-full sm:w-auto px-8 py-3 rounded-xl bg-kite-500 text-white font-semibold hover:bg-kite-600 focus:outline-none focus:ring-2 focus:ring-kite-500 focus:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-sm"
+              className="w-full sm:w-auto px-8 min-h-[48px] sm:min-h-[44px] rounded-xl bg-kite-500 text-white font-semibold hover:bg-kite-600 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-kite-500 focus:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed transition-all text-sm"
             >
               Search
             </button>

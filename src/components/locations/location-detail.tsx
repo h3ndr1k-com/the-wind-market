@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { WindIndicator } from "@/components/ui/wind-indicator";
 import { degreesToCardinal, windQualityLabel, windQualityBg } from "@/lib/utils";
 import { HotelCard } from "./hotel-card";
+import { BottomNav } from "@/components/layout/bottom-nav";
 
 const MONTH_NAMES = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -100,7 +101,8 @@ export function LocationDetail({ location, spots, forecasts, hotels }: LocationD
   const allSkillLevels = [...new Set(spots.flatMap((s) => s.skillLevels))];
 
   return (
-    <main className="min-h-screen bg-surface-bright">
+    <>
+    <main className="min-h-screen bg-surface-bright pb-24 md:pb-0">
       {/* Hero */}
       <section className="relative bg-gradient-to-br from-kite-950 via-kite-800 to-kite-600 overflow-hidden">
         <div className="absolute inset-0 opacity-10">
@@ -268,5 +270,7 @@ export function LocationDetail({ location, spots, forecasts, hotels }: LocationD
         </div>
       </section>
     </main>
+    <BottomNav />
+    </>
   );
 }

@@ -8,6 +8,7 @@ import { directionVerdict } from "@/lib/direction";
 import { getSpotImage } from "@/lib/spot-images";
 import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
+import { BottomNav } from "@/components/layout/bottom-nav";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
@@ -1001,6 +1002,8 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
       <div className="md:hidden">
         <WindTipPanel spot={spot} hourly={hourly} />
       </div>
+
+      <BottomNav />
     </>
   );
 }

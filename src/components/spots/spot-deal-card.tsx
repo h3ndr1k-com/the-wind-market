@@ -167,10 +167,10 @@ export function SpotDealCard({
     <div className="bg-surface-container-low rounded-2xl border-2 border-white/20 hover:border-white/40 transition-all duration-300 overflow-hidden group">
       <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-60 group-hover:opacity-100 transition-opacity" />
 
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <Link
           href={spotHref}
-          className="flex items-start justify-between mb-4"
+          className="flex items-start justify-between mb-3 sm:mb-4"
         >
           <div className="flex items-center gap-3">
             <span className="text-2xl font-headline font-bold text-primary italic">
@@ -206,10 +206,12 @@ export function SpotDealCard({
           )}
         </Link>
 
-        <div className="grid grid-cols-3 gap-4 mb-4">
+        <div className="flex flex-col gap-2 sm:grid sm:grid-cols-3 sm:gap-4 mb-3 sm:mb-4">
           {/* Zone 1 — WIND VALUE. Stars on top (the symbol), score below.
               Eyes parse iconography ~5x faster than numbers, so the rating
-              should land before the digits do. */}
+              should land before the digits do.
+              Mobile layout: horizontal row — label + stars on the left,
+              numeric score on the right, detail line below. */}
           <Link
             href={spotHref}
             className={`rounded-xl p-3 transition-colors block border-2 ${
@@ -218,19 +220,23 @@ export function SpotDealCard({
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
             }`}
           >
-            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
-              Wind Value
-            </span>
-            <div className="mb-1">
-              <StarRating score={windValueScore.stars} size="md" />
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <div className="flex items-center gap-2 sm:block">
+                <span className="text-lg sm:text-[10px] text-on-surface sm:text-on-surface-variant font-headline font-bold sm:uppercase sm:tracking-widest sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
+                  Wind Value
+                </span>
+                <div className="sm:mb-1">
+                  <StarRating score={windValueScore.stars} size="md" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-1 shrink-0">
+                <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
+                  {windValueScore.raw != null ? windValueScore.stars.toFixed(1) : "—"}
+                </span>
+                <span className="hidden sm:inline text-[10px] text-on-surface-variant">/ 5</span>
+              </div>
             </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-xl font-headline font-bold text-primary">
-                {windValueScore.raw != null ? windValueScore.stars.toFixed(1) : "—"}
-              </span>
-              <span className="text-[10px] text-on-surface-variant">/ 5</span>
-            </div>
-            <span className="text-[10px] text-on-surface-variant block">
+            <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">
               {ridePct}%
               {priceAmount != null
                 ? ` ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
@@ -249,19 +255,23 @@ export function SpotDealCard({
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
             }`}
           >
-            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
-              Wind
-            </span>
-            <div className="mb-1">
-              <RidingTimeIcons pct={ridePct} />
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <div className="flex items-center gap-2 sm:block">
+                <span className="text-lg sm:text-[10px] text-on-surface sm:text-on-surface-variant font-headline font-bold sm:uppercase sm:tracking-widest sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
+                  Wind
+                </span>
+                <div className="sm:mb-1">
+                  <RidingTimeIcons pct={ridePct} />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-1 shrink-0">
+                <span className="text-lg sm:text-xl font-headline font-bold tabular-nums">
+                  {ridePct}%
+                </span>
+                <span className="hidden sm:inline text-[10px] text-on-surface-variant">riding time</span>
+              </div>
             </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-xl font-headline font-bold">
-                {ridePct}%
-              </span>
-              <span className="text-[10px] text-on-surface-variant">riding time</span>
-            </div>
-            <span className="text-[10px] text-on-surface-variant block">
+            <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">
               {Math.round(ranked.avgWindSpeedKts)}–{Math.round(ranked.peakWindSpeedKts)} kts
               {windDir ? ` · ${windDir}` : ""}
               {flag ? ` ${flag}` : ""}
@@ -286,15 +296,41 @@ export function SpotDealCard({
                   : ""
             }`}
           >
-            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-widest block mb-1">
-              Flight
-            </span>
-            <div className="mb-1">
-              <PriceTierIcons tier={deal.tier} hasPrice={!!price} />
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <div className="flex items-center gap-2 sm:block">
+                <span className="text-lg sm:text-[10px] text-on-surface sm:text-on-surface-variant font-headline font-bold sm:uppercase sm:tracking-widest sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
+                  Flight
+                </span>
+                <div className="sm:mb-1">
+                  <PriceTierIcons tier={deal.tier} hasPrice={!!price} />
+                </div>
+              </div>
+              {origin && (
+                <div className="flex items-baseline gap-1 shrink-0 sm:hidden">
+                  <span className="text-lg font-headline font-bold tabular-nums">
+                    {price && priceAmount != null
+                      ? formatCurrencyAmount(priceAmount, priceCurrency)
+                      : loading
+                        ? "…"
+                        : "—"}
+                  </span>
+                  {deal.tier !== "normal" && deal.discountPct > 0 && (
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider ${
+                        deal.tier === "steal" ? "text-error" : "text-primary"
+                      }`}
+                    >
+                      -{deal.discountPct}%
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
             {origin ? (
               <>
-                <div className="flex items-baseline justify-between gap-2">
+                {/* Desktop: large price + city pair. Mobile gets the price
+                    inline above; this block stays hidden on mobile. */}
+                <div className="hidden sm:flex items-baseline justify-between gap-2">
                   <div className="flex items-baseline gap-1">
                     <span className="text-xl font-headline font-bold">
                       {price && priceAmount != null
@@ -317,40 +353,37 @@ export function SpotDealCard({
                     {getAirportByIata(origin)?.city ?? origin} → {getAirportByIata(ranked.spot.nearestAirport)?.city ?? ranked.spot.name}
                   </span>
                 </div>
-                <div className="text-right text-[9px] text-on-surface-variant/60 leading-tight tabular-nums">
+                <div className="text-on-surface-variant/60 leading-tight tabular-nums text-[10px] sm:text-[9px] mt-1 sm:mt-0 sm:text-right">
                   {origin} → {ranked.spot.nearestAirport} · {tripDays}n
                 </div>
               </>
             ) : (
-              <>
-                <span className="text-[11px] text-on-surface-variant leading-tight block min-h-[28px]">
-                  Enter airport ↑
-                </span>
-                <span className="text-[10px] text-on-surface-variant block">
-                  {tripDays} nights
-                </span>
-              </>
+              <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">
+                Enter airport · {tripDays} nights
+              </span>
             )}
             {/* Date range and Check Flight CTA share the same row so the CTA
                 doesn't add card height. CTA collapses gracefully when there
                 are no dates yet (origin chosen but flex date mode). */}
-            <div className="flex items-baseline justify-between gap-2 min-h-[14px]">
-              {dateRange ? (
-                <span className="text-[10px] text-on-surface-variant truncate">
-                  {dateRange}
-                </span>
-              ) : (
-                <span />
-              )}
-              {origin && (
-                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
-                  Check flight
-                  <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
-                    arrow_forward
+            {(dateRange || origin) && (
+              <div className="flex items-baseline justify-between gap-2 mt-1 sm:mt-0">
+                {dateRange ? (
+                  <span className="text-[10px] text-on-surface-variant truncate">
+                    {dateRange}
                   </span>
-                </span>
-              )}
-            </div>
+                ) : (
+                  <span />
+                )}
+                {origin && (
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
+                    Check flight
+                    <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
+                      arrow_forward
+                    </span>
+                  </span>
+                )}
+              </div>
+            )}
           </Link>
         </div>
       </div>
@@ -378,8 +411,8 @@ function RidingTimeIcons({ pct }: { pct: number }) {
       {Array.from({ length: 5 }).map((_, i) => (
         <span
           key={i}
-          className={`material-symbols-outlined text-[18px] leading-none ${
-            i < filled ? "text-primary" : "text-outline/50"
+          className={`material-symbols-outlined text-[12px] sm:text-[18px] leading-none ${
+            i < filled ? "text-primary" : "text-on-surface-variant/35"
           }`}
           style={i < filled ? { fontVariationSettings: "'FILL' 1" } : undefined}
         >
@@ -408,12 +441,14 @@ function PriceTierIcons({
   hasPrice: boolean;
 }) {
   // No price yet → 3 of 5 dim placeholders so the layout doesn't jump
-  // when the live price resolves and the indicator fills in.
+  // when the live price resolves and the indicator fills in. $ uses a
+  // character-glyph that renders narrower than Material icons, so it's
+  // sized one step up to look optically equal to the air/star rows.
   if (!hasPrice) {
     return (
-      <div className="flex items-center gap-0.5 font-headline font-bold text-lg leading-none">
+      <div className="flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none">
         {Array.from({ length: 5 }).map((_, i) => (
-          <span key={i} className="text-outline/50">$</span>
+          <span key={i} className="text-on-surface-variant/35">$</span>
         ))}
       </div>
     );
@@ -432,11 +467,11 @@ function PriceTierIcons({
           ? "text-primary/70"
           : "text-on-surface-variant/60";
   return (
-    <div className="flex items-center gap-0.5 font-headline font-bold text-lg leading-none">
+    <div className="flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none">
       {Array.from({ length: 5 }).map((_, i) => (
         <span
           key={i}
-          className={i < lit ? litColor : "text-outline/50"}
+          className={i < lit ? litColor : "text-on-surface-variant/35"}
         >
           $
         </span>

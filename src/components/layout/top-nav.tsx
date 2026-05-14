@@ -46,13 +46,14 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
 
   return (
     <>
-    <nav className="fixed top-[var(--profile-banner-h,0px)] w-full z-[110] bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-6 py-4 transition-[top] duration-200">
-      <Link href="/" className="flex items-center gap-2">
+    <nav className="fixed top-[var(--profile-banner-h,0px)] w-full z-[110] bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-4 sm:px-6 py-3 sm:py-4 transition-[top] duration-200">
+      <Link href="/" className="flex items-center gap-2 min-w-0">
         <span className="material-symbols-outlined text-primary">waves</span>
-        <span className="text-xl font-black text-primary tracking-wide uppercase font-headline">
-          The Wind Market
+        <span className="text-base sm:text-xl font-black text-primary tracking-wide uppercase font-headline truncate">
+          <span className="hidden sm:inline">The Wind Market</span>
+          <span className="sm:hidden">Wind Market</span>
         </span>
-        <span className="rounded-full bg-primary/15 text-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider leading-none">
+        <span className="hidden sm:inline-block rounded-full bg-primary/15 text-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider leading-none">
           Beta
         </span>
       </Link>
@@ -90,11 +91,12 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         </Link>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1 sm:gap-3">
         <ThemeToggle />
-        <button 
+        <button
           onClick={() => setSearchOpen(true)}
-          className="p-2 text-on-surface-variant hover:text-primary transition-colors"
+          aria-label="Search"
+          className="inline-flex items-center justify-center w-11 h-11 rounded-full text-on-surface-variant hover:text-primary active:bg-surface-container-high transition-colors"
         >
           <span className="material-symbols-outlined">search</span>
         </button>
@@ -103,7 +105,9 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         <div className="relative" ref={popoverRef}>
           <button
             onClick={() => setAlertOpen(!alertOpen)}
-            className={`p-2 transition-colors relative ${
+            aria-label={hasAlert ? "Alerts — active" : "Alerts"}
+            aria-expanded={alertOpen}
+            className={`inline-flex items-center justify-center w-11 h-11 rounded-full active:bg-surface-container-high transition-colors relative ${
               hasAlert ? "text-primary" : "text-on-surface-variant hover:text-primary"
             }`}
           >
@@ -111,12 +115,12 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
               {hasAlert ? "notifications_active" : "notifications"}
             </span>
             {hasAlert && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full" />
+              <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full" />
             )}
           </button>
 
           {alertOpen && (
-            <div className="absolute right-0 top-full mt-2 w-72 glass-card rounded-xl border border-outline-variant/20 shadow-xl p-4 space-y-3">
+            <div className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-1rem))] glass-card rounded-xl border border-outline-variant/20 shadow-xl p-4 space-y-3">
               <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
                 Set Alerts
               </h4>
@@ -176,7 +180,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
 
         <Link
           href="/profile#alerts"
-          className={`hidden md:inline-flex p-2 transition-colors relative ${
+          className={`hidden md:inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
             activeTab === "profile"
               ? "text-primary"
               : "text-on-surface-variant hover:text-primary"
@@ -186,7 +190,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           <span className="material-symbols-outlined">account_circle</span>
           {hasAlert && (
             <span
-              className="absolute top-1.5 right-1.5 w-2 h-2 bg-primary rounded-full ring-2 ring-surface-dim"
+              className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full ring-2 ring-surface-dim"
               aria-hidden="true"
             />
           )}

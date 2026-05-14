@@ -139,10 +139,10 @@ export function AirportAutocomplete({
         aria-expanded={open}
         aria-autocomplete="list"
         aria-controls={listboxId}
-        // pr-16 reserves room for both the Go button and the Clear X so
-        // neither visually overlaps a long city name like "Christchurch ·
-        // New Zealand".
-        className={`${className} pr-16`}
+        // pr-24 reserves room for both the Go button (right-11) and the
+        // 36px Clear X (right-1) so neither overlaps a long city name like
+        // "Christchurch · New Zealand".
+        className={`${className} pr-24`}
       />
       {/* Go button — visible only when there's a pending uncommitted edit
           that resolves to at least one airport. Click commits the top
@@ -156,7 +156,7 @@ export function AirportAutocomplete({
             e.preventDefault();
             commitBest();
           }}
-          className="absolute right-9 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary text-on-primary text-[10px] font-bold uppercase tracking-wider hover:bg-tertiary transition-colors"
+          className="absolute right-11 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 px-3 min-h-[32px] rounded-md bg-primary text-on-primary text-[11px] font-bold uppercase tracking-wider hover:bg-tertiary active:scale-95 transition-all"
           aria-label={`Use ${suggestions[0]?.iata}`}
           title={`Use ${suggestions[0]?.iata} — ${suggestions[0]?.city}`}
         >
@@ -175,11 +175,11 @@ export function AirportAutocomplete({
             e.preventDefault();
             clear();
           }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-error hover:bg-surface-container-highest rounded-full p-0.5 transition-colors"
+          className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-9 h-9 text-on-surface-variant/60 hover:text-error hover:bg-surface-container-highest rounded-full transition-colors"
           aria-label="Clear airport"
           title="Clear and choose again"
         >
-          <span className="material-symbols-outlined text-[18px]">close</span>
+          <span className="material-symbols-outlined text-[20px]">close</span>
         </button>
       )}
 
