@@ -165,6 +165,17 @@ html.light {
    2) Three small radial gradients: top-left, center, bottom-right.
    3) Near-black base.
    background-attachment: fixed anchors everything to the viewport. */
+/* Lock horizontal scroll on the document. Without this, any child element
+   that bleeds past the viewport (a long unwrapping label, a wide image,
+   a stray negative margin) lets the entire page swipe left/right on mobile,
+   which reads as "the search bar is draggable". The fixed silk backdrop
+   and any intentionally wide hero gradients still render because they're
+   either absolutely positioned or contained by their parents. */
+html,
+body {
+  overflow-x: hidden;
+}
+
 body {
   color-scheme: dark;
   background:
