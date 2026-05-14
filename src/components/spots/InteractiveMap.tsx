@@ -53,7 +53,7 @@ export default function InteractiveMap({ lat, lng, name, zoomDelta = 0.015 }: In
         url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
       />
       <ZoomControl position="bottomright" />
-      <Marker position={[lat, lng]} />
+      <Marker position={[lat, lng]} title={name} />
     </MapContainer>
   );
 }

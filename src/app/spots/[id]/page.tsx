@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import { getAllSpots, getSpotBySlug } from "@/lib/spots-db";
 import { getLocationBySlug } from "@/lib/locations-data-helpers";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
-import { groupForecastByDay } from "@/lib/scoring";
 import { SpotDetail } from "@/components/spots/spot-detail";
 
 export async function generateStaticParams() {

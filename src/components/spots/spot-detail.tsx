@@ -2,9 +2,7 @@
 
 import Image from "next/image";
 import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
-import { degreesToCardinal } from "@/lib/utils";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
-import { directionVerdict } from "@/lib/direction";
 import { getSpotImage } from "@/lib/spot-images";
 import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
@@ -41,24 +39,6 @@ const MONTH_NAMES_SHORT = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
-
-function getSkillLabel(spot: KiteSpot): string {
-  if (spot.skillLevels.includes("advanced")) return "Expert";
-  if (spot.skillLevels.includes("intermediate")) return "Intermediate";
-  return "Beginner";
-}
-
-function getSkillColor(label: string): string {
-  if (label === "Expert") return "text-error";
-  if (label === "Intermediate") return "text-primary-fixed-dim";
-  return "text-primary";
-}
-
-function getSkillIcon(label: string): string {
-  if (label === "Expert") return "skull";
-  if (label === "Intermediate") return "trending_up";
-  return "child_care";
-}
 
 function getBestSeasonLabel(spot: KiteSpot): string {
   const months = spot.bestMonths.sort((a, b) => a - b);
@@ -549,10 +529,6 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
     }
   };
 
-  const today = new Date().toISOString().split("T")[0];
-  const todayForecast = days.find((d) => d.date === today) ?? days[0];
-  const skillLabel = getSkillLabel(spot);
-
   // Aggregate wind stats over the visible forecast window (next 7 days)
   const recentDays = days.slice(0, 7);
   const speeds = recentDays.map((d) => d.avgSpeedKts);
@@ -575,19 +551,9 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
   // Wind Value is computed inside <WindValueForSpot> so it can read `min_wind`
   // from the URL (searched-from-deals flow) via useSearchParams + Suspense.
 
-  // Wind direction label + onshore/offshore verdict for this spot.
-  // `directionFromDeg` is where the wind is coming FROM (meteorology
-  // convention), which is what SPOT_DIRECTIONS is keyed to.
-  const windDir = todayForecast
-    ? degreesToCardinal(todayForecast.dominantDirection)
-    : "N/A";
+  // Direction data drives the "data unverified" footnote shown below the
+  // 14-day table when curation is low-confidence.
   const dir = SPOT_DIRECTIONS[spot.id];
-  const verdict = todayForecast && dir
-    ? directionVerdict(
-        { usableDirections: dir.usableDirections, shoreNormalDeg: dir.shoreNormalDeg },
-        todayForecast.dominantDirection
-      )
-    : "unknown";
 
 
   const hourlyForRose = roseDayIndex === -1 ? hourly : days[roseDayIndex]?.all || hourly;

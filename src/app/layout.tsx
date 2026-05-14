@@ -88,6 +88,11 @@ export default function RootLayout({
     <html lang="en" className="dark" style={{ colorScheme: "dark", background: "#0e131e" }}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Material Symbols is an icon font — we need the Google-hosted CSS
+            for the .material-symbols-outlined class selectors, not just the
+            font file. next/font/google doesn't ship the class definitions,
+            so the link element is the cleanest approach here. */}
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
           rel="stylesheet"

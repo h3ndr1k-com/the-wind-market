@@ -70,9 +70,6 @@ function getPrecipColor(mm: number): string {
 // Moon phase calculation (Conway's method — accurate to ~1 day)
 function getMoonPhase(dateStr: string): { emoji: string; label: string } {
   const d = new Date(dateStr + "T12:00:00Z");
-  const year = d.getUTCFullYear();
-  const month = d.getUTCMonth() + 1;
-  const day = d.getUTCDate();
 
   // Simplified lunation calculation
   const lp = 2551443; // lunar period in seconds

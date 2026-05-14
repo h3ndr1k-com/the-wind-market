@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { KiteSpot, KiteLocation, HourlyWind, RankedLocation } from "@/types";
+import { KiteSpot, HourlyWind, RankedLocation } from "@/types";
 import { KITE_LOCATIONS } from "@/lib/spots-data";
 import { COUNTRY_TO_REGION, regionForCountry } from "@/lib/regions";
 import { rankLocations } from "@/lib/scoring";

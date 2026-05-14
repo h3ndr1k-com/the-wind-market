@@ -8,7 +8,6 @@ import {
   rankSpotsByClimatology,
   calculateRoiScore,
   kiteableHoursPct,
-  KITEABLE_MIN_PCT,
 } from "@/lib/scoring";
 import { regionForCountry } from "@/lib/regions";
 import { curatedSpots } from "@/lib/curated-spots";
@@ -252,8 +251,16 @@ export function DealsClient({ spots }: DealsClientProps) {
     return true;
   }
 
-  const departDate = departStr ? new Date(departStr) : null;
-  const returnDate = returnStr ? new Date(returnStr) : null;
+  // Memoize Date objects so they're stable across renders — without this,
+  // tripWindow's deps change every render and downstream useMemos rebuild.
+  const departDate = useMemo(
+    () => (departStr ? new Date(departStr) : null),
+    [departStr]
+  );
+  const returnDate = useMemo(
+    () => (returnStr ? new Date(returnStr) : null),
+    [returnStr]
+  );
 
   const tripDays =
     departDate && returnDate
