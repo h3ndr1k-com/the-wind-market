@@ -326,6 +326,10 @@ export interface UserProfile {
   favoriteSpots: FavoriteSpot[];
   gear: GearItem[];
   preferences: Preferences;
+  // ISO timestamp set the moment the user submits the welcome form. Used by
+  // RequireProfile to decide whether to nag — once set, the banner stays
+  // hidden even if the user later edits or clears individual fields.
+  completedAt: string | null;
 }
 
 // Deal alert: user wants a ping when a spot's price drops below a threshold

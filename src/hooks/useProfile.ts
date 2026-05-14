@@ -7,6 +7,7 @@ import { KITE_LOCATIONS, KITE_SPOTS } from "@/lib/spots-data";
 const STORAGE_KEY = "kite_user_profile";
 
 export const DEFAULT_PROFILE: UserProfile = {
+  completedAt: null,
   name: "",
   avatarUrl: "",
   skillLevel: "intermediate",
@@ -99,9 +100,16 @@ function readProfile(): UserProfile {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PROFILE;
     const parsed = JSON.parse(raw) as Partial<UserProfile>;
+    // Auto-migrate pre-completedAt profiles: anyone who already has both
+    // homeAirport + email set has effectively finished onboarding, so
+    // backfill a timestamp so they don't get nagged by the banner.
+    const inferredCompletedAt =
+      parsed.completedAt ??
+      (parsed.homeAirport && parsed.email ? new Date().toISOString() : null);
     return {
       ...DEFAULT_PROFILE,
       ...parsed,
+      completedAt: inferredCompletedAt,
       avatarUrl: isUsableAvatar(parsed.avatarUrl) ? parsed.avatarUrl! : "",
       notifications: {
         ...DEFAULT_PROFILE.notifications,
