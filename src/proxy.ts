@@ -1,6 +1,20 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+// Private-beta password gate. Cookie value is sha256(password + ":" + secret),
+// non-forgeable without both env vars. Gate is disabled when either env var
+// is unset, which keeps local dev frictionless.
+const GATE_COOKIE = "wind_gate";
+
+async function expectedGateCookie(password: string, secret: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(`${password}:${secret}`);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hash))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 // Default-deny: only these routes are publicly accessible.
 // Everything else will require auth once Phase 2 is live.
 const PUBLIC_ROUTES = [
@@ -20,8 +34,27 @@ function isPublicRoute(pathname: string): boolean {
   );
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // ─── Beta gate ────────────────────────────────────────────────────
+  const password = process.env.GATE_PASSWORD ?? "";
+  const secret = process.env.GATE_SECRET ?? "";
+  if (password && secret) {
+    // /gate and its API must always pass — otherwise we redirect-loop.
+    const gateExempt =
+      pathname === "/gate" || pathname.startsWith("/api/gate");
+    if (!gateExempt) {
+      const cookie = request.cookies.get(GATE_COOKIE)?.value;
+      const expected = await expectedGateCookie(password, secret);
+      if (cookie !== expected) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/gate";
+        url.search = `?from=${encodeURIComponent(pathname + request.nextUrl.search)}`;
+        return NextResponse.redirect(url);
+      }
+    }
+  }
 
   if (isPublicRoute(pathname)) {
     return NextResponse.next();
