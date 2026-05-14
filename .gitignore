@@ -38,6 +38,11 @@ yarn-error.log*
 
 # Notion CSV exports (transient — re-exportable from Notion)
 .planning/*.csv
+data/kitespots/.notion-export/
+data/kitespots/*ExportBlock*.zip
+
+# Backup produced by spots:from-notion / spots:build (one-step undo only)
+src/lib/spots-data.ts.bak
 
 # credentials
 credentials.json
