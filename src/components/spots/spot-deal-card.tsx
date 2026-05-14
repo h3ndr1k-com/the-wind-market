@@ -103,7 +103,7 @@ export function SpotDealCard({
   });
 
   const deal = price
-    ? classifyDeal(parseFloat(price.amount), quartiles)
+    ? classifyDeal(parseFloat(price.amount), quartiles, price.currency)
     : { tier: "normal" as const, discountPct: 0 };
 
   // Compute riding-time % internally so the card works even when the parent
