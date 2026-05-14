@@ -16,7 +16,13 @@ const DUFFEL_VERSION = process.env.DUFFEL_API_VERSION ?? "v2";
 // users — even as a fallback. We treat the chain as "Duffel-disabled"
 // whenever the token starts with the test prefix, so empty SerpAPI/Amadeus
 // results show "—" instead of a fake price.
-const DUFFEL_IS_LIVE = !!DUFFEL_TOKEN && !DUFFEL_TOKEN.startsWith("duffel_test_");
+// Live tokens (duffel_live_*) are always honored. Test tokens (duffel_test_*)
+// are honored ONLY in non-production builds so sandbox fares can never leak
+// to real users on Vercel. In dev this lets us iterate on the UI against
+// real Duffel offers while a live key is pending.
+const DUFFEL_IS_LIVE =
+  !!DUFFEL_TOKEN &&
+  (!DUFFEL_TOKEN.startsWith("duffel_test_") || process.env.NODE_ENV !== "production");
 
 // Source-of-truth chain for live prices:
 //   1. SerpAPI Google Flights — the same prices users see on google.com/flights.
