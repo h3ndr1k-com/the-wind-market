@@ -46,17 +46,23 @@ export default function InteractiveMap({ lat, lng, name, zoomDelta = 0.015 }: In
       zoom={zoomLevel}
       style={{ height: '100%', width: '100%', zIndex: 0 }}
       zoomControl={false}
-      attributionControl={false}
+      attributionControl={true}
       fadeAnimation={false}
       zoomAnimation={true}
     >
       <ResizeFix />
-      {/* CartoDB Dark Matter — grayscale dark basemap that matches the
-          app's dark theme. White labels on charcoal land, black water.
+      {/* CartoDB Dark Matter via CARTO's CDN — grayscale dark basemap that
+          matches the app's dark theme (white labels on charcoal land, black
+          water). Free, no API key required; previously used Stadia Maps but
+          their service requires an API key for non-localhost domains and was
+          rejecting prod requests with "invalid authentication". CARTO serves
+          the same OSM-derived dataset under a no-key terms-of-service.
           keepBuffer=4 holds extra off-screen tile rings so panning + zoom
           reveal fewer blank squares while new tiles fetch. */}
       <TileLayer
-        url="https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png"
+        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+        subdomains={['a', 'b', 'c', 'd']}
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
         keepBuffer={4}
       />
       <ZoomControl position="topright" />
