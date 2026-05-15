@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { RankedSpot } from "@/types";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { useFlightPricesBatch, routeKey } from "@/hooks/useFlightPricesBatch";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
@@ -137,26 +138,69 @@ export function RoiLeaderboard({
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
   const [limit, setLimit] = useState(5);
 
-  // Client-side sort. Wind-Value sort is approximate (no price in parent
-  // context) — real re-sort on price load is a Phase 2 follow-up.
-  // First, drop dead-air spots (0 kiteable days / 0 avg wind) — they have
-  // no flight value and shouldn't pad the "Best Holiday Value" list.
+  // Drop dead-air spots (0 kiteable days / 0 avg wind) — they have no flight
+  // value and shouldn't pad the "Best Holiday Value" list.
+  const eligible = useMemo(
+    () =>
+      spots.filter(
+        (s) =>
+          s.forecast.length === 0 ||
+          ((s.kiteableDaysPct ?? 0) > 0 && s.avgWindSpeedKts > 0),
+      ),
+    [spots],
+  );
+
+  // Lift flight prices for the visible windScore-ordered slice so we can sort
+  // "Best Price" by them. We use a slightly oversized window (max(limit, 20))
+  // so that switching to bestPrice has enough candidates to shuffle into the
+  // top 5, without fetching every spot on the page.
+  const priceWindow = Math.max(limit, 20);
+  const windRanked = useMemo(
+    () => [...eligible].sort((a, b) => b.windScore - a.windScore),
+    [eligible],
+  );
+  const priceRoutes = useMemo(
+    () =>
+      origin && depart
+        ? windRanked.slice(0, priceWindow).map((r) => ({
+            origin,
+            destination: r.spot.nearestAirport,
+            depart,
+            returnDate: returnDate ?? undefined,
+          }))
+        : [],
+    [windRanked, origin, depart, returnDate, priceWindow],
+  );
+  const { prices: liftedPrices } = useFlightPricesBatch(priceRoutes);
+
   const sorted = useMemo(() => {
-    const list = spots.filter(
-      (s) =>
-        s.forecast.length === 0 ||
-        ((s.kiteableDaysPct ?? 0) > 0 && s.avgWindSpeedKts > 0),
-    );
+    const list = [...eligible];
     switch (sortMode) {
       case "windOnly":
         return list.sort((a, b) => b.windScore - a.windScore);
-      case "bestPrice":
-        return list; // price is per-row; natural order preserved
+      case "bestPrice": {
+        // Cheapest first; spots without a resolved price (loading or
+        // unavailable) sink to the bottom, ordered by windScore.
+        const priceOf = (s: RankedSpot): number => {
+          if (!origin || !depart) return Infinity;
+          const p = liftedPrices.get(
+            routeKey({ origin, destination: s.spot.nearestAirport, depart }),
+          );
+          const n = p ? parseFloat(p.amount) : NaN;
+          return Number.isFinite(n) && n > 0 ? n : Infinity;
+        };
+        return list.sort((a, b) => {
+          const pa = priceOf(a);
+          const pb = priceOf(b);
+          if (pa !== pb) return pa - pb;
+          return b.windScore - a.windScore;
+        });
+      }
       case "windValue":
       default:
         return list.sort((a, b) => b.windScore - a.windScore);
     }
-  }, [spots, sortMode]);
+  }, [eligible, sortMode, liftedPrices, origin, depart]);
 
   const topSpots = sorted.slice(0, limit);
 
