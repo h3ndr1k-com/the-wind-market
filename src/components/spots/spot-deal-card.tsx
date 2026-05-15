@@ -214,7 +214,7 @@ export function SpotDealCard({
               numeric score on the right, detail line below. */}
           <Link
             href={spotHref}
-            className={`rounded-xl p-3 transition-colors block border-2 ${
+            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windValue"
                 ? "bg-primary/10 border-primary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
@@ -249,7 +249,7 @@ export function SpotDealCard({
               is the headline metric here; raw kts are the detail line. */}
           <Link
             href={spotHref}
-            className={`rounded-xl p-3 transition-colors block border-2 ${
+            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windOnly"
                 ? "bg-primary/10 border-primary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
@@ -284,7 +284,7 @@ export function SpotDealCard({
               first thing the eye lands on. */}
           <Link
             href={flightHref}
-            className={`rounded-xl p-3 transition-colors block border-2 ${
+            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "bestPrice"
                 ? "bg-tertiary/10 border-tertiary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"

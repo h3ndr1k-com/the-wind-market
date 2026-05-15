@@ -12,7 +12,8 @@ delete (L.Icon.Default.prototype as { _getIconUrl?: unknown })._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+  shadowUrl: '',
+  shadowSize: [0, 0],
 });
 
 function ResizeFix() {
@@ -40,19 +41,25 @@ export default function InteractiveMap({ lat, lng, name, zoomDelta = 0.015 }: In
   const zoomLevel = zoomDelta < 0.02 ? 12 : 10;
 
   return (
-    <MapContainer 
-      center={[lat, lng]} 
-      zoom={zoomLevel} 
+    <MapContainer
+      center={[lat, lng]}
+      zoom={zoomLevel}
       style={{ height: '100%', width: '100%', zIndex: 0 }}
-      zoomControl={false} // Disable default zoom so we can add it cleanly if needed
-      attributionControl={false} // Hide the clunky text
+      zoomControl={false}
+      attributionControl={false}
+      fadeAnimation={false}
+      zoomAnimation={true}
     >
       <ResizeFix />
-      {/* We use CartoDB Voyager for a vibrant, colorful, but clean basemap */}
+      {/* CartoDB Dark Matter — grayscale dark basemap that matches the
+          app's dark theme. White labels on charcoal land, black water.
+          keepBuffer=4 holds extra off-screen tile rings so panning + zoom
+          reveal fewer blank squares while new tiles fetch. */}
       <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+        url="https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png"
+        keepBuffer={4}
       />
-      <ZoomControl position="bottomright" />
+      <ZoomControl position="topright" />
       <Marker position={[lat, lng]} title={name} />
     </MapContainer>
   );

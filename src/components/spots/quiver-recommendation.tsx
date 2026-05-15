@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { GearItem, HourlyWind } from "@/types";
+import { GearItem, GearType, HourlyWind } from "@/types";
 import { useSportMode, SportMode } from "@/components/providers/sport-mode-provider";
 import { useProfile } from "@/hooks/useProfile";
 import { useMemo } from "react";
@@ -104,10 +104,21 @@ interface KiteWithSize extends GearItem {
   sizeM: number;
 }
 
-// Filter the user's gear to kites with a parseable size, sorted big → small.
-function userKites(gear: GearItem[]): KiteWithSize[] {
+// Map a sport mode to the gear type that carries the user's size-bearing
+// equipment for that sport. Kites store size on `kite`, wings on `wing`,
+// windsurfers on `windsurf_sail` — board sizes don't drive the quiver.
+function gearTypeForSport(sport: SportMode): GearType {
+  if (sport === "wing") return "wing";
+  if (sport === "windsurf") return "windsurf_sail";
+  return "kite";
+}
+
+// Filter the user's gear to size-bearing items for the chosen sport,
+// parse the size string to meters, and sort big → small.
+function userKites(gear: GearItem[], sport: SportMode): KiteWithSize[] {
+  const wanted = gearTypeForSport(sport);
   return gear
-    .filter((g) => g.type === "kite")
+    .filter((g) => g.type === wanted)
     .map((g) => {
       const sizeM = parseGearSize(g.size);
       return sizeM != null ? { ...g, sizeM } : null;
@@ -224,7 +235,7 @@ export function QuiverRecommendation({
   const distributionHourly = periodHourly ?? hourly;
   const distributionLabel = periodLabel ?? "Next 14 Days";
 
-  const kites = useMemo(() => userKites(gear), [gear]);
+  const kites = useMemo(() => userKites(gear, sportMode), [gear, sportMode]);
 
   const result = useMemo(() => {
     if (kites.length === 0) return null;
@@ -271,8 +282,10 @@ export function QuiverRecommendation({
             <TotalRidingTimeBar distribution={distribution.distribution} />
           </div>
 
-          {/* Riding Time — own bordered card. Per-kite coverage of the
-              forecast window using the user's quiver. */}
+          {/* Riding Time — driven by the SportToggle. Picks the gear of
+              the currently selected sport (kite / wing / windsurf_sail)
+              and renders either the user's quiver or a weight-based
+              fallback recommendation for that sport. */}
           <div className="rounded-xl border-2 border-white/20 p-4">
             <h3 className="font-headline text-sm font-bold uppercase tracking-[0.2em] text-on-surface mb-4">
               Riding Time · Your Quiver

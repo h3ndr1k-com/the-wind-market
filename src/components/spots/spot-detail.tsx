@@ -732,38 +732,40 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                 </div>
               </div>
 
-              {/* Wind Rose overlaid on a static B&W locator map — coastline
-                  behind the rose so wind direction reads relative to land/
-                  water. Map is non-interactive (pointer-events-none) and
-                  grayscaled so the rose stays the focal point. */}
-              <div className="flex flex-col items-center justify-center md:col-span-2 h-full min-h-[320px] sm:min-h-[380px] w-full">
-                <div className="relative w-full max-w-[380px] aspect-square mb-5 sm:mb-6">
-                  {/* Interactive CartoDB map — squared off for more area and zoomed in. */}
-                  <div className="absolute inset-0 rounded-xl overflow-hidden border border-black/20 bg-white shadow-sm">
-                    <SpotMap
-                      lat={spot.lat}
-                      lng={spot.lon}
-                      name={spot.name}
-                      zoomDelta={0.015} // Zoomed in much closer
-                      className="absolute inset-0 w-full h-full"
-                    />
-                  </div>
-                  {/* Wind rose — overlaid on top. */}
+              {/* Wind rose overlaid on a locator map. Rose disc is fully
+                  see-through so the map (coastline + place names) reads
+                  beneath the chart — gives wind direction physical context
+                  relative to land/water without dominating. */}
+              <div className="flex flex-col items-stretch justify-start md:col-span-2 h-full w-full gap-3">
+                {/* Wind rose card — matches the rounded-xl border-2 white/20
+                    style used by every other sub-card on this page (quiver
+                    sections, wind distribution, slider). flex-1 so it grows
+                    to fill the remaining height alongside the left column. */}
+                <div className="relative w-full flex-1 min-h-[420px] rounded-xl border-2 border-white/20 bg-surface-container shadow-sm overflow-hidden">
+                  <SpotMap
+                    lat={spot.lat}
+                    lng={spot.lon}
+                    name={spot.name}
+                    zoomDelta={0.015}
+                    className="absolute inset-0 w-full h-full"
+                  />
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <WindRose hourly={hourlyForRose} size={360} />
+                    <WindRose hourly={hourlyForRose} size={560} />
                   </div>
                 </div>
 
-                {/* Sexy 14-Day Toggle Slider */}
-                <div className="w-full max-w-[360px] bg-surface-container rounded-2xl p-4 shadow-sm border-2 border-white/20 mt-2">
+                {/* 14-Day Toggle Slider — same border family as the rose card. */}
+                <div className="w-full bg-surface-container rounded-xl p-4 shadow-sm border-2 border-white/20">
                   <div className="flex justify-between items-end w-full mb-5">
                     <button
                       onClick={() => setRoseDayIndex(-1)}
-                      className={`text-[10px] font-bold uppercase tracking-widest transition-colors ${
-                        roseDayIndex === -1 ? "text-primary" : "text-on-surface-variant hover:text-on-surface"
+                      className={`text-[9px] font-bold uppercase tracking-tight px-2 py-0.5 rounded-full border transition-colors ${
+                        roseDayIndex === -1
+                          ? "text-primary border-primary/60 bg-primary/10"
+                          : "text-on-surface-variant border-outline-variant/40 hover:text-on-surface hover:border-outline-variant"
                       }`}
                     >
-                      Aggregate
+                      All
                     </button>
                     
                     <span className="text-xs font-semibold text-primary" style={{ fontFeatureSettings: "'tnum'" }}>
@@ -808,6 +810,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
                     </div>
                   </div>
                 </div>
+
               </div>
             </div>
 

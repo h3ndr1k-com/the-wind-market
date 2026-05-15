@@ -264,6 +264,143 @@ html.light .bg-\[\#0c162a\] {
   background-color: #ffffff;
 }
 
+/* Leaflet zoom-control + attribution restyle for the dark Dark Matter
+   basemap. Leaflet's stock CSS is white-on-light and disappears on
+   charcoal tiles; we override the bar/buttons to use the app's surface
+   tokens so the +/- controls stay readable. */
+.leaflet-bar {
+  border: 1px solid var(--color-outline-variant) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+}
+.leaflet-bar a,
+.leaflet-bar a:link,
+.leaflet-bar a:visited {
+  background-color: var(--color-surface-container-high) !important;
+  color: var(--color-on-surface) !important;
+  border-bottom-color: var(--color-outline-variant) !important;
+}
+.leaflet-bar a:hover {
+  background-color: var(--color-surface-container-highest) !important;
+  color: var(--color-primary) !important;
+}
+.leaflet-bar a.leaflet-disabled {
+  background-color: var(--color-surface-container) !important;
+  color: var(--color-on-surface-variant) !important;
+  opacity: 0.5;
+}
+.leaflet-container {
+  background-color: var(--color-surface-dim) !important;
+}
+
+/* Dark Matter's native palette: light gray labels, mid-gray land, near-
+   black water. No filter — past attempts to "brighten land" via brightness/
+   contrast crushed mid-tones to black because contrast() is symmetric
+   around 50%. If you need brighter land later, swap the tile URL to a
+   tileset that natively has high-contrast land (e.g. Stadia alidade-dark). */
+
+/* Purple-blue spotlight glow that follows the cursor on hover.
+   Applied via .spotlight-hover. The cursor coordinates come from
+   SpotlightCursor (one global listener writing --cursor-x/--cursor-y
+   on :root); background-attachment: fixed anchors the gradient to
+   the viewport so every card reads the same coordinates without its
+   own listener. The two-mask trick keeps the glow on the border ring
+   only — inner padding-box stays clear, outer border-box glows. */
+.spotlight-hover {
+  --spot-hue: calc(258 + var(--cursor-xp, 0.5) * 35);
+  position: relative;
+  isolation: isolate;
+}
+
+.spotlight-hover::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid transparent;
+  background-image: radial-gradient(
+    260px 260px at
+    calc(var(--cursor-x, -1000) * 1px)
+    calc(var(--cursor-y, -1000) * 1px),
+    hsl(var(--spot-hue) 90% 65%) 0%,
+    transparent 70%
+  );
+  background-attachment: fixed;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: 50% 50%;
+  mask:
+    linear-gradient(transparent, transparent),
+    linear-gradient(white, white);
+  mask-clip: padding-box, border-box;
+  mask-composite: intersect;
+  -webkit-mask:
+    linear-gradient(transparent, transparent),
+    linear-gradient(white, white);
+  -webkit-mask-clip: padding-box, border-box;
+  -webkit-mask-composite: source-in;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 2;
+}
+
+.spotlight-hover:hover::before {
+  opacity: 1;
+}
+
+/* Data-glow border ring used by <GlowCard>. Same technique, scoped
+   to the data attribute so external authors using GlowCard get the
+   effect automatically without needing the utility class. */
+[data-glow]::before,
+[data-glow]::after {
+  pointer-events: none;
+  content: "";
+  position: absolute;
+  inset: calc(var(--border-size) * -1);
+  border: var(--border-size) solid transparent;
+  border-radius: calc(var(--radius) * 1px);
+  background-attachment: fixed;
+  background-size: calc(100% + (2 * var(--border-size))) calc(100% + (2 * var(--border-size)));
+  background-repeat: no-repeat;
+  background-position: 50% 50%;
+  mask: linear-gradient(transparent, transparent), linear-gradient(white, white);
+  mask-clip: padding-box, border-box;
+  mask-composite: intersect;
+}
+[data-glow]::before {
+  background-image: radial-gradient(
+    calc(var(--spotlight-size) * 0.75) calc(var(--spotlight-size) * 0.75) at
+    calc(var(--x, 0) * 1px)
+    calc(var(--y, 0) * 1px),
+    hsl(var(--hue, 210) calc(var(--saturation, 100) * 1%) calc(var(--lightness, 50) * 1%) / var(--border-spot-opacity, 1)), transparent 100%
+  );
+  filter: brightness(2);
+}
+[data-glow]::after {
+  background-image: radial-gradient(
+    calc(var(--spotlight-size) * 0.5) calc(var(--spotlight-size) * 0.5) at
+    calc(var(--x, 0) * 1px)
+    calc(var(--y, 0) * 1px),
+    hsl(0 100% 100% / var(--border-light-opacity, 1)), transparent 100%
+  );
+}
+[data-glow] [data-glow] {
+  position: absolute;
+  inset: 0;
+  will-change: filter;
+  opacity: var(--outer, 1);
+  border-radius: calc(var(--radius) * 1px);
+  border-width: calc(var(--border-size) * 20);
+  filter: blur(calc(var(--border-size) * 10));
+  background: none;
+  pointer-events: none;
+  border: none;
+}
+[data-glow] > [data-glow]::before {
+  inset: -10px;
+  border-width: 10px;
+}
+
 @layer components {
 
   .glass-card,
