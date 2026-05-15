@@ -546,13 +546,24 @@ export function DealsClient({ spots }: DealsClientProps) {
       const n = p ? parseFloat(p.amount) : NaN;
       return Number.isFinite(n) && n > 0 ? n : null;
     };
-    // Riding-time % source per spot. Uses live forecast when present,
-    // falls back to historical `kiteableDaysPct` (set by the climatology
-    // synthesizer) so the beyond-horizon view ranks meaningfully.
-    const ridePctOf = (s: RankedSpot): number =>
-      s.forecast.length > 0
-        ? kiteableHoursPct(s.forecast, rideableThreshold)
-        : (s.kiteableDaysPct ?? 0);
+    // Riding-time % source per spot. Three modes:
+    //   - climatology fallback (no live forecast): use synthesized kiteableDaysPct.
+    //   - FIXED-dates mode with live data: use live forecast directly. User
+    //     picked specific dates, we score those dates.
+    //   - FLEX mode with live data: blend 60% climatology + 40% live. Keeps
+    //     reliably-windy spots (Tarifa, Cumbuco, Cape Town) on top even when
+    //     the live 14-day window happens to be a temporary lull at that spot.
+    //     "Flex" means "I'm flexible, find me what's RELIABLY good" — not
+    //     "rank these by a 14-day sample that might be unusually calm."
+    const isFlexMode = !departDate || !returnDate;
+    const climatologyPctOf = (s: RankedSpot): number =>
+      s.spot.kiteableHoursByMonth?.[tripWindow.start.getMonth()] ?? 0;
+    const ridePctOf = (s: RankedSpot): number => {
+      if (s.forecast.length === 0) return s.kiteableDaysPct ?? 0;
+      const live = kiteableHoursPct(s.forecast, rideableThreshold);
+      if (isFlexMode) return climatologyPctOf(s) * 0.6 + live * 0.4;
+      return live;
+    };
     const windValueOf = (s: RankedSpot): { raw: number | null; stars: number } =>
       calculateRoiScore({ ridingTimePct: ridePctOf(s), flightCost: priceOfSpot(s) });
 
@@ -785,6 +796,66 @@ export function DealsClient({ spots }: DealsClientProps) {
                   aria-label="Adjust filters"
                   className="absolute right-0 top-[calc(100%+8px)] z-30 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface-container-high border border-outline-variant/30 shadow-2xl p-5 flex flex-col gap-5"
                 >
+                  {/* Dates — editable inline so users don't have to bounce
+                      back to /. "Flex" clears both params and reverts to
+                      flex mode (climatology-weighted ranking over 14 days). */}
+                  <FilterGroup label="Trip dates">
+                    <div className="flex flex-col gap-2 w-full">
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="flex flex-col gap-1">
+                          <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-widest">
+                            Depart
+                          </span>
+                          <input
+                            type="date"
+                            value={departStr}
+                            onChange={(e) =>
+                              pushParams((p) => {
+                                const v = e.target.value;
+                                if (v) p.set("depart", v);
+                                else p.delete("depart");
+                              })
+                            }
+                            className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                          <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-widest">
+                            Return
+                          </span>
+                          <input
+                            type="date"
+                            value={returnStr}
+                            min={departStr || undefined}
+                            onChange={(e) =>
+                              pushParams((p) => {
+                                const v = e.target.value;
+                                if (v) p.set("return", v);
+                                else p.delete("return");
+                              })
+                            }
+                            className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
+                          />
+                        </label>
+                      </div>
+                      {(departStr || returnStr) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            pushParams((p) => {
+                              p.delete("depart");
+                              p.delete("return");
+                              p.delete("date_mode");
+                            })
+                          }
+                          className="self-start text-[11px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors"
+                        >
+                          Clear dates (use flex)
+                        </button>
+                      )}
+                    </div>
+                  </FilterGroup>
+
                   {/* Min wind — chip group keeps it tappable on mobile.
                       Each chip pushes a fresh URL with the new value;
                       "Any" clears the param. */}
