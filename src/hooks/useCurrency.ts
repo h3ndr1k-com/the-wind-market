@@ -4,21 +4,24 @@ import { useProfile } from "@/hooks/useProfile";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { currencyForAirport, FALLBACK_CURRENCY } from "@/lib/airport-currencies";
 import { currencyForLocale } from "@/lib/locale-currencies";
+import { currencyForCountryName } from "@/lib/airports";
 
 // Resolves the effective currency for any flight price lookup.
 //
 // Priority (highest first):
 //   1. profile.preferences.currency  — explicit user choice in Preferences
-//   2. browser locale → currency      — captures the user's home / card context
-//                                       (a Canadian-locale browser pays in CAD
-//                                       even when origin is JFK)
-//   3. origin airport → currency      — fallback when locale is generic/unknown
-//   4. FALLBACK_CURRENCY ("EUR")      — final safety net
+//   2. profile home base / airport   — explicit user statement ("I live in NZ")
+//                                       beats any browser-locale guess.
+//                                       Critical in incognito where locale
+//                                       defaults to en-US regardless of geo.
+//   3. browser locale → currency      — implicit signal when no home declared
+//   4. origin airport → currency      — per-trip override (defaults to home)
+//   5. FALLBACK_CURRENCY ("EUR")      — final safety net
 //
 // `source` is exposed so the UI can label the chip ("Auto · CAD (locale)" vs
 // "Auto · CAD (YUL)") and so we can show a hint in Preferences explaining
 // where the auto-detected value came from.
-export type CurrencySource = "preference" | "locale" | "origin" | "fallback";
+export type CurrencySource = "preference" | "home" | "locale" | "origin" | "fallback";
 
 export interface UseCurrencyResult {
   currency: string;        // ISO 4217 code, always non-empty
@@ -55,7 +58,38 @@ export function useCurrency(): UseCurrencyResult {
     };
   }
 
-  // Tier 2: browser locale. Captures the user's configured home context.
+  // Tier 2: explicit home statement in profile. A user who typed
+  // "Auckland, New Zealand" has told us more about their home context than
+  // navigator.language ever will — especially in incognito where the locale
+  // is a generic en-US regardless of the user's actual country.
+  // Prefer homeAirport (set by the autocomplete picker) → currency by IATA.
+  // Fall back to parsing the country tail of homeBase when the user typed
+  // freely without picking an autocomplete suggestion.
+  const homeAirport = profile.homeAirport?.toUpperCase();
+  if (homeAirport) {
+    const fromAirport = currencyForAirport(homeAirport);
+    if (fromAirport !== FALLBACK_CURRENCY) {
+      return {
+        currency: fromAirport,
+        source: "home",
+        isAuto: true,
+        signalLabel: `from home base (${homeAirport})`,
+      };
+    }
+  }
+  // "Auckland, New Zealand" → country = "New Zealand"
+  const countryFromHomeBase = profile.homeBase?.split(",").pop()?.trim();
+  const fromCountry = currencyForCountryName(countryFromHomeBase);
+  if (fromCountry) {
+    return {
+      currency: fromCountry,
+      source: "home",
+      isAuto: true,
+      signalLabel: `from home base (${countryFromHomeBase})`,
+    };
+  }
+
+  // Tier 3: browser locale. Implicit signal when no home is declared.
   const locale = readNavigatorLocale();
   const localeCurrency = currencyForLocale(locale);
   if (localeCurrency) {
@@ -67,7 +101,7 @@ export function useCurrency(): UseCurrencyResult {
     };
   }
 
-  // Tier 3: origin airport.
+  // Tier 4: origin airport (per-trip override layer).
   if (origin) {
     const derived = currencyForAirport(origin);
     if (derived !== FALLBACK_CURRENCY) {

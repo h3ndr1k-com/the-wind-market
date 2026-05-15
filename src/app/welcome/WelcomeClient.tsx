@@ -26,7 +26,10 @@ export function WelcomeClient() {
   const { sportMode, setSportMode } = useSportMode();
 
   const [airport, setAirport] = useState("");
-  const [currency, setCurrency] = useState("USD");
+  // null = user never touched the picker → store null in preferences so
+  // useCurrency's auto-detection (home base → locale → origin) can run.
+  // Only write an explicit code when the user deliberately picks one.
+  const [currency, setCurrency] = useState<string | null>(null);
   const [budget, setBudget] = useState<string>("800");
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -170,10 +173,11 @@ export function WelcomeClient() {
             <div className="flex gap-2">
               <select
                 aria-label="Currency"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
+                value={currency ?? ""}
+                onChange={(e) => setCurrency(e.target.value === "" ? null : e.target.value)}
                 className="px-3 py-3 rounded-xl bg-surface-container/40 border border-outline-variant/40 text-on-surface text-sm focus:outline-none focus:border-primary"
               >
+                <option value="">Auto</option>
                 <optgroup label="Common">
                   {orderedCurrencies.top.map((c) => (
                     <option key={c.code} value={c.code}>

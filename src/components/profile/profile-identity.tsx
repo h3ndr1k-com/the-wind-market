@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { UserProfile } from "@/types";
 import { suggestAirports, CityAirport } from "@/lib/city-airports";
-import { PHONE_COUNTRIES, PhoneCountry } from "@/lib/phone-countries";
+import {
+  PHONE_COUNTRIES,
+  PhoneCountry,
+  phoneCountryForCountryName,
+} from "@/lib/phone-countries";
 import { UserAvatar } from "@/components/community/user-avatar";
 import { AvatarCropperModal } from "@/components/profile/avatar-cropper-modal";
 
@@ -14,10 +18,12 @@ interface Props {
 
 // Parse an existing phone string back into {dial, rest}. When a user types
 // "+1 514 555 1234" we want the country picker to show Canada + "514 555 1234"
-// in the text field. Falls back to "+1" when we can't detect.
-function splitPhone(phone: string): { dial: string; local: string } {
+// in the text field. `fallbackDial` is used when the phone is empty — by
+// default "+1", but the caller passes the dial derived from the user's
+// home base when one is known, so a New Zealand kiter sees +64 by default.
+function splitPhone(phone: string, fallbackDial = "+1"): { dial: string; local: string } {
   const trimmed = phone.trim();
-  if (!trimmed) return { dial: "+1", local: "" };
+  if (!trimmed) return { dial: fallbackDial, local: "" };
   // Sort by dial length desc so "+353" wins over "+3"
   const sorted = [...PHONE_COUNTRIES].sort((a, b) => b.dial.length - a.dial.length);
   for (const c of sorted) {
@@ -25,7 +31,7 @@ function splitPhone(phone: string): { dial: string; local: string } {
       return { dial: c.dial, local: trimmed.slice(c.dial.length).trim() };
     }
   }
-  return { dial: "+1", local: trimmed };
+  return { dial: fallbackDial, local: trimmed };
 }
 
 export function ProfileIdentity({ profile, onChange }: Props) {
@@ -77,13 +83,36 @@ export function ProfileIdentity({ profile, onChange }: Props) {
     [homeQuery]
   );
 
-  const { dial, local } = useMemo(() => splitPhone(profile.phone), [profile.phone]);
+  // Derive the default dial code from the user's home country when no phone
+  // has been entered yet. "Auckland, New Zealand" → "+64". Falls back to
+  // "+1" when the home base is empty or unrecognized.
+  const homeCountry = useMemo(
+    () => profile.homeBase.split(",").pop()?.trim() ?? "",
+    [profile.homeBase]
+  );
+  const homeDial = useMemo(
+    () => phoneCountryForCountryName(homeCountry)?.dial ?? "+1",
+    [homeCountry]
+  );
+
+  const { dial, local } = useMemo(
+    () => splitPhone(profile.phone, homeDial),
+    [profile.phone, homeDial]
+  );
 
   const pickCity = (match: CityAirport) => {
+    // If the phone field is still empty, seed it with the matched country's
+    // dial code so the picker visibly switches (e.g. "+1" → "+64" for NZ).
+    // Stored as "{dial} " (trailing space) so the local-part input stays
+    // empty until the user types digits.
+    const matchedDial = phoneCountryForCountryName(match.country)?.dial;
+    const phonePatch =
+      !profile.phone.trim() && matchedDial ? { phone: `${matchedDial} ` } : {};
     onChange({
       homeBase: `${match.city}, ${match.country}`,
       // Only auto-fill the airport if the user hasn't set a custom one.
       homeAirport: profile.homeAirport || match.iata,
+      ...phonePatch,
     });
     setHomeQuery(`${match.city}, ${match.country}`);
     setShowSuggest(false);

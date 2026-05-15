@@ -5,6 +5,12 @@ import { FavoriteSpot, UserProfile } from "@/types";
 import { KITE_LOCATIONS, KITE_SPOTS } from "@/lib/spots-data";
 
 const STORAGE_KEY = "kite_user_profile";
+// Same-tab broadcast channel for profile changes. The browser's `storage`
+// event only fires on OTHER tabs, so sibling components on the same page
+// (e.g. ProfileIdentity writing while ProfilePreferences' useCurrency reads)
+// need an in-page bus to stay in sync. Without this, each useProfile() call
+// has its own useState and goes stale until the next mount.
+const PROFILE_CHANGE_EVENT = "kite:profile-changed";
 
 export const DEFAULT_PROFILE: UserProfile = {
   completedAt: null,
@@ -157,6 +163,25 @@ export function useProfile() {
     setProfileState(initial);
     profileRef.current = initial;
     setMounted(true);
+
+    // Stay in sync with other useProfile() instances on the same page (custom
+    // event) and with other tabs (storage event). Without this, useCurrency's
+    // internal useProfile() reads a stale snapshot when its sibling component
+    // edits homeBase.
+    const refresh = () => {
+      const next = readProfile();
+      profileRef.current = next;
+      setProfileState(next);
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) refresh();
+    };
+    window.addEventListener(PROFILE_CHANGE_EVENT, refresh);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(PROFILE_CHANGE_EVENT, refresh);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   const setProfile = useCallback(
@@ -169,6 +194,9 @@ export function useProfile() {
           // Saved indicator: a timestamp consumers can watch to flash a "✓
           // Saved" pill. Avoids the "does this actually save?" question.
           setSavedAt(Date.now());
+          // Broadcast so sibling useProfile() instances on the same page
+          // pick up the change immediately (useCurrency, flight hooks, etc.).
+          window.dispatchEvent(new Event(PROFILE_CHANGE_EVENT));
         } catch {}
         return next;
       });
@@ -181,6 +209,7 @@ export function useProfile() {
     profileRef.current = DEFAULT_PROFILE;
     try {
       localStorage.removeItem(STORAGE_KEY);
+      window.dispatchEvent(new Event(PROFILE_CHANGE_EVENT));
     } catch {}
   }, []);
 

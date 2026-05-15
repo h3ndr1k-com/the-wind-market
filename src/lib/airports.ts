@@ -312,6 +312,15 @@ function currencyForCountry(country: string): string {
   return COUNTRY_CURRENCY[country] ?? "EUR";
 }
 
+// Public variant used by useCurrency to derive a currency from a free-text
+// `homeBase` value when the user typed a city but never picked one from the
+// autocomplete (so homeAirport is still empty). Returns null when no match
+// so callers can fall through cleanly instead of getting a wrong "EUR".
+export function currencyForCountryName(country: string | null | undefined): string | null {
+  if (!country) return null;
+  return COUNTRY_CURRENCY[country.trim()] ?? null;
+}
+
 // Synthesize Airport entries from KITE_SPOTS for any IATAs not in the
 // curated AIRPORTS list above. Multiple spots may share one airport (e.g.
 // TPS = Trapani serves 6 Sicilian spots) — we group them and put all spot

@@ -46,3 +46,30 @@ export const PHONE_COUNTRIES: PhoneCountry[] = [
   { code: "jp", flag: "🇯🇵", name: "Japan", dial: "+81" },
   { code: "th", flag: "🇹🇭", name: "Thailand", dial: "+66" },
 ];
+
+// city-airports.ts uses some shorter country aliases ("USA" / "UK") that
+// don't match the formal phone-country names. Map them so deriving a dial
+// from `profile.homeBase` (whose country tail comes from city-airports)
+// still resolves correctly.
+const COUNTRY_ALIASES: Record<string, string> = {
+  USA: "United States",
+  US: "United States",
+  UK: "United Kingdom",
+};
+
+/**
+ * Look up a phone country by free-text country name. Returns null when no
+ * match exists so callers can fall through to their own default.
+ */
+export function phoneCountryForCountryName(
+  country: string | null | undefined
+): PhoneCountry | null {
+  if (!country) return null;
+  const trimmed = country.trim();
+  const canonical = COUNTRY_ALIASES[trimmed] ?? trimmed;
+  return (
+    PHONE_COUNTRIES.find(
+      (c) => c.name.toLowerCase() === canonical.toLowerCase()
+    ) ?? null
+  );
+}

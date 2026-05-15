@@ -80,8 +80,8 @@ export function ProfilePreferences({ profile, onChange }: Props) {
           </select>
           <span className="text-[11px] text-on-surface-variant/60 leading-snug">
             {prefs.currency
-              ? `Locked to ${prefs.currency}. Picking the top "Auto" option follows your browser locale and origin airport.`
-              : "Auto: prefers your browser locale, falls back to the origin airport. Pick a currency below to override."}
+              ? `Locked to ${prefs.currency}. Picking the top "Auto" option follows your home base, browser locale, and origin airport.`
+              : "Auto: prefers your home base, then browser locale, then origin airport. Pick a currency below to override."}
           </span>
         </label>
 
