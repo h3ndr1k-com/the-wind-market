@@ -12,7 +12,15 @@ interface RoiLeaderboardProps {
 
 export function RoiLeaderboard({ results }: RoiLeaderboardProps) {
   const { sportMode } = useSportMode();
-  const top = results.slice(0, 10);
+  // Drop dead-air spots (no wind, no kiteable days) before showing the
+  // top 10 — they're noise in a "best wind right now" board.
+  const top = results
+    .filter(
+      (r) =>
+        r.forecast.length === 0 ||
+        (r.avgWindSpeedKts > 0 && (r.kiteableDaysPct ?? 0) > 0),
+    )
+    .slice(0, 10);
 
   return (
     <section className="max-w-4xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-12 md:py-16">

@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { FlightPrice, RankedSpot } from "@/types";
 import {
   calculateRoiScore,
+  calculateWindValueScore,
   kiteableHoursPct,
 } from "@/lib/scoring";
 import { degreesToCardinal } from "@/lib/utils";
@@ -114,13 +115,25 @@ export function SpotDealCard({
   );
   const ridePct = ridePctOverride ?? computedRidePct;
 
-  // Wind Value on /deals = % riding time ÷ flight price.
-  // When price is unknown, raw is null and stars is 0 — the UI shows a
-  // neutral placeholder until the live price resolves.
-  const windValueScore = calculateRoiScore({
+  // Wind Value on /deals = % riding time ÷ flight price. When price is
+  // unknown (Duffel has no inventory for the route, prefetch hasn't
+  // landed yet), fall back to wind-quality stars so the card still
+  // surfaces a useful rating instead of "—". The two are different
+  // metrics — labelled accordingly below — but for ranking/visual
+  // purposes the wind-only score keeps the card informative.
+  const roiScore = calculateRoiScore({
     ridingTimePct: ridePct,
     flightCost: price ? parseFloat(price.amount) : null,
   });
+  const windOnlyScore = calculateWindValueScore({
+    avgWindKts: ranked.avgWindSpeedKts,
+    rideableHoursPct: ridePct,
+    kiteableDaysPct: ranked.kiteableDaysPct,
+  });
+  const hasPrice = roiScore.raw != null;
+  const windValueScore = hasPrice
+    ? roiScore
+    : { raw: null as number | null, stars: windOnlyScore.stars };
   const isEpic = windValueScore.stars >= 4.5;
 
   // Budget filter is opt-in via maxPriceUsd. Same hide-card behavior as
@@ -231,7 +244,7 @@ export function SpotDealCard({
               </div>
               <div className="flex items-baseline gap-1 shrink-0">
                 <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
-                  {windValueScore.raw != null ? windValueScore.stars.toFixed(1) : "—"}
+                  {windValueScore.stars.toFixed(1)}
                 </span>
                 <span className="hidden sm:inline text-[10px] text-on-surface-variant">/ 5</span>
               </div>
@@ -240,7 +253,7 @@ export function SpotDealCard({
               {ridePct}%
               {priceAmount != null
                 ? ` ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
-                : " ÷ flight"}
+                : " · wind only"}
             </span>
           </Link>
 

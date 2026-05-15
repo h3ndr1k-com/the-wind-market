@@ -758,13 +758,17 @@ export interface RoiScore {
 // Anchor points for the raw ratio → 0–5 stars mapping. Tune these to match
 // what *you* would call a 3★ vs 5★ deal — they aren't carved in stone.
 //
-//   raw = 0.30  e.g. 60% riding / $200 flight  → 5★ (rare steal)
-//   raw = 0.15  e.g. 60% riding / $400 flight  → 3★ (decent)
-//   raw = 0.05  e.g. 25% riding / $500 flight  → 1★ (marginal)
+//   raw = 0.13  e.g. 70% riding / $540 flight  → 5★ (rare steal)
+//   raw = 0.06  e.g. 60% riding / $1000 flight → 3★ (decent)
+//   raw = 0.025 e.g. 25% riding / $1000 flight → 1★ (marginal)
 //   raw = 0                                     → 0★
-const ROI_ANCHOR_5_STARS = 0.30;
-const ROI_ANCHOR_3_STARS = 0.15;
-const ROI_ANCHOR_1_STAR = 0.05;
+// Re-tuned 2026-05-14 per Hendrik feedback: 86%/$680 (capped 70%/$680 →
+// raw 0.103) used to score 2.5 stars under the old anchors, which feels
+// too stingy for a "great wind for that price" trip. New anchors put it
+// at ~4.2 stars — matches a kite-surfer's gut sense of "this is a deal".
+const ROI_ANCHOR_5_STARS = 0.13;
+const ROI_ANCHOR_3_STARS = 0.06;
+const ROI_ANCHOR_1_STAR = 0.025;
 
 function roiRawToStars(raw: number): number {
   if (raw >= ROI_ANCHOR_5_STARS) return 5;

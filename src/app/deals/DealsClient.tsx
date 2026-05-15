@@ -217,10 +217,17 @@ export function DealsClient({ spots }: DealsClientProps) {
       if (regionForCountry(ranked.spot.country) !== destValue) return false;
     }
 
-    // Wind: no hard filter. rankSpotsForWindow ranks by kiteableDaysPct,
-    // so low-wind spots land at the bottom with a low star rating and an
-    // explanation line ("only X of Y days ≥ Z kts"). This surfaces the
-    // honest trade-off instead of silently hiding everything.
+    // Drop dead-air spots entirely (0 kiteable days in the forecast window
+     // OR 0 avg wind). These were previously ranked at the bottom with a
+     // sad "only 0 of 14 days" line; per user feedback that's noise, not
+     // information — if no rideable wind exists, don't show the card.
+    // Skipping when forecast is empty (data not yet loaded or beyond the
+    // 16-day horizon) so we don't hide everything during a cold cache.
+    if (ranked.forecast.length > 0) {
+      if (ranked.kiteableDaysPct === 0 || ranked.avgWindSpeedKts === 0) {
+        return false;
+      }
+    }
 
     // Kite time %: what fraction of daytime trip hours meet the wind threshold.
     // Threshold = user's min wind (if set) else 12 kts default.
@@ -275,19 +282,26 @@ export function DealsClient({ spots }: DealsClientProps) {
 
   // Build the trip window:
   //   fixed dates → [depart, return]
-  //   flex mode   → [today, today + trip_len]
-  //   neither     → [today, today + 3]  ("right now" — 3-day outlook)
+  //   flex mode   → [today+3, today+3+trip_len]
+  //   neither     → [today+3, today+3+3]  ("right now" → 3-day outlook
+  //                                         after packing buffer)
+  // The +3 day departure buffer is the minimum lead time a kiter needs
+  // to actually pack and fly out — searching with today as departure
+  // produced impossible flight options.
+  const FLEX_DEPARTURE_BUFFER_DAYS = 3;
   const tripWindow = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     if (departDate && returnDate) {
       return { start: departDate, end: returnDate };
     }
+    const start = new Date(today);
+    start.setDate(start.getDate() + FLEX_DEPARTURE_BUFFER_DAYS);
     const tripLenParam = searchParams.get("trip_len");
     const days = tripLenParam ? Math.max(1, Number(tripLenParam)) : 3;
-    const end = new Date(today);
+    const end = new Date(start);
     end.setDate(end.getDate() + days);
-    return { start: today, end };
+    return { start, end };
   }, [departDate, returnDate, searchParams]);
 
   // Effective ISO dates for the flight-price lookup. When the user lands

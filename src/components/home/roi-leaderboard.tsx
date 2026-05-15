@@ -139,8 +139,14 @@ export function RoiLeaderboard({
 
   // Client-side sort. Wind-Value sort is approximate (no price in parent
   // context) — real re-sort on price load is a Phase 2 follow-up.
+  // First, drop dead-air spots (0 kiteable days / 0 avg wind) — they have
+  // no flight value and shouldn't pad the "Best Holiday Value" list.
   const sorted = useMemo(() => {
-    const list = [...spots];
+    const list = spots.filter(
+      (s) =>
+        s.forecast.length === 0 ||
+        ((s.kiteableDaysPct ?? 0) > 0 && s.avgWindSpeedKts > 0),
+    );
     switch (sortMode) {
       case "windOnly":
         return list.sort((a, b) => b.windScore - a.windScore);
