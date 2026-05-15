@@ -304,6 +304,25 @@ export function DealsClient({ spots }: DealsClientProps) {
     return { start, end };
   }, [departDate, returnDate, searchParams]);
 
+  // Open-Meteo's free tier gives ~16 days of forecast. When the user picks
+  // dates past that horizon, EVERY spot legitimately has zero live-data days
+  // — which was being rendered as "Forecast service temporarily unavailable",
+  // implying outage. Detect the case so we can show an honest message.
+  const FORECAST_HORIZON_DAYS = 16;
+  const beyondHorizonInfo = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const horizonEnd = new Date(today);
+    horizonEnd.setDate(horizonEnd.getDate() + FORECAST_HORIZON_DAYS);
+    return {
+      beyond: tripWindow.start > horizonEnd,
+      horizonEnd,
+      daysOut: Math.round(
+        (tripWindow.start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+      ),
+    };
+  }, [tripWindow]);
+
   // Effective ISO dates for the flight-price lookup. When the user lands
   // without explicit dates (flex mode or bare /deals URL), useFlightPrice
   // would otherwise bail on the missing depart and silently render "—" on
@@ -842,7 +861,48 @@ export function DealsClient({ spots }: DealsClientProps) {
             </div>
           )}
 
-          {!loading && forecastUnavailable && (
+          {!loading && forecastUnavailable && beyondHorizonInfo.beyond && (
+            <div className="text-center py-20 max-w-xl mx-auto">
+              <span className="material-symbols-outlined text-5xl text-primary mb-4 block">
+                event_busy
+              </span>
+              <p className="text-on-surface text-lg mb-2 font-bold">
+                Your dates are {beyondHorizonInfo.daysOut} days out — too far for live forecasts.
+              </p>
+              <p className="text-sm text-on-surface-variant mb-4">
+                Open-Meteo gives us {FORECAST_HORIZON_DAYS} days of live wind data
+                (currently through{" "}
+                {beyondHorizonInfo.horizonEnd.toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                })}
+                ). Pick dates inside that window, or check back closer to your trip.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  const start = new Date(today);
+                  start.setDate(start.getDate() + 3);
+                  const end = new Date(start);
+                  end.setDate(end.getDate() + 7);
+                  const iso = (d: Date) => d.toISOString().slice(0, 10);
+                  pushParams((p) => {
+                    p.set("depart", iso(start));
+                    p.set("return", iso(end));
+                    p.set("date_mode", "fixed");
+                  });
+                }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-on-primary font-bold text-xs uppercase tracking-widest hover:opacity-90 transition-opacity"
+              >
+                <span className="material-symbols-outlined text-base">date_range</span>
+                Show next 7 days instead
+              </button>
+            </div>
+          )}
+
+          {!loading && forecastUnavailable && !beyondHorizonInfo.beyond && (
             <div className="text-center py-20">
               <span className="material-symbols-outlined text-5xl text-error mb-4 block">
                 cloud_off
