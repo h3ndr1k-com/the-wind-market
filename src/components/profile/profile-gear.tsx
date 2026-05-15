@@ -10,10 +10,8 @@ interface Props {
 
 const GEAR_TYPES: { id: GearType; label: string; icon: string }[] = [
   { id: "kite", label: "Kite", icon: "air" },
-  { id: "board", label: "Board", icon: "surfing" },
-  { id: "bar", label: "Bar", icon: "swap_horiz" },
-  { id: "harness", label: "Harness", icon: "hiking" },
-  { id: "wetsuit", label: "Wetsuit", icon: "waves" },
+  { id: "wing", label: "Wing", icon: "air" },
+  { id: "windsurf_sail", label: "Windsurf Sail", icon: "sailing" },
 ];
 
 function newItem(): GearItem {

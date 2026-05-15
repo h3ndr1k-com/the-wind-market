@@ -38,11 +38,12 @@ interface CachedEntry {
 }
 
 const FLIGHT_CACHE = new Map<string, CachedEntry>();
-// Successful price → 6h TTL. Kite-trip flights are planned weeks ahead and
-// the cheapest fare for a given route+date doesn't materially shift hour-to-
-// hour. Bumped from 10min after we observed 234 SerpAPI calls in a single
-// testing session — most of which were re-fetches of routes already priced.
-const FLIGHT_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
+// Successful price → 24h TTL. Kite-trip flights are planned weeks ahead and
+// the cheapest fare for a given route+date doesn't materially shift day to
+// day either. Bumped to 24h ahead of the private-beta launch — with Duffel
+// charging $0.005/excess search above the 1500:1 ratio, a 24h cache cuts
+// call volume ~4x vs the previous 6h and keeps the beta burn near $9/mo.
+const FLIGHT_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
 // Null result (no flights / route doesn't exist) → 24h TTL. A niche airport
 // like YGR or HYA isn't going to spontaneously gain Google Flights inventory,
 // and "successful but empty" still costs an API call. Cache the nothing.

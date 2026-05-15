@@ -146,7 +146,7 @@ function FavoriteCard({ fav }: { fav: ReturnType<typeof useProfile>["profile"]["
     </div>
   );
 
-  const wrapperClass = "group block relative rounded-3xl overflow-hidden transition-all duration-300 hover:ring-2 hover:ring-primary/50 hover:shadow-xl hover:shadow-primary/10 active:scale-[0.99] w-full bg-surface-container";
+  const wrapperClass = "spotlight-hover group block relative rounded-3xl overflow-hidden transition-all duration-300 hover:ring-2 hover:ring-primary/50 hover:shadow-xl hover:shadow-primary/10 active:scale-[0.99] w-full bg-surface-container";
 
   return (
     <Link href={`/spots/${targetId}`} className={wrapperClass}>

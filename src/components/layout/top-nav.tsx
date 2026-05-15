@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeSwitch } from "@/components/ui/theme-switch-button";
 import { useProfile } from "@/hooks/useProfile";
 import { GlobalSearchModal } from "@/components/search/global-search-modal";
 
@@ -92,7 +92,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
       </div>
 
       <div className="flex items-center gap-1 sm:gap-3">
-        <ThemeToggle />
+        <ThemeSwitch />
         <button
           onClick={() => setSearchOpen(true)}
           aria-label="Search"

@@ -91,7 +91,7 @@ function TrendingCard({ ranked, index }: TrendingCardProps) {
   return (
     <Link
       href={`/spots/${ranked.spot.id}`}
-      className="min-w-[280px] md:min-w-[320px] glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
+      className="spotlight-hover min-w-[280px] md:min-w-[320px] glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
     >
       <div className="relative h-40 w-full bg-surface-container-low">
         <Image

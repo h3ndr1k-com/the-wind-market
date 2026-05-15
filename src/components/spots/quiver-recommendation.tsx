@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { GearItem, HourlyWind } from "@/types";
+import { GearItem, GearType, HourlyWind } from "@/types";
 import { useSportMode, SportMode } from "@/components/providers/sport-mode-provider";
 import { useProfile } from "@/hooks/useProfile";
 import { useMemo } from "react";
 import { bracketForKiteSizeM, bracketForWind, distributeByBracket } from "@/lib/wind-color";
 import { KiteIcon, WingIcon, WindsurfIcon } from "@/components/ui/icons";
+import { recommend, type Skill } from "@/lib/sizing-tables";
 
 function GearIconForSport({ sport, className }: { sport: SportMode; className?: string }) {
   if (sport === "wing") return <WingIcon className={className} />;
@@ -103,10 +104,21 @@ interface KiteWithSize extends GearItem {
   sizeM: number;
 }
 
-// Filter the user's gear to kites with a parseable size, sorted big → small.
-function userKites(gear: GearItem[]): KiteWithSize[] {
+// Map a sport mode to the gear type that carries the user's size-bearing
+// equipment for that sport. Kites store size on `kite`, wings on `wing`,
+// windsurfers on `windsurf_sail` — board sizes don't drive the quiver.
+function gearTypeForSport(sport: SportMode): GearType {
+  if (sport === "wing") return "wing";
+  if (sport === "windsurf") return "windsurf_sail";
+  return "kite";
+}
+
+// Filter the user's gear to size-bearing items for the chosen sport,
+// parse the size string to meters, and sort big → small.
+function userKites(gear: GearItem[], sport: SportMode): KiteWithSize[] {
+  const wanted = gearTypeForSport(sport);
   return gear
-    .filter((g) => g.type === "kite")
+    .filter((g) => g.type === wanted)
     .map((g) => {
       const sizeM = parseGearSize(g.size);
       return sizeM != null ? { ...g, sizeM } : null;
@@ -211,6 +223,10 @@ export function QuiverRecommendation({
   const { profile, mounted } = useProfile();
   const weightKg = profile.weightKg ?? DEFAULT_WEIGHT_KG;
   const usingDefaultWeight = profile.weightKg == null;
+  const skill: Skill =
+    profile.skillLevel === "beginner" || profile.skillLevel === "advanced"
+      ? profile.skillLevel
+      : "intermediate";
   const gear = profile.gear;
   // Both the Wind Distribution bar and the per-kite Riding Time use the
   // chosen period (depart..return) when set. Same input → bracket % and
@@ -219,7 +235,7 @@ export function QuiverRecommendation({
   const distributionHourly = periodHourly ?? hourly;
   const distributionLabel = periodLabel ?? "Next 14 Days";
 
-  const kites = useMemo(() => userKites(gear), [gear]);
+  const kites = useMemo(() => userKites(gear, sportMode), [gear, sportMode]);
 
   const result = useMemo(() => {
     if (kites.length === 0) return null;
@@ -266,15 +282,17 @@ export function QuiverRecommendation({
             <TotalRidingTimeBar distribution={distribution.distribution} />
           </div>
 
-          {/* Riding Time — own bordered card. Per-kite coverage of the
-              forecast window using the user's quiver. */}
+          {/* Riding Time — driven by the SportToggle. Picks the gear of
+              the currently selected sport (kite / wing / windsurf_sail)
+              and renders either the user's quiver or a weight-based
+              fallback recommendation for that sport. */}
           <div className="rounded-xl border-2 border-white/20 p-4">
             <h3 className="font-headline text-sm font-bold uppercase tracking-[0.2em] text-on-surface mb-4">
               Riding Time · Your Quiver
             </h3>
 
             {kites.length === 0 ? (
-              <NoKitesFallback hourly={distributionHourly} weightKg={weightKg} sport={sportMode} />
+              <NoKitesFallback hourly={distributionHourly} weightKg={weightKg} sport={sportMode} skill={skill} />
             ) : !result || result.daytimeHours === 0 ? (
               <p className="text-sm text-on-surface-variant">
                 Not enough wind in the forecast for riding.
@@ -377,35 +395,42 @@ function KiteCoverageRow({
   );
 }
 
-// Fallback when the user has no kites in profile.gear yet.
-// Shows a generic best-fit recommendation (10m anchor based on their weight)
-// plus a CTA to add their kites for a real quiver match.
+// Fallback when the user has no gear of the current sport in profile.gear.
+// Calls into the manufacturer-anchored sizing-tables to produce a realistic
+// recommendation (no more 15m wings — the old linear weight scaling is gone).
 function NoKitesFallback({
   hourly,
   weightKg,
   sport,
+  skill,
 }: {
   hourly: HourlyWind[];
   weightKg: number;
   sport: SportMode;
+  skill: Skill;
 }) {
   const daytime = hourly.filter((h) => {
     const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
     return hour >= 8 && hour <= 18;
   });
-
-  // Average wind across the rideable daytime hours → one "best kite" anchor.
-  // Falls back to a 10m-equivalent default if no rideable hours are in scope,
-  // per Hendrik's "default to 10m" rule.
   const rideable = daytime.filter(
     (h) => h.windSpeedKts >= RIDEABLE_FLOOR_KTS && h.windSpeedKts <= RIDEABLE_CEILING_KTS,
   );
+
+  // Average rideable wind drives the recommendation. When the forecast has
+  // zero rideable hours (cold spot, off-season), fall back to 15kt — the
+  // modal "everybody plans" wind speed across all three sports.
   const avgKts =
     rideable.length > 0
       ? rideable.reduce((sum, h) => sum + h.windSpeedKts, 0) / rideable.length
-      : 0;
-  const recommendedSize =
-    avgKts > 0 ? Math.round(sizeForWind(avgKts, weightKg, sport)) : 10;
+      : 15;
+  const { size, band } = recommend(sport, weightKg, avgKts, skill);
+
+  // Kite sizes display as integers (12m, 14m); wing/windsurf carry the
+  // half-size precision the manufacturer charts use (5.5m, 6.5m).
+  const sizeLabel =
+    sport === "kite" ? Math.round(size).toString() : size.toFixed(1);
+  const gearWord = sport === "wing" ? "wing" : sport === "windsurf" ? "sail" : "kite";
   const ridingPct =
     daytime.length > 0 ? Math.round((rideable.length / daytime.length) * 100) : 0;
 
@@ -414,7 +439,7 @@ function NoKitesFallback({
       <div className="flex items-center gap-4 p-4 rounded-xl bg-primary/10 border border-primary/30">
         <div className="w-14 shrink-0 text-center">
           <span className="text-2xl font-headline font-bold text-primary block leading-none">
-            {recommendedSize}
+            {sizeLabel}
           </span>
           <span className="text-[10px] uppercase font-bold text-on-surface-variant">
             m²
@@ -422,24 +447,24 @@ function NoKitesFallback({
         </div>
         <div className="flex-1 min-w-0">
           <div className="text-[10px] uppercase font-bold text-primary tracking-wider mb-1">
-            {sport === "wing" ? "Suggested wing" : sport === "windsurf" ? "Suggested sail" : "Suggested kite"}
+            Suggested {gearWord} · {band.label} wind
           </div>
           <div className="text-sm text-on-surface font-medium">
             <span className="font-bold">{ridingPct}%</span> riding
-            time · based on {weightKg}kg rider
+            time · {weightKg}kg {skill} rider
           </div>
         </div>
       </div>
 
       <div className="rounded-xl border-2 border-white/20 bg-surface-container/60 p-4">
         <p className="text-xs text-on-surface-variant mb-2">
-          Add your kites in your profile to see riding time for each one.
+          Add your {gearWord}s in your profile to see riding time for each one.
         </p>
         <Link
           href="/profile"
           className="text-xs font-bold uppercase tracking-widest text-primary hover:underline"
         >
-          Add kites →
+          Add {gearWord}s →
         </Link>
       </div>
     </div>

@@ -24,7 +24,14 @@ const PLACEHOLDER =
 
 // Hand-picked overrides. Keyed by KiteSpot.id. Leave empty to rely entirely
 // on the auto-fetched imagery.
-const MANUAL_OVERRIDES: Record<string, string> = {};
+//
+// Local paths (under /public/images/spots/) win over the Google Maps scrape
+// in spot-images.generated.json — drop a file in that folder and add an
+// entry here. Files added from Notion attachments via scripts/sync-notion-image
+// (planned) will land in the same folder.
+const MANUAL_OVERRIDES: Record<string, string> = {
+  "fisherman-s-hut": "/images/spots/fisherman-s-hut.jpg",
+};
 
 type GeneratedEntry = { url: string; source: string; title: string };
 const GENERATED = generated as Record<string, GeneratedEntry>;
