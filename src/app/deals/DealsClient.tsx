@@ -918,7 +918,7 @@ export function DealsClient({ spots }: DealsClientProps) {
                       title="Re-fetch wind and flight prices"
                     >
                       <span className="material-symbols-outlined text-[16px]">refresh</span>
-                      Refresh data
+                      Refresh
                     </button>
 
                     {activeFilterCount > 0 && (
