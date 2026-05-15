@@ -737,7 +737,7 @@ export function DealsClient({ spots }: DealsClientProps) {
         <div className="px-6 md:px-12 my-8 max-w-6xl mx-auto w-full">
           <div className="flex flex-wrap items-center justify-between gap-y-3 gap-x-4">
             <div className="flex items-center gap-3 flex-wrap">
-              <span className="text-[10px] uppercase tracking-widest font-bold text-outline">
+              <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface">
                 Sort By
               </span>
               <div className="flex flex-wrap gap-2">
@@ -745,10 +745,10 @@ export function DealsClient({ spots }: DealsClientProps) {
                   <button
                     key={opt.value}
                     onClick={() => handleSortChange(opt.value)}
-                    className={`px-4 py-2 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all flex items-center gap-1.5 ${
+                    className={`px-4 py-2 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all flex items-center gap-1.5 border ${
                       sortMode === opt.value
                         ? "border-2 border-primary bg-primary/10 text-primary"
-                        : "border border-outline-variant/30 bg-surface-container-highest/20 text-on-surface-variant hover:bg-surface-container-highest/40"
+                        : "border-primary/40 bg-surface-container-highest/20 text-on-surface-variant hover:border-primary/60 hover:bg-primary/5"
                     }`}
                   >
                     <span className="material-symbols-outlined text-sm">
@@ -906,28 +906,44 @@ export function DealsClient({ spots }: DealsClientProps) {
                     )}
                   </FilterGroup>
 
-                  {activeFilterCount > 0 && (
+                  <div className="flex items-center justify-between gap-3 border-t border-outline-variant/30 pt-3 mt-1">
+                    {/* Refresh — full page reload so wind + flight caches
+                        get re-queried from scratch. Cheap UX, expensive in
+                        API calls — fine for manual user action, not for
+                        background polling. */}
                     <button
-                      onClick={() => {
-                        try {
-                          localStorage.removeItem("kite_search_filters");
-                        } catch {}
-                        // Preserve origin/dates/etc, drop only filters.
-                        pushParams((p) => {
-                          p.delete("min_wind");
-                          p.delete("min_ride");
-                          p.delete("max_price");
-                          p.delete("water");
-                          p.delete("skill");
-                          p.delete("dest_type");
-                          p.delete("dest");
-                        });
-                      }}
-                      className="self-end text-[11px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors"
+                      type="button"
+                      onClick={() => window.location.reload()}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary hover:text-tertiary transition-colors"
+                      title="Re-fetch wind and flight prices"
                     >
-                      Clear all
+                      <span className="material-symbols-outlined text-[16px]">refresh</span>
+                      Refresh data
                     </button>
-                  )}
+
+                    {activeFilterCount > 0 && (
+                      <button
+                        onClick={() => {
+                          try {
+                            localStorage.removeItem("kite_search_filters");
+                          } catch {}
+                          // Preserve origin/dates/etc, drop only filters.
+                          pushParams((p) => {
+                            p.delete("min_wind");
+                            p.delete("min_ride");
+                            p.delete("max_price");
+                            p.delete("water");
+                            p.delete("skill");
+                            p.delete("dest_type");
+                            p.delete("dest");
+                          });
+                        }}
+                        className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors"
+                      >
+                        Clear all
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
