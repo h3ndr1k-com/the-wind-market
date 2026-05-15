@@ -94,6 +94,20 @@ function isUsableAvatar(url: string | undefined): boolean {
   return url.length >= MIN_AVATAR_BYTES;
 }
 
+// v4 Supabase migration plan (read this before wiring accounts):
+//   1. On first authenticated login, read this localStorage profile.
+//   2. UPSERT into a `profiles` table keyed by Supabase user_id, with these
+//      columns: home_airport, email (now verified via magic link), sport,
+//      skill_level, weight_kg, currency, wind_speed_unit, notification_prefs
+//      (JSONB), favorite_spots (JSONB or join table), gear (JSONB or join),
+//      completed_at, created_at, updated_at.
+//   3. After successful upsert, `localStorage.removeItem(STORAGE_KEY)` so
+//      subsequent loads come from Supabase. Keep the LS read as a fallback
+//      for ~30 days post-launch in case anyone's offline.
+//   4. Enable RLS on day one: users can only SELECT/UPDATE their own row.
+//   5. The `favoriteSpots` shape has already been migrated once (city+country
+//      added in 2026-04). Keep migrateFavorite() for any users still on the
+//      old shape when they upgrade to accounts.
 function readProfile(): UserProfile {
   if (typeof window === "undefined") return DEFAULT_PROFILE;
   try {
