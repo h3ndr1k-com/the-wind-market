@@ -334,11 +334,6 @@ html.light .bg-\[\#0c162a\] {
     linear-gradient(white, white);
   mask-clip: padding-box, border-box;
   mask-composite: intersect;
-  -webkit-mask:
-    linear-gradient(transparent, transparent),
-    linear-gradient(white, white);
-  -webkit-mask-clip: padding-box, border-box;
-  -webkit-mask-composite: source-in;
   opacity: 0;
   transition: opacity 0.3s ease;
   z-index: 2;
