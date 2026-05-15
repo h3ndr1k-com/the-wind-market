@@ -229,6 +229,16 @@ export function DealsClient({ spots }: DealsClientProps) {
       }
     }
 
+    // Min wind hard filter: if the spot's peak wind across the window doesn't
+    // reach the user's minimum, hide it. Without this, "Min 20 kts" was a
+    // soft threshold for the kiteable-hours math only — a spot with peak 8 kt
+    // would still show, just with low kiteable %. Users expect the filter to
+    // mean "don't even show me lights-out spots." Skip when forecast empty
+    // (climatology mode / not-yet-loaded) to avoid hiding everything.
+    if (minWind != null && ranked.forecast.length > 0) {
+      if (ranked.peakWindSpeedKts < minWind) return false;
+    }
+
     // Kite time %: what fraction of daytime trip hours meet the wind threshold.
     // Threshold = user's min wind (if set) else 12 kts default.
     // Skip when we have no forecast data for this spot (avoids killing all spots
@@ -289,6 +299,9 @@ export function DealsClient({ spots }: DealsClientProps) {
   // to actually pack and fly out — searching with today as departure
   // produced impossible flight options.
   const FLEX_DEPARTURE_BUFFER_DAYS = 3;
+  // tripWindow = the FLIGHT window. Drives flight-price lookups and the
+  // climatology month. In flex mode it's a trip_len-day stretch starting
+  // today+3 (buffer for packing). In fixed mode it's the user's chosen dates.
   const tripWindow = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -303,6 +316,26 @@ export function DealsClient({ spots }: DealsClientProps) {
     end.setDate(end.getDate() + days);
     return { start, end };
   }, [departDate, returnDate, searchParams]);
+
+  // windWindow = the WIND-RANKING window. In FIXED mode this matches
+  // tripWindow (user picked specific dates → rank wind for those dates).
+  // In FLEX mode we widen to the full forecast horizon (today+3 → today+15)
+  // so the kiter sees "is this spot windy anywhere in the next 2 weeks?"
+  // not "is this spot windy in a specific 3-day lull I happened to land on?".
+  // Without this, a 3-day calm patch at Bonaire would show 0 kts on the card
+  // even though the surrounding fortnight is solid trade winds.
+  const windWindow = useMemo(() => {
+    if (departDate && returnDate) {
+      return { start: departDate, end: returnDate };
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const start = new Date(today);
+    start.setDate(start.getDate() + FLEX_DEPARTURE_BUFFER_DAYS);
+    const end = new Date(today);
+    end.setDate(end.getDate() + 15); // up to forecast horizon (16-day API minus 1 for safety)
+    return { start, end };
+  }, [departDate, returnDate]);
 
   // Open-Meteo's free tier gives ~16 days of forecast. When the user picks
   // dates past that horizon, EVERY spot legitimately has zero live-data days
@@ -407,8 +440,8 @@ export function DealsClient({ spots }: DealsClientProps) {
     const ranked = rankSpotsForWindow(
       liveCandidates,
       forecasts,
-      tripWindow.start,
-      tripWindow.end,
+      windWindow.start,
+      windWindow.end,
       location,
       rideableThreshold
     );
@@ -418,11 +451,11 @@ export function DealsClient({ spots }: DealsClientProps) {
     const anySpotHasData = ranked.some((r) => (r.totalDays ?? 0) > 0);
 
     // Hide spots with no usable forecast data (fetch failed or beyond 16-day horizon).
-    // We no longer strictly filter out sub-floor spots, so the user can always 
+    // We no longer strictly filter out sub-floor spots, so the user can always
     // click 'Load more' to see the remaining spots even if their wind isn't great.
     const filtered = ranked.filter((r) => (r.totalDays ?? 0) > 0);
     return { rankedSpots: filtered, forecastUnavailable: !anySpotHasData };
-  }, [liveCandidates, forecasts, tripWindow, location, rideableThreshold]);
+  }, [liveCandidates, forecasts, windWindow, location, rideableThreshold]);
 
   // Climatology fallback for trips past the 16-day live-forecast horizon.
   // Synthesizes a RankedSpot[] from each spot's `kiteableHoursByMonth` array
