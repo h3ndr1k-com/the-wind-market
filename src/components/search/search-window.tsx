@@ -217,18 +217,30 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                   )}
 
                   {filters.destinationType === "spot" && (
-                    <select
-                      value={filters.destinationValue}
-                      onChange={(e) => update({ destinationValue: e.target.value })}
-                      className="bg-transparent flex-1 text-sm font-medium text-on-surface outline-none"
-                    >
-                      <option value="">Any spot</option>
-                      {spotNames.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} — {s.country}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex-1 flex items-center gap-1 min-w-0">
+                      <select
+                        value={filters.destinationValue}
+                        onChange={(e) => update({ destinationValue: e.target.value })}
+                        // appearance-none kills the native chevron (which gets
+                        // covered by long spot labels like "Atlantis Bonaire —
+                        // Bonaire"). truncate keeps long names from pushing the
+                        // sibling chevron off-screen.
+                        className="appearance-none bg-transparent flex-1 min-w-0 text-sm font-medium text-on-surface outline-none truncate pr-1"
+                      >
+                        <option value="">Any spot</option>
+                        {spotNames.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name} — {s.country}
+                          </option>
+                        ))}
+                      </select>
+                      <span
+                        aria-hidden
+                        className="material-symbols-outlined text-on-surface-variant text-base shrink-0 pointer-events-none"
+                      >
+                        expand_more
+                      </span>
+                    </div>
                   )}
 
                   {filters.destinationType === "world" && (
