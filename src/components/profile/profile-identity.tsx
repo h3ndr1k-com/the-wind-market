@@ -105,14 +105,33 @@ export function ProfileIdentity({ profile, onChange }: Props) {
     // dial code so the picker visibly switches (e.g. "+1" → "+64" for NZ).
     // Stored as "{dial} " (trailing space) so the local-part input stays
     // empty until the user types digits.
+    // Update the phone dial whenever the user hasn't typed an actual local
+    // number yet. The previous "is the whole phone empty" check broke on
+    // subsequent picks because we seed it with "{dial} " on first pick, so
+    // subsequent picks would see a non-empty string and skip the update.
+    // splitPhone gives us back just the local part; if that's empty, replace
+    // the whole phone with the new dial.
     const matchedDial = phoneCountryForCountryName(match.country)?.dial;
+    const { local: currentLocal } = splitPhone(profile.phone, homeDial);
     const phonePatch =
-      !profile.phone.trim() && matchedDial ? { phone: `${matchedDial} ` } : {};
+      !currentLocal.trim() && matchedDial ? { phone: `${matchedDial} ` } : {};
+    // Picking a new city should let the currency follow ("I moved to NZ →
+    // show NZD"). Drop the explicit currency preference back to null (auto)
+    // so useCurrency's home tier resolves from the new homeAirport. Users
+    // who want a non-home currency can re-pick it in Preferences afterwards.
+    const currencyPatch =
+      profile.preferences.currency != null
+        ? { preferences: { ...profile.preferences, currency: null } }
+        : {};
     onChange({
       homeBase: `${match.city}, ${match.country}`,
-      // Only auto-fill the airport if the user hasn't set a custom one.
-      homeAirport: profile.homeAirport || match.iata,
+      // Picking a city is an explicit "I live here" statement, so the
+      // matched IATA replaces whatever was there. Users who want a custom
+      // airport (e.g. LGA instead of JFK for New York) can edit the IATA
+      // field after picking the city.
+      homeAirport: match.iata,
       ...phonePatch,
+      ...currencyPatch,
     });
     setHomeQuery(`${match.city}, ${match.country}`);
     setShowSuggest(false);
@@ -209,7 +228,7 @@ export function ProfileIdentity({ profile, onChange }: Props) {
           <input
             value={profile.name}
             onChange={(e) => onChange({ name: e.target.value })}
-            placeholder="Hendrik"
+            placeholder="Your name"
             className={inputCls}
           />
         </Field>
@@ -230,7 +249,7 @@ export function ProfileIdentity({ profile, onChange }: Props) {
                 onChange({ weightKg: Number.isFinite(n) ? n : null });
               }
             }}
-            placeholder="78"
+            placeholder="kg"
             className={inputCls}
           />
         </Field>
@@ -247,7 +266,7 @@ export function ProfileIdentity({ profile, onChange }: Props) {
               }}
               onFocus={() => setShowSuggest(true)}
               onBlur={() => setTimeout(() => setShowSuggest(false), 150)}
-              placeholder="Montreal"
+              placeholder="Type a city…"
               className={inputCls}
             />
             {showSuggest && airportMatches.length > 0 && (
@@ -281,7 +300,7 @@ export function ProfileIdentity({ profile, onChange }: Props) {
             onChange={(e) =>
               onChange({ homeAirport: e.target.value.toUpperCase().slice(0, 3) })
             }
-            placeholder="YUL"
+            placeholder="IATA"
             maxLength={3}
             className={`${inputCls} uppercase tracking-widest`}
           />
@@ -320,7 +339,7 @@ export function ProfileIdentity({ profile, onChange }: Props) {
               inputMode="tel"
               value={local}
               onChange={(e) => setLocal(e.target.value)}
-              placeholder="514 555 1234"
+              placeholder="Phone number"
               className={`${inputCls} min-w-0 flex-1`}
             />
           </div>
