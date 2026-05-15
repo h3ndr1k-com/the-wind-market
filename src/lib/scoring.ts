@@ -424,21 +424,22 @@ export function prefilterByMonth(spots: KiteSpot[], monthsWindow: number[]): Kit
 
 /**
  * Climatology-first ranker. Pure function — no API calls, runs in <5ms for
- * the full 339-spot dataset. Sorts by `kiteableHoursByMonth[month-1]`, the
- * 3-year historical average of daytime hours/day at or above the kite-mode
- * kiteable threshold.
+ * the full 416-spot dataset. Sorts by `meanWindKtsByMonth[month-1]`, the
+ * 10-year historical mean daytime wind speed in knots per calendar month.
  *
  * Used to render the homepage instantly. Live forecasts are then fetched
  * (in a second pass) only for the top N spots returned here.
  *
- * Spots without climatology (`kiteableHoursByMonth` undefined or empty) are
+ * Spots without climatology (`meanWindKtsByMonth` undefined or empty) are
  * pushed to the back — same policy as `prefilterByMonth`: missing climatology
  * is treated as "unknown, deprioritize", not "unranked".
  *
  * `_sportMode` is accepted for forward-compatibility. Currently the
  * climatology array is kite-thresholded; per-sport arrays are deferred.
- * TODO: add `kiteableHoursByMonth` variants for wing/windsurf and switch on
+ * TODO: add `meanWindKtsByMonth` variants for wing/windsurf and switch on
  * sportMode here.
+ * TODO: switch sort key to `kiteableHoursPerDayByMonth` for a more accurate
+ * "how many hours can I actually kite?" ranking (requires field to be present).
  */
 export function rankSpotsByClimatology(
   spots: KiteSpot[],
@@ -449,7 +450,7 @@ export function rankSpotsByClimatology(
   const idx = month - 1;
   const scored = spots.map((s) => ({
     spot: s,
-    hours: s.kiteableHoursByMonth?.[idx] ?? -1,
+    hours: s.meanWindKtsByMonth?.[idx] ?? -1,
   }));
   scored.sort((a, b) => b.hours - a.hours);
   return scored.map((x) => x.spot);

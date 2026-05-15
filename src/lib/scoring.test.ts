@@ -8,13 +8,13 @@ import { HourlyWind, KiteSpot } from "@/types";
 function spot(
   id: string,
   bestMonths: number[],
-  kiteableHoursByMonth?: number[]
+  meanWindKtsByMonth?: number[]
 ): KiteSpot {
   return {
     id, locationSlug: id, name: id, country: "Test",
     lat: 0, lon: 0, conditions: ["flat"], skillLevels: ["intermediate"],
     bestMonths, nearestAirport: "AAA",
-    ...(kiteableHoursByMonth ? { kiteableHoursByMonth } : {}),
+    ...(meanWindKtsByMonth ? { meanWindKtsByMonth } : {}),
   };
 }
 
@@ -154,7 +154,7 @@ describe("rankSpotsByClimatology", () => {
     return out.slice(0, 12);
   }
 
-  it("sorts spots by kiteableHoursByMonth for the requested month", () => {
+  it("sorts spots by meanWindKtsByMonth for the requested month", () => {
     // Aug index = 7 (zero-based). Build climatology arrays where Aug differs.
     const spots = [
       spot("low",  [8], ch(0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0)),
@@ -167,7 +167,7 @@ describe("rankSpotsByClimatology", () => {
 
   it("pushes spots without climatology to the back", () => {
     const winner = spot("winner", [8], ch(0, 0, 0, 0, 0, 0, 0, 7));
-    const noData = spot("missing", [8]); // no kiteableHoursByMonth field
+    const noData = spot("missing", [8]); // no meanWindKtsByMonth field
     const ranked = rankSpotsByClimatology([noData, winner], 8, "kite");
     expect(ranked.map((s) => s.id)).toEqual(["winner", "missing"]);
   });

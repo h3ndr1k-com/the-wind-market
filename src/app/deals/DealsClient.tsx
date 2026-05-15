@@ -458,17 +458,19 @@ export function DealsClient({ spots }: DealsClientProps) {
   }, [liveCandidates, forecasts, windWindow, location, rideableThreshold]);
 
   // Climatology fallback for trips past the 16-day live-forecast horizon.
-  // Synthesizes a RankedSpot[] from each spot's `kiteableHoursByMonth` array
-  // (3-year historical % of daytime hours kiteable per month). Same card,
+  // Synthesizes a RankedSpot[] from each spot's `meanWindKtsByMonth` array
+  // (10-year historical mean daytime wind in knots per month). Same card,
   // same sort modes — just historical signal instead of live forecast.
   // The card consumes ridePct via the `ridePctOverride` prop downstream so
   // an empty `forecast` array doesn't zero out the Wind Value tile.
+  // TODO: switch to `kiteableHoursPerDayByMonth` here for a more accurate
+  // riding-time signal once callers are ready to interpret hours/day units.
   const climatologySpots = useMemo<RankedSpot[]>(() => {
     if (!beyondHorizonInfo.beyond) return [];
     const idx = tripWindow.start.getMonth();
     return liveCandidates
       .map((spot) => {
-        const histPct = spot.kiteableHoursByMonth?.[idx] ?? 0;
+        const histPct = spot.meanWindKtsByMonth?.[idx] ?? 0;
         return {
           spot,
           windScore: histPct,
@@ -556,8 +558,9 @@ export function DealsClient({ spots }: DealsClientProps) {
     //     "Flex" means "I'm flexible, find me what's RELIABLY good" — not
     //     "rank these by a 14-day sample that might be unusually calm."
     const isFlexMode = !departDate || !returnDate;
+    // TODO: switch to `kiteableHoursPerDayByMonth` for hours/day units once consumers are updated.
     const climatologyPctOf = (s: RankedSpot): number =>
-      s.spot.kiteableHoursByMonth?.[tripWindow.start.getMonth()] ?? 0;
+      s.spot.meanWindKtsByMonth?.[tripWindow.start.getMonth()] ?? 0;
     const ridePctOf = (s: RankedSpot): number => {
       if (s.forecast.length === 0) return s.kiteableDaysPct ?? 0;
       const live = kiteableHoursPct(s.forecast, rideableThreshold);
@@ -1053,7 +1056,7 @@ export function DealsClient({ spots }: DealsClientProps) {
           )}
 
           {/* Beyond-horizon empty state — only fires when climatology has no
-              data either (spots without kiteableHoursByMonth, e.g. recent
+              data either (spots without meanWindKtsByMonth, e.g. recent
               Notion additions that haven't been climatology-enriched). The
               banner above the list handles the normal beyond-horizon case. */}
           {!loading && forecastUnavailable && beyondHorizonInfo.beyond && !usingClimatology && (
