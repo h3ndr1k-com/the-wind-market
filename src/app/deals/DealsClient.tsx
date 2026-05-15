@@ -424,6 +424,40 @@ export function DealsClient({ spots }: DealsClientProps) {
     return { rankedSpots: filtered, forecastUnavailable: !anySpotHasData };
   }, [liveCandidates, forecasts, tripWindow, location, rideableThreshold]);
 
+  // Climatology fallback for trips past the 16-day live-forecast horizon.
+  // Synthesizes a RankedSpot[] from each spot's `kiteableHoursByMonth` array
+  // (3-year historical % of daytime hours kiteable per month). Same card,
+  // same sort modes — just historical signal instead of live forecast.
+  // The card consumes ridePct via the `ridePctOverride` prop downstream so
+  // an empty `forecast` array doesn't zero out the Wind Value tile.
+  const climatologySpots = useMemo<RankedSpot[]>(() => {
+    if (!beyondHorizonInfo.beyond) return [];
+    const idx = tripWindow.start.getMonth();
+    return liveCandidates
+      .map((spot) => {
+        const histPct = spot.kiteableHoursByMonth?.[idx] ?? 0;
+        return {
+          spot,
+          windScore: histPct,
+          proximityScore: 0,
+          compositeScore: histPct,
+          avgWindSpeedKts: 0,
+          peakWindSpeedKts: 0,
+          dominantDirection: 0,
+          forecast: [] as HourlyWind[],
+          totalDays: 0,
+          kiteableDays: 0,
+          kiteableDaysPct: histPct,
+        };
+      })
+      .filter((r) => r.windScore > 0);
+  }, [beyondHorizonInfo.beyond, liveCandidates, tripWindow]);
+
+  // Active spot list: live-ranked when forecasts cover the trip; climatology
+  // when the trip is beyond the live horizon.
+  const usingClimatology = beyondHorizonInfo.beyond && climatologySpots.length > 0;
+  const activeSpots = usingClimatology ? climatologySpots : rankedSpots;
+
   // Lift flight prices up to the parent so we can sort Best Price by them.
   // Cards still call useFlightPriceAnalysis individually for quartiles, but
   // their useFlightPrice call short-circuits when an injected price is passed.
@@ -434,14 +468,14 @@ export function DealsClient({ spots }: DealsClientProps) {
   const priceRoutes = useMemo(
     () =>
       origin
-        ? rankedSpots.slice(0, visibleCount).map((r) => ({
+        ? activeSpots.slice(0, visibleCount).map((r) => ({
             origin,
             destination: r.spot.nearestAirport,
             depart: effectiveDepart,
             returnDate: effectiveReturn,
           }))
         : [],
-    [rankedSpots, origin, effectiveDepart, effectiveReturn, visibleCount],
+    [activeSpots, origin, effectiveDepart, effectiveReturn, visibleCount],
   );
   const { prices: liftedPrices } = useFlightPricesBatch(priceRoutes);
 
@@ -467,7 +501,7 @@ export function DealsClient({ spots }: DealsClientProps) {
   // resolved get raw=null and sink to the bottom — same fallback as Best
   // Price.
   const sortedSpots = useMemo(() => {
-    const list = rankedSpots.filter(matchesFilters);
+    const list = activeSpots.filter(matchesFilters);
     const priceOfSpot = (s: RankedSpot): number | null => {
       if (!origin) return null;
       const k = routeKey({
@@ -479,11 +513,15 @@ export function DealsClient({ spots }: DealsClientProps) {
       const n = p ? parseFloat(p.amount) : NaN;
       return Number.isFinite(n) && n > 0 ? n : null;
     };
-    const windValueOf = (s: RankedSpot): { raw: number | null; stars: number } => {
-      const ridePct =
-        s.forecast.length > 0 ? kiteableHoursPct(s.forecast, rideableThreshold) : 0;
-      return calculateRoiScore({ ridingTimePct: ridePct, flightCost: priceOfSpot(s) });
-    };
+    // Riding-time % source per spot. Uses live forecast when present,
+    // falls back to historical `kiteableDaysPct` (set by the climatology
+    // synthesizer) so the beyond-horizon view ranks meaningfully.
+    const ridePctOf = (s: RankedSpot): number =>
+      s.forecast.length > 0
+        ? kiteableHoursPct(s.forecast, rideableThreshold)
+        : (s.kiteableDaysPct ?? 0);
+    const windValueOf = (s: RankedSpot): { raw: number | null; stars: number } =>
+      calculateRoiScore({ ridingTimePct: ridePctOf(s), flightCost: priceOfSpot(s) });
 
     switch (sortMode) {
       case "windOnly":
@@ -491,15 +529,18 @@ export function DealsClient({ spots }: DealsClientProps) {
         // (riding time at >= rideableThreshold). Avg speed is misleading
         // here — a spot averaging 12 kts can have lower riding-time % than
         // one averaging 11 kts that spikes above the threshold on more
-        // hours. Tiebreaks: peak wind, then avg wind.
+        // hours. Tiebreaks: peak wind, then avg wind, then climatology score.
         return list.sort((a, b) => {
-          const aPct = a.forecast.length > 0 ? kiteableHoursPct(a.forecast, rideableThreshold) : 0;
-          const bPct = b.forecast.length > 0 ? kiteableHoursPct(b.forecast, rideableThreshold) : 0;
+          const aPct = ridePctOf(a);
+          const bPct = ridePctOf(b);
           if (aPct !== bPct) return bPct - aPct;
           if (Math.abs(b.peakWindSpeedKts - a.peakWindSpeedKts) > 0.5) {
             return b.peakWindSpeedKts - a.peakWindSpeedKts;
           }
-          return b.avgWindSpeedKts - a.avgWindSpeedKts;
+          if (b.avgWindSpeedKts !== a.avgWindSpeedKts) {
+            return b.avgWindSpeedKts - a.avgWindSpeedKts;
+          }
+          return b.windScore - a.windScore;
         });
       case "bestPrice": {
         // Sort by cheapest flight first using the prices lifted into the
@@ -548,7 +589,7 @@ export function DealsClient({ spots }: DealsClientProps) {
     // searchParams ref is stable per navigation so referencing it is enough
     // to re-sort when filters change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rankedSpots, sortMode, rideableThreshold, liftedPrices, origin, effectiveDepart]);
+  }, [activeSpots, sortMode, rideableThreshold, liftedPrices, origin, effectiveDepart]);
 
   // Reset pagination when filters or sort change — otherwise a user who
   // scrolled deep on a big list silently keeps that many showing after a
@@ -604,7 +645,9 @@ export function DealsClient({ spots }: DealsClientProps) {
               <p className="text-[10px] uppercase tracking-widest font-bold text-outline mb-7">
                 {loading
                   ? "Loading…"
-                  : `${rankedSpots.length} spots ranked by wind + value`}
+                  : usingClimatology
+                    ? `${activeSpots.length} spots ranked by 3-year historical wind`
+                    : `${activeSpots.length} spots ranked by wind + value`}
               </p>
 
               {/* Centered search-style airport input. White-ish surface
@@ -796,6 +839,34 @@ export function DealsClient({ spots }: DealsClientProps) {
           </div>
         )}
 
+        {/* Climatology banner — shown when the trip dates are past the
+            16-day live-forecast horizon and we're falling back to 3-year
+            historical wind quality per spot per month. Sets the expectation
+            so the cards aren't read as "today's wind" for a trip 2 months
+            out. */}
+        {usingClimatology && !loading && (
+          <div className="px-6 md:px-12 mb-6 max-w-6xl mx-auto w-full">
+            <div className="rounded-xl bg-primary/10 border-2 border-primary/40 p-4 flex items-start gap-3">
+              <span className="material-symbols-outlined text-primary text-2xl shrink-0">
+                history
+              </span>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-on-surface mb-0.5">
+                  Showing historical wind for{" "}
+                  {tripWindow.start.toLocaleDateString(undefined, { month: "long" })}{" "}
+                  ({beyondHorizonInfo.daysOut} days out)
+                </p>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  Live forecasts only go {FORECAST_HORIZON_DAYS} days out. These
+                  rankings are based on 3-year historical wind data per spot per
+                  month — same data NOAA and Open-Meteo use for climatology. Flight
+                  prices are still live.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Quiver nudge — contextual on /deals, kite mode only, hidden if
             user has any kite gear or has dismissed. See kite-size-nudge.tsx. */}
         <KiteSizeNudge />
@@ -839,7 +910,7 @@ export function DealsClient({ spots }: DealsClientProps) {
                       ridePctOverride={
                         ranked.forecast.length > 0
                           ? kiteableHoursPct(ranked.forecast, rideableThreshold)
-                          : null
+                          : (ranked.kiteableDaysPct ?? null)
                       }
                     />
                   );
@@ -861,22 +932,26 @@ export function DealsClient({ spots }: DealsClientProps) {
             </div>
           )}
 
-          {!loading && forecastUnavailable && beyondHorizonInfo.beyond && (
+          {/* Beyond-horizon empty state — only fires when climatology has no
+              data either (spots without kiteableHoursByMonth, e.g. recent
+              Notion additions that haven't been climatology-enriched). The
+              banner above the list handles the normal beyond-horizon case. */}
+          {!loading && forecastUnavailable && beyondHorizonInfo.beyond && !usingClimatology && (
             <div className="text-center py-20 max-w-xl mx-auto">
               <span className="material-symbols-outlined text-5xl text-primary mb-4 block">
                 event_busy
               </span>
               <p className="text-on-surface text-lg mb-2 font-bold">
-                Your dates are {beyondHorizonInfo.daysOut} days out — too far for live forecasts.
+                Your dates are {beyondHorizonInfo.daysOut} days out — past our live forecast window.
               </p>
               <p className="text-sm text-on-surface-variant mb-4">
-                Open-Meteo gives us {FORECAST_HORIZON_DAYS} days of live wind data
-                (currently through{" "}
+                We also don&apos;t have enough historical wind data for the spots that match your filters.
+                Try a wider destination, or pick dates within{" "}
                 {beyondHorizonInfo.horizonEnd.toLocaleDateString(undefined, {
                   month: "short",
                   day: "numeric",
                 })}
-                ). Pick dates inside that window, or check back closer to your trip.
+                .
               </p>
               <button
                 type="button"
@@ -917,7 +992,7 @@ export function DealsClient({ spots }: DealsClientProps) {
             </div>
           )}
 
-          {!loading && !forecastUnavailable && rankedSpots.length === 0 && (
+          {!loading && !forecastUnavailable && activeSpots.length === 0 && (
             <div className="text-center py-20">
               <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
                 cloud_off
@@ -928,7 +1003,7 @@ export function DealsClient({ spots }: DealsClientProps) {
             </div>
           )}
 
-          {!loading && rankedSpots.length > 0 && sortedSpots.length === 0 && (
+          {!loading && activeSpots.length > 0 && sortedSpots.length === 0 && (
             <div className="text-center py-20">
               <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
                 filter_alt_off
