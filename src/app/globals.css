@@ -127,6 +127,7 @@ html[data-profile-banner="true"] main {
      (windspeed, gust, precip) keep theirs because inline wins over class. */
   --forecast-stripe-even: rgba(0, 30, 60, 0.5);
   --forecast-stripe-odd: rgba(0, 0, 0, 0.35);
+  --forecast-gridline: rgba(255, 255, 255, 0.06);
 }
 
 /* === Light Theme === */
@@ -213,6 +214,15 @@ html.light {
   /* Light-mode stripes — white ↔ light grey, same group-by-3h effect. */
   --forecast-stripe-even: rgba(255, 255, 255, 0.7);
   --forecast-stripe-odd: rgba(0, 0, 0, 0.06);
+  --forecast-gridline: rgba(0, 0, 0, 0.08);
+}
+
+/* Leaflet map — flip the dark CARTO tiles to a light-mode palette via CSS
+   filter instead of swapping the tile URL. URL-swapping forces Leaflet to
+   remount the TileLayer which can blow out the map container's measured
+   size; a filter is purely a paint-time effect, so layout stays stable. */
+html.light .leaflet-tile-pane {
+  filter: invert(0.95) hue-rotate(180deg) saturate(0.6);
 }
 
 /* Body background — mostly black with three soft blue hue spots and a

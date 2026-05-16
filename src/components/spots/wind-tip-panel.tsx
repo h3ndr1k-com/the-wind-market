@@ -173,9 +173,10 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
           z-50 transition-all duration-300 ease-out
           md:relative md:mt-8 md:mb-0 md:left-auto md:right-auto md:translate-y-0 md:opacity-100 md:pointer-events-auto md:block
           ${isExpanded
-            ? "fixed inset-x-0 bottom-0"
+            ? "fixed inset-x-0"
             : "hidden md:block md:bottom-auto"}
         `}
+        style={isExpanded ? { bottom: "calc(env(safe-area-inset-bottom) + 4.5rem)" } : undefined}
       >
         <div
           className={`

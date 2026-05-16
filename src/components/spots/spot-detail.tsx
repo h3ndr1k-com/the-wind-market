@@ -711,6 +711,28 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             </div>
           </section>
 
+          {/* Been-here feedback prompt — gathers low-friction signal from
+              users who actually rode the spot. Wired to the same Tally form
+              that the footer's general feedback link uses; spot context isn't
+              passed through (yet) so feedback lands in the same bucket. */}
+          <a
+            href="https://tally.so/r/2E1eze"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group/feedback flex items-center justify-between gap-3 px-5 py-4 rounded-xl border border-outline-variant/40 bg-surface-container/60 hover:bg-surface-container hover:border-primary/40 transition-all"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="material-symbols-outlined text-primary text-2xl flex-shrink-0">rate_review</span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-on-surface">Been here?</p>
+                <p className="text-xs text-on-surface-variant">
+                  Drop us feedback — wind conditions, photos, what worked, what didn't
+                </p>
+              </div>
+            </div>
+            <span className="material-symbols-outlined text-on-surface-variant group-hover/feedback:text-primary transition-colors flex-shrink-0">arrow_outward</span>
+          </a>
+
           {/* Sport toggle: switches between Kite and Wing Foil scoring tables
               and kiteable-hour thresholds. Kept on the spot page only — it's
               where the per-spot conditions actually matter to the rider. */}

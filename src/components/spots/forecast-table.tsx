@@ -153,11 +153,6 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
   }
 
   const colId = (dayIdx: number, hourIdx: number) => `${dayIdx}-${hourIdx}`;
-  // Each interval cell is 44px (min-w-[44px]); the row-label column is 100px.
-  // Day-tab widths are derived from this so the tabs align exactly with the
-  // 8 hour-columns underneath them when the table scrolls horizontally.
-  const INTERVAL_PX = 44;
-  const ROW_LABEL_PX = 100;
 
   return (
     <div className="w-full overflow-hidden rounded-xl border-2 border-white/20 bg-surface-container-low">
@@ -166,42 +161,51 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
           lived outside this scroller, which left the dates frozen in place
           while the data slid underneath them. */}
       <div className="overflow-x-auto no-scrollbar">
-        {/* Day tabs — inline-flex sized to match the table width so the
-            day cells line up with their 8 interval columns 1:1. */}
-        <div className="flex border-b border-[color:var(--forecast-divider)] w-max min-w-full">
-          <div
-            className="sticky left-0 z-30 bg-surface-container-low border-r border-[color:var(--forecast-divider)] flex-shrink-0"
-            style={{ width: `${ROW_LABEL_PX}px` }}
-          />
-          {days.map((day) => (
-            <div
-              key={day.date}
-              className={`flex-shrink-0 flex flex-col items-center justify-center px-3 py-2 border-r border-[color:var(--forecast-divider)] last:border-r-0 ${
-                day.isWeekend ? "text-primary" : "text-on-surface-variant"
-              }`}
-              style={{ width: `${day.hours.length * INTERVAL_PX}px` }}
-            >
-              <span className="text-[10px] font-bold uppercase tracking-wider">
-                {day.dayLabel}
-              </span>
-              <span className="text-xs font-semibold">{day.dateLabel}</span>
-            </div>
-          ))}
-        </div>
-
-        <table className="w-max min-w-full border-collapse" role="table">
+        {/* Single table for date row + interval row + body rows. Previously
+            the date row was a separate flex div above the table; with the
+            table using table-fixed + explicit cell widths the two were
+            mathematically equal but visually off by a few pixels because
+            HTML table cell rendering and flex item rendering account for
+            borders + box model in subtly different ways. Putting them in
+            one table makes the browser handle column alignment. */}
+        <table className="w-max min-w-full border-separate border-spacing-0 table-fixed" role="table">
           <thead>
+            {/* Date row — one cell per day, colSpan over 8 interval cols.
+                Column widths come from the interval row below; this row
+                inherits them via colspan. */}
+            <tr>
+              <th
+                className="sticky left-0 z-20 bg-surface-container-low w-[100px] min-w-[100px] border-r border-b border-[color:var(--forecast-gridline)]"
+                aria-hidden
+              />
+              {days.map((day) => (
+                <th
+                  key={day.date}
+                  colSpan={day.hours.length}
+                  className={`px-3 py-2 border-r border-b border-[color:var(--forecast-gridline)] ${
+                    day.isWeekend ? "text-primary" : "text-on-surface-variant"
+                  }`}
+                >
+                  <div className="flex flex-col items-center justify-center">
+                    <span className="text-[10px] font-bold uppercase tracking-wider">
+                      {day.dayLabel}
+                    </span>
+                    <span className="text-xs font-semibold">{day.dateLabel}</span>
+                  </div>
+                </th>
+              ))}
+            </tr>
             {/* Time row */}
             <tr>
-              <th className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-left text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap min-w-[100px]">
+              <th className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-left text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap w-[100px] min-w-[100px] border-r border-b border-[color:var(--forecast-gridline)]">
                 Interval
               </th>
               {days.map((day, dayIdx) =>
                 day.hours.map((_, hourIdx) => (
                   <th
                     key={colId(dayIdx, hourIdx)}
-                    className={`px-1 py-1.5 text-center text-xs font-mono font-semibold min-w-[44px] ${
-                      hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
+                    className={`px-1 py-1.5 text-center text-xs font-mono font-semibold w-[44px] min-w-[44px] max-w-[44px] ${
+                      "border-r border-b border-[color:var(--forecast-gridline)]"
                     } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                     onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                   >
@@ -216,7 +220,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
           <tbody>
             {/* Kite size row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap border-r border-b border-[color:var(--forecast-gridline)]">
                 Kite size
               </td>
               {days.map((day, dayIdx) =>
@@ -231,8 +235,8 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                   return (
                     <td
                       key={colId(dayIdx, hourIdx)}
-                      className={`px-0.5 py-1 text-center min-w-[44px] ${
-                        hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
+                      className={`px-0.5 py-1 text-center w-[44px] min-w-[44px] max-w-[44px] ${
+                        "border-r border-b border-[color:var(--forecast-gridline)]"
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                       onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                     >
@@ -253,15 +257,15 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Wind direction row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap border-r border-b border-[color:var(--forecast-gridline)]">
                 Direction
               </td>
               {days.map((day, dayIdx) =>
                 day.hours.map((h, hourIdx) => (
                   <td
                     key={colId(dayIdx, hourIdx)}
-                    className={`px-0.5 py-1 text-center min-w-[44px] ${
-                      hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
+                    className={`px-0.5 py-1 text-center w-[44px] min-w-[44px] max-w-[44px] ${
+                      "border-r border-b border-[color:var(--forecast-gridline)]"
                     } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                     onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                   >
@@ -281,7 +285,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Wind speed row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap border-r border-b border-[color:var(--forecast-gridline)]">
                 Wind (kts)
               </td>
               {days.map((day, dayIdx) =>
@@ -290,8 +294,8 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                   return (
                     <td
                       key={colId(dayIdx, hourIdx)}
-                      className={`px-0.5 py-1 text-center font-mono text-xs font-bold min-w-[44px] ${
-                        hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
+                      className={`px-0.5 py-1 text-center font-mono text-xs font-bold w-[44px] min-w-[44px] max-w-[44px] ${
+                        "border-r border-b border-[color:var(--forecast-gridline)]"
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "ring-1 ring-primary/30" : ""}`}
                       style={{
                         backgroundColor: h ? getWindSpeedColor(kts) : "transparent",
@@ -308,7 +312,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Gust row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap border-r border-b border-[color:var(--forecast-gridline)]">
                 Gusts (kts)
               </td>
               {days.map((day, dayIdx) =>
@@ -317,8 +321,8 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                   return (
                     <td
                       key={colId(dayIdx, hourIdx)}
-                      className={`px-0.5 py-1 text-center font-mono text-xs min-w-[44px] ${
-                        hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
+                      className={`px-0.5 py-1 text-center font-mono text-xs w-[44px] min-w-[44px] max-w-[44px] ${
+                        "border-r border-b border-[color:var(--forecast-gridline)]"
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                       style={{
                         backgroundColor: h ? getGustColor(kts) : "transparent",
@@ -335,7 +339,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Temperature row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap border-r border-b border-[color:var(--forecast-gridline)]">
                 Temp (°C)
               </td>
               {days.map((day, dayIdx) =>
@@ -344,8 +348,8 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                   return (
                     <td
                       key={colId(dayIdx, hourIdx)}
-                      className={`px-0.5 py-1 text-center font-mono text-xs min-w-[44px] ${
-                        hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
+                      className={`px-0.5 py-1 text-center font-mono text-xs w-[44px] min-w-[44px] max-w-[44px] ${
+                        "border-r border-b border-[color:var(--forecast-gridline)]"
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                       onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                     >
@@ -360,7 +364,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Precipitation row */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap border-r border-b border-[color:var(--forecast-gridline)]">
                 Rain (mm)
               </td>
               {days.map((day, dayIdx) =>
@@ -369,10 +373,10 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                   return (
                     <td
                       key={colId(dayIdx, hourIdx)}
-                      className={`px-0.5 py-1 text-center font-mono text-xs min-w-[44px] ${
-                        hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
+                      className={`px-0.5 py-1 text-center font-mono text-xs w-[44px] min-w-[44px] max-w-[44px] ${
+                        "border-r border-b border-[color:var(--forecast-gridline)]"
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
-                      style={{ backgroundColor: getPrecipColor(precip) }}
+                      style={precip > 0 ? { backgroundColor: getPrecipColor(precip) } : undefined}
                       onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                     >
                       {precip > 0 ? (
@@ -388,7 +392,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
 
             {/* Moon phase row — one per day, spans all intervals */}
             <tr>
-              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap">
+              <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap border-r border-b border-[color:var(--forecast-gridline)]">
                 Moon
               </td>
               {days.map((day, dayIdx) => {
@@ -396,8 +400,8 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                 return day.hours.map((_, hourIdx) => (
                   <td
                     key={colId(dayIdx, hourIdx)}
-                    className={`px-0.5 py-1 text-center min-w-[44px] ${
-                      hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
+                    className={`px-0.5 py-1 text-center w-[44px] min-w-[44px] max-w-[44px] ${
+                      "border-r border-b border-[color:var(--forecast-gridline)]"
                     } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                     onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                   >
