@@ -66,5 +66,10 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.svg$).*)"],
+  // Skip middleware on Next internals and any static asset extension.
+  // Without the raster image extensions here, /public/images/* redirects
+  // through the beta gate and 307s instead of serving the file.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|jpg|jpeg|png|webp|gif|ico|avif)$).*)",
+  ],
 };

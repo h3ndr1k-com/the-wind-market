@@ -1,912 +1,1827 @@
 {
   "aceh": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Bukit_Kerang_in_Aceh_Tamiang%2C_Aceh.jpg/1280px-Bukit_Kerang_in_Aceh_Tamiang%2C_Aceh.jpg",
-    "source": "wikipedia",
-    "title": "Aceh, Indonesia"
-  },
-  "akrogen": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/%C3%85krogen.jpg/1280px-%C3%85krogen.jpg",
-    "source": "wikipedia",
-    "title": "Akrogen"
-  },
-  "lisbon": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Lisboa_-_Portugal_%2852597836992%29.jpg/1280px-Lisboa_-_Portugal_%2852597836992%29.jpg",
-    "source": "wikipedia",
-    "title": "Lisbon, Portugal"
-  },
-  "grand-cayman": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Grand_cayman.jpg/1280px-Grand_cayman.jpg",
-    "source": "wikipedia",
-    "title": "Grand Cayman, Cayman Islands"
-  },
-  "cabarete": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOQeO1GOxezr_X_J0ofEASc-XLEM6VWSzsnV07o=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Cabarete, Dominican Republic"
-  },
-  "cumbuco-ceara": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPLeRDi96x3x3Cgf4ZbG-cDrE3T72lcf7usFxaF=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Cumbuco (Ceara), Brazil"
-  },
-  "tarifa": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNExV6kL3oNVEHFblGib_0hGc_iPd5miYDh_9vQ=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Tarifa, Spain"
-  },
-  "cancun": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMwE8yMfBvkIw4H3Hsik74a7E3tQf-rXq3DsNcg=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Cancun, Mexico"
-  },
-  "progreso": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOE0Tj_pfJohBvr66esdTiBWj2OMUh0lWiEgSmA=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Progreso, Mexico"
-  },
-  "la-ventana": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipN7Gsk0QhRe0vJTAMEDr3-GghR5nELjeEzsuKc_=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "La Ventana, Mexico"
-  },
-  "bucerias": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOjv_ftbvmg0pzaLI0HR0bzSgv2esUBB8EKNwb4=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Bucerias, Mexico"
-  },
-  "punta-san-carlos": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNnkYuirZp9hLJPlW2zN7pQ9fAMD-1nYcMats94=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Punta San Carlos, Mexico"
-  },
-  "cape-hatteras": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP1Ui-2ME7kecfE7zBQwIrqxjCdddCDj9TIPsGh=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Cape Hatteras, United States"
-  },
-  "wrightsville-sullivan-s-island-sc": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPnwKavFhHH0yTd-qA82wdjpq4Oz2QQ89ZIj0NZ=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Wrightsville (Sullivan's Island), SC, United States"
-  },
-  "maui": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNPDDHj3ALbiOZt82W_YObBV1rAnVKp_pXPngJr=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Maui, United States"
-  },
-  "hood-river-gorge-or": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMQKhW3o8QnjA8P2ko5asKAJkvVLRmT-8wRkoLM=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Hood River (Gorge) OR, United States"
-  },
-  "south-padre-tx": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMzFYDZ7TcrGVU6-4imrcvBsChYbp0SF9WHehVn=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "South Padre, TX, United States"
-  },
-  "miami": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNUTySbxcPYxupDqpSWDPKzVzkywb36Y2sX6zlG=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Miami, United States"
-  },
-  "cape-cod": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPD2mW9uSMWxxa0GZC1wAFy1lbE1TDGnX4oEOLW=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Cape Cod, United States"
-  },
-  "virginia-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipO768rM8Kz36Ftnfmuoe-QUYBtknDjC_Vs5gwaF=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Virginia Beach, United States"
-  },
-  "cocoa-beach-fl": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNOG6_kenob_20Ddkqz6OH0mZKCiBqYvV7X_xhQ=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Cocoa Beach, FL, United States"
-  },
-  "jupiter-fl": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPJp7tJDVBzYiv4kMyHUx6EY6EPhB0uiTaeffAt=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Jupiter FL, United States"
-  },
-  "fort-lauderdale-fl": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMVUezdbb_QsQAvcY4hwWKFNR5oN8wN9fl4G4SH=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Fort Lauderdale FL, United States"
-  },
-  "los-angeles": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNDToEU-LPdaeMDrPmCSZB7U730s312miRpmUFo=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Los Angeles, United States"
-  },
-  "squamish": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOBRg4QeGFEIsqDYrGvmezGtW4ddjuMJRflafbC=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Squamish, Canada"
-  },
-  "vancouver-island": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOVUMl7eZgqDmM0PRF2KCwHGqED49r_o5dPnRX5=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Vancouver Island, Canada"
-  },
-  "sandbanks": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipODEF4PpjFvu3TMysFZV2ZI5B4ke08fCq5c30LT=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Sandbanks, Canada"
-  },
-  "nassau": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPebQb4fmTHdXpoMP9FZO5SMR_pa5oV0b4W2NPT=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Nassau, Bahamas"
-  },
-  "eleuthera": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipN_Z6yjotgkkYYvCVkZv8CghBbNj3L1myqMrLAk=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Eleuthera, Bahamas"
-  },
-  "providenciales": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNLZU2Esh6dsEdQK_3gfaPDguZb0jnWI9S9jOYV=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Providenciales, Turks and Caicos"
-  },
-  "grace-bay": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOnugmYRomNgrUkL3wHW9yyGdF99CJVOLb3IqFC=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Grace Bay, Turks and Caicos"
-  },
-  "san-juan-punta-las-marias": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOFDnT5LpF9v8N07xITz7JZVkd3iPfdfapUAl6o=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "San Juan (Punta Las Marias), Puerto Rico"
-  },
-  "barkers-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMUQyK8TRGtpKGPXhngGBJu1iQEfV6P8EADL7j8=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Barkers Beach, Cayman Islands"
-  },
-  "british-virgin-islands": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPzVPowkkvjCdW_6b-LFQ69YuNsPZ-DEd18oCko=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "British Virgin Islands, British Virgin Islands"
-  },
-  "orient-bay": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMfiDNIWkIUKTdYc0GExuRu6jr3vik7mxpKgRtq=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Orient Bay, Saint Martin"
-  },
-  "north-frigate-bay": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMD7JGcNewxPSpk_gkEStm8G5En5AqHhe4Rcyb0=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "North Frigate Bay, Saint Kitts and Nevis"
-  },
-  "antigua": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMEPwdLKUuSpkY7lwzTttMple_RCPwXK0kexsg8=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Antigua, Antigua and Barbuda"
-  },
-  "st-francois": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMGYGAnX561DhUVzKgmOMse4R15lht9AdECXQfD=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "St-Francois, Guadeloupe"
-  },
-  "ste-anne": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPgux-WKr3RWC4r2AWgHO0aVTH2dn-JHE4n_d4T=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Ste-Anne, Guadeloupe"
-  },
-  "cap-chevalier": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNp34BiyAuwANGytSsy0Jt9s8m3xeh269QoJU_C=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Cap Chevalier, Martinique"
-  },
-  "savannes-bay": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNMeD-zYoJvsOVVa_uPLQAHbkaE2OX_gENbbsna=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Savannes Bay, Saint Lucia"
-  },
-  "bequia": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP0w9acT79kO6rW7EH98vIhKOggLwqs1eI6z0og=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Bequia, Saint Vincent and the Grenadines"
-  },
-  "union-island": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPqZWUJ0FYmPEU0fHV19cMaAeb82US05Ry5brs=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Union Island, Saint Vincent and the Grenadines"
-  },
-  "grenada": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNIH985G9nSLs4JQQEGJu4IW8CPY-n0LDhXLJ_J=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Grenada, Grenada"
-  },
-  "curacao": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPrBCxUScDT-UeyIjRF4ZIqStEZzJA7CpSJl-UJ=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Curacao, Curacao"
-  },
-  "atlantis": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMZ5CyBbnNFNAqeie4eAB4UvMh2x48LJNb7-znL=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Atlantis, Bonaire"
-  },
-  "roatan": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPo4XuUfmM2SXV7a2ySyBMYZuavGmLmH-lEFgUL=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Roatan, Honduras"
-  },
-  "popoyo": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPVmUbdBa3LjgHY6VKXAycdqFmnVh8v9kao7dV2=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Popoyo, Nicaragua"
-  },
-  "isla-de-ometepe": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNtkRwvqEy5dW-klg0bg1WJvI0lJTkYGLtojx2g=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Isla de Ometepe, Nicaragua"
-  },
-  "san-blas": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNZvMsgKwTGvmnhAYe6dXpnXhhO2ZDNpreYy6pp=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "San Blas, Panama"
-  },
-  "el-yaque": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPiOmIr8j-Tkz7_wMQiop0CN8gIYjDrIbg7mgLX=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "El Yaque, Venezuela"
-  },
-  "margarita": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPU_nGv0IDHcmJ1g7OMfXm7q1BI5H0VRbxUpqXm=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Margarita, Venezuela"
+    "url": "/images/spots/aceh.jpg",
+    "source": "notion-cover",
+    "title": "aceh"
   },
   "adicora": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNBR3lY5lfWW_dyaNXvXk3I803xFFoF55pMvJph=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Adicora, Venezuela"
+    "url": "/images/spots/adicora.jpg",
+    "source": "notion-cover",
+    "title": "adicora"
   },
-  "san-andres-co": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNODFA6UtzsmTBZmNaHRD-Lmay7Pi8qdbz6XKRr=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "San Andres, Colombia"
+  "akrogen": {
+    "url": "/images/spots/akrogen.jpg",
+    "source": "notion-cover",
+    "title": "akrogen"
   },
-  "puerto-velero-santa-veronica": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNjAHdU9kDzXK6LqMfVCeGitXAnaz_ID9TR-7Mz=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Puerto Velero (Santa Veronica), Colombia"
+  "akyarlar": {
+    "url": "/images/spots/akyarlar.jpg",
+    "source": "notion-cover",
+    "title": "akyarlar"
   },
-  "mar-del-plata-pinamar": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMMxXwV_Q5yoGW-ftF9sSfFb0rFjnbvBGERJorp=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Mar del Plata (Pinamar), Argentina"
+  "al-wakrah": {
+    "url": "/images/spots/al-wakrah.jpg",
+    "source": "notion-cover",
+    "title": "al-wakrah"
   },
-  "puerto-velas": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNPo1BR0NPaWaHK4b-4ObMXTldXUkKQHqEpX2Bi=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Puerto Velas, Argentina"
+  "alacati": {
+    "url": "/images/spots/alacati.jpg",
+    "source": "notion-cover",
+    "title": "alacati"
   },
-  "carilo": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNnUHydra6GS-F4yWHwEqcI9vz4cw9gRBtpo6ZT=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Carilo, Argentina"
+  "amwaj-yatch-club": {
+    "url": "/images/spots/amwaj-yatch-club.jpg",
+    "source": "notion-cover",
+    "title": "amwaj-yatch-club"
   },
-  "puerto-madryn": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNas6lxrjXhMUXwRevdtyvGHeY8IVI78mkaru97=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Puerto Madryn, Argentina"
+  "anakao": {
+    "url": "/images/spots/anakao.jpg",
+    "source": "notion-cover",
+    "title": "anakao"
   },
-  "comodoro-rivadavia-rada-tilly": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPS5GuA7K-iS5TRK7WTqd9NkU7agwhNRiaTheJR=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Comodoro Rivadavia (Rada Tilly), Argentina"
+  "antigua": {
+    "url": "/images/spots/antigua.jpg",
+    "source": "notion-image-property",
+    "title": "antigua"
   },
-  "jericoacoara": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMR-6ZCfbkmPyDeNTnns2hahC6OiEZQL5nvz37a=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Jericoacoara, Brazil"
-  },
-  "buzios": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMfUlLNtf2VSCMdjEVOgE_R-7Mj3p8FOziC7E22=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Buzios, Brazil"
-  },
-  "campeche-florianopolis": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP7wM9kCqZfBwMWQCrIAoctfrs17wk7YUWuVWzC=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Campeche (Florianopolis), Brazil"
-  },
-  "rio-grande": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPeNSzoizHyW6jCpxZNL4qJdewkRvlUEyvFpvgu=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Rio Grande, Brazil"
-  },
-  "matanzas": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNuFwBz0iK-suG8SXxpxXXowbDoOc9pWPtr8C0=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Matanzas, Chile"
-  },
-  "bahia-inglesa": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP9qEtM5x8hj-Uhj130VYVwXlBNuijDGXhSvVx4=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Bahia inglesa, Chile"
-  },
-  "santa-marianita": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPKWsIGcjKAZ_ieu_N1e1FzjUyYZycYFNBfcFXp=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Santa Marianita, Ecuador"
-  },
-  "mancora": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNORWdQA_eE5-8tjySZ4d6hY4-nWZIyxrcW8g_h=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Mancora, Peru"
-  },
-  "pacasmayo": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPOLVpFEbCD-V4rnEJylm1d6D0V31bt37XVEDj_=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Pacasmayo, Peru"
-  },
-  "san-andres-pe": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNODFA6UtzsmTBZmNaHRD-Lmay7Pi8qdbz6XKRr=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "San Andres, Peru"
-  },
-  "el-nuro-cabo-blanco": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMLClXXv66UUgzt2__OfcMQEI0KxjrTWEd10QYP=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "El Nuro (Cabo Blanco), Peru"
-  },
-  "laguna-garzon": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNXxH6ROj0VHgAxHnBGKIyrfNr-w_Gfci4_Thjc=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Laguna Garzon, Uruguay"
-  },
-  "colonial-del-sacramento": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOvzwSYyoi7f97HrA_LU_605N5TX3PfAhnXFAxc=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Colonial del Sacramento, Uruguay"
-  },
-  "punta-del-este": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNnrsl-245a-DU73dI9mEEwCPvNq6tztzGvXr3e=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Punta del Este, Uruguay"
-  },
-  "brac-bol": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMpbCWuUd6Dh6A-_cZMAz-DwS8vEE0spviHhuC1=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Brac (Bol), Croatia"
-  },
-  "zadar": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOOw2MD7rOLTWbCFkX-bBXbBQU3Pi2gK0Y0cZOI=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Zadar, Croatia"
-  },
-  "peljesac": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOjwFPbTjK9sw4MqjH-EGzacA_FlEUcN6wr4ejw=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Peljesac, Croatia"
-  },
-  "leba": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP3a7Z4Xan7citYpJakmJqoez9HF0xJ9npwh7cU=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Leba, Poland"
-  },
-  "hel": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP9ZWQDY-YGEIi5EcDpzRXxf6h2gr8fMxf8Wvmw=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Hel, Poland"
-  },
-  "swinoujscie": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNq4X1fJR-audAThOcYhgMXRDK7L0qWqkKQlFx9=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Swinoujscie, Poland"
-  },
-  "tenerife": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMPaIOnHOHQBZtzoVE0mCZLM1TSs0hEzuwYAwda=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Tenerife, Spain"
-  },
-  "san-pere-pescador": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNiNDJNC4C6QCQcp-bjfHWX_vlHGCsUh-u5nQgv=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "San Pere Pescador, Spain"
-  },
-  "barcelona": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNQHMjDeqFGm5C7-qI28CFzTB5jX8eUMdAx5p_1=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Barcelona, Spain"
-  },
-  "biarritz": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPrE9HtDyehzhhHdQglXT0Cn6q4xLRLWg8sSis=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Biarritz, France"
-  },
-  "la-palmyre": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMDpPgHM3SheZqdTd2srv2eVSWrjCb6LJ-ce3_B=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "La Palmyre, France"
-  },
-  "boulogne-sur-mer": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMLt5KLBnMMYKRNYWCsRTVjkhdoirVaBNIbs9RW=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Boulogne-sur-mer, France"
-  },
-  "golfe-du-lion": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOfwuc8wnViIK-Zuv6vtjaLrlB1Nj-lLQ-fvxmH=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Golfe du Lion, France"
-  },
-  "marseille": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOm0_DDyT-7MVJ73V7siTJZaw3O-mIt7j5r5Or1=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Marseille, France"
-  },
-  "corsica-porto-pollo": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNuQPu2GnEAzpClM-MKDfs9l9USc7mc50ZdG6Sp=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Corsica (Porto Pollo), France"
-  },
-  "dunkerke": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipO86AdYQvIZxTePcRVNiAmIKaKPgZhvRKaTC0gV=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Dunkerke, France"
-  },
-  "sardinia-porto-botte": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPtF4PrupZ_T3jKipFBGylYcJzAl7yAOlcpBts=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Sardinia - Porto Botte, Italy"
-  },
-  "sicily-mondello": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOcr0YD81WZsu57fITEr32OcqlRD3Im7fi8isSD=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Sicily - Mondello, Italy"
-  },
-  "san-teodoro-la-cinta": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMZqkerOQC8NmZMgS5c12Od67mS8MmFNuUR6PrT=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "San Teodoro La Cinta, Italy"
-  },
-  "marina-julia": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPiXgJqmmj0osYKciXEKkTw4B3YVMyuWrroLlAV=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Marina Julia, Italy"
-  },
-  "sicily-marsala": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP52oQwNgMMxOuD66ZhoeQtpCvso6GJ8BOGg50U=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Sicily Marsala, Italy"
-  },
-  "sicily-puzziteddu": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMsdxa5KfdP7QW4FpRCyfG5OC8ft-bDw92YNYgV=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Sicily Puzziteddu, Italy"
-  },
-  "sicily-portopalo": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOJyC6M4XrZP9-hI0SAZQA1CrDobvwj31N1Ah7H=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Sicily Portopalo, Italy"
-  },
-  "santa-marinella": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPH8Pidgjxp9FMIOeUy1fgxndzV6_qIyM_a8kUW=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Santa Marinella, Italy"
+  "antofagasta-la-riconada": {
+    "url": "/images/spots/antofagasta-la-riconada.jpg",
+    "source": "notion-cover",
+    "title": "antofagasta-la-riconada"
   },
   "apani-punta-pene": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPN_dME9U3Gh1OOKDGE4xNtceflCcQ-R0urfRHL=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Apani Punta Pene, Italy"
+    "url": "/images/spots/apani-punta-pene.jpg",
+    "source": "notion-cover",
+    "title": "apani-punta-pene"
   },
-  "hoorn": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNLX-VKuMQqYFL8JwBKDsPZ8UCYoI6Go3rSKwPk=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Hoorn, Netherlands"
+  "araneb-island": {
+    "url": "/images/spots/araneb-island.jpg",
+    "source": "notion-cover",
+    "title": "araneb-island"
   },
-  "muiderberg": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPtfWObfOSl9z4A_lHMNHTFdMsvsjc5740g1diT=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Muiderberg, Netherlands"
+  "arillas-beach-corfu": {
+    "url": "/images/spots/arillas-beach-corfu.jpg",
+    "source": "notion-cover",
+    "title": "arillas-beach-corfu"
   },
-  "ijmuiden-and-wijk-aan-zee": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOjqi1sQAjWPZywVAWlspN0tIpP2-AFTNku8klu=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "IJMuiden and Wijk aan Zee, Netherlands"
+  "arugam-bay": {
+    "url": "/images/spots/arugam-bay.jpg",
+    "source": "notion-cover",
+    "title": "arugam-bay"
   },
-  "zandvoort": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPCnPb3AQaLvOF7927e8RhFsWXYSXNqijdqmTcQ=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Zandvoort, Netherlands"
+  "arugam-point": {
+    "url": "/images/spots/arugam-point.jpg",
+    "source": "notion-cover",
+    "title": "arugam-point"
   },
-  "noordwijk": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMBnhPSjGIfkZxtlLjdw1pPTlqs0XuYnocRSiv6=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Noordwijk, Netherlands"
+  "asylah": {
+    "url": "/images/spots/asylah.jpg",
+    "source": "notion-cover",
+    "title": "asylah"
   },
-  "scheveningen": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNu6scqyf5v8bJPRIp4MHp4-MTRB6eYfTh8Ysg=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Scheveningen, Netherlands"
+  "athaiba": {
+    "url": "/images/spots/athaiba.jpg",
+    "source": "notion-cover",
+    "title": "athaiba"
   },
-  "st-peter-ordings": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMD3SR4ErZOYtKqIdVWyCOjvfPBTrRWdG20b38L=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "St. Peter Ordings, Germany"
+  "atlantis": {
+    "url": "/images/spots/atlantis.jpg",
+    "source": "notion-image-property",
+    "title": "atlantis"
   },
-  "sylt": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipM9l71pybp9wl6mej8mD4IR3Sa1Yc4DzUEu3d0r=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Sylt, Germany"
+  "auckland-glendowie-sandspit": {
+    "url": "/images/spots/auckland-glendowie-sandspit.jpg",
+    "source": "notion-cover",
+    "title": "auckland-glendowie-sandspit"
   },
-  "fehmarn": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMUEKaogDiSzZEsYzY1fgwhUplMRiYJLLtkIODL=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Fehmarn, Germany"
+  "bac-binh": {
+    "url": "/images/spots/bac-binh.jpg",
+    "source": "notion-cover",
+    "title": "bac-binh"
   },
-  "klitmoller": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPhaBk_UJ9-YTPIvlB3Uh5KSn5qXxj4jjBotIoD=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Klitmoller, Denmark"
+  "bagasbas-beach": {
+    "url": "/images/spots/bagasbas-beach.jpg",
+    "source": "notion-cover",
+    "title": "bagasbas-beach"
   },
-  "romo": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPXsauvP_eeimvqq3iDMNU1zRzQnZy62_cd0peC=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Romo, Denmark"
+  "bahia-inglesa": {
+    "url": "/images/spots/bahia-inglesa.jpg",
+    "source": "notion-image-property",
+    "title": "bahia-inglesa"
   },
-  "mikonos": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipO-V2t1begKPUmVmS0xWirx9jXpHAI-_jURi8VE=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Mikonos, Greece"
+  "bali-sanur": {
+    "url": "/images/spots/bali-sanur.jpg",
+    "source": "notion-cover",
+    "title": "bali-sanur"
   },
-  "rhodes": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPPt7NVi-HJy2a61GQU2dQHJUaJE7jMJx14voUf=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Rhodes, Greece"
+  "bamfield-bc": {
+    "url": "/images/spots/bamfield-bc.jpg",
+    "source": "notion-cover",
+    "title": "bamfield-bc"
   },
-  "naxos-glyfada": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPyj09Rk8ZqimWU4T5A9cXpKToiobOJ8oq9Ao8U=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Naxos / Glyfada, Greece"
+  "barcelona": {
+    "url": "/images/spots/barcelona.jpg",
+    "source": "notion-cover",
+    "title": "barcelona"
   },
-  "cesme": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMTL3DbeF1vP7-lwJElBoU61brDQYOCeE-XX0io=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Cesme, Turkey"
+  "barkers-beach": {
+    "url": "/images/spots/barkers-beach.jpg",
+    "source": "notion-image-property",
+    "title": "barkers-beach"
   },
-  "didim": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP8eg7jl_eChBDtYLE7hj07Qr9RQIg2FfwuhL-M=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Didim, Turkey"
+  "barra-da-tijuca-rio-de-janeiro": {
+    "url": "/images/spots/barra-da-tijuca-rio-de-janeiro.jpg",
+    "source": "notion-cover",
+    "title": "barra-da-tijuca-rio-de-janeiro"
   },
-  "estoril": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOLWKZmVCR8_-cAoFSOnl3FCNvOOJMxGEo3BiHb=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Estoril, Portugal"
+  "bassin-d-arcachon": {
+    "url": "/images/spots/bassin-d-arcachon.jpg",
+    "source": "notion-cover",
+    "title": "bassin-d-arcachon"
   },
-  "guincho": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOzJ_nqGNCQCranaenMKLQvWqmlNrRIDOIXmT_s=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Guincho, Portugal"
+  "bassin-de-chambly-qc": {
+    "url": "/images/spots/bassin-de-chambly-qc.jpg",
+    "source": "notion-cover",
+    "title": "bassin-de-chambly-qc"
   },
-  "ria-de-alvor": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNSRjoWrEo7sZrPHPSYOD2zWHmmLzZwDcKLEBDC=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Ria de Alvor, Portugal"
+  "bat-galim": {
+    "url": "/images/spots/bat-galim.jpg",
+    "source": "notion-cover",
+    "title": "bat-galim"
   },
-  "faro": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNkInI0wEh4ViTvwRI4tQwiHWWvcPc36S8d385d=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Faro, Portugal"
+  "batroun": {
+    "url": "/images/spots/batroun.jpg",
+    "source": "notion-image-property",
+    "title": "batroun"
   },
-  "dollymount": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOrlFbJhRPMI56d6SEkmjWx0AdXnfb_nJ1FAk5Z=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Dollymount, Ireland"
+  "bazaruto": {
+    "url": "/images/spots/bazaruto.jpg",
+    "source": "notion-cover",
+    "title": "bazaruto"
   },
-  "skerries": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOrlFbJhRPMI56d6SEkmjWx0AdXnfb_nJ1FAk5Z=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Skerries, Ireland"
+  "beit-yanay": {
+    "url": "/images/spots/beit-yanay.jpg",
+    "source": "notion-cover",
+    "title": "beit-yanay"
   },
-  "stavanger": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipN-HEv2fvXiSR3PWV2Ce-ZXQ7OQDSu1YWE6ZuZz=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Stavanger, Norway"
+  "beit-yannai": {
+    "url": "/images/spots/beit-yannai.jpg",
+    "source": "notion-cover",
+    "title": "beit-yannai"
   },
-  "de-panne": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipObyfh0Erq-3AqV5pv1peBKJuuu7syWFlS7WJkp=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "De Panne, Belgium"
+  "bentota-beach": {
+    "url": "/images/spots/bentota-beach.jpg",
+    "source": "notion-cover",
+    "title": "bentota-beach"
+  },
+  "bequia": {
+    "url": "/images/spots/bequia.jpg",
+    "source": "notion-image-property",
+    "title": "bequia"
+  },
+  "biarritz": {
+    "url": "/images/spots/biarritz.jpg",
+    "source": "notion-cover",
+    "title": "biarritz"
+  },
+  "binhai": {
+    "url": "/images/spots/binhai.jpg",
+    "source": "notion-cover",
+    "title": "binhai"
+  },
+  "bitez": {
+    "url": "/images/spots/bitez.jpg",
+    "source": "notion-cover",
+    "title": "bitez"
+  },
+  "boca-grandi": {
+    "url": "/images/spots/boca-grandi.jpg",
+    "source": "notion-cover",
+    "title": "boca-grandi"
+  },
+  "bodufinolhu": {
+    "url": "/images/spots/bodufinolhu.jpg",
+    "source": "notion-cover",
+    "title": "bodufinolhu"
+  },
+  "boracay-bulabog-beach": {
+    "url": "/images/spots/boracay-bulabog-beach.jpg",
+    "source": "notion-cover",
+    "title": "boracay-bulabog-beach"
+  },
+  "boracay-puka-beach": {
+    "url": "/images/spots/boracay-puka-beach.jpg",
+    "source": "notion-cover",
+    "title": "boracay-puka-beach"
+  },
+  "boracay-tambisaan-beach-crocodile": {
+    "url": "/images/spots/boracay-tambisaan-beach-crocodile.jpg",
+    "source": "notion-cover",
+    "title": "boracay-tambisaan-beach-crocodile"
+  },
+  "boracay-white-beach-willys-rock": {
+    "url": "/images/spots/boracay-white-beach-willys-rock.jpg",
+    "source": "notion-cover",
+    "title": "boracay-white-beach-willys-rock"
+  },
+  "boulogne-sur-mer": {
+    "url": "/images/spots/boulogne-sur-mer.jpg",
+    "source": "notion-cover",
+    "title": "boulogne-sur-mer"
+  },
+  "brac-bol": {
+    "url": "/images/spots/brac-bol.jpg",
+    "source": "notion-cover",
+    "title": "brac-bol"
+  },
+  "brisbane-brighton-kitebeach": {
+    "url": "/images/spots/brisbane-brighton-kitebeach.jpg",
+    "source": "notion-cover",
+    "title": "brisbane-brighton-kitebeach"
+  },
+  "british-virgin-islands": {
+    "url": "/images/spots/british-virgin-islands.jpg",
+    "source": "notion-image-property",
+    "title": "british-virgin-islands"
+  },
+  "bucerias": {
+    "url": "/images/spots/bucerias.jpg",
+    "source": "notion-image-property",
+    "title": "bucerias"
+  },
+  "buzios": {
+    "url": "/images/spots/buzios.jpg",
+    "source": "notion-image-property",
+    "title": "buzios"
+  },
+  "byron-bay-belongil": {
+    "url": "/images/spots/byron-bay-belongil.jpg",
+    "source": "notion-cover",
+    "title": "byron-bay-belongil"
+  },
+  "cabarete": {
+    "url": "/images/spots/cabarete.jpg",
+    "source": "notion-image-property",
+    "title": "cabarete"
   },
   "camber-sands": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMWCA1g33Fl7GvcTFIJtM-Q-01EqK0J_2GwfYB_=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Camber Sands, United Kingdom"
+    "url": "/images/spots/camber-sands.jpg",
+    "source": "notion-image-property",
+    "title": "camber-sands"
   },
-  "littlehampton-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMUNBG1JkqEfuZweS3ozXWNKvFPsEkngHZqUFGO=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Littlehampton Beach, United Kingdom"
+  "campeche-florianopolis": {
+    "url": "/images/spots/campeche-florianopolis.jpg",
+    "source": "notion-image-property",
+    "title": "campeche-florianopolis"
+  },
+  "canary-islands-fuerteventura-rene-egli-school-and-coralejo": {
+    "url": "/images/spots/canary-islands-fuerteventura-rene-egli-school-and-coralejo.jpg",
+    "source": "notion-cover",
+    "title": "canary-islands-fuerteventura-rene-egli-school-and-coralejo"
+  },
+  "canary-islands-gran-canaria-vargas": {
+    "url": "/images/spots/canary-islands-gran-canaria-vargas.jpg",
+    "source": "notion-cover",
+    "title": "canary-islands-gran-canaria-vargas"
+  },
+  "cancun": {
+    "url": "/images/spots/cancun.jpg",
+    "source": "notion-image-property",
+    "title": "cancun"
+  },
+  "cap-chevalier": {
+    "url": "/images/spots/cap-chevalier.jpg",
+    "source": "notion-cover",
+    "title": "cap-chevalier"
+  },
+  "cape-cod": {
+    "url": "/images/spots/cape-cod.jpg",
+    "source": "notion-cover",
+    "title": "cape-cod"
+  },
+  "cape-hatteras": {
+    "url": "/images/spots/cape-hatteras.jpg",
+    "source": "notion-cover",
+    "title": "cape-hatteras"
   },
   "cape-town": {
     "url": "https://lh3.googleusercontent.com/p/AF1QipM1r-0HHBdXCQLYP9GgJR6IzMpzYCyfW9P_NOpO=w1920-h1080-k-no",
     "source": "google_maps",
     "title": "Cape Town, South Africa"
   },
-  "langebaan": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipORlB54WoCzpgpfvezgN_Qif5ZiPuhjwK0x4QNL=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Langebaan, South Africa"
+  "cape-verde-boa-vista": {
+    "url": "/images/spots/cape-verde-boa-vista.jpg",
+    "source": "notion-cover",
+    "title": "cape-verde-boa-vista"
   },
-  "umdloti-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNRFHgnmIiyuJu-FrADGJK6DHEGYppEs_PMM_QW=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Umdloti Beach, South Africa"
+  "cape-verde-sao-vicente": {
+    "url": "/images/spots/cape-verde-sao-vicente.jpg",
+    "source": "notion-cover",
+    "title": "cape-verde-sao-vicente"
   },
-  "durban": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNZY3WTroDlFLbdow5mHJlwtH5VtIf0FXg5KjwC=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Durban, South Africa"
+  "capo-miseno": {
+    "url": "/images/spots/capo-miseno.jpg",
+    "source": "notion-cover",
+    "title": "capo-miseno"
   },
-  "zanzibar": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipO4DAlf5myHGqC8RdS0nEtZcfesz1cjQ36mAzfd=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Zanzibar, Tanzania"
+  "carilo": {
+    "url": "/images/spots/carilo.jpg",
+    "source": "notion-image-property",
+    "title": "carilo"
+  },
+  "carnasa-island": {
+    "url": "/images/spots/carnasa-island.jpg",
+    "source": "notion-cover",
+    "title": "carnasa-island"
+  },
+  "cattle-point-bc": {
+    "url": "/images/spots/cattle-point-bc.jpg",
+    "source": "notion-cover",
+    "title": "cattle-point-bc"
+  },
+  "cayo-guillermo": {
+    "url": "/images/spots/cayo-guillermo.jpg",
+    "source": "notion-image-property",
+    "title": "cayo-guillermo"
+  },
+  "cayo-santa-maria": {
+    "url": "/images/spots/cayo-santa-maria.jpg",
+    "source": "notion-cover",
+    "title": "cayo-santa-maria"
+  },
+  "cesarea": {
+    "url": "/images/spots/cesarea.jpg",
+    "source": "notion-cover",
+    "title": "cesarea"
+  },
+  "cesme": {
+    "url": "/images/spots/cesme.jpg",
+    "source": "notion-cover",
+    "title": "cesme"
+  },
+  "chaguaramas-trinidad": {
+    "url": "/images/spots/chaguaramas-trinidad.jpg",
+    "source": "notion-cover",
+    "title": "chaguaramas-trinidad"
   },
   "che-shale": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipO1KKPStYlqqTY0TJHDjXSBjnJnlN-a415QINRh=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Che Shale, Kenya"
+    "url": "/images/spots/che-shale.jpg",
+    "source": "notion-image-property",
+    "title": "che-shale"
   },
-  "watamu": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNH_Vh-REU46-tFbxIaXLO9zEUMPmqbVthmdbXW=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Watamu, Kenya"
-  },
-  "nyali": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNfEFMbkVUszIK74UF_N_uvsiwZwlnKP8d_3CPO=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Nyali, Kenya"
-  },
-  "sal": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOAuFs2O8dmgNio9ogwm_9HOgEm3PMpDY1FMeUc=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Sal, Cape Verde"
-  },
-  "safaga": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipN2jW4yk5Cx8sJuhSw7LrdDzTtBaoweOnHZS-7G=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Safaga, Egypt"
-  },
-  "hurghada": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPHIdOoF3TfatwAGRYVbMJ2vCrb-KmgtV2U-7Qv=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Hurghada, Egypt"
-  },
-  "sharm-el-sheikh": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipN2d5EyWK1paAwIT0a0vVacuBFb4sdgpFxoLFGC=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Sharm El Sheikh, Egypt"
-  },
-  "ras-sudr": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNvzyFj5HfUrLiiEEnGIGJTFeqTjeLZGaZOWelF=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Ras Sudr, Egypt"
-  },
-  "wadi-lahami": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipN1ZXF-aMfDhBP2IfSU514d709zrFUn6b8B5RJ4=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Wadi Lahami, Egypt"
-  },
-  "anakao": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMz4eUiZZMUOuZxAhsNHWKfZyXk3IZuVM_E-Gnf=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Anakao, Madagascar"
-  },
-  "kampot": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP8O_PmCM1bIWBXkXL912QgofZZ6pGLW8iXEzZR=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Kampot, Cambodia"
-  },
-  "pervolia-larnaca": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP39hxUq7zr7xP0hP20e2pw9Nlfo9yTd5PSdA_3=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Pervolia (Larnaca), Cyprus"
+  "cherating": {
+    "url": "/images/spots/cherating.jpg",
+    "source": "notion-cover",
+    "title": "cherating"
   },
   "cheung-sha-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPMlwxbgQHl7uqzXzQXLXJo5qOrppEShHfbF-P0=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Cheung sha beach, Hong Kong"
+    "url": "/images/spots/cheung-sha-beach.jpg",
+    "source": "notion-cover",
+    "title": "cheung-sha-beach"
   },
-  "goa": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMspLGL66w6wnihtwqvaXUk1ia_5obPZt0o66qo=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Goa, India"
+  "chicago": {
+    "url": "/images/spots/chicago.jpg",
+    "source": "notion-cover",
+    "title": "chicago"
+  },
+  "chin-sui": {
+    "url": "/images/spots/chin-sui.jpg",
+    "source": "notion-cover",
+    "title": "chin-sui"
+  },
+  "christchurch-kairaki-beach": {
+    "url": "/images/spots/christchurch-kairaki-beach.jpg",
+    "source": "notion-cover",
+    "title": "christchurch-kairaki-beach"
+  },
+  "clover-point-bc": {
+    "url": "/images/spots/clover-point-bc.jpg",
+    "source": "notion-cover",
+    "title": "clover-point-bc"
+  },
+  "cocoa-beach-fl": {
+    "url": "/images/spots/cocoa-beach-fl.jpg",
+    "source": "notion-image-property",
+    "title": "cocoa-beach-fl"
+  },
+  "cocos-keeling": {
+    "url": "/images/spots/cocos-keeling.jpg",
+    "source": "notion-cover",
+    "title": "cocos-keeling"
+  },
+  "coetivy": {
+    "url": "/images/spots/coetivy.jpg",
+    "source": "notion-cover",
+    "title": "coetivy"
+  },
+  "colonel": {
+    "url": "/images/spots/colonel.jpg",
+    "source": "notion-cover",
+    "title": "colonel"
+  },
+  "colonial-del-sacramento": {
+    "url": "/images/spots/colonial-del-sacramento.jpg",
+    "source": "notion-cover",
+    "title": "colonial-del-sacramento"
+  },
+  "comodoro-rivadavia-rada-tilly": {
+    "url": "/images/spots/comodoro-rivadavia-rada-tilly.jpg",
+    "source": "notion-image-property",
+    "title": "comodoro-rivadavia-rada-tilly"
+  },
+  "cordova-bay-bc": {
+    "url": "/images/spots/cordova-bay-bc.jpg",
+    "source": "notion-cover",
+    "title": "cordova-bay-bc"
+  },
+  "corsica-porto-pollo": {
+    "url": "/images/spots/corsica-porto-pollo.jpg",
+    "source": "notion-cover",
+    "title": "corsica-porto-pollo"
+  },
+  "cove-bay": {
+    "url": "/images/spots/cove-bay.jpg",
+    "source": "notion-cover",
+    "title": "cove-bay"
+  },
+  "crocodile-rock": {
+    "url": "/images/spots/crocodile-rock.jpg",
+    "source": "notion-cover",
+    "title": "crocodile-rock"
+  },
+  "cumbuco-ceara": {
+    "url": "/images/spots/cumbuco-ceara.jpg",
+    "source": "notion-cover",
+    "title": "cumbuco-ceara"
+  },
+  "curacao": {
+    "url": "/images/spots/curacao.jpg",
+    "source": "notion-image-property",
+    "title": "curacao"
+  },
+  "dadepo-beach": {
+    "url": "/images/spots/dadepo-beach.jpg",
+    "source": "notion-cover",
+    "title": "dadepo-beach"
+  },
+  "dahab": {
+    "url": "/images/spots/dahab.jpg",
+    "source": "notion-cover",
+    "title": "dahab"
+  },
+  "dansui-river": {
+    "url": "/images/spots/dansui-river.jpg",
+    "source": "notion-cover",
+    "title": "dansui-river"
+  },
+  "de-panne": {
+    "url": "/images/spots/de-panne.jpg",
+    "source": "notion-cover",
+    "title": "de-panne"
+  },
+  "diamond-beach": {
+    "url": "/images/spots/diamond-beach.jpg",
+    "source": "notion-cover",
+    "title": "diamond-beach"
+  },
+  "didim": {
+    "url": "/images/spots/didim.jpg",
+    "source": "notion-cover",
+    "title": "didim"
+  },
+  "dollymount": {
+    "url": "/images/spots/dollymount.jpg",
+    "source": "notion-image-property",
+    "title": "dollymount"
+  },
+  "dominica": {
+    "url": "/images/spots/dominica.jpg",
+    "source": "notion-image-property",
+    "title": "dominica"
+  },
+  "dunkerke": {
+    "url": "/images/spots/dunkerke.jpg",
+    "source": "notion-image-property",
+    "title": "dunkerke"
+  },
+  "durban": {
+    "url": "/images/spots/durban.jpg",
+    "source": "notion-cover",
+    "title": "durban"
+  },
+  "durrat": {
+    "url": "/images/spots/durrat.jpg",
+    "source": "notion-cover",
+    "title": "durrat"
   },
   "eilat-kite-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNnRffHd5om93C8On4Xsfp4A0PnLzPozYmSDhr5=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Eilat kite beach, Israel"
+    "url": "/images/spots/eilat-kite-beach.jpg",
+    "source": "notion-cover",
+    "title": "eilat-kite-beach"
+  },
+  "eilat-naval-center": {
+    "url": "/images/spots/eilat-naval-center.jpg",
+    "source": "notion-cover",
+    "title": "eilat-naval-center"
+  },
+  "el-cuyo-yucatan": {
+    "url": "/images/spots/el-cuyo-yucatan.jpg",
+    "source": "notion-cover",
+    "title": "el-cuyo-yucatan"
+  },
+  "el-medano-tenerife": {
+    "url": "/images/spots/el-medano-tenerife.jpg",
+    "source": "notion-cover",
+    "title": "el-medano-tenerife"
+  },
+  "el-nuro-cabo-blanco": {
+    "url": "/images/spots/el-nuro-cabo-blanco.jpg",
+    "source": "notion-cover",
+    "title": "el-nuro-cabo-blanco"
+  },
+  "el-palo-malaga": {
+    "url": "/images/spots/el-palo-malaga.jpg",
+    "source": "notion-cover",
+    "title": "el-palo-malaga"
+  },
+  "el-yaque": {
+    "url": "/images/spots/el-yaque.jpg",
+    "source": "notion-image-property",
+    "title": "el-yaque"
+  },
+  "elafonisi-crete": {
+    "url": "/images/spots/elafonisi-crete.jpg",
+    "source": "notion-cover",
+    "title": "elafonisi-crete"
+  },
+  "eleuthera": {
+    "url": "/images/spots/eleuthera.jpg",
+    "source": "notion-image-property",
+    "title": "eleuthera"
   },
   "eliat": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNnRffHd5om93C8On4Xsfp4A0PnLzPozYmSDhr5=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Eliat, Israel"
+    "url": "/images/spots/eliat.jpg",
+    "source": "notion-cover",
+    "title": "eliat"
   },
-  "tel-aviv": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipO4qmJugisPgsiJ-7aDEY2yXCoHYJnB22w-yfzO=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Tel Aviv, Israel"
+  "elk-lake-bc": {
+    "url": "/images/spots/elk-lake-bc.jpg",
+    "source": "notion-cover",
+    "title": "elk-lake-bc"
   },
-  "okinawa-nashiro-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMPNkq8YBInRp7pb7L7iN-UqHBrVrP1jxBo2bxa=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Okinawa (Nashiro Beach), Japan"
+  "esposende": {
+    "url": "/images/spots/esposende.jpg",
+    "source": "notion-cover",
+    "title": "esposende"
   },
-  "jiyeh": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOhBBjXTXbi4pE4bEJwGAB02zL4IN2nfVKkqFsR=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Jiyeh, Lebanon"
+  "esquimalt-lagoon-bc": {
+    "url": "/images/spots/esquimalt-lagoon-bc.jpg",
+    "source": "notion-cover",
+    "title": "esquimalt-lagoon-bc"
   },
-  "ras-el-chekka": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOyiFLyTJJvbm4ENrjf68pjKkE0cXcoOPnxuFUJ=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Ras el chekka, Lebanon"
+  "estoril": {
+    "url": "/images/spots/estoril.jpg",
+    "source": "notion-cover",
+    "title": "estoril"
   },
-  "batroun": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipO7KZG3hs5vvYZ7RdE896C9qtKUde0E9d6NWBxK=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Batroun, Lebanon"
+  "exuma": {
+    "url": "/images/spots/exuma.jpg",
+    "source": "notion-cover",
+    "title": "exuma"
   },
-  "jbeil": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMrjxFm2rDQSlcKt58BsZ_yhdJHTIf7Vj9IPSPc=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Jbeil, Lebanon"
+  "faro": {
+    "url": "/images/spots/faro.jpg",
+    "source": "notion-cover",
+    "title": "faro"
   },
-  "kuredo": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPGTtp2ea_wB4LyOnUz206pBnOZC_QpRbgA0F7w=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Kuredo, Maldives"
+  "fehmarn": {
+    "url": "/images/spots/fehmarn.jpg",
+    "source": "notion-cover",
+    "title": "fehmarn"
   },
-  "sun-island": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOglAnEpVwY-HM7N4phIcRRBA9x2ZQKjfpjtpbD=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Sun island, Maldives"
-  },
-  "meeru-island": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP2_Q9Awe4HJAAt-3O5DDEpzT5xN5RA6NvVzP5q=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Meeru island, Maldives"
-  },
-  "olhuveli-island": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPPmob38bsooEHHB-WqHevOGcTVf5y5S1z11MDi=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Olhuveli island, Maldives"
-  },
-  "vilu-reef": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMWhuAk_P30OR5AjI55or9-eV53aVVaslP6YG02=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Vilu reef, Maldives"
-  },
-  "athaiba": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPa_Inm1jnTwGZdJ0vq8-jTiYY6rCY67Xh7uiVc=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Athaiba, Oman"
-  },
-  "kingfisher": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPoCnNHwauyPji5-9FjHPS_JPEoYiEOjzucaNDr=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Kingfisher, Philippines"
-  },
-  "silver-sands-beach-club": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipObSyoR_FixrXYJ65nL3XynS7pY2XDu_ldavjsA=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Silver Sands Beach Club, Saudi Arabia"
-  },
-  "rabigh": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNAMWydGNoxSyVyO90RZAs8qDNsg8A70terTsap=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Rabigh, Saudi Arabia"
-  },
-  "negombo-pearl": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMxInhgg4yWj_inlLjGOMihKg0IAwoZz7zlDu6R=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Negombo (Pearl), Sri Lanka"
-  },
-  "arugam-bay": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipP_mvNxaUVZczt2ZQfcxscH8EYrw3tCHjIJGmOj=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Arugam Bay, Sri Lanka"
-  },
-  "jhunan-chunan": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPj2lNaTgIr0VwlKmJfcatVNORmDXT3JyID7Iu1=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Jhunan (Chunan), Taiwan"
-  },
-  "hua-hin": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOvXYxZhK25yD82Ecj5mkxTYkwV_kkFStGqifVF=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Hua Hin, Thailand"
-  },
-  "koh-samui-chaweng-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipORdLv0xZjTzqewhrkXuctZMsibJanwHji24W3M=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Koh Samui / Chaweng Beach, Thailand"
-  },
-  "koh-samui-lamai-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipORdLv0xZjTzqewhrkXuctZMsibJanwHji24W3M=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Koh Samui / Lamai Beach, Thailand"
-  },
-  "kho-pha-ngan-thong-sala-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOW_Z-MwPaqayl4acUTygP5IggMMEW4dJnAol9d=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Kho Pha Ngan / Thong Sala Beach, Thailand"
-  },
-  "gokova-akyaka": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOwy9n9waJBdHq9L-apQx3eVyNq_LC70K9sJh8E=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Gokova (Akyaka), Turkey"
-  },
-  "alacati": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMjPbLgkcl37gADmukrq5RLUAPvmKkKQakHEnGK=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Alacati, Turkey"
-  },
-  "bitez": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNc4Q8iSl06HqU-_ni5YmYgFCSfZUiBaH5eLUmY=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Bitez, Turkey"
-  },
-  "akyarlar": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOb3PSAHzoOzyxIsUbOZpJfts4CqwhHW5tTg-Oy=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Akyarlar, Turkey"
-  },
-  "wollongong-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNVKvKngI1MooO3qHtanREbC67GHvpQ_OTrZcbm=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Wollongong Beach, United Arab Emirates"
-  },
-  "mui-ne-bay": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMQuWKTTAmtS2KJBlKH0jkgcJ8rBNr7KS5UlBvs=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Mui Ne Bay, Vietnam"
-  },
-  "bac-binh": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOd1fzdLtGTJqvNz3C4J-QlUAOGbQsKneZPrRmz=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Bac Binh, Vietnam"
-  },
-  "hom-ron-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMy_b9uMMzs5_KEB3ZaJqGcpWyoueQHNOlnKvO-=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Hom Ron Beach, Vietnam"
-  },
-  "vung-tau": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipOaRZ7D0--m7r9r_jkGplh8P-avcWo5nI2Wl3dD=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Vung Tau, Vietnam"
-  },
-  "mui-ne-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNMjlFkTKWX2jmI7xc6QSDeSJts9C3DqkmgRw=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Mui Ne Beach, Vietnam"
-  },
-  "melbourne-st-kilda-marina": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipNEOyCjpCTNnGN3JG4usrDVN2ftSFHd0-n8903Y=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Melbourne (St Kilda Marina), Australia"
-  },
-  "wellington": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipM_dnGCU1-hzmsPXqbBUipyIySv4GL3sZVR3Zbs=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Wellington, New Zealand"
+  "fener-bodrum": {
+    "url": "/images/spots/fener-bodrum.jpg",
+    "source": "notion-cover",
+    "title": "fener-bodrum"
   },
   "fisherman-s-hut": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipMEQ1emqOnKXpqlwArT_Q3863g6IzEcwvdbpi-5=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Fisherman's Hut, Aruba"
+    "url": "/images/spots/fisherman-s-hut.jpg",
+    "source": "notion-cover",
+    "title": "fisherman-s-hut"
+  },
+  "fishermens-bay": {
+    "url": "/images/spots/fishermens-bay.jpg",
+    "source": "notion-cover",
+    "title": "fishermens-bay"
+  },
+  "fort-lauderdale-fl": {
+    "url": "/images/spots/fort-lauderdale-fl.jpg",
+    "source": "notion-cover",
+    "title": "fort-lauderdale-fl"
+  },
+  "genova": {
+    "url": "/images/spots/genova.jpg",
+    "source": "notion-cover",
+    "title": "genova"
+  },
+  "gizzeria-calabria": {
+    "url": "/images/spots/gizzeria-calabria.jpg",
+    "source": "notion-cover",
+    "title": "gizzeria-calabria"
+  },
+  "goa": {
+    "url": "/images/spots/goa.jpg",
+    "source": "notion-cover",
+    "title": "goa"
+  },
+  "gokceada-eshelek": {
+    "url": "/images/spots/gokceada-eshelek.jpg",
+    "source": "notion-cover",
+    "title": "gokceada-eshelek"
+  },
+  "gokova-akyaka": {
+    "url": "/images/spots/gokova-akyaka.jpg",
+    "source": "notion-cover",
+    "title": "gokova-akyaka"
+  },
+  "golfe-du-lion": {
+    "url": "/images/spots/golfe-du-lion.jpg",
+    "source": "notion-cover",
+    "title": "golfe-du-lion"
+  },
+  "gordon-beach-bc": {
+    "url": "/images/spots/gordon-beach-bc.jpg",
+    "source": "notion-cover",
+    "title": "gordon-beach-bc"
+  },
+  "gott-bay-tiree-island": {
+    "url": "/images/spots/gott-bay-tiree-island.jpg",
+    "source": "notion-cover",
+    "title": "gott-bay-tiree-island"
+  },
+  "grace-bay": {
+    "url": "/images/spots/grace-bay.jpg",
+    "source": "notion-cover",
+    "title": "grace-bay"
+  },
+  "grado-pinieta": {
+    "url": "/images/spots/grado-pinieta.jpg",
+    "source": "notion-cover",
+    "title": "grado-pinieta"
+  },
+  "grand-cayman": {
+    "url": "/images/spots/grand-cayman.jpg",
+    "source": "notion-cover",
+    "title": "grand-cayman"
+  },
+  "grenada": {
+    "url": "/images/spots/grenada.jpg",
+    "source": "notion-image-property",
+    "title": "grenada"
+  },
+  "guincho": {
+    "url": "/images/spots/guincho.jpg",
+    "source": "notion-cover",
+    "title": "guincho"
+  },
+  "habo-ljung": {
+    "url": "/images/spots/habo-ljung.jpg",
+    "source": "notion-cover",
+    "title": "habo-ljung"
+  },
+  "halifax": {
+    "url": "/images/spots/halifax.jpg",
+    "source": "notion-cover",
+    "title": "halifax"
+  },
+  "hel": {
+    "url": "/images/spots/hel.jpg",
+    "source": "notion-cover",
+    "title": "hel"
+  },
+  "hokkaido-japan": {
+    "url": "/images/spots/hokkaido-japan.jpg",
+    "source": "notion-cover",
+    "title": "hokkaido-japan"
+  },
+  "holguin": {
+    "url": "/images/spots/holguin.jpg",
+    "source": "notion-cover",
+    "title": "holguin"
+  },
+  "hom-ron-beach": {
+    "url": "/images/spots/hom-ron-beach.jpg",
+    "source": "notion-cover",
+    "title": "hom-ron-beach"
+  },
+  "hood-river-gorge-or": {
+    "url": "/images/spots/hood-river-gorge-or.jpg",
+    "source": "notion-image-property",
+    "title": "hood-river-gorge-or"
+  },
+  "hoorn": {
+    "url": "/images/spots/hoorn.jpg",
+    "source": "notion-cover",
+    "title": "hoorn"
+  },
+  "hua-hin": {
+    "url": "/images/spots/hua-hin.jpg",
+    "source": "notion-cover",
+    "title": "hua-hin"
+  },
+  "hurghada": {
+    "url": "/images/spots/hurghada.jpg",
+    "source": "notion-cover",
+    "title": "hurghada"
+  },
+  "hvide-sande": {
+    "url": "/images/spots/hvide-sande.jpg",
+    "source": "notion-cover",
+    "title": "hvide-sande"
+  },
+  "ijmuiden-and-wijk-aan-zee": {
+    "url": "/images/spots/ijmuiden-and-wijk-aan-zee.jpg",
+    "source": "notion-cover",
+    "title": "ijmuiden-and-wijk-aan-zee"
+  },
+  "iles-de-boucherville-qc": {
+    "url": "/images/spots/iles-de-boucherville-qc.jpg",
+    "source": "notion-cover",
+    "title": "iles-de-boucherville-qc"
+  },
+  "iles-de-la-madeleine": {
+    "url": "/images/spots/iles-de-la-madeleine.jpg",
+    "source": "notion-cover",
+    "title": "iles-de-la-madeleine"
+  },
+  "isla-blanca-cancun": {
+    "url": "/images/spots/isla-blanca-cancun.jpg",
+    "source": "notion-cover",
+    "title": "isla-blanca-cancun"
+  },
+  "isla-de-ometepe": {
+    "url": "/images/spots/isla-de-ometepe.jpg",
+    "source": "notion-cover",
+    "title": "isla-de-ometepe"
+  },
+  "islamorada-fl": {
+    "url": "/images/spots/islamorada-fl.jpg",
+    "source": "notion-cover",
+    "title": "islamorada-fl"
+  },
+  "island-view-beach-bc": {
+    "url": "/images/spots/island-view-beach-bc.jpg",
+    "source": "notion-cover",
+    "title": "island-view-beach-bc"
+  },
+  "isole-dello-stagnone": {
+    "url": "/images/spots/isole-dello-stagnone.jpg",
+    "source": "notion-cover",
+    "title": "isole-dello-stagnone"
+  },
+  "jbeil": {
+    "url": "/images/spots/jbeil.jpg",
+    "source": "notion-image-property",
+    "title": "jbeil"
+  },
+  "jebel-ali-beach": {
+    "url": "/images/spots/jebel-ali-beach.jpg",
+    "source": "notion-cover",
+    "title": "jebel-ali-beach"
+  },
+  "jericoacoara": {
+    "url": "/images/spots/jericoacoara.jpg",
+    "source": "notion-cover",
+    "title": "jericoacoara"
+  },
+  "jhunan-chunan": {
+    "url": "/images/spots/jhunan-chunan.jpg",
+    "source": "notion-cover",
+    "title": "jhunan-chunan"
+  },
+  "jinha-beach": {
+    "url": "/images/spots/jinha-beach.jpg",
+    "source": "notion-cover",
+    "title": "jinha-beach"
+  },
+  "jinsan": {
+    "url": "/images/spots/jinsan.jpg",
+    "source": "notion-cover",
+    "title": "jinsan"
+  },
+  "jiyeh": {
+    "url": "/images/spots/jiyeh.jpg",
+    "source": "notion-cover",
+    "title": "jiyeh"
+  },
+  "jupiter-fl": {
+    "url": "/images/spots/jupiter-fl.jpg",
+    "source": "notion-image-property",
+    "title": "jupiter-fl"
+  },
+  "kalpitiya-lagoon": {
+    "url": "/images/spots/kalpitiya-lagoon.jpg",
+    "source": "notion-cover",
+    "title": "kalpitiya-lagoon"
+  },
+  "kampot": {
+    "url": "/images/spots/kampot.jpg",
+    "source": "notion-cover",
+    "title": "kampot"
+  },
+  "kappalady-kalpitya": {
+    "url": "/images/spots/kappalady-kalpitya.jpg",
+    "source": "notion-cover",
+    "title": "kappalady-kalpitya"
+  },
+  "kettle-falls-wa": {
+    "url": "/images/spots/kettle-falls-wa.jpg",
+    "source": "notion-cover",
+    "title": "kettle-falls-wa"
+  },
+  "kho-pha-ngan-thong-sala-beach": {
+    "url": "/images/spots/kho-pha-ngan-thong-sala-beach.jpg",
+    "source": "notion-cover",
+    "title": "kho-pha-ngan-thong-sala-beach"
+  },
+  "kingfisher": {
+    "url": "/images/spots/kingfisher.jpg",
+    "source": "notion-cover",
+    "title": "kingfisher"
+  },
+  "klitmoller": {
+    "url": "/images/spots/klitmoller.jpg",
+    "source": "notion-cover",
+    "title": "klitmoller"
+  },
+  "koh-samui-chaweng-beach": {
+    "url": "/images/spots/koh-samui-chaweng-beach.jpg",
+    "source": "notion-cover",
+    "title": "koh-samui-chaweng-beach"
+  },
+  "koh-samui-lamai-beach": {
+    "url": "/images/spots/koh-samui-lamai-beach.jpg",
+    "source": "notion-cover",
+    "title": "koh-samui-lamai-beach"
+  },
+  "koh-samui-samui-orchid-kitebeach": {
+    "url": "/images/spots/koh-samui-samui-orchid-kitebeach.jpg",
+    "source": "notion-cover",
+    "title": "koh-samui-samui-orchid-kitebeach"
+  },
+  "kootenay-lake-bc": {
+    "url": "/images/spots/kootenay-lake-bc.jpg",
+    "source": "notion-cover",
+    "title": "kootenay-lake-bc"
+  },
+  "kremasti": {
+    "url": "/images/spots/kremasti.jpg",
+    "source": "notion-cover",
+    "title": "kremasti"
+  },
+  "kuatan-pantai-pelindong": {
+    "url": "/images/spots/kuatan-pantai-pelindong.jpg",
+    "source": "notion-cover",
+    "title": "kuatan-pantai-pelindong"
+  },
+  "kuredo": {
+    "url": "/images/spots/kuredo.jpg",
+    "source": "notion-cover",
+    "title": "kuredo"
+  },
+  "la-baie-saguenay": {
+    "url": "/images/spots/la-baie-saguenay.jpg",
+    "source": "notion-cover",
+    "title": "la-baie-saguenay"
+  },
+  "la-malagueta-malaga": {
+    "url": "/images/spots/la-malagueta-malaga.jpg",
+    "source": "notion-cover",
+    "title": "la-malagueta-malaga"
+  },
+  "la-palmyre": {
+    "url": "/images/spots/la-palmyre.jpg",
+    "source": "notion-cover",
+    "title": "la-palmyre"
+  },
+  "la-ventana": {
+    "url": "/images/spots/la-ventana.jpg",
+    "source": "notion-cover",
+    "title": "la-ventana"
+  },
+  "laguna-garzon": {
+    "url": "/images/spots/laguna-garzon.jpg",
+    "source": "notion-cover",
+    "title": "laguna-garzon"
+  },
+  "lahinch": {
+    "url": "/images/spots/lahinch.jpg",
+    "source": "notion-cover",
+    "title": "lahinch"
+  },
+  "lake-of-two-mountains-qc": {
+    "url": "/images/spots/lake-of-two-mountains-qc.jpg",
+    "source": "notion-cover",
+    "title": "lake-of-two-mountains-qc"
+  },
+  "langebaan": {
+    "url": "/images/spots/langebaan.jpg",
+    "source": "notion-cover",
+    "title": "langebaan"
+  },
+  "le-cemara": {
+    "url": "/images/spots/le-cemara.jpg",
+    "source": "notion-cover",
+    "title": "le-cemara"
+  },
+  "le-morne": {
+    "url": "/images/spots/le-morne.jpg",
+    "source": "notion-cover",
+    "title": "le-morne"
+  },
+  "leba": {
+    "url": "/images/spots/leba.jpg",
+    "source": "notion-cover",
+    "title": "leba"
+  },
+  "lisbon": {
+    "url": "/images/spots/lisbon.jpg",
+    "source": "notion-cover",
+    "title": "lisbon"
+  },
+  "littlehampton-beach": {
+    "url": "/images/spots/littlehampton-beach.jpg",
+    "source": "notion-cover",
+    "title": "littlehampton-beach"
+  },
+  "long-beach-bc": {
+    "url": "/images/spots/long-beach-bc.jpg",
+    "source": "notion-cover",
+    "title": "long-beach-bc"
+  },
+  "longniddry": {
+    "url": "/images/spots/longniddry.jpg",
+    "source": "notion-cover",
+    "title": "longniddry"
+  },
+  "los-angeles": {
+    "url": "/images/spots/los-angeles.jpg",
+    "source": "notion-image-property",
+    "title": "los-angeles"
+  },
+  "magong-longmen-beach": {
+    "url": "/images/spots/magong-longmen-beach.jpg",
+    "source": "notion-cover",
+    "title": "magong-longmen-beach"
+  },
+  "malcesine-garda": {
+    "url": "/images/spots/malcesine-garda.jpg",
+    "source": "notion-cover",
+    "title": "malcesine-garda"
+  },
+  "malibu": {
+    "url": "/images/spots/malibu.jpg",
+    "source": "notion-cover",
+    "title": "malibu"
+  },
+  "mancora": {
+    "url": "/images/spots/mancora.jpg",
+    "source": "notion-cover",
+    "title": "mancora"
+  },
+  "mar-del-plata-pinamar": {
+    "url": "/images/spots/mar-del-plata-pinamar.jpg",
+    "source": "notion-cover",
+    "title": "mar-del-plata-pinamar"
+  },
+  "margarita": {
+    "url": "/images/spots/margarita.jpg",
+    "source": "notion-cover",
+    "title": "margarita"
+  },
+  "marina-julia": {
+    "url": "/images/spots/marina-julia.jpg",
+    "source": "notion-cover",
+    "title": "marina-julia"
+  },
+  "marseille": {
+    "url": "/images/spots/marseille.jpg",
+    "source": "notion-cover",
+    "title": "marseille"
+  },
+  "masirah-island-gazebo": {
+    "url": "/images/spots/masirah-island-gazebo.jpg",
+    "source": "notion-cover",
+    "title": "masirah-island-gazebo"
+  },
+  "masirah-island-ras-jazirat": {
+    "url": "/images/spots/masirah-island-ras-jazirat.jpg",
+    "source": "notion-cover",
+    "title": "masirah-island-ras-jazirat"
+  },
+  "masirah-island-sur-masirah": {
+    "url": "/images/spots/masirah-island-sur-masirah.jpg",
+    "source": "notion-cover",
+    "title": "masirah-island-sur-masirah"
+  },
+  "matanzas": {
+    "url": "/images/spots/matanzas.jpg",
+    "source": "notion-image-property",
+    "title": "matanzas"
+  },
+  "maui": {
+    "url": "/images/spots/maui.jpg",
+    "source": "notion-image-property",
+    "title": "maui"
   },
   "mc-donald-s-beach": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipPu5ITWEF6vqZem5n4DuBb3pPMvP8BCj22wKsbo=w1920-h1080-k-no",
-    "source": "google_maps",
-    "title": "Mc Donald's beach, Kuwait"
+    "url": "/images/spots/mc-donald-s-beach.jpg",
+    "source": "notion-image-property",
+    "title": "mc-donald-s-beach"
+  },
+  "medemblik": {
+    "url": "/images/spots/medemblik.jpg",
+    "source": "notion-cover",
+    "title": "medemblik"
+  },
+  "meeru-island": {
+    "url": "/images/spots/meeru-island.jpg",
+    "source": "notion-cover",
+    "title": "meeru-island"
+  },
+  "melbourne-st-kilda-marina": {
+    "url": "/images/spots/melbourne-st-kilda-marina.jpg",
+    "source": "notion-cover",
+    "title": "melbourne-st-kilda-marina"
+  },
+  "metabetchouan-lac-croix": {
+    "url": "/images/spots/metabetchouan-lac-croix.jpg",
+    "source": "notion-cover",
+    "title": "metabetchouan-lac-croix"
+  },
+  "miami": {
+    "url": "/images/spots/miami.jpg",
+    "source": "notion-image-property",
+    "title": "miami"
+  },
+  "mikonos": {
+    "url": "/images/spots/mikonos.jpg",
+    "source": "notion-cover",
+    "title": "mikonos"
+  },
+  "monnickendam": {
+    "url": "/images/spots/monnickendam.jpg",
+    "source": "notion-cover",
+    "title": "monnickendam"
+  },
+  "montevideo-playa-la-estacada": {
+    "url": "/images/spots/montevideo-playa-la-estacada.jpg",
+    "source": "notion-cover",
+    "title": "montevideo-playa-la-estacada"
+  },
+  "mosque": {
+    "url": "/images/spots/mosque.jpg",
+    "source": "notion-cover",
+    "title": "mosque"
+  },
+  "mui-ne-bay": {
+    "url": "/images/spots/mui-ne-bay.jpg",
+    "source": "notion-cover",
+    "title": "mui-ne-bay"
+  },
+  "mui-ne-beach": {
+    "url": "/images/spots/mui-ne-beach.jpg",
+    "source": "notion-cover",
+    "title": "mui-ne-beach"
+  },
+  "muiderberg": {
+    "url": "/images/spots/muiderberg.jpg",
+    "source": "notion-cover",
+    "title": "muiderberg"
+  },
+  "muizenberg": {
+    "url": "/images/spots/muizenberg.jpg",
+    "source": "notion-cover",
+    "title": "muizenberg"
+  },
+  "najomtien-blue-lagoon": {
+    "url": "/images/spots/najomtien-blue-lagoon.jpg",
+    "source": "notion-cover",
+    "title": "najomtien-blue-lagoon"
+  },
+  "nassau": {
+    "url": "/images/spots/nassau.jpg",
+    "source": "notion-cover",
+    "title": "nassau"
+  },
+  "naxos-glyfada": {
+    "url": "/images/spots/naxos-glyfada.jpg",
+    "source": "notion-cover",
+    "title": "naxos-glyfada"
+  },
+  "negombo-pearl": {
+    "url": "/images/spots/negombo-pearl.jpg",
+    "source": "notion-cover",
+    "title": "negombo-pearl"
+  },
+  "newe-yam-beach": {
+    "url": "/images/spots/newe-yam-beach.jpg",
+    "source": "notion-cover",
+    "title": "newe-yam-beach"
+  },
+  "nimpkish-lake-bc": {
+    "url": "/images/spots/nimpkish-lake-bc.jpg",
+    "source": "notion-cover",
+    "title": "nimpkish-lake-bc"
+  },
+  "nitinat-lake-bc": {
+    "url": "/images/spots/nitinat-lake-bc.jpg",
+    "source": "notion-cover",
+    "title": "nitinat-lake-bc"
+  },
+  "noordwijk": {
+    "url": "/images/spots/noordwijk.jpg",
+    "source": "notion-cover",
+    "title": "noordwijk"
+  },
+  "nootka-island": {
+    "url": "/images/spots/nootka-island.jpg",
+    "source": "notion-cover",
+    "title": "nootka-island"
+  },
+  "nordemey": {
+    "url": "/images/spots/nordemey.jpg",
+    "source": "notion-cover",
+    "title": "nordemey"
+  },
+  "north-frigate-bay": {
+    "url": "/images/spots/north-frigate-bay.jpg",
+    "source": "notion-image-property",
+    "title": "north-frigate-bay"
+  },
+  "nyali": {
+    "url": "/images/spots/nyali.jpg",
+    "source": "notion-cover",
+    "title": "nyali"
+  },
+  "okinawa-nashiro-beach": {
+    "url": "/images/spots/okinawa-nashiro-beach.jpg",
+    "source": "notion-cover",
+    "title": "okinawa-nashiro-beach"
+  },
+  "okinawa-tori-beach": {
+    "url": "/images/spots/okinawa-tori-beach.jpg",
+    "source": "notion-cover",
+    "title": "okinawa-tori-beach"
+  },
+  "olhuveli-island": {
+    "url": "/images/spots/olhuveli-island.jpg",
+    "source": "notion-cover",
+    "title": "olhuveli-island"
+  },
+  "orient-bay": {
+    "url": "/images/spots/orient-bay.jpg",
+    "source": "notion-image-property",
+    "title": "orient-bay"
+  },
+  "pacasmayo": {
+    "url": "/images/spots/pacasmayo.jpg",
+    "source": "notion-cover",
+    "title": "pacasmayo"
+  },
+  "palm-islands": {
+    "url": "/images/spots/palm-islands.jpg",
+    "source": "notion-cover",
+    "title": "palm-islands"
+  },
+  "pantai-balok-beach": {
+    "url": "/images/spots/pantai-balok-beach.jpg",
+    "source": "notion-cover",
+    "title": "pantai-balok-beach"
+  },
+  "paracuru": {
+    "url": "/images/spots/paracuru.jpg",
+    "source": "notion-cover",
+    "title": "paracuru"
+  },
+  "parc-national-oka": {
+    "url": "/images/spots/parc-national-oka.jpg",
+    "source": "notion-cover",
+    "title": "parc-national-oka"
+  },
+  "paros": {
+    "url": "/images/spots/paros.jpg",
+    "source": "notion-cover",
+    "title": "paros"
+  },
+  "pedasi-playa-aerenal": {
+    "url": "/images/spots/pedasi-playa-aerenal.jpg",
+    "source": "notion-cover",
+    "title": "pedasi-playa-aerenal"
+  },
+  "peljesac": {
+    "url": "/images/spots/peljesac.jpg",
+    "source": "notion-cover",
+    "title": "peljesac"
+  },
+  "penhors": {
+    "url": "/images/spots/penhors.jpg",
+    "source": "notion-cover",
+    "title": "penhors"
+  },
+  "peniche": {
+    "url": "/images/spots/peniche.jpg",
+    "source": "notion-cover",
+    "title": "peniche"
+  },
+  "perth-pelican-point": {
+    "url": "/images/spots/perth-pelican-point.jpg",
+    "source": "notion-cover",
+    "title": "perth-pelican-point"
+  },
+  "pervolia-larnaca": {
+    "url": "/images/spots/pervolia-larnaca.jpg",
+    "source": "notion-image-property",
+    "title": "pervolia-larnaca"
+  },
+  "phu-quy-island-lagoon": {
+    "url": "/images/spots/phu-quy-island-lagoon.jpg",
+    "source": "notion-cover",
+    "title": "phu-quy-island-lagoon"
+  },
+  "phu-quy-island-skate-park": {
+    "url": "/images/spots/phu-quy-island-skate-park.jpg",
+    "source": "notion-cover",
+    "title": "phu-quy-island-skate-park"
+  },
+  "phuket-bang-tao-beach": {
+    "url": "/images/spots/phuket-bang-tao-beach.jpg",
+    "source": "notion-cover",
+    "title": "phuket-bang-tao-beach"
+  },
+  "pipers-lagoon-bc": {
+    "url": "/images/spots/pipers-lagoon-bc.jpg",
+    "source": "notion-cover",
+    "title": "pipers-lagoon-bc"
+  },
+  "pirlanta": {
+    "url": "/images/spots/pirlanta.jpg",
+    "source": "notion-cover",
+    "title": "pirlanta"
+  },
+  "pirlanta-beach": {
+    "url": "/images/spots/pirlanta-beach.jpg",
+    "source": "notion-cover",
+    "title": "pirlanta-beach"
+  },
+  "plage-des-cantons": {
+    "url": "/images/spots/plage-des-cantons.jpg",
+    "source": "notion-cover",
+    "title": "plage-des-cantons"
+  },
+  "playas-el-palo-malaga": {
+    "url": "/images/spots/playas-el-palo-malaga.jpg",
+    "source": "notion-cover",
+    "title": "playas-el-palo-malaga"
+  },
+  "poleg": {
+    "url": "/images/spots/poleg.jpg",
+    "source": "notion-cover",
+    "title": "poleg"
+  },
+  "popoyo": {
+    "url": "/images/spots/popoyo.jpg",
+    "source": "notion-cover",
+    "title": "popoyo"
+  },
+  "port-alberni": {
+    "url": "/images/spots/port-alberni.jpg",
+    "source": "notion-cover",
+    "title": "port-alberni"
+  },
+  "portugal-bay-karaitivu": {
+    "url": "/images/spots/portugal-bay-karaitivu.jpg",
+    "source": "notion-cover",
+    "title": "portugal-bay-karaitivu"
+  },
+  "pottuvil-point": {
+    "url": "/images/spots/pottuvil-point.jpg",
+    "source": "notion-cover",
+    "title": "pottuvil-point"
+  },
+  "progreso": {
+    "url": "/images/spots/progreso.jpg",
+    "source": "notion-image-property",
+    "title": "progreso"
+  },
+  "providenciales": {
+    "url": "/images/spots/providenciales.jpg",
+    "source": "notion-image-property",
+    "title": "providenciales"
+  },
+  "puerto-madryn": {
+    "url": "/images/spots/puerto-madryn.jpg",
+    "source": "notion-image-property",
+    "title": "puerto-madryn"
+  },
+  "puerto-velas": {
+    "url": "/images/spots/puerto-velas.jpg",
+    "source": "notion-image-property",
+    "title": "puerto-velas"
+  },
+  "puerto-velero-santa-veronica": {
+    "url": "/images/spots/puerto-velero-santa-veronica.jpg",
+    "source": "notion-image-property",
+    "title": "puerto-velero-santa-veronica"
+  },
+  "pui-o-beach": {
+    "url": "/images/spots/pui-o-beach.jpg",
+    "source": "notion-cover",
+    "title": "pui-o-beach"
+  },
+  "punta-del-este": {
+    "url": "/images/spots/punta-del-este.jpg",
+    "source": "notion-cover",
+    "title": "punta-del-este"
+  },
+  "punta-san-carlos": {
+    "url": "/images/spots/punta-san-carlos.jpg",
+    "source": "notion-image-property",
+    "title": "punta-san-carlos"
+  },
+  "rabigh": {
+    "url": "/images/spots/rabigh.jpg",
+    "source": "notion-cover",
+    "title": "rabigh"
+  },
+  "rak": {
+    "url": "/images/spots/rak.jpg",
+    "source": "notion-cover",
+    "title": "rak"
+  },
+  "ras-al-hadd-lagoon": {
+    "url": "/images/spots/ras-al-hadd-lagoon.jpg",
+    "source": "notion-cover",
+    "title": "ras-al-hadd-lagoon"
+  },
+  "ras-el-chekka": {
+    "url": "/images/spots/ras-el-chekka.jpg",
+    "source": "notion-cover",
+    "title": "ras-el-chekka"
+  },
+  "ras-el-jebel": {
+    "url": "/images/spots/ras-el-jebel.jpg",
+    "source": "notion-cover",
+    "title": "ras-el-jebel"
+  },
+  "ras-sudr": {
+    "url": "/images/spots/ras-sudr.jpg",
+    "source": "notion-cover",
+    "title": "ras-sudr"
+  },
+  "rhodes": {
+    "url": "/images/spots/rhodes.jpg",
+    "source": "notion-cover",
+    "title": "rhodes"
+  },
+  "ria-de-alvor": {
+    "url": "/images/spots/ria-de-alvor.jpg",
+    "source": "notion-cover",
+    "title": "ria-de-alvor"
+  },
+  "rio-grande": {
+    "url": "/images/spots/rio-grande.jpg",
+    "source": "notion-image-property",
+    "title": "rio-grande"
+  },
+  "roatan": {
+    "url": "/images/spots/roatan.jpg",
+    "source": "notion-image-property",
+    "title": "roatan"
+  },
+  "romo": {
+    "url": "/images/spots/romo.jpg",
+    "source": "notion-image-property",
+    "title": "romo"
+  },
+  "rosses-point": {
+    "url": "/images/spots/rosses-point.jpg",
+    "source": "notion-cover",
+    "title": "rosses-point"
+  },
+  "sabunike-nin": {
+    "url": "/images/spots/sabunike-nin.jpg",
+    "source": "notion-cover",
+    "title": "sabunike-nin"
+  },
+  "safaga": {
+    "url": "/images/spots/safaga.jpg",
+    "source": "notion-cover",
+    "title": "safaga"
+  },
+  "sainte-anne-des-plaines": {
+    "url": "/images/spots/sainte-anne-des-plaines.jpg",
+    "source": "notion-cover",
+    "title": "sainte-anne-des-plaines"
+  },
+  "sajuwan": {
+    "url": "/images/spots/sajuwan.jpg",
+    "source": "notion-cover",
+    "title": "sajuwan"
+  },
+  "sal": {
+    "url": "/images/spots/sal.jpg",
+    "source": "notion-cover",
+    "title": "sal"
+  },
+  "salinas": {
+    "url": "/images/spots/salinas.jpg",
+    "source": "notion-cover",
+    "title": "salinas"
+  },
+  "san-andres-co": {
+    "url": "/images/spots/san-andres-co.jpg",
+    "source": "notion-cover",
+    "title": "san-andres-co"
+  },
+  "san-andres-pe": {
+    "url": "/images/spots/san-andres-pe.jpg",
+    "source": "notion-image-property",
+    "title": "san-andres-pe"
+  },
+  "san-blas": {
+    "url": "/images/spots/san-blas.jpg",
+    "source": "notion-cover",
+    "title": "san-blas"
+  },
+  "san-clemente-del-tuyu": {
+    "url": "/images/spots/san-clemente-del-tuyu.jpg",
+    "source": "notion-cover",
+    "title": "san-clemente-del-tuyu"
+  },
+  "san-francisco-ocean-beach": {
+    "url": "/images/spots/san-francisco-ocean-beach.jpg",
+    "source": "notion-cover",
+    "title": "san-francisco-ocean-beach"
+  },
+  "san-juan-punta-las-marias": {
+    "url": "/images/spots/san-juan-punta-las-marias.jpg",
+    "source": "notion-cover",
+    "title": "san-juan-punta-las-marias"
+  },
+  "san-pere-pescador": {
+    "url": "/images/spots/san-pere-pescador.jpg",
+    "source": "notion-cover",
+    "title": "san-pere-pescador"
+  },
+  "san-teodoro-la-cinta": {
+    "url": "/images/spots/san-teodoro-la-cinta.jpg",
+    "source": "notion-cover",
+    "title": "san-teodoro-la-cinta"
+  },
+  "sandbanks": {
+    "url": "/images/spots/sandbanks.jpg",
+    "source": "notion-image-property",
+    "title": "sandbanks"
+  },
+  "sandy-beach": {
+    "url": "/images/spots/sandy-beach.jpg",
+    "source": "notion-cover",
+    "title": "sandy-beach"
+  },
+  "santa-cruz-tenerife": {
+    "url": "/images/spots/santa-cruz-tenerife.jpg",
+    "source": "notion-cover",
+    "title": "santa-cruz-tenerife"
+  },
+  "santa-marianita": {
+    "url": "/images/spots/santa-marianita.jpg",
+    "source": "notion-cover",
+    "title": "santa-marianita"
+  },
+  "santa-marinella": {
+    "url": "/images/spots/santa-marinella.jpg",
+    "source": "notion-cover",
+    "title": "santa-marinella"
+  },
+  "sardinia-porto-botte": {
+    "url": "/images/spots/sardinia-porto-botte.jpg",
+    "source": "notion-cover",
+    "title": "sardinia-porto-botte"
+  },
+  "sardinia-porto-pollo": {
+    "url": "/images/spots/sardinia-porto-pollo.jpg",
+    "source": "notion-cover",
+    "title": "sardinia-porto-pollo"
+  },
+  "sarenal-mallorca": {
+    "url": "/images/spots/sarenal-mallorca.jpg",
+    "source": "notion-cover",
+    "title": "sarenal-mallorca"
+  },
+  "savannes-bay": {
+    "url": "/images/spots/savannes-bay.jpg",
+    "source": "notion-cover",
+    "title": "savannes-bay"
+  },
+  "scheveningen": {
+    "url": "/images/spots/scheveningen.jpg",
+    "source": "notion-cover",
+    "title": "scheveningen"
+  },
+  "seco-island": {
+    "url": "/images/spots/seco-island.jpg",
+    "source": "notion-cover",
+    "title": "seco-island"
+  },
+  "shaiba": {
+    "url": "/images/spots/shaiba.jpg",
+    "source": "notion-cover",
+    "title": "shaiba"
+  },
+  "sharm-el-sheikh": {
+    "url": "/images/spots/sharm-el-sheikh.jpg",
+    "source": "notion-cover",
+    "title": "sharm-el-sheikh"
+  },
+  "shippagan": {
+    "url": "/images/spots/shippagan.jpg",
+    "source": "notion-cover",
+    "title": "shippagan"
+  },
+  "sicily-marsala": {
+    "url": "/images/spots/sicily-marsala.jpg",
+    "source": "notion-cover",
+    "title": "sicily-marsala"
+  },
+  "sicily-mondello": {
+    "url": "/images/spots/sicily-mondello.jpg",
+    "source": "notion-cover",
+    "title": "sicily-mondello"
+  },
+  "sicily-portopalo": {
+    "url": "/images/spots/sicily-portopalo.jpg",
+    "source": "notion-cover",
+    "title": "sicily-portopalo"
+  },
+  "sicily-puzziteddu": {
+    "url": "/images/spots/sicily-puzziteddu.jpg",
+    "source": "notion-cover",
+    "title": "sicily-puzziteddu"
+  },
+  "silver-sands-beach-club": {
+    "url": "/images/spots/silver-sands-beach-club.jpg",
+    "source": "notion-image-property",
+    "title": "silver-sands-beach-club"
+  },
+  "sisal-yucatan": {
+    "url": "/images/spots/sisal-yucatan.jpg",
+    "source": "notion-cover",
+    "title": "sisal-yucatan"
+  },
+  "skerries": {
+    "url": "/images/spots/skerries.jpg",
+    "source": "notion-image-property",
+    "title": "skerries"
+  },
+  "socotra-island": {
+    "url": "/images/spots/socotra-island.jpg",
+    "source": "notion-cover",
+    "title": "socotra-island"
+  },
+  "sour-south": {
+    "url": "/images/spots/sour-south.jpg",
+    "source": "notion-cover",
+    "title": "sour-south"
+  },
+  "south-corniche": {
+    "url": "/images/spots/south-corniche.jpg",
+    "source": "notion-cover",
+    "title": "south-corniche"
+  },
+  "south-padre-tx": {
+    "url": "/images/spots/south-padre-tx.jpg",
+    "source": "notion-image-property",
+    "title": "south-padre-tx"
+  },
+  "squamish": {
+    "url": "/images/spots/squamish.jpg",
+    "source": "notion-image-property",
+    "title": "squamish"
+  },
+  "st-croix": {
+    "url": "/images/spots/st-croix.jpg",
+    "source": "notion-cover",
+    "title": "st-croix"
+  },
+  "st-francois": {
+    "url": "/images/spots/st-francois.jpg",
+    "source": "notion-image-property",
+    "title": "st-francois"
+  },
+  "st-peter-ordings": {
+    "url": "/images/spots/st-peter-ordings.jpg",
+    "source": "notion-cover",
+    "title": "st-peter-ordings"
+  },
+  "st-timothy-beach-qc": {
+    "url": "/images/spots/st-timothy-beach-qc.jpg",
+    "source": "notion-cover",
+    "title": "st-timothy-beach-qc"
+  },
+  "st-vincent": {
+    "url": "/images/spots/st-vincent.jpg",
+    "source": "notion-cover",
+    "title": "st-vincent"
+  },
+  "stavanger": {
+    "url": "/images/spots/stavanger.jpg",
+    "source": "notion-cover",
+    "title": "stavanger"
+  },
+  "stavoren": {
+    "url": "/images/spots/stavoren.jpg",
+    "source": "notion-cover",
+    "title": "stavoren"
+  },
+  "ste-anne": {
+    "url": "/images/spots/ste-anne.jpg",
+    "source": "notion-image-property",
+    "title": "ste-anne"
+  },
+  "sun-island": {
+    "url": "/images/spots/sun-island.jpg",
+    "source": "notion-cover",
+    "title": "sun-island"
+  },
+  "swinoujscie": {
+    "url": "/images/spots/swinoujscie.jpg",
+    "source": "notion-cover",
+    "title": "swinoujscie"
+  },
+  "sydney-dolls-point": {
+    "url": "/images/spots/sydney-dolls-point.jpg",
+    "source": "notion-cover",
+    "title": "sydney-dolls-point"
+  },
+  "sydney-long-reef-beach": {
+    "url": "/images/spots/sydney-long-reef-beach.jpg",
+    "source": "notion-cover",
+    "title": "sydney-long-reef-beach"
+  },
+  "sylt": {
+    "url": "/images/spots/sylt.jpg",
+    "source": "notion-cover",
+    "title": "sylt"
+  },
+  "taiba-ceara": {
+    "url": "/images/spots/taiba-ceara.jpg",
+    "source": "notion-cover",
+    "title": "taiba-ceara"
+  },
+  "tarifa": {
+    "url": "/images/spots/tarifa.jpg",
+    "source": "notion-cover",
+    "title": "tarifa"
+  },
+  "tel-aviv": {
+    "url": "/images/spots/tel-aviv.jpg",
+    "source": "notion-cover",
+    "title": "tel-aviv"
+  },
+  "tenerife": {
+    "url": "/images/spots/tenerife.jpg",
+    "source": "notion-cover",
+    "title": "tenerife"
+  },
+  "the-secret-beach": {
+    "url": "/images/spots/the-secret-beach.jpg",
+    "source": "notion-cover",
+    "title": "the-secret-beach"
+  },
+  "tripoli-canaria": {
+    "url": "/images/spots/tripoli-canaria.jpg",
+    "source": "notion-cover",
+    "title": "tripoli-canaria"
+  },
+  "tulum-pueblo": {
+    "url": "/images/spots/tulum-pueblo.jpg",
+    "source": "notion-cover",
+    "title": "tulum-pueblo"
+  },
+  "umdloti-beach": {
+    "url": "/images/spots/umdloti-beach.jpg",
+    "source": "notion-cover",
+    "title": "umdloti-beach"
+  },
+  "union-island": {
+    "url": "/images/spots/union-island.jpg",
+    "source": "notion-image-property",
+    "title": "union-island"
+  },
+  "vancouver-island": {
+    "url": "/images/spots/vancouver-island.jpg",
+    "source": "notion-cover",
+    "title": "vancouver-island"
+  },
+  "venise-en-quebec": {
+    "url": "/images/spots/venise-en-quebec.jpg",
+    "source": "notion-cover",
+    "title": "venise-en-quebec"
+  },
+  "vilu-reef": {
+    "url": "/images/spots/vilu-reef.jpg",
+    "source": "notion-cover",
+    "title": "vilu-reef"
+  },
+  "virginia-beach": {
+    "url": "/images/spots/virginia-beach.jpg",
+    "source": "notion-cover",
+    "title": "virginia-beach"
+  },
+  "vung-tau": {
+    "url": "/images/spots/vung-tau.jpg",
+    "source": "notion-cover",
+    "title": "vung-tau"
+  },
+  "wadi-lahami": {
+    "url": "/images/spots/wadi-lahami.jpg",
+    "source": "notion-cover",
+    "title": "wadi-lahami"
+  },
+  "warnemunde-germany": {
+    "url": "/images/spots/warnemunde-germany.jpg",
+    "source": "notion-cover",
+    "title": "warnemunde-germany"
+  },
+  "watamu": {
+    "url": "/images/spots/watamu.jpg",
+    "source": "notion-cover",
+    "title": "watamu"
+  },
+  "wellington": {
+    "url": "/images/spots/wellington.jpg",
+    "source": "notion-cover",
+    "title": "wellington"
+  },
+  "wenchang": {
+    "url": "/images/spots/wenchang.jpg",
+    "source": "notion-cover",
+    "title": "wenchang"
+  },
+  "weston-super-mare": {
+    "url": "/images/spots/weston-super-mare.jpg",
+    "source": "notion-cover",
+    "title": "weston-super-mare"
+  },
+  "willows-beach-bc": {
+    "url": "/images/spots/willows-beach-bc.jpg",
+    "source": "notion-cover",
+    "title": "willows-beach-bc"
+  },
+  "wollongong-beach": {
+    "url": "/images/spots/wollongong-beach.jpg",
+    "source": "notion-cover",
+    "title": "wollongong-beach"
+  },
+  "wrightsville-sullivan-s-island-sc": {
+    "url": "/images/spots/wrightsville-sullivan-s-island-sc.jpg",
+    "source": "notion-image-property",
+    "title": "wrightsville-sullivan-s-island-sc"
+  },
+  "yalikavak": {
+    "url": "/images/spots/yalikavak.jpg",
+    "source": "notion-cover",
+    "title": "yalikavak"
+  },
+  "yas-island-yas-abu-dhabi": {
+    "url": "/images/spots/yas-island-yas-abu-dhabi.jpg",
+    "source": "notion-cover",
+    "title": "yas-island-yas-abu-dhabi"
+  },
+  "yilan-neibi-beach": {
+    "url": "/images/spots/yilan-neibi-beach.jpg",
+    "source": "notion-cover",
+    "title": "yilan-neibi-beach"
+  },
+  "zadar": {
+    "url": "/images/spots/zadar.jpg",
+    "source": "notion-cover",
+    "title": "zadar"
+  },
+  "zandvoort": {
+    "url": "/images/spots/zandvoort.jpg",
+    "source": "notion-cover",
+    "title": "zandvoort"
+  },
+  "zanzibar": {
+    "url": "/images/spots/zanzibar.jpg",
+    "source": "notion-cover",
+    "title": "zanzibar"
+  },
+  "zour-beach": {
+    "url": "/images/spots/zour-beach.jpg",
+    "source": "notion-cover",
+    "title": "zour-beach"
   }
 }
