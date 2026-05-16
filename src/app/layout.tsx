@@ -95,7 +95,7 @@ export default function RootLayout({
             so the link element is the cleanest approach here. */}
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=account_circle,add,add_circle,air,arrow_back,arrow_forward,arrow_outward,calendar_today,check_circle,chevron_left,chevron_right,close,cloud_off,date_range,delete,edit,event,event_busy,event_repeat,expand_more,explore,favorite,filter_alt_off,flight,flight_takeoff,groups,history,home,kitesurfing,location_on,mail,map,north_east,notifications_active,open_in_new,payments,person,pin_drop,place,progress_activity,public,rate_review,refresh,sailing,save,savings,search,send,share,snooze,speed,star,star_half,sunny,thumb_up,trending_up,tune,waves,zoom_in,zoom_out&display=swap"
           rel="stylesheet"
         />
       </head>

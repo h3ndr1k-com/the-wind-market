@@ -37,9 +37,18 @@ export async function GET(request: Request) {
     const spots = getSpotsByIds(parsed.data.spotIds);
     const forecasts = await fetchAllWindForecasts(spots);
 
+    // Strip fields the homepage never consumes (temperatureC, precipitationMm).
+    // The spot detail page fetches wind server-side via fetchAllWindForecasts —
+    // it never hits this route, so trimming here is safe.
+    // Saves ~35% of the JSON payload (removes 2 of 6 fields per hourly entry).
     const data: Record<string, unknown> = {};
     forecasts.forEach((hourly, spotId) => {
-      data[spotId] = hourly;
+      data[spotId] = hourly.map(({ time, windSpeedKts, windDirectionDeg, gustSpeedKts }) => ({
+        time,
+        windSpeedKts,
+        windDirectionDeg,
+        gustSpeedKts,
+      }));
     });
 
     return NextResponse.json({ forecasts: data });

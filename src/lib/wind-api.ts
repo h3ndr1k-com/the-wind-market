@@ -54,7 +54,7 @@ function buildForecastUrl(lat: number, lon: number, model: string | null): strin
   url.searchParams.set("longitude", lon.toString());
   url.searchParams.set("hourly", "wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation");
   url.searchParams.set("wind_speed_unit", "kn");
-  url.searchParams.set("forecast_days", "16");
+  url.searchParams.set("forecast_days", "14");
   // Spot-local times: `h.time` is "YYYY-MM-DDTHH:mm" in the spot's local zone.
   // All downstream code filters daytime by splitting the hour out of the string,
   // so this is the correct zone — using "UTC" previously mis-filtered daytime
