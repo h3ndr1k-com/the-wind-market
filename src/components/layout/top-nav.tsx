@@ -31,17 +31,25 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
     }));
   };
 
-  // Close popover on outside click
+  // Close popover on outside click. Listen to both pointerdown (mouse + touch)
+  // and keydown so Escape also dismisses — iOS Safari fires synthesized
+  // mousedown for taps, but pointerdown is the modern unified event.
   useEffect(() => {
-    function handleClick(e: MouseEvent) {
+    if (!alertOpen) return;
+    function handlePointer(e: PointerEvent) {
       if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         setAlertOpen(false);
       }
     }
-    if (alertOpen) {
-      document.addEventListener("mousedown", handleClick);
-      return () => document.removeEventListener("mousedown", handleClick);
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setAlertOpen(false);
     }
+    document.addEventListener("pointerdown", handlePointer);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointer);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, [alertOpen]);
 
   return (
@@ -120,16 +128,20 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           </button>
 
           {alertOpen && (
-            <div className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-1rem))] glass-card rounded-xl border border-outline-variant/20 shadow-xl p-4 space-y-3">
-              <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
+            <div
+              role="dialog"
+              aria-label="Alert settings"
+              className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-1rem))] glass-card rounded-xl border border-outline-variant/20 shadow-xl p-3 sm:p-4 space-y-1"
+            >
+              <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant px-1 pb-1">
                 Set Alerts
               </h4>
-              <label className="flex items-center gap-3 cursor-pointer group">
+              <label className="flex items-center gap-3 cursor-pointer group min-h-[44px] px-1 py-2 -mx-1 rounded-lg active:bg-surface-container-high/60">
                 <input
                   type="checkbox"
                   checked={alertWind}
                   onChange={(e) => setAlert("alertWind", e.target.checked)}
-                  className="w-4 h-4 rounded border-outline-variant accent-primary"
+                  className="w-5 h-5 rounded border-outline-variant accent-primary shrink-0"
                 />
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-tertiary text-lg">air</span>
@@ -138,12 +150,12 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
                   </span>
                 </div>
               </label>
-              <label className="flex items-center gap-3 cursor-pointer group">
+              <label className="flex items-center gap-3 cursor-pointer group min-h-[44px] px-1 py-2 -mx-1 rounded-lg active:bg-surface-container-high/60">
                 <input
                   type="checkbox"
                   checked={alertWindValue}
                   onChange={(e) => setAlert("alertWindValue", e.target.checked)}
-                  className="w-4 h-4 rounded border-outline-variant accent-primary"
+                  className="w-5 h-5 rounded border-outline-variant accent-primary shrink-0"
                 />
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-tertiary text-lg">savings</span>
@@ -152,12 +164,12 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
                   </span>
                 </div>
               </label>
-              <label className="flex items-center gap-3 cursor-pointer group">
+              <label className="flex items-center gap-3 cursor-pointer group min-h-[44px] px-1 py-2 -mx-1 rounded-lg active:bg-surface-container-high/60">
                 <input
                   type="checkbox"
                   checked={alertFlight}
                   onChange={(e) => setAlert("alertFlight", e.target.checked)}
-                  className="w-4 h-4 rounded border-outline-variant accent-primary"
+                  className="w-5 h-5 rounded border-outline-variant accent-primary shrink-0"
                 />
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-tertiary text-lg">flight</span>
@@ -169,7 +181,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
               <Link
                 href="/profile#alerts"
                 onClick={() => setAlertOpen(false)}
-                className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-outline-variant/15 text-[11px] font-bold uppercase tracking-widest text-primary hover:text-primary/80 transition-colors"
+                className="flex items-center justify-between gap-2 mt-2 pt-3 border-t border-outline-variant/15 text-[11px] font-bold uppercase tracking-widest text-primary hover:text-primary/80 transition-colors min-h-[44px]"
               >
                 <span>Configure thresholds</span>
                 <span className="material-symbols-outlined text-base">arrow_forward</span>

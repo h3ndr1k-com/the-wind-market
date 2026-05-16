@@ -39,7 +39,7 @@ export function AlertSubscribeButton({ minStars = 4 }: { minStars?: number }) {
     <button
       onClick={subscribe}
       disabled={state === "saving" || state === "saved"}
-      className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[11px] font-bold tracking-widest uppercase transition-all ${
+      className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg text-[11px] font-bold tracking-widest uppercase transition-all ${
         state === "saved"
           ? "bg-primary/10 text-primary border border-primary/30"
           : "border border-outline-variant/30 bg-surface-container-highest/20 text-on-surface-variant hover:bg-surface-container-highest/40"

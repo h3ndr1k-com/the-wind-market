@@ -80,7 +80,11 @@ export function SpotAlertButton({
 
   if (!mounted) return null;
 
-  const pad = size === "sm" ? "px-3 py-1.5" : "px-4 py-2";
+  // min-h-[44px] enforces a WCAG-compliant tap target on mobile even though
+  // the visual height stays close to the original (text-[11px] is tiny). The
+  // inline-flex+items-center centers the label vertically inside the bigger
+  // hit area, so the button looks unchanged but is actually tappable.
+  const pad = size === "sm" ? "px-3 py-2 min-h-[40px]" : "px-4 py-2.5 min-h-[44px]";
   const fontSize = size === "sm" ? "text-[11px]" : "text-xs";
 
   // Expanded form state: show inline controls for threshold input.
@@ -126,13 +130,13 @@ export function SpotAlertButton({
           <button
             onClick={submit}
             disabled={!priceInput && !windStarsInput}
-            className="flex-1 px-3 py-1.5 rounded bg-primary text-on-primary text-[11px] font-bold uppercase tracking-widest disabled:opacity-40"
+            className="flex-1 inline-flex items-center justify-center px-3 py-2 min-h-[44px] rounded bg-primary text-on-primary text-[11px] font-bold uppercase tracking-widest disabled:opacity-40"
           >
             Save alert
           </button>
           <button
             onClick={() => setState("idle")}
-            className="px-3 py-1.5 rounded text-[11px] text-on-surface-variant hover:text-on-surface"
+            className="inline-flex items-center justify-center px-3 py-2 min-h-[44px] rounded text-[11px] text-on-surface-variant hover:text-on-surface"
           >
             Cancel
           </button>
