@@ -13,6 +13,7 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { HeroSection } from "@/components/home/hero-section";
 import { TrendingSpots } from "@/components/home/trending-spots";
+import { ClimatologyExplorer } from "@/components/home/climatology-explorer";
 import { RoiLeaderboard } from "@/components/home/roi-leaderboard";
 import { SilkBackground } from "@/components/ui/silk-background";
 
@@ -103,6 +104,7 @@ export function HomeClient({ spots }: HomeClientProps) {
           loading={loading}
           origin={origin}
         />
+        <ClimatologyExplorer spots={spots} />
         <RoiLeaderboard
           spots={rankedSpots}
           loading={loading}

@@ -440,4 +440,15 @@ html.light .bg-\[\#0c162a\] {
   .riding-time-gradient {
     background: linear-gradient(90deg, #22c55e 0%, #22c55e 25%, #eab308 25%, #eab308 50%, #ef4444 50%, #ef4444 75%, #a855f7 75%, #a855f7 100%);
   }
+
+  /* Climatology Explorer map — CartoDB's dark_only_labels tiles ship with
+     gray-on-transparent country names + borders that read as muted on the
+     dark base. Brightening + saturating + a soft white shadow pushes the
+     labels closer to pure white and gives borders visible weight without
+     swapping tile providers. Mix-blend-mode lighten keeps the labels from
+     darkening any markers they cross. */
+  .climatology-map-labels {
+    filter: brightness(2.2) contrast(1.4) saturate(0);
+    mix-blend-mode: lighten;
+  }
 }

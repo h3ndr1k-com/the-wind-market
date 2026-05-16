@@ -2,10 +2,10 @@
 
 import { SkillLevel, UserProfile } from "@/types";
 
-const SKILLS: { id: SkillLevel; label: string; desc: string }[] = [
-  { id: "beginner", label: "Beginner", desc: "Still learning — water starts and upwind rides" },
-  { id: "intermediate", label: "Intermediate", desc: "Comfortable riding, working on jumps & transitions" },
-  { id: "advanced", label: "Advanced", desc: "Big air, strapless, waves — confident in strong wind" },
+const SKILLS: { id: SkillLevel; label: string }[] = [
+  { id: "beginner", label: "Beginner" },
+  { id: "intermediate", label: "Intermediate" },
+  { id: "advanced", label: "Advanced" },
 ];
 
 interface Props {
@@ -19,23 +19,20 @@ export function ProfileSkill({ profile, onChange }: Props) {
       <h2 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-4">
         Your Level
       </h2>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+      <div className="grid grid-cols-3 gap-2 mb-5">
         {SKILLS.map((s) => {
           const active = profile.skillLevel === s.id;
           return (
             <button
               key={s.id}
               onClick={() => onChange({ skillLevel: s.id })}
-              className={`text-left rounded-xl p-4 border transition-all ${
+              className={`flex items-center justify-center rounded-xl px-3 py-2.5 border text-sm font-bold transition-all ${
                 active
-                  ? "bg-primary/10 border-primary/40 text-on-surface"
+                  ? "bg-primary/10 border-primary/40 text-primary"
                   : "bg-surface-container border-outline-variant/20 text-on-surface-variant hover:border-primary/20"
               }`}
             >
-              <div className="font-bold text-sm mb-1">{s.label}</div>
-              <div className="text-xs text-on-surface-variant/70 leading-relaxed">
-                {s.desc}
-              </div>
+              {s.label}
             </button>
           );
         })}

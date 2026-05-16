@@ -10,10 +10,16 @@ interface Props {
   onChange: (patch: Partial<UserProfile>) => void;
 }
 
-const WIND_UNIT_OPTIONS: { id: WindSpeedUnit; label: string; hint: string }[] = [
-  { id: "knots", label: "Knots", hint: "Native kiter unit" },
-  { id: "mph", label: "MPH", hint: "Miles per hour" },
-  { id: "kmh", label: "km/h", hint: "Kilometers per hour" },
+// Short uppercase codes only. The full name surfaces on hover via the title
+// attribute. Keeps the picker compact so 5 buttons fit on tablet without
+// cramping. Wider labels like "Knots" / "Native kiter unit" added visual
+// weight without adding information.
+const WIND_UNIT_OPTIONS: { id: WindSpeedUnit; label: string }[] = [
+  { id: "knots", label: "KTS" },
+  { id: "mph", label: "MPH" },
+  { id: "kmh", label: "KMH" },
+  { id: "ms", label: "MS" },
+  { id: "beaufort", label: "BFT" },
 ];
 
 export function ProfilePreferences({ profile, onChange }: Props) {
@@ -28,14 +34,11 @@ export function ProfilePreferences({ profile, onChange }: Props) {
     onChange({ preferences: { ...prefs, [key]: value } });
 
   // The "Auto" placeholder shows what would resolve if the user clears the
-  // explicit choice. We *force* the auto-resolution by pretending preference
-  // is null — useCurrency already returns that exact value when no profile
-  // override is set, so we just read it directly.
+  // explicit choice. Kept compact — just the currency code, since the verbose
+  // source ("from your locale (en-US)") was overflowing the select.
   const autoCurrency = prefs.currency ? null : resolvedCurrency;
-  const autoSignal = prefs.currency ? "" : signalLabel;
-  const autoLabel = autoCurrency
-    ? `Auto · ${autoCurrency}${autoSignal ? ` (${autoSignal})` : ""}`
-    : `Auto · resolved when needed`;
+  void signalLabel; // intentionally unused — kept available for tooltip use later
+  const autoLabel = autoCurrency ?? "Auto";
 
   // Sort once per render — catalog order is by global volume, but the picker
   // reads better alphabetized by code.
@@ -64,24 +67,20 @@ export function ProfilePreferences({ profile, onChange }: Props) {
             }
             className="w-full bg-surface-container rounded-xl px-4 py-2.5 text-sm text-on-surface border border-outline-variant/20 focus:border-primary/50 focus:outline-none transition-colors"
           >
-            {/* The Auto option is prefixed with → so it visually doesn't look
-                like just another currency in the list. Otherwise users can
-                accidentally select an explicit currency that matches their
-                current auto-derived one (e.g. picking "EUR — Euro" while on
-                AMS origin) and lock in an override that doesn't follow when
-                they switch origin. */}
-            <option value="">→ {autoLabel}</option>
+            {/* Top option is "Auto · {currency}" so the user sees what they'd
+                get without locking in an explicit choice. */}
+            <option value="">{autoLabel}</option>
             <option value="" disabled>──────────</option>
             {sortedCurrencies.map((c) => (
               <option key={c.code} value={c.code}>
-                {c.code} — {c.name} ({c.symbol})
+                {c.code} ({c.symbol})
               </option>
             ))}
           </select>
           <span className="text-[11px] text-on-surface-variant/60 leading-snug">
             {prefs.currency
-              ? `Locked to ${prefs.currency}. Picking the top "Auto" option follows your home base, browser locale, and origin airport.`
-              : "Auto: prefers your home base, then browser locale, then origin airport. Pick a currency below to override."}
+              ? `Locked to ${prefs.currency}.`
+              : "Auto-detected from your home base."}
           </span>
         </label>
 
@@ -89,7 +88,7 @@ export function ProfilePreferences({ profile, onChange }: Props) {
           <span className="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant/60 font-bold">
             Wind speed unit
           </span>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-5 gap-2">
             {WIND_UNIT_OPTIONS.map((opt) => {
               const active = prefs.windSpeedUnit === opt.id;
               return (
@@ -98,16 +97,13 @@ export function ProfilePreferences({ profile, onChange }: Props) {
                   type="button"
                   onClick={() => setPref("windSpeedUnit", opt.id)}
                   title={windUnitName(opt.id)}
-                  className={`flex flex-col items-start gap-0.5 px-3 py-2.5 rounded-xl text-left transition-all border ${
+                  className={`flex items-center justify-center px-2 py-2 rounded-xl text-xs font-bold tracking-widest transition-all border ${
                     active
                       ? "bg-primary/10 border-primary/40 text-primary"
                       : "bg-surface-container border-outline-variant/20 text-on-surface-variant hover:border-primary/20"
                   }`}
                 >
-                  <span className="text-sm font-bold">{opt.label}</span>
-                  <span className="text-[10px] text-on-surface-variant/70 leading-snug">
-                    {opt.hint}
-                  </span>
+                  {opt.label}
                 </button>
               );
             })}

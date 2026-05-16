@@ -283,7 +283,7 @@ export type GearType =
   | "windsurf_sail"
   | "windsurf_board";
 
-export type WindSpeedUnit = "knots" | "mph" | "kmh";
+export type WindSpeedUnit = "knots" | "mph" | "kmh" | "ms" | "beaufort";
 
 // User-tunable display preferences. Currency is null = "auto-detect from origin
 // airport"; an explicit ISO 4217 code overrides auto-detection everywhere.

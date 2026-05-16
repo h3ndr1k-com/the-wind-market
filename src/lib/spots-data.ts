@@ -19,7 +19,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LSP",
     closestCity: "Adicora (Paraguan\u00e1)",
     continent: "Americas",
-    meanWindKtsByMonth: [14.95, 15.6, 15.78, 15.92, 16.98, 17.08, 16.76, 15.48, 13.32, 11.65, 11.31, 14.43],
+    meanWindKtsByMonth: [29.06, 30.32, 30.67, 30.95, 33.01, 33.2, 32.58, 30.09, 25.89, 22.65, 21.98, 28.05],
   },
   {
     id: "ambergris-caye",
@@ -34,7 +34,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SPR",
     closestCity: "San Pedro (Ambergris Caye)",
     continent: "Americas",
-    meanWindKtsByMonth: [11.53, 12.47, 12.71, 12.63, 12.27, 12.42, 11.43, 10.45, 8.95, 9.65, 10.46, 11.51],
+    meanWindKtsByMonth: [22.41, 24.24, 24.71, 24.55, 23.85, 24.14, 22.22, 20.31, 17.4, 18.76, 20.33, 22.37],
   },
   {
     id: "antigua",
@@ -49,7 +49,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ANU",
     closestCity: "Saint John's",
     continent: "Americas",
-    meanWindKtsByMonth: [11.86, 12.42, 12.3, 11.37, 12.01, 12.78, 13.29, 11.79, 9.64, 9.76, 10.53, 12.0],
+    meanWindKtsByMonth: [23.05, 24.14, 23.91, 22.1, 23.35, 24.84, 25.83, 22.92, 18.74, 18.97, 20.47, 23.33],
   },
   {
     id: "antofagasta-la-riconada",
@@ -64,7 +64,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ANF",
     closestCity: "Antofagasta",
     continent: "Americas",
-    meanWindKtsByMonth: [8.36, 8.29, 8.09, 7.85, 7.02, 6.4, 6.72, 7.22, 8.36, 8.79, 8.79, 8.94],
+    meanWindKtsByMonth: [16.25, 16.11, 15.73, 15.26, 13.65, 12.44, 13.06, 14.03, 16.25, 17.09, 17.09, 17.38],
   },
   {
     id: "atlantis",
@@ -79,7 +79,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BON",
     closestCity: "Kralendijk",
     continent: "Americas",
-    meanWindKtsByMonth: [15.49, 16.08, 16.0, 15.99, 17.5, 16.85, 15.83, 14.62, 13.01, 12.57, 12.27, 15.03],
+    meanWindKtsByMonth: [30.11, 31.26, 31.1, 31.08, 34.02, 32.75, 30.77, 28.42, 25.29, 24.43, 23.85, 29.22],
   },
   {
     id: "bahia-salinas",
@@ -94,7 +94,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LIR",
     closestCity: "La Cruz / Liberia",
     continent: "Americas",
-    meanWindKtsByMonth: [15.41, 16.02, 15.0, 11.41, 8.07, 7.7, 10.49, 8.68, 6.58, 6.3, 9.09, 13.11],
+    meanWindKtsByMonth: [29.95, 31.14, 29.16, 22.18, 15.69, 14.97, 20.39, 16.87, 12.79, 12.25, 17.67, 25.48],
   },
   {
     id: "bahia-inglesa",
@@ -109,7 +109,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CPO",
     closestCity: "Caldera / Copiap\u00f3",
     continent: "Americas",
-    meanWindKtsByMonth: [8.65, 8.28, 7.64, 6.83, 5.87, 5.74, 5.96, 6.92, 8.19, 8.9, 8.95, 9.02],
+    meanWindKtsByMonth: [16.81, 16.09, 14.85, 13.28, 11.41, 11.16, 11.59, 13.45, 15.92, 17.3, 17.4, 17.53],
   },
   {
     id: "bamfield-bc",
@@ -125,7 +125,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Bamfield — wave-friendly coastal launch, wind season May-Oct.",
     closestCity: "Bamfield",
     continent: "Americas",
-    meanWindKtsByMonth: [8.28, 7.41, 7.08, 7.18, 6.05, 6.12, 5.22, 4.85, 5.36, 6.34, 7.96, 7.97],
+    meanWindKtsByMonth: [16.09, 14.4, 13.76, 13.96, 11.76, 11.9, 10.15, 9.43, 10.42, 12.32, 15.47, 15.49],
   },
   {
     id: "barkers-beach",
@@ -140,7 +140,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GCM",
     closestCity: "George Town (Cayman)",
     continent: "Americas",
-    meanWindKtsByMonth: [11.94, 12.11, 11.39, 10.2, 9.75, 10.4, 9.98, 9.4, 8.39, 9.8, 11.88, 12.69],
+    meanWindKtsByMonth: [23.21, 23.54, 22.14, 19.83, 18.95, 20.22, 19.4, 18.27, 16.31, 19.05, 23.09, 24.67],
   },
   {
     id: "barra-da-tijuca-rio-de-janeiro",
@@ -155,7 +155,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GIG",
     closestCity: "Rio de Janeiro (Barra)",
     continent: "Americas",
-    meanWindKtsByMonth: [5.0, 4.73, 4.84, 5.12, 4.89, 4.8, 5.14, 5.76, 5.99, 6.3, 6.01, 5.4],
+    meanWindKtsByMonth: [9.72, 9.19, 9.41, 9.95, 9.51, 9.33, 9.99, 11.2, 11.64, 12.25, 11.68, 10.5],
   },
   {
     id: "bassin-de-chambly-qc",
@@ -171,7 +171,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Bassin de Chambly — flat-water launch, wind season May-Sep. Google rating 4.9/5.",
     closestCity: "Chambly",
     continent: "Americas",
-    meanWindKtsByMonth: [7.1, 7.87, 8.32, 8.49, 7.55, 7.61, 6.71, 6.56, 6.46, 7.55, 7.74, 7.31],
+    meanWindKtsByMonth: [13.8, 15.3, 16.17, 16.5, 14.68, 14.79, 13.04, 12.75, 12.56, 14.68, 15.05, 14.21],
   },
   {
     id: "bequia",
@@ -186,7 +186,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BQU",
     closestCity: "Port Elizabeth (Bequia)",
     continent: "Americas",
-    meanWindKtsByMonth: [16.42, 16.89, 16.05, 15.42, 16.23, 16.59, 15.83, 13.42, 11.42, 13.1, 14.59, 16.26],
+    meanWindKtsByMonth: [31.92, 32.83, 31.2, 29.97, 31.55, 32.25, 30.77, 26.09, 22.2, 25.46, 28.36, 31.61],
   },
   {
     id: "boca-grandi",
@@ -201,7 +201,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AUA",
     closestCity: "San Nicolas",
     continent: "Americas",
-    meanWindKtsByMonth: [15.16, 15.69, 15.75, 15.75, 16.88, 16.83, 16.44, 15.35, 13.45, 12.06, 11.85, 15.07],
+    meanWindKtsByMonth: [29.47, 30.5, 30.62, 30.62, 32.81, 32.71, 31.96, 29.84, 26.14, 23.44, 23.03, 29.29],
   },
   {
     id: "british-virgin-islands",
@@ -216,7 +216,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "EIS",
     closestCity: "Road Town (Tortola)",
     continent: "Americas",
-    meanWindKtsByMonth: [13.46, 14.28, 13.52, 12.61, 13.02, 13.84, 14.97, 13.63, 11.52, 10.82, 12.19, 14.15],
+    meanWindKtsByMonth: [26.16, 27.76, 26.28, 24.51, 25.31, 26.9, 29.1, 26.49, 22.39, 21.03, 23.7, 27.51],
   },
   {
     id: "bucerias",
@@ -231,7 +231,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PVR",
     closestCity: "Bucer\u00edas / Puerto Vallarta",
     continent: "Americas",
-    meanWindKtsByMonth: [4.4, 4.8, 5.42, 5.8, 5.99, 5.2, 3.66, 3.29, 3.18, 3.58, 4.11, 4.23],
+    meanWindKtsByMonth: [8.55, 9.33, 10.54, 11.27, 11.64, 10.11, 7.11, 6.4, 6.18, 6.96, 7.99, 8.22],
   },
   {
     id: "buzios",
@@ -246,7 +246,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GIG",
     closestCity: "B\u00fazios",
     continent: "Americas",
-    meanWindKtsByMonth: [9.14, 7.91, 7.81, 7.6, 7.72, 7.54, 8.3, 9.72, 10.66, 10.03, 9.36, 8.58],
+    meanWindKtsByMonth: [17.77, 15.38, 15.18, 14.77, 15.01, 14.66, 16.13, 18.89, 20.72, 19.5, 18.19, 16.68],
   },
   {
     id: "cabarete",
@@ -261,7 +261,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "POP",
     closestCity: "Cabarete",
     continent: "Americas",
-    meanWindKtsByMonth: [7.86, 8.53, 8.89, 8.76, 8.98, 9.77, 10.24, 9.49, 7.67, 6.71, 7.22, 7.89],
+    meanWindKtsByMonth: [15.28, 16.58, 17.28, 17.03, 17.46, 18.99, 19.9, 18.45, 14.91, 13.04, 14.03, 15.34],
   },
   {
     id: "campeche-florianopolis",
@@ -276,7 +276,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "FLN",
     closestCity: "Florian\u00f3polis",
     continent: "Americas",
-    meanWindKtsByMonth: [8.66, 7.94, 8.06, 8.18, 7.78, 8.0, 8.24, 9.56, 9.43, 9.74, 9.62, 9.23],
+    meanWindKtsByMonth: [16.83, 15.43, 15.67, 15.9, 15.12, 15.55, 16.02, 18.58, 18.33, 18.93, 18.7, 17.94],
   },
   {
     id: "cancun",
@@ -291,7 +291,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CUN",
     closestCity: "Canc\u00fan",
     continent: "Americas",
-    meanWindKtsByMonth: [8.86, 9.46, 10.05, 10.0, 9.2, 8.43, 7.0, 6.86, 6.11, 7.39, 7.84, 8.45],
+    meanWindKtsByMonth: [17.22, 18.39, 19.54, 19.44, 17.88, 16.39, 13.61, 13.33, 11.88, 14.36, 15.24, 16.43],
   },
   {
     id: "cap-chevalier",
@@ -306,7 +306,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "FDF",
     closestCity: "Le Vauclin",
     continent: "Americas",
-    meanWindKtsByMonth: [11.79, 12.3, 11.84, 11.19, 11.87, 12.51, 12.19, 10.45, 8.77, 9.3, 10.25, 11.54],
+    meanWindKtsByMonth: [22.92, 23.91, 23.02, 21.75, 23.07, 24.32, 23.7, 20.31, 17.05, 18.08, 19.92, 22.43],
   },
   {
     id: "cape-cod",
@@ -321,7 +321,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BOS",
     closestCity: "Hyannis",
     continent: "Americas",
-    meanWindKtsByMonth: [16.29, 15.8, 15.5, 13.72, 11.98, 11.17, 10.11, 10.03, 12.04, 13.66, 15.2, 15.4],
+    meanWindKtsByMonth: [31.67, 30.71, 30.13, 26.67, 23.29, 21.71, 19.65, 19.5, 23.4, 26.55, 29.55, 29.94],
   },
   {
     id: "cape-hatteras",
@@ -336,7 +336,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ORF",
     closestCity: "Buxton / Avon / Salvo",
     continent: "Americas",
-    meanWindKtsByMonth: [16.11, 16.33, 16.11, 14.82, 13.27, 11.86, 12.42, 11.17, 13.22, 13.74, 14.91, 15.42],
+    meanWindKtsByMonth: [31.32, 31.74, 31.32, 28.81, 25.79, 23.05, 24.14, 21.71, 25.7, 26.71, 28.98, 29.97],
   },
   {
     id: "carilo",
@@ -351,7 +351,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MDQ",
     closestCity: "Caril\u00f3 / Pinamar",
     continent: "Americas",
-    meanWindKtsByMonth: [10.01, 9.67, 9.66, 9.35, 8.92, 9.06, 9.03, 9.47, 9.57, 10.17, 10.57, 10.43],
+    meanWindKtsByMonth: [19.46, 18.8, 18.78, 18.17, 17.34, 17.61, 17.55, 18.41, 18.6, 19.77, 20.55, 20.27],
   },
   {
     id: "cattle-point-bc",
@@ -367,7 +367,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Cattle Point — wave-friendly coastal launch, wind season May-Oct. Google rating 4.7/5.",
     closestCity: "Victoria (Oak Bay)",
     continent: "Americas",
-    meanWindKtsByMonth: [6.68, 6.77, 6.34, 6.68, 6.06, 6.79, 6.3, 5.87, 5.37, 5.9, 6.53, 6.96],
+    meanWindKtsByMonth: [12.98, 13.16, 12.32, 12.98, 11.78, 13.2, 12.25, 11.41, 10.44, 11.47, 12.69, 13.53],
   },
   {
     id: "cayo-guillermo",
@@ -382,7 +382,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CCC",
     closestCity: "Caibari\u00e9n",
     continent: "Americas",
-    meanWindKtsByMonth: [9.01, 9.6, 9.67, 8.77, 7.95, 7.35, 8.52, 8.2, 6.93, 8.11, 9.39, 9.46],
+    meanWindKtsByMonth: [17.51, 18.66, 18.8, 17.05, 15.45, 14.29, 16.56, 15.94, 13.47, 15.76, 18.25, 18.39],
   },
   {
     id: "cayo-santa-lucia",
@@ -397,7 +397,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CMW",
     closestCity: "Camag\u00fcey",
     continent: "Americas",
-    meanWindKtsByMonth: [8.25, 8.22, 8.4, 7.83, 6.82, 5.7, 5.59, 5.62, 5.52, 7.4, 8.23, 8.21],
+    meanWindKtsByMonth: [16.04, 15.98, 16.33, 15.22, 13.26, 11.08, 10.87, 10.92, 10.73, 14.38, 16.0, 15.96],
   },
   {
     id: "cayo-santa-maria",
@@ -412,7 +412,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SNU",
     closestCity: "Caibari\u00e9n",
     continent: "Americas",
-    meanWindKtsByMonth: [12.55, 13.31, 13.13, 11.9, 11.0, 10.14, 11.53, 11.1, 9.55, 11.52, 13.22, 13.2],
+    meanWindKtsByMonth: [24.4, 25.87, 25.52, 23.13, 21.38, 19.71, 22.41, 21.58, 18.56, 22.39, 25.7, 25.66],
   },
   {
     id: "chaguaramas-trinidad",
@@ -427,7 +427,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "POS",
     closestCity: "Port of Spain",
     continent: "Americas",
-    meanWindKtsByMonth: [9.6, 10.72, 10.19, 9.28, 9.27, 8.72, 7.7, 6.44, 6.09, 6.45, 6.99, 9.15],
+    meanWindKtsByMonth: [18.66, 20.84, 19.81, 18.04, 18.02, 16.95, 14.97, 12.52, 11.84, 12.54, 13.59, 17.79],
   },
   {
     id: "chicago",
@@ -442,7 +442,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ORD",
     closestCity: "Chicago",
     continent: "Americas",
-    meanWindKtsByMonth: [9.92, 10.45, 10.5, 10.72, 9.75, 9.01, 7.89, 7.92, 8.9, 10.3, 10.28, 9.72],
+    meanWindKtsByMonth: [19.28, 20.31, 20.41, 20.84, 18.95, 17.51, 15.34, 15.4, 17.3, 20.02, 19.98, 18.89],
   },
   {
     id: "clover-point-bc",
@@ -458,7 +458,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Clover Point — wave-friendly coastal launch, wind season May-Oct.",
     closestCity: "Victoria",
     continent: "Americas",
-    meanWindKtsByMonth: [6.68, 6.77, 6.34, 6.68, 6.06, 6.79, 6.3, 5.87, 5.37, 5.9, 6.53, 6.96],
+    meanWindKtsByMonth: [12.98, 13.16, 12.32, 12.98, 11.78, 13.2, 12.25, 11.41, 10.44, 11.47, 12.69, 13.53],
   },
   {
     id: "cocoa-beach-fl",
@@ -473,7 +473,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MCO",
     closestCity: "Cocoa Beach",
     continent: "Americas",
-    meanWindKtsByMonth: [8.48, 8.43, 8.54, 8.96, 8.18, 6.4, 5.6, 6.21, 6.75, 8.71, 8.54, 7.98],
+    meanWindKtsByMonth: [16.48, 16.39, 16.6, 17.42, 15.9, 12.44, 10.89, 12.07, 13.12, 16.93, 16.6, 15.51],
   },
   {
     id: "colonial-del-sacramento",
@@ -488,7 +488,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MVD",
     closestCity: "Colonia del Sacramento",
     continent: "Americas",
-    meanWindKtsByMonth: [8.57, 7.98, 8.19, 8.52, 8.32, 8.35, 8.63, 8.74, 9.07, 9.43, 9.12, 8.68],
+    meanWindKtsByMonth: [16.66, 15.51, 15.92, 16.56, 16.17, 16.23, 16.78, 16.99, 17.63, 18.33, 17.73, 16.87],
   },
   {
     id: "comodoro-rivadavia-rada-tilly",
@@ -503,7 +503,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CRD",
     closestCity: "Comodoro Rivadavia / Rada Tilly",
     continent: "Americas",
-    meanWindKtsByMonth: [11.2, 10.54, 10.72, 9.97, 9.17, 9.91, 9.69, 10.69, 10.86, 11.11, 11.83, 11.79],
+    meanWindKtsByMonth: [21.77, 20.49, 20.84, 19.38, 17.83, 19.26, 18.84, 20.78, 21.11, 21.6, 23.0, 22.92],
   },
   {
     id: "cordova-bay-bc",
@@ -519,7 +519,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Cordova Bay — wave-friendly coastal launch, wind season May-Oct.",
     closestCity: "Saanich / Victoria",
     continent: "Americas",
-    meanWindKtsByMonth: [6.68, 6.77, 6.34, 6.68, 6.06, 6.79, 6.3, 5.87, 5.37, 5.9, 6.53, 6.96],
+    meanWindKtsByMonth: [12.98, 13.16, 12.32, 12.98, 11.78, 13.2, 12.25, 11.41, 10.44, 11.47, 12.69, 13.53],
   },
   {
     id: "cove-bay",
@@ -534,7 +534,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AXA",
     closestCity: "The Valley (Anguilla)",
     continent: "Americas",
-    meanWindKtsByMonth: [13.94, 14.68, 13.94, 12.98, 13.5, 14.4, 15.42, 13.85, 11.52, 11.29, 12.58, 14.39],
+    meanWindKtsByMonth: [27.1, 28.54, 27.1, 25.23, 26.24, 27.99, 29.97, 26.92, 22.39, 21.95, 24.45, 27.97],
   },
   {
     id: "cozumel",
@@ -549,7 +549,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CZM",
     closestCity: "Cozumel",
     continent: "Americas",
-    meanWindKtsByMonth: [8.9, 9.44, 9.66, 9.32, 8.7, 8.31, 7.27, 7.04, 6.18, 7.55, 8.35, 8.79],
+    meanWindKtsByMonth: [17.3, 18.35, 18.78, 18.12, 16.91, 16.15, 14.13, 13.68, 12.01, 14.68, 16.23, 17.09],
   },
   {
     id: "cumbuco-ceara",
@@ -564,7 +564,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "FOR",
     closestCity: "Fortaleza",
     continent: "Americas",
-    meanWindKtsByMonth: [10.0, 8.87, 7.6, 7.74, 9.14, 10.25, 11.26, 12.73, 13.59, 13.19, 12.5, 11.69],
+    meanWindKtsByMonth: [19.44, 17.24, 14.77, 15.05, 17.77, 19.92, 21.89, 24.75, 26.42, 25.64, 24.3, 22.72],
   },
   {
     id: "curacao",
@@ -579,7 +579,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CUR",
     closestCity: "Willemstad",
     continent: "Americas",
-    meanWindKtsByMonth: [14.25, 14.89, 15.03, 15.2, 16.67, 16.29, 15.46, 14.35, 12.68, 11.62, 11.11, 13.84],
+    meanWindKtsByMonth: [27.7, 28.94, 29.22, 29.55, 32.4, 31.67, 30.05, 27.89, 24.65, 22.59, 21.6, 26.9],
   },
   {
     id: "dominica",
@@ -594,7 +594,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "DOM",
     closestCity: "Roseau",
     continent: "Americas",
-    meanWindKtsByMonth: [11.69, 12.06, 11.88, 11.02, 11.94, 12.61, 12.56, 10.73, 8.63, 9.31, 10.39, 11.58],
+    meanWindKtsByMonth: [22.72, 23.44, 23.09, 21.42, 23.21, 24.51, 24.41, 20.86, 16.78, 18.1, 20.2, 22.51],
   },
   {
     id: "el-cuyo-yucatan",
@@ -610,7 +610,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "El Cuyo — flat-water launch, wind season Nov-Jun, kite schools on-site.",
     closestCity: "El Cuyo",
     continent: "Americas",
-    meanWindKtsByMonth: [7.56, 8.12, 8.76, 8.59, 7.96, 7.04, 6.6, 6.19, 5.55, 6.84, 7.22, 7.41],
+    meanWindKtsByMonth: [14.7, 15.78, 17.03, 16.7, 15.47, 13.68, 12.83, 12.03, 10.79, 13.3, 14.03, 14.4],
   },
   {
     id: "el-nuro-cabo-blanco",
@@ -625,7 +625,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TYL",
     closestCity: "M\u00e1ncora",
     continent: "Americas",
-    meanWindKtsByMonth: [8.72, 7.58, 6.79, 7.68, 8.92, 9.5, 9.79, 10.18, 10.08, 10.01, 10.02, 9.8],
+    meanWindKtsByMonth: [16.95, 14.73, 13.2, 14.93, 17.34, 18.47, 19.03, 19.79, 19.59, 19.46, 19.48, 19.05],
   },
   {
     id: "el-yaque",
@@ -640,7 +640,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PMV",
     closestCity: "El Yaque (Margarita)",
     continent: "Americas",
-    meanWindKtsByMonth: [13.11, 13.94, 14.11, 14.22, 14.04, 12.74, 11.31, 9.67, 9.19, 10.46, 11.22, 12.51],
+    meanWindKtsByMonth: [25.48, 27.1, 27.43, 27.64, 27.29, 24.76, 21.98, 18.8, 17.86, 20.33, 21.81, 24.32],
   },
   {
     id: "eleuthera",
@@ -655,7 +655,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GHB",
     closestCity: "Governor's Harbour",
     continent: "Americas",
-    meanWindKtsByMonth: [11.06, 11.08, 10.55, 10.41, 9.5, 8.11, 8.75, 8.83, 8.33, 10.88, 10.77, 10.84],
+    meanWindKtsByMonth: [21.5, 21.54, 20.51, 20.24, 18.47, 15.76, 17.01, 17.16, 16.19, 21.15, 20.94, 21.07],
   },
   {
     id: "elk-lake-bc",
@@ -671,7 +671,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Elk Lake — flat-water lake, wind season May-Sep. Google rating 4.5/5.",
     closestCity: "Saanich / Victoria",
     continent: "Americas",
-    meanWindKtsByMonth: [6.68, 6.77, 6.34, 6.68, 6.06, 6.79, 6.3, 5.87, 5.37, 5.9, 6.53, 6.96],
+    meanWindKtsByMonth: [12.98, 13.16, 12.32, 12.98, 11.78, 13.2, 12.25, 11.41, 10.44, 11.47, 12.69, 13.53],
   },
   {
     id: "esquimalt-lagoon-bc",
@@ -687,7 +687,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Esquimalt Lagoon — flat-water lake, wind season May-Sep. Google rating 4.8/5.",
     closestCity: "Colwood / Victoria",
     continent: "Americas",
-    meanWindKtsByMonth: [6.68, 6.77, 6.34, 6.68, 6.06, 6.79, 6.3, 5.87, 5.37, 5.9, 6.53, 6.96],
+    meanWindKtsByMonth: [12.98, 13.16, 12.32, 12.98, 11.78, 13.2, 12.25, 11.41, 10.44, 11.47, 12.69, 13.53],
   },
   {
     id: "exuma",
@@ -702,7 +702,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GGT",
     closestCity: "George Town (Exuma)",
     continent: "Americas",
-    meanWindKtsByMonth: [12.55, 13.46, 12.89, 11.68, 11.26, 10.29, 11.87, 11.4, 9.7, 11.97, 12.93, 13.36],
+    meanWindKtsByMonth: [24.4, 26.16, 25.06, 22.7, 21.89, 20.0, 23.07, 22.16, 18.86, 23.27, 25.13, 25.97],
   },
   {
     id: "falmounth",
@@ -717,7 +717,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MBJ",
     closestCity: "Falmouth (Trelawny)",
     continent: "Americas",
-    meanWindKtsByMonth: [7.81, 8.48, 8.28, 7.25, 6.76, 7.67, 8.41, 7.22, 5.5, 5.31, 6.87, 8.21],
+    meanWindKtsByMonth: [15.18, 16.48, 16.09, 14.09, 13.14, 14.91, 16.35, 14.03, 10.69, 10.32, 13.35, 15.96],
   },
   {
     id: "fisherman-s-hut",
@@ -732,7 +732,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AUA",
     closestCity: "Palm Beach / Oranjestad",
     continent: "Americas",
-    meanWindKtsByMonth: [15.87, 16.47, 16.63, 16.7, 18.02, 17.88, 17.33, 16.08, 14.02, 12.47, 12.29, 15.68],
+    meanWindKtsByMonth: [30.85, 32.02, 32.33, 32.46, 35.03, 34.76, 33.69, 31.26, 27.25, 24.24, 23.89, 30.48],
   },
   {
     id: "fort-lauderdale-fl",
@@ -747,7 +747,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "FLL",
     closestCity: "Fort Lauderdale",
     continent: "Americas",
-    meanWindKtsByMonth: [8.36, 8.51, 8.78, 8.52, 7.64, 5.88, 5.58, 6.05, 6.09, 8.08, 7.95, 8.0],
+    meanWindKtsByMonth: [16.25, 16.54, 17.07, 16.56, 14.85, 11.43, 10.85, 11.76, 11.84, 15.71, 15.45, 15.55],
   },
   {
     id: "gordon-beach-bc",
@@ -763,7 +763,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Gordon Beach — wave-friendly coastal launch, wind season May-Oct. Google rating 4.6/5.",
     closestCity: "Sooke",
     continent: "Americas",
-    meanWindKtsByMonth: [6.61, 7.04, 6.27, 6.59, 6.57, 7.13, 6.79, 5.98, 5.19, 5.71, 6.23, 6.49],
+    meanWindKtsByMonth: [12.85, 13.68, 12.19, 12.81, 12.77, 13.86, 13.2, 11.62, 10.09, 11.1, 12.11, 12.62],
   },
   {
     id: "grace-bay",
@@ -778,7 +778,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PLS",
     closestCity: "Providenciales",
     continent: "Americas",
-    meanWindKtsByMonth: [13.4, 14.5, 13.69, 12.68, 12.79, 12.94, 14.77, 13.67, 10.9, 11.37, 12.85, 14.18],
+    meanWindKtsByMonth: [26.05, 28.19, 26.61, 24.65, 24.86, 25.15, 28.71, 26.57, 21.19, 22.1, 24.98, 27.56],
   },
   {
     id: "grand-cayman",
@@ -794,7 +794,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Grand Cayman — pin is broad; East End or Barkers are likely launches.",
     closestCity: "George Town",
     continent: "Americas",
-    meanWindKtsByMonth: [11.91, 12.08, 11.37, 10.19, 9.73, 10.41, 9.99, 9.4, 8.42, 9.74, 11.85, 12.69],
+    meanWindKtsByMonth: [23.15, 23.48, 22.1, 19.81, 18.91, 20.24, 19.42, 18.27, 16.37, 18.93, 23.03, 24.67],
   },
   {
     id: "grenada",
@@ -809,7 +809,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GND",
     closestCity: "St. George's",
     continent: "Americas",
-    meanWindKtsByMonth: [11.2, 11.86, 11.62, 11.4, 11.96, 11.7, 10.65, 8.88, 8.13, 9.03, 9.82, 11.1],
+    meanWindKtsByMonth: [21.77, 23.05, 22.59, 22.16, 23.25, 22.74, 20.7, 17.26, 15.8, 17.55, 19.09, 21.58],
   },
   {
     id: "halifax",
@@ -824,7 +824,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "YHZ",
     closestCity: "Halifax",
     continent: "Americas",
-    meanWindKtsByMonth: [10.16, 10.11, 10.54, 9.81, 8.6, 8.24, 7.19, 7.43, 8.35, 8.65, 10.18, 9.95],
+    meanWindKtsByMonth: [19.75, 19.65, 20.49, 19.07, 16.72, 16.02, 13.98, 14.44, 16.23, 16.81, 19.79, 19.34],
   },
   {
     id: "holguin",
@@ -839,7 +839,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HOG",
     closestCity: "Guardalavaca",
     continent: "Americas",
-    meanWindKtsByMonth: [7.78, 8.88, 8.74, 7.84, 6.8, 6.84, 8.53, 7.9, 6.38, 6.42, 7.72, 8.36],
+    meanWindKtsByMonth: [15.12, 17.26, 16.99, 15.24, 13.22, 13.3, 16.58, 15.36, 12.4, 12.48, 15.01, 16.25],
   },
   {
     id: "hood-river-gorge-or",
@@ -854,7 +854,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PDX",
     closestCity: "Hood River",
     continent: "Americas",
-    meanWindKtsByMonth: [3.16, 4.16, 4.25, 5.43, 6.25, 6.69, 6.89, 6.24, 5.18, 4.05, 3.61, 3.36],
+    meanWindKtsByMonth: [6.14, 8.09, 8.26, 10.56, 12.15, 13.0, 13.39, 12.13, 10.07, 7.87, 7.02, 6.53],
   },
   {
     id: "iles-de-la-madeleine",
@@ -869,7 +869,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "YGR",
     closestCity: "Cap-aux-Meules (\u00celes-de-la-Madeleine)",
     continent: "Americas",
-    meanWindKtsByMonth: [18.77, 18.42, 17.08, 15.77, 13.76, 13.25, 12.05, 13.0, 15.26, 16.16, 19.17, 19.45],
+    meanWindKtsByMonth: [36.49, 35.81, 33.2, 30.65, 26.75, 25.76, 23.42, 25.27, 29.66, 31.41, 37.26, 37.81],
   },
   {
     id: "isla-blanca-cancun",
@@ -885,7 +885,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Isla Blanca — flat-water launch, wind season Nov-Jun, kite schools on-site.",
     closestCity: "Canc\u00fan",
     continent: "Americas",
-    meanWindKtsByMonth: [8.86, 9.46, 10.05, 10.0, 9.2, 8.43, 7.0, 6.86, 6.11, 7.39, 7.84, 8.45],
+    meanWindKtsByMonth: [17.22, 18.39, 19.54, 19.44, 17.88, 16.39, 13.61, 13.33, 11.88, 14.36, 15.24, 16.43],
   },
   {
     id: "isla-de-ometepe",
@@ -900,7 +900,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MGA",
     closestCity: "Moyogalpa / Altagracia",
     continent: "Americas",
-    meanWindKtsByMonth: [13.2, 12.94, 11.76, 9.6, 8.2, 8.83, 11.51, 9.44, 7.86, 7.14, 9.33, 12.51],
+    meanWindKtsByMonth: [25.66, 25.15, 22.86, 18.66, 15.94, 17.16, 22.37, 18.35, 15.28, 13.88, 18.14, 24.32],
   },
   {
     id: "islamorada-fl",
@@ -915,7 +915,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MIA",
     closestCity: "Islamorada (Florida Keys)",
     continent: "Americas",
-    meanWindKtsByMonth: [11.93, 11.45, 11.6, 10.98, 9.68, 8.05, 7.93, 8.6, 8.48, 11.65, 11.78, 11.87],
+    meanWindKtsByMonth: [23.19, 22.26, 22.55, 21.34, 18.82, 15.65, 15.41, 16.72, 16.48, 22.65, 22.9, 23.07],
   },
   {
     id: "island-view-beach-bc",
@@ -931,7 +931,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Island View Beach Regional Park — wave-friendly coastal launch, wind season May-Oct. Google rating 4.7/5.",
     closestCity: "Central Saanich",
     continent: "Americas",
-    meanWindKtsByMonth: [7.51, 7.45, 6.82, 7.06, 6.02, 6.36, 6.08, 5.83, 5.67, 6.27, 7.18, 7.69],
+    meanWindKtsByMonth: [14.6, 14.48, 13.26, 13.72, 11.7, 12.36, 11.82, 11.33, 11.02, 12.19, 13.96, 14.95],
   },
   {
     id: "jericoacoara",
@@ -946,7 +946,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "JJD",
     closestCity: "Jericoacoara (Jeri)",
     continent: "Americas",
-    meanWindKtsByMonth: [10.08, 8.7, 7.35, 7.27, 8.32, 9.43, 10.64, 12.33, 13.9, 14.21, 13.5, 12.26],
+    meanWindKtsByMonth: [19.59, 16.91, 14.29, 14.13, 16.17, 18.33, 20.68, 23.97, 27.02, 27.62, 26.24, 23.83],
   },
   {
     id: "jupiter-fl",
@@ -961,7 +961,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PBI",
     closestCity: "Jupiter",
     continent: "Americas",
-    meanWindKtsByMonth: [8.68, 8.62, 8.81, 8.64, 7.94, 6.1, 5.73, 6.28, 6.38, 8.51, 8.57, 8.33],
+    meanWindKtsByMonth: [16.87, 16.76, 17.13, 16.79, 15.43, 11.86, 11.14, 12.21, 12.4, 16.54, 16.66, 16.19],
   },
   {
     id: "kettle-falls-wa",
@@ -977,7 +977,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Kettle Falls — chop-friendly launch, wind season May-Sep.",
     closestCity: "Kettle Falls / Colville",
     continent: "Americas",
-    meanWindKtsByMonth: [2.06, 2.67, 3.19, 3.78, 3.64, 3.99, 3.99, 3.75, 3.33, 3.02, 2.61, 2.22],
+    meanWindKtsByMonth: [4.0, 5.19, 6.2, 7.35, 7.08, 7.76, 7.76, 7.29, 6.47, 5.87, 5.07, 4.32],
   },
   {
     id: "kootenay-lake-bc",
@@ -993,7 +993,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Kootenay Lake — flat-water lake, wind season May-Sep. Google rating 4.8/5.",
     closestCity: "Nelson / Kaslo",
     continent: "Americas",
-    meanWindKtsByMonth: [1.88, 2.06, 2.24, 2.28, 2.27, 2.45, 2.68, 2.52, 2.23, 2.1, 2.07, 1.97],
+    meanWindKtsByMonth: [3.65, 4.0, 4.35, 4.43, 4.41, 4.76, 5.21, 4.9, 4.33, 4.08, 4.02, 3.83],
   },
   {
     id: "la-baie-saguenay",
@@ -1009,7 +1009,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "La Baie (Saguenay) — fjord launch, summer season.",
     closestCity: "Saguenay (La Baie)",
     continent: "Americas",
-    meanWindKtsByMonth: [6.63, 7.11, 7.73, 7.78, 7.47, 6.55, 5.89, 5.71, 6.09, 6.91, 7.08, 6.72],
+    meanWindKtsByMonth: [12.89, 13.82, 15.03, 15.12, 14.52, 12.73, 11.45, 11.1, 11.84, 13.43, 13.76, 13.06],
   },
   {
     id: "la-havana",
@@ -1024,7 +1024,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HAV",
     closestCity: "Havana",
     continent: "Americas",
-    meanWindKtsByMonth: [9.18, 9.22, 9.34, 8.9, 7.9, 6.55, 6.69, 6.79, 6.44, 8.42, 9.06, 8.69],
+    meanWindKtsByMonth: [17.84, 17.92, 18.16, 17.3, 15.36, 12.73, 13.0, 13.2, 12.52, 16.37, 17.61, 16.89],
   },
   {
     id: "la-ventana",
@@ -1039,7 +1039,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LAP",
     closestCity: "La Ventana",
     continent: "Americas",
-    meanWindKtsByMonth: [7.34, 7.42, 7.64, 7.4, 7.03, 7.01, 6.74, 6.3, 5.9, 6.66, 7.07, 7.15],
+    meanWindKtsByMonth: [14.27, 14.42, 14.85, 14.38, 13.67, 13.63, 13.1, 12.25, 11.47, 12.95, 13.74, 13.9],
   },
   {
     id: "taiba-ceara",
@@ -1055,7 +1055,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Lagoa do Kitesurf Taíba — flat-water launch, wind season Jul-Feb. Google rating 4.7/5.",
     closestCity: "Ta\u00edba",
     continent: "Americas",
-    meanWindKtsByMonth: [9.61, 8.48, 7.22, 7.26, 8.52, 9.62, 10.68, 12.23, 13.25, 12.88, 12.21, 11.38],
+    meanWindKtsByMonth: [18.68, 16.48, 14.03, 14.11, 16.56, 18.7, 20.76, 23.77, 25.76, 25.04, 23.73, 22.12],
   },
   {
     id: "laguna-garzon",
@@ -1070,7 +1070,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PDP",
     closestCity: "Jos\u00e9 Ignacio / Punta del Este",
     continent: "Americas",
-    meanWindKtsByMonth: [10.21, 9.68, 9.82, 9.74, 9.45, 9.59, 9.56, 9.82, 10.32, 10.97, 10.92, 10.65],
+    meanWindKtsByMonth: [19.85, 18.82, 19.09, 18.93, 18.37, 18.64, 18.58, 19.09, 20.06, 21.32, 21.23, 20.7],
   },
   {
     id: "lake-of-two-mountains-qc",
@@ -1086,7 +1086,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Lake of Two Mountains — flat-water lake, wind season May-Sep. Google rating 4.9/5.",
     closestCity: "Hudson / Oka",
     continent: "Americas",
-    meanWindKtsByMonth: [6.61, 6.93, 7.33, 7.66, 6.76, 6.53, 5.98, 5.83, 5.78, 6.87, 7.43, 6.85],
+    meanWindKtsByMonth: [12.85, 13.47, 14.25, 14.89, 13.14, 12.69, 11.62, 11.33, 11.24, 13.35, 14.44, 13.32],
   },
   {
     id: "long-beach-bc",
@@ -1102,7 +1102,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Long Beach — wave-friendly coastal launch, wind season May-Oct.",
     closestCity: "Tofino / Ucluelet",
     continent: "Americas",
-    meanWindKtsByMonth: [7.75, 6.73, 6.88, 7.26, 6.86, 6.85, 6.1, 5.7, 5.71, 6.33, 7.16, 7.25],
+    meanWindKtsByMonth: [15.06, 13.08, 13.37, 14.11, 13.33, 13.32, 11.86, 11.08, 11.1, 12.3, 13.92, 14.09],
   },
   {
     id: "los-angeles",
@@ -1117,7 +1117,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LAX",
     closestCity: "Los Angeles (Belmont Shore / Cabrillo)",
     continent: "Americas",
-    meanWindKtsByMonth: [4.92, 5.79, 6.45, 6.74, 6.64, 6.41, 6.36, 6.27, 6.06, 5.36, 4.98, 4.72],
+    meanWindKtsByMonth: [9.56, 11.25, 12.54, 13.1, 12.91, 12.46, 12.36, 12.19, 11.78, 10.42, 9.68, 9.17],
   },
   {
     id: "mancora",
@@ -1132,7 +1132,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TYL",
     closestCity: "M\u00e1ncora",
     continent: "Americas",
-    meanWindKtsByMonth: [6.52, 5.96, 5.35, 5.58, 6.03, 6.3, 6.72, 7.06, 7.13, 7.11, 7.38, 7.2],
+    meanWindKtsByMonth: [12.67, 11.59, 10.4, 10.85, 11.72, 12.25, 13.06, 13.72, 13.86, 13.82, 14.35, 14.0],
   },
   {
     id: "mar-del-plata-pinamar",
@@ -1147,7 +1147,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MDQ",
     closestCity: "Pinamar / Mar del Plata",
     continent: "Americas",
-    meanWindKtsByMonth: [10.67, 10.2, 10.13, 9.79, 9.43, 10.05, 9.59, 10.22, 10.1, 10.45, 11.09, 10.95],
+    meanWindKtsByMonth: [20.74, 19.83, 19.69, 19.03, 18.33, 19.54, 18.64, 19.87, 19.63, 20.31, 21.56, 21.29],
   },
   {
     id: "margarita",
@@ -1162,7 +1162,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PMV",
     closestCity: "Porlamar / El Yaque",
     continent: "Americas",
-    meanWindKtsByMonth: [11.96, 12.88, 13.03, 13.07, 12.99, 11.65, 10.26, 8.41, 7.89, 9.08, 9.94, 11.34],
+    meanWindKtsByMonth: [23.25, 25.04, 25.33, 25.41, 25.25, 22.65, 19.94, 16.35, 15.34, 17.65, 19.32, 22.04],
   },
   {
     id: "matanzas",
@@ -1177,7 +1177,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SCL",
     closestCity: "Matanzas (Navidad)",
     continent: "Americas",
-    meanWindKtsByMonth: [9.45, 8.53, 8.38, 7.4, 5.94, 6.57, 6.14, 7.06, 7.74, 9.28, 10.47, 10.4],
+    meanWindKtsByMonth: [18.37, 16.58, 16.29, 14.38, 11.55, 12.77, 11.94, 13.72, 15.05, 18.04, 20.35, 20.22],
   },
   {
     id: "maui",
@@ -1192,7 +1192,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "OGG",
     closestCity: "Pa'ia / Kahului",
     continent: "Americas",
-    meanWindKtsByMonth: [8.9, 10.4, 10.68, 12.24, 12.44, 14.16, 15.36, 14.09, 12.85, 11.07, 11.94, 10.9],
+    meanWindKtsByMonth: [17.3, 20.22, 20.76, 23.79, 24.18, 27.52, 29.86, 27.39, 24.98, 21.52, 23.21, 21.19],
   },
   {
     id: "mead-s-bay",
@@ -1207,7 +1207,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AXA",
     closestCity: "The Valley",
     continent: "Americas",
-    meanWindKtsByMonth: [13.94, 14.68, 13.94, 12.98, 13.5, 14.4, 15.42, 13.85, 11.52, 11.29, 12.58, 14.39],
+    meanWindKtsByMonth: [27.1, 28.54, 27.1, 25.23, 26.24, 27.99, 29.97, 26.92, 22.39, 21.95, 24.45, 27.97],
   },
   {
     id: "miami",
@@ -1222,7 +1222,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MIA",
     closestCity: "Miami / Key Biscayne",
     continent: "Americas",
-    meanWindKtsByMonth: [9.12, 9.22, 9.44, 9.16, 8.2, 6.42, 6.24, 6.7, 6.55, 8.71, 8.68, 8.75],
+    meanWindKtsByMonth: [17.73, 17.92, 18.35, 17.81, 15.94, 12.48, 12.13, 13.02, 12.73, 16.93, 16.87, 17.01],
   },
   {
     id: "montevideo-playa-la-estacada",
@@ -1237,7 +1237,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MVD",
     closestCity: "Montevideo",
     continent: "Americas",
-    meanWindKtsByMonth: [9.42, 8.93, 9.09, 9.26, 9.05, 9.13, 9.5, 9.43, 9.79, 10.18, 10.04, 9.6],
+    meanWindKtsByMonth: [18.31, 17.36, 17.67, 18.0, 17.59, 17.75, 18.47, 18.33, 19.03, 19.79, 19.52, 18.66],
   },
   {
     id: "metabetchouan-lac-croix",
@@ -1253,7 +1253,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Lac Saint-Jean — Saguenay region, summer season.",
     closestCity: "M\u00e9tabetchouan",
     continent: "Americas",
-    meanWindKtsByMonth: [6.71, 6.78, 7.46, 7.31, 6.95, 6.6, 6.38, 6.35, 6.88, 7.59, 8.12, 7.19],
+    meanWindKtsByMonth: [13.04, 13.18, 14.5, 14.21, 13.51, 12.83, 12.4, 12.34, 13.37, 14.75, 15.78, 13.98],
   },
   {
     id: "nassau",
@@ -1268,7 +1268,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "NAS",
     closestCity: "Nassau (New Providence)",
     continent: "Americas",
-    meanWindKtsByMonth: [11.33, 11.53, 11.07, 10.71, 9.8, 8.39, 9.22, 9.34, 8.65, 11.06, 11.19, 11.26],
+    meanWindKtsByMonth: [22.02, 22.41, 21.52, 20.82, 19.05, 16.31, 17.92, 18.16, 16.81, 21.5, 21.75, 21.89],
   },
   {
     id: "nimpkish-lake-bc",
@@ -1284,7 +1284,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Nimpkish Lake — flat-water lake, wind season May-Sep. Google rating 4.8/5.",
     closestCity: "Port McNeill",
     continent: "Americas",
-    meanWindKtsByMonth: [4.45, 3.99, 4.16, 4.3, 4.14, 4.15, 3.88, 3.87, 3.8, 4.18, 4.43, 4.39],
+    meanWindKtsByMonth: [8.65, 7.76, 8.09, 8.36, 8.05, 8.07, 7.54, 7.52, 7.39, 8.13, 8.61, 8.53],
   },
   {
     id: "nitinat-lake-bc",
@@ -1300,7 +1300,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Nitinat Lake — flat-water lake, wind season May-Sep. Google rating 4.6/5.",
     closestCity: "Lake Cowichan / Port Alberni",
     continent: "Americas",
-    meanWindKtsByMonth: [7.3, 6.7, 6.42, 6.52, 5.55, 5.56, 4.77, 4.36, 4.66, 5.62, 6.97, 6.88],
+    meanWindKtsByMonth: [14.19, 13.02, 12.48, 12.67, 10.79, 10.81, 9.27, 8.48, 9.06, 10.92, 13.55, 13.37],
   },
   {
     id: "nootka-island",
@@ -1316,7 +1316,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Nootka Island — remote BC coast, wave-friendly.",
     closestCity: "Gold River",
     continent: "Americas",
-    meanWindKtsByMonth: [7.48, 6.54, 6.7, 7.04, 6.46, 6.53, 5.95, 5.7, 5.64, 6.29, 7.17, 7.17],
+    meanWindKtsByMonth: [14.54, 12.71, 13.02, 13.68, 12.56, 12.69, 11.57, 11.08, 10.96, 12.23, 13.94, 13.94],
   },
   {
     id: "north-frigate-bay",
@@ -1331,7 +1331,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SKB",
     closestCity: "Basseterre (St. Kitts)",
     continent: "Americas",
-    meanWindKtsByMonth: [11.13, 11.72, 11.51, 10.55, 11.01, 11.92, 12.65, 11.2, 9.1, 8.96, 9.85, 11.54],
+    meanWindKtsByMonth: [21.63, 22.78, 22.37, 20.51, 21.4, 23.17, 24.59, 21.77, 17.69, 17.42, 19.15, 22.43],
   },
   {
     id: "northwest-jobos",
@@ -1346,7 +1346,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BQN",
     closestCity: "Isabela (Jobos)",
     continent: "Americas",
-    meanWindKtsByMonth: [8.35, 9.16, 8.47, 7.32, 6.56, 7.55, 9.41, 8.3, 6.34, 5.43, 6.52, 8.63],
+    meanWindKtsByMonth: [16.23, 17.81, 16.46, 14.23, 12.75, 14.68, 18.29, 16.13, 12.32, 10.56, 12.67, 16.78],
   },
   {
     id: "oahu-hawaii",
@@ -1360,7 +1360,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     bestMonths: [],
     nearestAirport: "HNL",
     continent: "Americas",
-    meanWindKtsByMonth: [8.39, 9.81, 9.51, 10.52, 10.24, 10.87, 11.7, 10.93, 10.2, 9.2, 10.58, 9.78],
+    meanWindKtsByMonth: [16.31, 19.07, 18.49, 20.45, 19.9, 21.13, 22.74, 21.25, 19.83, 17.88, 20.57, 19.01],
   },
   {
     id: "orient-bay",
@@ -1375,7 +1375,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SXM",
     closestCity: "Orient Bay (Saint Martin)",
     continent: "Americas",
-    meanWindKtsByMonth: [13.93, 14.64, 13.96, 12.93, 13.43, 14.36, 15.4, 13.8, 11.51, 11.28, 12.56, 14.36],
+    meanWindKtsByMonth: [27.08, 28.46, 27.14, 25.13, 26.11, 27.91, 29.94, 26.82, 22.37, 21.93, 24.41, 27.91],
   },
   {
     id: "pacasmayo",
@@ -1390,7 +1390,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TRU",
     closestCity: "Pacasmayo",
     continent: "Americas",
-    meanWindKtsByMonth: [10.08, 9.03, 8.65, 10.78, 11.82, 11.55, 11.47, 11.69, 11.96, 11.84, 11.36, 10.94],
+    meanWindKtsByMonth: [19.59, 17.55, 16.81, 20.95, 22.98, 22.45, 22.3, 22.72, 23.25, 23.02, 22.08, 21.27],
   },
   {
     id: "paracuru",
@@ -1405,7 +1405,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "FOR",
     closestCity: "Paracuru",
     continent: "Americas",
-    meanWindKtsByMonth: [10.09, 8.92, 7.63, 7.78, 9.21, 10.39, 11.39, 13.03, 14.07, 13.57, 12.84, 11.99],
+    meanWindKtsByMonth: [19.61, 17.34, 14.83, 15.12, 17.9, 20.2, 22.14, 25.33, 27.35, 26.38, 24.96, 23.31],
   },
   {
     id: "parc-national-oka",
@@ -1421,7 +1421,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Parc national d'Oka — Lake of Two Mountains shore, summer season.",
     closestCity: "Oka / Saint-Joseph-du-Lac",
     continent: "Americas",
-    meanWindKtsByMonth: [6.61, 6.93, 7.33, 7.66, 6.76, 6.53, 5.98, 5.83, 5.78, 6.87, 7.43, 6.85],
+    meanWindKtsByMonth: [12.85, 13.47, 14.25, 14.89, 13.14, 12.69, 11.62, 11.33, 11.24, 13.35, 14.44, 13.32],
   },
   {
     id: "pedasi-playa-aerenal",
@@ -1436,7 +1436,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PTY",
     closestCity: "Pedas\u00ed",
     continent: "Americas",
-    meanWindKtsByMonth: [11.54, 12.81, 11.86, 8.44, 5.41, 4.9, 4.96, 4.67, 4.59, 5.31, 5.88, 8.32],
+    meanWindKtsByMonth: [22.43, 24.9, 23.05, 16.41, 10.52, 9.52, 9.64, 9.08, 8.92, 10.32, 11.43, 16.17],
   },
   {
     id: "pigeon-point-tobaggo",
@@ -1451,7 +1451,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TAB",
     closestCity: "Crown Point (Tobago)",
     continent: "Americas",
-    meanWindKtsByMonth: [9.73, 10.46, 10.18, 10.11, 10.63, 10.25, 9.19, 7.55, 7.42, 8.02, 8.68, 9.69],
+    meanWindKtsByMonth: [18.91, 20.33, 19.79, 19.65, 20.66, 19.92, 17.86, 14.68, 14.42, 15.59, 16.87, 18.84],
   },
   {
     id: "pipers-lagoon-bc",
@@ -1467,7 +1467,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Pipers Lagoon Park — wave-friendly coastal launch, wind season May-Oct. Google rating 4.8/5.",
     closestCity: "Nanaimo",
     continent: "Americas",
-    meanWindKtsByMonth: [6.59, 6.19, 6.28, 6.61, 5.81, 5.99, 5.9, 6.14, 5.92, 6.16, 6.77, 6.89],
+    meanWindKtsByMonth: [12.81, 12.03, 12.21, 12.85, 11.29, 11.64, 11.47, 11.94, 11.51, 11.97, 13.16, 13.39],
   },
   {
     id: "pirangi-natal",
@@ -1482,7 +1482,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "NAT",
     closestCity: "Natal",
     continent: "Americas",
-    meanWindKtsByMonth: [10.5, 10.17, 9.08, 9.41, 10.3, 11.26, 12.55, 13.62, 13.7, 12.92, 11.9, 11.46],
+    meanWindKtsByMonth: [20.41, 19.77, 17.65, 18.29, 20.02, 21.89, 24.4, 26.48, 26.63, 25.11, 23.13, 22.28],
   },
   {
     id: "plage-des-cantons",
@@ -1498,7 +1498,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Plage des Cantons — Quebec lake beach, summer season.",
     closestCity: "Magog",
     continent: "Americas",
-    meanWindKtsByMonth: [6.2, 6.76, 7.27, 7.16, 6.53, 6.25, 5.69, 5.52, 5.43, 6.48, 6.95, 6.47],
+    meanWindKtsByMonth: [12.05, 13.14, 14.13, 13.92, 12.69, 12.15, 11.06, 10.73, 10.56, 12.6, 13.51, 12.58],
   },
   {
     id: "popoyo",
@@ -1513,7 +1513,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MGA",
     closestCity: "Popoyo (Tola)",
     continent: "Americas",
-    meanWindKtsByMonth: [16.49, 16.93, 15.69, 12.24, 9.3, 9.48, 12.78, 10.47, 8.2, 7.24, 9.54, 14.24],
+    meanWindKtsByMonth: [32.05, 32.91, 30.5, 23.79, 18.08, 18.43, 24.84, 20.35, 15.94, 14.07, 18.54, 27.68],
   },
   {
     id: "port-alberni",
@@ -1529,7 +1529,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Port Alberni — Vancouver Island inlet, summer season.",
     closestCity: "Port Alberni",
     continent: "Americas",
-    meanWindKtsByMonth: [3.23, 3.57, 3.75, 4.01, 3.49, 4.01, 3.85, 3.46, 3.31, 3.34, 3.54, 3.25],
+    meanWindKtsByMonth: [6.28, 6.94, 7.29, 7.79, 6.78, 7.79, 7.48, 6.73, 6.43, 6.49, 6.88, 6.32],
   },
   {
     id: "progreso",
@@ -1544,7 +1544,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MID",
     closestCity: "Progreso (Yucat\u00e1n)",
     continent: "Americas",
-    meanWindKtsByMonth: [8.39, 8.87, 9.37, 9.21, 8.83, 7.98, 7.75, 7.23, 6.45, 7.71, 8.14, 8.09],
+    meanWindKtsByMonth: [16.31, 17.24, 18.21, 17.9, 17.16, 15.51, 15.06, 14.05, 12.54, 14.99, 15.82, 15.73],
   },
   {
     id: "providenciales",
@@ -1559,7 +1559,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PLS",
     closestCity: "Providenciales",
     continent: "Americas",
-    meanWindKtsByMonth: [13.4, 14.5, 13.69, 12.68, 12.79, 12.94, 14.77, 13.67, 10.9, 11.37, 12.85, 14.18],
+    meanWindKtsByMonth: [26.05, 28.19, 26.61, 24.65, 24.86, 25.15, 28.71, 26.57, 21.19, 22.1, 24.98, 27.56],
   },
   {
     id: "puerto-madryn",
@@ -1574,7 +1574,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PMY",
     closestCity: "Puerto Madryn",
     continent: "Americas",
-    meanWindKtsByMonth: [13.84, 14.65, 14.91, 16.01, 16.04, 16.88, 15.91, 15.84, 15.08, 14.69, 14.04, 13.87],
+    meanWindKtsByMonth: [26.9, 28.48, 28.98, 31.12, 31.18, 32.81, 30.93, 30.79, 29.31, 28.56, 27.29, 26.96],
   },
   {
     id: "puerto-velas",
@@ -1589,7 +1589,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PMY",
     closestCity: "Puerto Madryn",
     continent: "Americas",
-    meanWindKtsByMonth: [8.33, 7.85, 7.96, 8.17, 7.6, 7.73, 7.85, 8.05, 8.5, 9.01, 8.89, 8.47],
+    meanWindKtsByMonth: [16.19, 15.26, 15.47, 15.88, 14.77, 15.03, 15.26, 15.65, 16.52, 17.51, 17.28, 16.46],
   },
   {
     id: "puerto-velero-santa-veronica",
@@ -1604,7 +1604,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BAQ",
     closestCity: "Santa Ver\u00f3nica / Barranquilla",
     continent: "Americas",
-    meanWindKtsByMonth: [11.84, 13.44, 12.72, 9.55, 6.06, 5.58, 6.82, 5.7, 4.77, 4.9, 5.83, 9.49],
+    meanWindKtsByMonth: [23.02, 26.13, 24.73, 18.56, 11.78, 10.85, 13.26, 11.08, 9.27, 9.52, 11.33, 18.45],
   },
   {
     id: "punta-san-carlos",
@@ -1619,7 +1619,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TIJ",
     closestCity: "Punta San Carlos (remote)",
     continent: "Americas",
-    meanWindKtsByMonth: [7.6, 8.55, 10.44, 11.65, 12.29, 10.56, 9.94, 9.74, 9.54, 8.9, 7.83, 7.76],
+    meanWindKtsByMonth: [14.77, 16.62, 20.29, 22.65, 23.89, 20.53, 19.32, 18.93, 18.54, 17.3, 15.22, 15.08],
   },
   {
     id: "punta-del-este",
@@ -1634,7 +1634,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PDP",
     closestCity: "Punta del Este",
     continent: "Americas",
-    meanWindKtsByMonth: [9.57, 9.15, 9.29, 9.38, 9.23, 9.53, 9.52, 9.6, 9.81, 10.31, 10.21, 9.83],
+    meanWindKtsByMonth: [18.6, 17.79, 18.06, 18.23, 17.94, 18.52, 18.51, 18.66, 19.07, 20.04, 19.85, 19.11],
   },
   {
     id: "rio-grande",
@@ -1649,7 +1649,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "RIG",
     closestCity: "Rio Grande",
     continent: "Americas",
-    meanWindKtsByMonth: [10.29, 9.74, 9.99, 9.8, 9.7, 9.24, 9.56, 9.89, 10.77, 11.3, 11.12, 10.87],
+    meanWindKtsByMonth: [20.0, 18.93, 19.42, 19.05, 18.86, 17.96, 18.58, 19.22, 20.94, 21.97, 21.62, 21.13],
   },
   {
     id: "roatan",
@@ -1664,7 +1664,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "RTB",
     closestCity: "Coxen Hole / West Bay",
     continent: "Americas",
-    meanWindKtsByMonth: [12.13, 13.28, 13.68, 13.92, 13.85, 14.33, 13.92, 12.38, 10.55, 9.63, 10.16, 11.45],
+    meanWindKtsByMonth: [23.58, 25.81, 26.59, 27.06, 26.92, 27.86, 27.06, 24.06, 20.51, 18.72, 19.75, 22.26],
   },
   {
     id: "sainte-anne-des-plaines",
@@ -1680,7 +1680,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Sainte-Anne-des-Plaines — Quebec inland launch, summer season.",
     closestCity: "Sainte-Anne-des-Plaines",
     continent: "Americas",
-    meanWindKtsByMonth: [5.97, 6.52, 7.03, 7.58, 6.89, 6.5, 6.01, 5.79, 5.76, 6.55, 6.64, 6.11],
+    meanWindKtsByMonth: [11.6, 12.67, 13.67, 14.73, 13.39, 12.63, 11.68, 11.25, 11.2, 12.73, 12.91, 11.88],
   },
   {
     id: "salinas",
@@ -1695,7 +1695,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GYE",
     closestCity: "Salinas",
     continent: "Americas",
-    meanWindKtsByMonth: [6.33, 5.53, 5.03, 5.51, 6.47, 6.89, 7.14, 7.39, 7.42, 7.34, 7.44, 7.03],
+    meanWindKtsByMonth: [12.3, 10.75, 9.78, 10.71, 12.58, 13.39, 13.88, 14.36, 14.42, 14.27, 14.46, 13.67],
   },
   {
     id: "san-andres-co",
@@ -1710,7 +1710,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ADZ",
     closestCity: "San Andr\u00e9s",
     continent: "Americas",
-    meanWindKtsByMonth: [14.96, 14.76, 13.36, 12.12, 11.97, 12.9, 15.3, 11.95, 9.4, 8.48, 11.8, 15.15],
+    meanWindKtsByMonth: [29.08, 28.69, 25.97, 23.56, 23.27, 25.08, 29.74, 23.23, 18.27, 16.48, 22.94, 29.45],
   },
   {
     id: "san-andres-pe",
@@ -1725,7 +1725,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LIM",
     closestCity: "Paracas",
     continent: "Americas",
-    meanWindKtsByMonth: [8.83, 8.68, 8.29, 8.28, 7.35, 6.84, 6.82, 7.44, 8.02, 8.73, 8.98, 8.81],
+    meanWindKtsByMonth: [17.16, 16.87, 16.11, 16.09, 14.29, 13.3, 13.26, 14.46, 15.59, 16.97, 17.46, 17.13],
   },
   {
     id: "san-antonio-oeste-las-grutas-rio-negro",
@@ -1740,7 +1740,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "OES",
     closestCity: "Las Grutas / San Antonio Oeste",
     continent: "Americas",
-    meanWindKtsByMonth: [10.59, 10.34, 10.25, 10.23, 9.61, 10.68, 10.22, 10.6, 10.34, 10.68, 10.85, 10.98],
+    meanWindKtsByMonth: [20.59, 20.1, 19.92, 19.89, 18.68, 20.76, 19.87, 20.6, 20.1, 20.76, 21.09, 21.34],
   },
   {
     id: "san-blas",
@@ -1755,7 +1755,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PTY",
     closestCity: "Guna Yala (San Blas Islands)",
     continent: "Americas",
-    meanWindKtsByMonth: [12.67, 13.59, 12.65, 9.18, 5.93, 5.13, 5.9, 5.48, 5.25, 5.83, 7.3, 10.18],
+    meanWindKtsByMonth: [24.63, 26.42, 24.59, 17.84, 11.53, 9.97, 11.47, 10.65, 10.21, 11.33, 14.19, 19.79],
   },
   {
     id: "san-clemente-del-tuyu",
@@ -1770,7 +1770,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "EZE",
     closestCity: "San Clemente del Tuy\u00fa",
     continent: "Americas",
-    meanWindKtsByMonth: [10.32, 9.72, 9.93, 9.98, 9.28, 9.43, 9.48, 9.65, 9.8, 10.42, 10.68, 10.54],
+    meanWindKtsByMonth: [20.06, 18.89, 19.3, 19.4, 18.04, 18.33, 18.43, 18.76, 19.05, 20.25, 20.76, 20.49],
   },
   {
     id: "san-francisco-ocean-beach",
@@ -1785,7 +1785,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SFO",
     closestCity: "San Francisco (Sunset)",
     continent: "Americas",
-    meanWindKtsByMonth: [7.57, 8.55, 8.95, 10.67, 11.75, 12.37, 12.05, 11.09, 9.78, 7.89, 6.96, 7.43],
+    meanWindKtsByMonth: [14.71, 16.62, 17.4, 20.74, 22.84, 24.05, 23.42, 21.56, 19.01, 15.34, 13.53, 14.44],
   },
   {
     id: "san-juan-punta-las-marias",
@@ -1800,7 +1800,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SJU",
     closestCity: "San Juan",
     continent: "Americas",
-    meanWindKtsByMonth: [9.26, 10.01, 9.95, 9.37, 9.43, 10.38, 11.57, 10.22, 8.04, 7.05, 7.72, 9.42],
+    meanWindKtsByMonth: [18.0, 19.46, 19.34, 18.21, 18.33, 20.18, 22.49, 19.87, 15.63, 13.7, 15.01, 18.31],
   },
   {
     id: "sandbanks",
@@ -1815,7 +1815,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "YYZ",
     closestCity: "Picton (Prince Edward County)",
     continent: "Americas",
-    meanWindKtsByMonth: [8.38, 8.75, 8.47, 8.5, 6.76, 6.98, 6.57, 6.67, 6.63, 8.2, 8.53, 8.56],
+    meanWindKtsByMonth: [16.29, 17.01, 16.46, 16.52, 13.14, 13.57, 12.77, 12.97, 12.89, 15.94, 16.58, 16.64],
   },
   {
     id: "santa-marianita",
@@ -1830,7 +1830,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MEC",
     closestCity: "Manta",
     continent: "Americas",
-    meanWindKtsByMonth: [6.68, 5.24, 4.91, 5.7, 7.22, 7.9, 8.3, 8.8, 8.77, 8.66, 8.69, 8.06],
+    meanWindKtsByMonth: [12.98, 10.19, 9.54, 11.08, 14.03, 15.36, 16.13, 17.11, 17.05, 16.83, 16.89, 15.67],
   },
   {
     id: "savannes-bay",
@@ -1845,7 +1845,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "UVF",
     closestCity: "Vieux Fort",
     continent: "Americas",
-    meanWindKtsByMonth: [11.49, 11.99, 11.65, 11.26, 11.99, 12.3, 11.7, 9.91, 8.37, 9.2, 10.04, 11.16],
+    meanWindKtsByMonth: [22.33, 23.31, 22.65, 21.89, 23.31, 23.91, 22.74, 19.26, 16.27, 17.88, 19.52, 21.69],
   },
   {
     id: "shippagan",
@@ -1860,7 +1860,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ZBF",
     closestCity: "Shippagan / Caraquet",
     continent: "Americas",
-    meanWindKtsByMonth: [13.33, 13.34, 13.02, 12.29, 10.84, 10.19, 9.66, 9.94, 11.26, 12.13, 13.72, 13.93],
+    meanWindKtsByMonth: [25.91, 25.93, 25.31, 23.89, 21.07, 19.81, 18.78, 19.32, 21.89, 23.58, 26.67, 27.08],
   },
   {
     id: "silver-rock-beach",
@@ -1875,7 +1875,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BGI",
     closestCity: "Bridgetown",
     continent: "Americas",
-    meanWindKtsByMonth: [12.53, 13.03, 12.48, 11.98, 12.89, 13.3, 12.39, 10.23, 8.68, 9.73, 11.07, 12.32],
+    meanWindKtsByMonth: [24.36, 25.33, 24.26, 23.29, 25.06, 25.85, 24.08, 19.89, 16.87, 18.91, 21.52, 23.95],
   },
   {
     id: "sisal-yucatan",
@@ -1891,7 +1891,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Sisal — flat-water launch, wind season Nov-Jun, kite schools on-site.",
     closestCity: "Sisal",
     continent: "Americas",
-    meanWindKtsByMonth: [7.74, 8.17, 8.55, 8.38, 7.93, 7.33, 7.04, 6.57, 5.83, 6.99, 7.4, 7.31],
+    meanWindKtsByMonth: [15.05, 15.88, 16.62, 16.29, 15.41, 14.25, 13.68, 12.77, 11.33, 13.59, 14.38, 14.21],
   },
   {
     id: "south-coast-la-parguera",
@@ -1906,7 +1906,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BQN",
     closestCity: "La Parguera",
     continent: "Americas",
-    meanWindKtsByMonth: [7.73, 8.23, 8.32, 8.55, 10.07, 10.16, 9.5, 8.27, 7.13, 7.0, 6.86, 7.34],
+    meanWindKtsByMonth: [15.03, 16.0, 16.17, 16.62, 19.57, 19.75, 18.47, 16.08, 13.86, 13.61, 13.33, 14.27],
   },
   {
     id: "south-padre-tx",
@@ -1921,7 +1921,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BRO",
     closestCity: "South Padre Island",
     continent: "Americas",
-    meanWindKtsByMonth: [10.96, 11.63, 12.08, 12.37, 12.25, 10.99, 10.9, 9.82, 8.88, 9.84, 10.28, 10.52],
+    meanWindKtsByMonth: [21.3, 22.61, 23.48, 24.05, 23.81, 21.36, 21.19, 19.09, 17.26, 19.13, 19.98, 20.45],
   },
   {
     id: "squamish",
@@ -1936,7 +1936,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "YVR",
     closestCity: "Squamish (BC)",
     continent: "Americas",
-    meanWindKtsByMonth: [2.06, 2.08, 2.17, 2.42, 2.71, 3.03, 3.07, 2.85, 2.38, 2.19, 2.13, 2.1],
+    meanWindKtsByMonth: [4.0, 4.04, 4.22, 4.7, 5.27, 5.89, 5.97, 5.54, 4.63, 4.26, 4.14, 4.08],
   },
   {
     id: "st-francois",
@@ -1951,7 +1951,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PTP",
     closestCity: "Saint-Fran\u00e7ois (Guadeloupe)",
     continent: "Americas",
-    meanWindKtsByMonth: [11.05, 8.68, 6.51, 5.49, 10.03, 22.06, 24.9, 21.34, 14.9, 8.59, 11.54, 13.2],
+    meanWindKtsByMonth: [21.48, 16.87, 12.65, 10.67, 19.5, 42.88, 48.4, 41.48, 28.96, 16.7, 22.43, 25.66],
   },
   {
     id: "st-croix",
@@ -1966,7 +1966,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "STX",
     closestCity: "Christiansted",
     continent: "Americas",
-    meanWindKtsByMonth: [11.42, 12.1, 11.71, 10.81, 11.1, 11.96, 13.05, 11.75, 9.92, 9.24, 10.07, 11.91],
+    meanWindKtsByMonth: [22.2, 23.52, 22.76, 21.01, 21.58, 23.25, 25.37, 22.84, 19.28, 17.96, 19.57, 23.15],
   },
   {
     id: "st-timothy-beach-qc",
@@ -1982,7 +1982,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "St. Timothy Beach — flat-water lake, wind season May-Sep. Google rating 4.5/5.",
     closestCity: "Salaberry-de-Valleyfield",
     continent: "Americas",
-    meanWindKtsByMonth: [7.48, 8.02, 8.31, 8.69, 7.56, 7.39, 6.77, 6.52, 6.39, 7.61, 8.14, 7.65],
+    meanWindKtsByMonth: [14.54, 15.59, 16.15, 16.89, 14.7, 14.36, 13.16, 12.67, 12.42, 14.79, 15.82, 14.87],
   },
   {
     id: "st-vincent",
@@ -1997,7 +1997,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SVD",
     closestCity: "Kingstown",
     continent: "Americas",
-    meanWindKtsByMonth: [10.56, 11.03, 10.68, 10.27, 10.9, 11.04, 10.37, 8.63, 7.4, 8.25, 9.11, 10.44],
+    meanWindKtsByMonth: [20.53, 21.44, 20.76, 19.96, 21.19, 21.46, 20.16, 16.78, 14.38, 16.04, 17.71, 20.29],
   },
   {
     id: "ste-anne",
@@ -2012,7 +2012,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PTP",
     closestCity: "Sainte-Anne (Guadeloupe)",
     continent: "Americas",
-    meanWindKtsByMonth: [10.43, 10.96, 10.86, 10.0, 10.68, 11.34, 11.61, 10.14, 8.24, 8.41, 9.04, 10.32],
+    meanWindKtsByMonth: [20.27, 21.3, 21.11, 19.44, 20.76, 22.04, 22.57, 19.71, 16.02, 16.35, 17.57, 20.06],
   },
   {
     id: "stella-maris-salvador-de-bahia",
@@ -2027,7 +2027,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SSA",
     closestCity: "Salvador",
     continent: "Americas",
-    meanWindKtsByMonth: [8.01, 7.81, 7.42, 6.8, 7.09, 7.83, 8.41, 8.33, 8.54, 8.99, 8.87, 8.71],
+    meanWindKtsByMonth: [15.57, 15.18, 14.42, 13.22, 13.78, 15.22, 16.35, 16.19, 16.6, 17.48, 17.24, 16.93],
   },
   {
     id: "sunset-beach-fl",
@@ -2042,7 +2042,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TPA",
     closestCity: "Treasure Island / St. Petersburg",
     continent: "Americas",
-    meanWindKtsByMonth: [5.03, 5.97, 6.71, 7.29, 7.43, 7.2, 7.13, 6.87, 6.57, 5.69, 5.24, 4.68],
+    meanWindKtsByMonth: [9.78, 11.6, 13.04, 14.17, 14.44, 14.0, 13.86, 13.35, 12.77, 11.06, 10.19, 9.1],
   },
   {
     id: "tulum-pueblo",
@@ -2058,7 +2058,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Tulum — flat-water launch, wind season Nov-Jun.",
     closestCity: "Tulum",
     continent: "Americas",
-    meanWindKtsByMonth: [7.44, 8.37, 8.99, 8.91, 8.47, 7.97, 7.02, 6.68, 5.72, 6.16, 6.56, 7.22],
+    meanWindKtsByMonth: [14.46, 16.27, 17.48, 17.32, 16.46, 15.49, 13.65, 12.98, 11.12, 11.97, 12.75, 14.03],
   },
   {
     id: "union-island",
@@ -2073,7 +2073,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "UNI",
     closestCity: "Clifton (Union Island)",
     continent: "Americas",
-    meanWindKtsByMonth: [15.27, 15.84, 15.01, 14.48, 15.26, 15.35, 14.42, 12.19, 10.76, 12.21, 13.55, 15.13],
+    meanWindKtsByMonth: [29.68, 30.79, 29.18, 28.15, 29.66, 29.84, 28.03, 23.7, 20.92, 23.73, 26.34, 29.41],
   },
   {
     id: "vancouver-island",
@@ -2088,7 +2088,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "YYJ",
     closestCity: "Victoria / Nanaimo",
     continent: "Americas",
-    meanWindKtsByMonth: [5.6, 5.18, 5.69, 6.31, 5.47, 5.73, 5.48, 5.49, 5.34, 5.41, 5.7, 5.6],
+    meanWindKtsByMonth: [10.89, 10.07, 11.06, 12.27, 10.63, 11.14, 10.65, 10.67, 10.38, 10.52, 11.08, 10.89],
   },
   {
     id: "varadero",
@@ -2103,7 +2103,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "VRA",
     closestCity: "Varadero",
     continent: "Americas",
-    meanWindKtsByMonth: [9.41, 10.11, 10.2, 9.67, 8.71, 7.47, 7.98, 7.82, 7.06, 8.75, 9.72, 9.23],
+    meanWindKtsByMonth: [18.29, 19.65, 19.83, 18.8, 16.93, 14.52, 15.51, 15.2, 13.72, 17.01, 18.89, 17.94],
   },
   {
     id: "venise-en-quebec",
@@ -2119,7 +2119,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Lake Champlain, QC — flat-water freshwater launch, summer season.",
     closestCity: "Saint-Jean-sur-Richelieu",
     continent: "Americas",
-    meanWindKtsByMonth: [6.48, 7.13, 7.54, 7.53, 6.55, 6.7, 5.86, 5.82, 5.75, 6.99, 7.36, 6.74],
+    meanWindKtsByMonth: [12.6, 13.86, 14.66, 14.64, 12.73, 13.02, 11.39, 11.31, 11.18, 13.59, 14.31, 13.1],
   },
   {
     id: "virginia-beach",
@@ -2134,7 +2134,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ORF",
     closestCity: "Virginia Beach",
     continent: "Americas",
-    meanWindKtsByMonth: [10.35, 10.34, 10.71, 10.5, 9.32, 8.13, 7.4, 7.15, 9.24, 9.19, 9.31, 9.19],
+    meanWindKtsByMonth: [20.12, 20.1, 20.82, 20.41, 18.12, 15.8, 14.38, 13.9, 17.96, 17.86, 18.1, 17.86],
   },
   {
     id: "willows-beach-bc",
@@ -2150,7 +2150,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Willows Beach — wave-friendly coastal launch, wind season May-Oct. Google rating 4.6/5.",
     closestCity: "Victoria (Oak Bay)",
     continent: "Americas",
-    meanWindKtsByMonth: [6.68, 6.77, 6.34, 6.68, 6.06, 6.79, 6.3, 5.87, 5.37, 5.9, 6.53, 6.96],
+    meanWindKtsByMonth: [12.98, 13.16, 12.32, 12.98, 11.78, 13.2, 12.25, 11.41, 10.44, 11.47, 12.69, 13.53],
   },
   {
     id: "wrightsville-sullivan-s-island-sc",
@@ -2165,7 +2165,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CHS",
     closestCity: "Charleston / Wilmington",
     continent: "Americas",
-    meanWindKtsByMonth: [8.03, 8.39, 8.73, 8.91, 8.22, 7.24, 7.0, 6.42, 7.62, 7.36, 7.52, 7.59],
+    meanWindKtsByMonth: [15.61, 16.31, 16.97, 17.32, 15.98, 14.07, 13.61, 12.48, 14.81, 14.31, 14.62, 14.75],
   },
   {
     id: "iles-de-boucherville-qc",
@@ -2181,7 +2181,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Îles de Boucherville — flat-water launch, wind season May-Sep. Google rating 4.9/5.",
     closestCity: "Boucherville / Montreal",
     continent: "Americas",
-    meanWindKtsByMonth: [7.02, 7.81, 8.15, 8.41, 7.69, 7.58, 6.8, 6.61, 6.52, 7.57, 7.66, 7.22],
+    meanWindKtsByMonth: [13.65, 15.18, 15.84, 16.35, 14.95, 14.73, 13.22, 12.85, 12.67, 14.71, 14.89, 14.03],
   },
   {
     id: "akrogen",
@@ -2196,7 +2196,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AAL",
     closestCity: "Aalborg",
     continent: "Europe",
-    meanWindKtsByMonth: [10.53, 10.9, 9.82, 9.63, 9.17, 8.82, 9.41, 8.73, 9.06, 10.13, 9.78, 10.39],
+    meanWindKtsByMonth: [20.47, 21.19, 19.09, 18.72, 17.83, 17.14, 18.29, 16.97, 17.61, 19.69, 19.01, 20.2],
   },
   {
     id: "apani-punta-pene",
@@ -2211,7 +2211,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BDS",
     closestCity: "Brindisi (Apani)",
     continent: "Europe",
-    meanWindKtsByMonth: [8.97, 9.45, 9.32, 8.61, 8.36, 8.25, 8.64, 8.4, 8.06, 7.9, 8.13, 8.45],
+    meanWindKtsByMonth: [17.44, 18.37, 18.12, 16.74, 16.25, 16.04, 16.79, 16.33, 15.67, 15.36, 15.8, 16.43],
   },
   {
     id: "arillas-beach-corfu",
@@ -2226,7 +2226,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CFU",
     closestCity: "Arillas (Corfu)",
     continent: "Europe",
-    meanWindKtsByMonth: [7.53, 7.86, 7.54, 6.92, 6.46, 5.89, 6.02, 5.55, 5.95, 6.08, 7.35, 6.72],
+    meanWindKtsByMonth: [14.64, 15.28, 14.66, 13.45, 12.56, 11.45, 11.7, 10.79, 11.57, 11.82, 14.29, 13.06],
   },
   {
     id: "barcelona",
@@ -2241,7 +2241,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BCN",
     closestCity: "Barcelona (Castelldefels)",
     continent: "Europe",
-    meanWindKtsByMonth: [6.04, 6.06, 7.07, 6.95, 6.59, 6.61, 6.84, 6.29, 5.91, 5.69, 5.71, 5.37],
+    meanWindKtsByMonth: [11.74, 11.78, 13.74, 13.51, 12.81, 12.85, 13.3, 12.23, 11.49, 11.06, 11.1, 10.44],
   },
   {
     id: "bassin-d-arcachon",
@@ -2256,7 +2256,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BOD",
     closestCity: "Arcachon",
     continent: "Europe",
-    meanWindKtsByMonth: [8.09, 8.05, 8.29, 7.18, 7.38, 6.33, 6.43, 6.27, 6.41, 6.97, 7.79, 8.05],
+    meanWindKtsByMonth: [15.73, 15.65, 16.11, 13.96, 14.35, 12.3, 12.5, 12.19, 12.46, 13.55, 15.14, 15.65],
   },
   {
     id: "biarritz",
@@ -2271,7 +2271,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BIQ",
     closestCity: "Biarritz",
     continent: "Europe",
-    meanWindKtsByMonth: [7.02, 7.28, 7.21, 6.58, 6.77, 6.27, 6.08, 5.78, 5.9, 6.19, 6.88, 6.94],
+    meanWindKtsByMonth: [13.65, 14.15, 14.02, 12.79, 13.16, 12.19, 11.82, 11.24, 11.47, 12.03, 13.37, 13.49],
   },
   {
     id: "boulogne-sur-mer",
@@ -2286,7 +2286,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LIL",
     closestCity: "Boulogne-sur-mer",
     continent: "Europe",
-    meanWindKtsByMonth: [11.65, 12.62, 11.73, 10.07, 9.84, 9.85, 10.11, 9.63, 9.93, 10.89, 11.48, 12.29],
+    meanWindKtsByMonth: [22.65, 24.53, 22.8, 19.57, 19.13, 19.15, 19.65, 18.72, 19.3, 21.17, 22.32, 23.89],
   },
   {
     id: "brac-bol",
@@ -2301,7 +2301,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BWK",
     closestCity: "Bol (Bra\u010d Island)",
     continent: "Europe",
-    meanWindKtsByMonth: [6.48, 6.82, 6.87, 6.66, 6.21, 5.68, 5.64, 5.11, 5.42, 5.42, 6.12, 5.84],
+    meanWindKtsByMonth: [12.6, 13.26, 13.35, 12.95, 12.07, 11.04, 10.96, 9.93, 10.54, 10.54, 11.9, 11.35],
   },
   {
     id: "sozopol-bulgaria",
@@ -2315,7 +2315,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     bestMonths: [],
     nearestAirport: "BOJ",
     continent: "Europe",
-    meanWindKtsByMonth: [8.04, 8.35, 7.6, 7.07, 6.74, 6.39, 6.8, 8.31, 8.12, 7.42, 7.68, 7.71],
+    meanWindKtsByMonth: [15.63, 16.23, 14.77, 13.74, 13.1, 12.42, 13.22, 16.15, 15.78, 14.42, 14.93, 14.99],
   },
   {
     id: "camber-sands",
@@ -2330,7 +2330,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LGW",
     closestCity: "Camber / Rye",
     continent: "Europe",
-    meanWindKtsByMonth: [10.03, 11.36, 10.89, 9.35, 9.06, 9.12, 9.44, 9.19, 9.16, 9.85, 10.04, 10.63],
+    meanWindKtsByMonth: [19.5, 22.08, 21.17, 18.17, 17.61, 17.73, 18.35, 17.86, 17.81, 19.15, 19.52, 20.66],
   },
   {
     id: "canary-islands-fuerteventura-rene-egli-school-and-coralejo",
@@ -2345,7 +2345,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "FUE",
     closestCity: "Corralejo",
     continent: "Europe",
-    meanWindKtsByMonth: [9.71, 10.42, 10.8, 9.98, 10.77, 10.67, 12.61, 11.72, 9.64, 8.23, 9.07, 9.14],
+    meanWindKtsByMonth: [18.87, 20.25, 20.99, 19.4, 20.94, 20.74, 24.51, 22.78, 18.74, 16.0, 17.63, 17.77],
   },
   {
     id: "canary-islands-gran-canaria-vargas",
@@ -2360,7 +2360,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LPA",
     closestCity: "Vargas (Gran Canaria)",
     continent: "Europe",
-    meanWindKtsByMonth: [10.63, 11.97, 12.82, 11.5, 13.74, 14.22, 18.39, 16.71, 13.25, 10.11, 10.45, 9.15],
+    meanWindKtsByMonth: [20.66, 23.27, 24.92, 22.35, 26.71, 27.64, 35.75, 32.48, 25.76, 19.65, 20.31, 17.79],
   },
   {
     id: "capo-miseno",
@@ -2375,7 +2375,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "NAP",
     closestCity: "Bacoli (Naples)",
     continent: "Europe",
-    meanWindKtsByMonth: [4.49, 4.07, 4.24, 3.87, 3.73, 3.74, 3.45, 3.31, 3.47, 3.44, 3.63, 3.83],
+    meanWindKtsByMonth: [8.73, 7.91, 8.24, 7.52, 7.25, 7.27, 6.71, 6.43, 6.75, 6.69, 7.06, 7.44],
   },
   {
     id: "cesme",
@@ -2390,7 +2390,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ADB",
     closestCity: "\u00c7e\u015fme",
     continent: "Europe",
-    meanWindKtsByMonth: [13.17, 13.48, 12.33, 11.47, 10.48, 11.73, 15.0, 14.01, 12.29, 11.9, 11.81, 12.12],
+    meanWindKtsByMonth: [25.6, 26.2, 23.97, 22.3, 20.37, 22.8, 29.16, 27.23, 23.89, 23.13, 22.96, 23.56],
   },
   {
     id: "corsica-porto-pollo",
@@ -2405,7 +2405,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "FSC",
     closestCity: "Porto Pollo",
     continent: "Europe",
-    meanWindKtsByMonth: [5.53, 5.33, 5.74, 5.37, 5.0, 4.67, 4.81, 4.65, 4.91, 4.89, 5.19, 4.63],
+    meanWindKtsByMonth: [10.75, 10.36, 11.16, 10.44, 9.72, 9.08, 9.35, 9.04, 9.54, 9.51, 10.09, 9.0],
   },
   {
     id: "de-panne",
@@ -2420,7 +2420,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "OST",
     closestCity: "De Panne",
     continent: "Europe",
-    meanWindKtsByMonth: [10.53, 11.24, 10.52, 9.38, 8.9, 8.81, 9.06, 8.68, 8.84, 9.5, 9.94, 10.67],
+    meanWindKtsByMonth: [20.47, 21.85, 20.45, 18.23, 17.3, 17.13, 17.61, 16.87, 17.18, 18.47, 19.32, 20.74],
   },
   {
     id: "didim",
@@ -2435,7 +2435,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BJV",
     closestCity: "Didim / Alt\u0131nkum",
     continent: "Europe",
-    meanWindKtsByMonth: [10.52, 10.41, 9.6, 9.25, 8.09, 9.23, 11.12, 9.37, 8.96, 7.99, 8.55, 9.25],
+    meanWindKtsByMonth: [20.45, 20.24, 18.66, 17.98, 15.73, 17.94, 21.62, 18.21, 17.42, 15.53, 16.62, 17.98],
   },
   {
     id: "dollymount",
@@ -2450,7 +2450,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "DUB",
     closestCity: "Dublin",
     continent: "Europe",
-    meanWindKtsByMonth: [10.72, 11.8, 10.52, 9.32, 8.73, 8.66, 8.38, 9.05, 9.32, 9.57, 10.14, 10.66],
+    meanWindKtsByMonth: [20.84, 22.94, 20.45, 18.12, 16.97, 16.83, 16.29, 17.59, 18.12, 18.6, 19.71, 20.72],
   },
   {
     id: "dunkerke",
@@ -2465,7 +2465,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LIL",
     closestCity: "Dunkerque",
     continent: "Europe",
-    meanWindKtsByMonth: [10.19, 11.0, 10.4, 9.26, 8.86, 8.73, 9.0, 8.56, 8.71, 9.27, 9.7, 10.34],
+    meanWindKtsByMonth: [19.81, 21.38, 20.22, 18.0, 17.22, 16.97, 17.49, 16.64, 16.93, 18.02, 18.86, 20.1],
   },
   {
     id: "el-medano-tenerife",
@@ -2481,7 +2481,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "El Médano — wave-friendly coastal launch, wind season Mar-Oct, kite schools on-site.",
     closestCity: "El M\u00e9dano",
     continent: "Europe",
-    meanWindKtsByMonth: [7.34, 6.97, 6.25, 5.5, 5.35, 5.35, 5.43, 5.1, 5.26, 5.39, 6.44, 7.08],
+    meanWindKtsByMonth: [14.27, 13.55, 12.15, 10.69, 10.4, 10.4, 10.56, 9.91, 10.22, 10.48, 12.52, 13.76],
   },
   {
     id: "el-palo-malaga",
@@ -2497,7 +2497,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "El Palo — chop-friendly launch, wind season May-Sep, kite schools on-site.",
     closestCity: "M\u00e1laga",
     continent: "Europe",
-    meanWindKtsByMonth: [6.11, 6.75, 6.48, 6.29, 5.83, 5.94, 5.44, 5.46, 5.38, 5.13, 5.93, 5.54],
+    meanWindKtsByMonth: [11.88, 13.12, 12.6, 12.23, 11.33, 11.55, 10.57, 10.61, 10.46, 9.97, 11.53, 10.77],
   },
   {
     id: "elafonisi-crete",
@@ -2513,7 +2513,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Elafonisi — chop-friendly launch, wind season May-Sep, kite schools on-site. Google rating 4.6/5.",
     closestCity: "Kissamos",
     continent: "Europe",
-    meanWindKtsByMonth: [10.56, 10.55, 9.72, 8.6, 7.93, 8.74, 11.32, 10.54, 9.33, 8.89, 8.96, 9.4],
+    meanWindKtsByMonth: [20.53, 20.51, 18.89, 16.72, 15.41, 16.99, 22.0, 20.49, 18.14, 17.28, 17.42, 18.27],
   },
   {
     id: "esposende",
@@ -2529,7 +2529,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Esposende — northern Portugal coast, summer season.",
     closestCity: "Esposende",
     continent: "Europe",
-    meanWindKtsByMonth: [7.53, 8.21, 8.43, 7.77, 7.75, 7.28, 7.41, 7.21, 6.64, 7.32, 7.51, 7.84],
+    meanWindKtsByMonth: [14.64, 15.96, 16.39, 15.1, 15.06, 14.15, 14.4, 14.02, 12.91, 14.23, 14.6, 15.24],
   },
   {
     id: "estoril",
@@ -2544,7 +2544,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LIS",
     closestCity: "Estoril (Lisbon)",
     continent: "Europe",
-    meanWindKtsByMonth: [8.37, 8.95, 9.39, 8.53, 9.07, 9.2, 9.73, 9.42, 8.05, 7.76, 7.98, 8.09],
+    meanWindKtsByMonth: [16.27, 17.4, 18.25, 16.58, 17.63, 17.88, 18.91, 18.31, 15.65, 15.08, 15.51, 15.73],
   },
   {
     id: "faro",
@@ -2559,7 +2559,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "FAO",
     closestCity: "Faro",
     continent: "Europe",
-    meanWindKtsByMonth: [8.09, 9.11, 9.1, 8.9, 8.36, 8.46, 7.72, 7.17, 7.29, 7.9, 7.76, 8.15],
+    meanWindKtsByMonth: [15.73, 17.71, 17.69, 17.3, 16.25, 16.44, 15.01, 13.94, 14.17, 15.36, 15.08, 15.84],
   },
   {
     id: "fehmarn",
@@ -2574,7 +2574,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HAM",
     closestCity: "Burgtiefe (Fehmarn)",
     continent: "Europe",
-    meanWindKtsByMonth: [13.98, 13.67, 11.98, 11.58, 11.4, 10.37, 11.41, 10.36, 11.49, 12.74, 12.76, 13.33],
+    meanWindKtsByMonth: [27.17, 26.57, 23.29, 22.51, 22.16, 20.16, 22.18, 20.14, 22.33, 24.76, 24.8, 25.91],
   },
   {
     id: "genova",
@@ -2589,7 +2589,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GOA",
     closestCity: "Genoa",
     continent: "Europe",
-    meanWindKtsByMonth: [6.96, 6.73, 6.84, 6.07, 5.77, 4.94, 4.81, 4.82, 5.64, 6.11, 7.04, 6.47],
+    meanWindKtsByMonth: [13.53, 13.08, 13.3, 11.8, 11.22, 9.6, 9.35, 9.37, 10.96, 11.88, 13.68, 12.58],
   },
   {
     id: "gizzeria-calabria",
@@ -2605,7 +2605,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Gizzeria — chop-friendly launch, wind season May-Sep.",
     closestCity: "Gizzeria Lido",
     continent: "Europe",
-    meanWindKtsByMonth: [4.71, 5.13, 5.1, 5.05, 4.8, 4.24, 4.43, 3.98, 3.8, 4.07, 4.44, 4.05],
+    meanWindKtsByMonth: [9.16, 9.97, 9.91, 9.82, 9.33, 8.24, 8.61, 7.74, 7.39, 7.91, 8.63, 7.87],
   },
   {
     id: "golfe-du-lion",
@@ -2620,7 +2620,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MPL",
     closestCity: "Montpellier / Perpignan",
     continent: "Europe",
-    meanWindKtsByMonth: [16.55, 15.14, 14.39, 12.96, 12.3, 10.91, 10.94, 10.33, 11.4, 12.99, 15.61, 14.57],
+    meanWindKtsByMonth: [32.17, 29.43, 27.97, 25.19, 23.91, 21.21, 21.27, 20.08, 22.16, 25.25, 30.34, 28.32],
   },
   {
     id: "gott-bay-tiree-island",
@@ -2635,7 +2635,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TRE",
     closestCity: "Tiree (Scarinish)",
     continent: "Europe",
-    meanWindKtsByMonth: [18.19, 18.77, 15.88, 13.74, 13.0, 12.65, 12.0, 13.46, 14.88, 16.6, 16.56, 17.86],
+    meanWindKtsByMonth: [35.36, 36.49, 30.87, 26.71, 25.27, 24.59, 23.33, 26.16, 28.92, 32.27, 32.19, 34.72],
   },
   {
     id: "grado-pinieta",
@@ -2650,7 +2650,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TRS",
     closestCity: "Grado",
     continent: "Europe",
-    meanWindKtsByMonth: [5.02, 5.98, 6.55, 6.52, 6.16, 5.62, 5.54, 5.62, 5.96, 6.13, 5.99, 5.01],
+    meanWindKtsByMonth: [9.76, 11.62, 12.73, 12.67, 11.97, 10.92, 10.77, 10.92, 11.59, 11.92, 11.64, 9.74],
   },
   {
     id: "guincho",
@@ -2665,7 +2665,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LIS",
     closestCity: "Cascais (Lisbon)",
     continent: "Europe",
-    meanWindKtsByMonth: [9.58, 10.27, 10.81, 10.18, 11.07, 11.16, 11.94, 11.92, 9.88, 9.2, 9.41, 9.31],
+    meanWindKtsByMonth: [18.62, 19.96, 21.01, 19.79, 21.52, 21.69, 23.21, 23.17, 19.21, 17.88, 18.29, 18.1],
   },
   {
     id: "habo-ljung",
@@ -2680,7 +2680,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CPH",
     closestCity: "Lomma / Malm\u00f6",
     continent: "Europe",
-    meanWindKtsByMonth: [10.93, 11.11, 9.97, 10.12, 9.73, 9.18, 9.73, 9.07, 9.78, 10.8, 10.05, 10.53],
+    meanWindKtsByMonth: [21.25, 21.6, 19.38, 19.67, 18.91, 17.84, 18.91, 17.63, 19.01, 20.99, 19.54, 20.47],
   },
   {
     id: "hanko-finland",
@@ -2694,7 +2694,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     bestMonths: [],
     nearestAirport: "HEL",
     continent: "Europe",
-    meanWindKtsByMonth: [12.59, 12.07, 11.71, 10.84, 9.89, 10.46, 10.14, 10.53, 10.96, 12.17, 11.84, 12.39],
+    meanWindKtsByMonth: [24.47, 23.46, 22.76, 21.07, 19.22, 20.33, 19.71, 20.47, 21.3, 23.66, 23.02, 24.08],
   },
   {
     id: "hel",
@@ -2709,7 +2709,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GDN",
     closestCity: "Hel",
     continent: "Europe",
-    meanWindKtsByMonth: [11.33, 11.19, 10.14, 10.43, 9.24, 8.75, 9.43, 8.42, 9.33, 10.72, 10.0, 11.03],
+    meanWindKtsByMonth: [22.02, 21.75, 19.71, 20.27, 17.96, 17.01, 18.33, 16.37, 18.14, 20.84, 19.44, 21.44],
   },
   {
     id: "henne-strand",
@@ -2724,7 +2724,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BLL",
     closestCity: "Henne Strand",
     continent: "Europe",
-    meanWindKtsByMonth: [11.54, 11.85, 10.53, 10.45, 10.07, 9.56, 10.38, 9.61, 9.86, 11.08, 10.67, 11.48],
+    meanWindKtsByMonth: [22.43, 23.03, 20.47, 20.31, 19.57, 18.58, 20.18, 18.68, 19.17, 21.54, 20.74, 22.32],
   },
   {
     id: "hoorn",
@@ -2739,7 +2739,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AMS",
     closestCity: "Hoorn",
     continent: "Europe",
-    meanWindKtsByMonth: [10.69, 11.24, 10.64, 9.7, 9.05, 8.81, 9.02, 8.76, 8.58, 9.77, 9.83, 10.4],
+    meanWindKtsByMonth: [20.78, 21.85, 20.68, 18.86, 17.59, 17.13, 17.53, 17.03, 16.68, 18.99, 19.11, 20.22],
   },
   {
     id: "hvide-sande",
@@ -2754,7 +2754,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BLL",
     closestCity: "Hvide Sande",
     continent: "Europe",
-    meanWindKtsByMonth: [12.89, 13.25, 11.83, 11.66, 11.33, 10.78, 11.7, 10.84, 11.15, 12.56, 12.03, 12.79],
+    meanWindKtsByMonth: [25.06, 25.76, 23.0, 22.67, 22.02, 20.95, 22.74, 21.07, 21.67, 24.41, 23.38, 24.86],
   },
   {
     id: "ijmuiden-and-wijk-aan-zee",
@@ -2769,7 +2769,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AMS",
     closestCity: "Wijk aan Zee / IJmuiden",
     continent: "Europe",
-    meanWindKtsByMonth: [11.88, 12.08, 11.21, 10.13, 9.36, 9.19, 9.7, 9.37, 9.27, 10.65, 10.82, 11.43],
+    meanWindKtsByMonth: [23.09, 23.48, 21.79, 19.69, 18.19, 17.86, 18.86, 18.21, 18.02, 20.7, 21.03, 22.22],
   },
   {
     id: "isole-dello-stagnone",
@@ -2785,7 +2785,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "Lo Stagnone, Sicily — famous flat-water lagoon, kite schools on-site.",
     closestCity: "Marsala",
     continent: "Europe",
-    meanWindKtsByMonth: [9.13, 9.26, 9.44, 8.78, 8.2, 7.47, 7.7, 7.26, 7.58, 7.75, 8.27, 8.45],
+    meanWindKtsByMonth: [17.75, 18.0, 18.35, 17.07, 15.94, 14.52, 14.97, 14.11, 14.73, 15.06, 16.08, 16.43],
   },
   {
     id: "klitmoller",
@@ -2800,7 +2800,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AAL",
     closestCity: "Klitm\u00f8ller (Cold Hawaii)",
     continent: "Europe",
-    meanWindKtsByMonth: [13.08, 13.26, 11.81, 11.75, 11.44, 11.02, 11.73, 10.94, 11.26, 12.61, 12.09, 12.88],
+    meanWindKtsByMonth: [25.43, 25.78, 22.96, 22.84, 22.24, 21.42, 22.8, 21.27, 21.89, 24.51, 23.5, 25.04],
   },
   {
     id: "kos-greece",
@@ -2814,7 +2814,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     bestMonths: [],
     nearestAirport: "KGS",
     continent: "Europe",
-    meanWindKtsByMonth: [11.71, 11.6, 10.64, 9.82, 8.66, 9.81, 11.67, 9.87, 9.86, 9.04, 9.2, 10.5],
+    meanWindKtsByMonth: [22.76, 22.55, 20.68, 19.09, 16.83, 19.07, 22.68, 19.19, 19.17, 17.57, 17.88, 20.41],
   },
   {
     id: "kremasti",
@@ -2829,7 +2829,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "RHO",
     closestCity: "Rhodes Town",
     continent: "Europe",
-    meanWindKtsByMonth: [9.46, 9.48, 9.52, 9.0, 8.46, 8.9, 8.58, 8.52, 8.73, 7.3, 7.41, 8.11],
+    meanWindKtsByMonth: [18.39, 18.43, 18.51, 17.49, 16.44, 17.3, 16.68, 16.56, 16.97, 14.19, 14.4, 15.76],
   },
   {
     id: "la-malagueta-malaga",
@@ -2845,7 +2845,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     description: "La Malagueta — chop-friendly launch, wind season May-Sep.",
     closestCity: "M\u00e1laga",
     continent: "Europe",
-    meanWindKtsByMonth: [6.11, 6.75, 6.48, 6.29, 5.83, 5.94, 5.44, 5.46, 5.38, 5.13, 5.93, 5.54],
+    meanWindKtsByMonth: [11.88, 13.12, 12.6, 12.23, 11.33, 11.55, 10.57, 10.61, 10.46, 9.97, 11.53, 10.77],
   },
   {
     id: "la-palmyre",
@@ -2860,7 +2860,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LRH",
     closestCity: "La Palmyre / La Tremblade",
     continent: "Europe",
-    meanWindKtsByMonth: [9.45, 9.91, 9.92, 8.38, 8.66, 7.44, 7.61, 7.21, 7.72, 8.62, 9.22, 9.41],
+    meanWindKtsByMonth: [18.37, 19.26, 19.28, 16.29, 16.83, 14.46, 14.79, 14.02, 15.01, 16.76, 17.92, 18.29],
   },
   {
     id: "lahinch",
@@ -2875,7 +2875,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SNN",
     closestCity: "Lahinch",
     continent: "Europe",
-    meanWindKtsByMonth: [11.0, 12.15, 10.62, 9.5, 9.17, 9.29, 9.11, 9.96, 9.64, 9.93, 10.56, 11.57],
+    meanWindKtsByMonth: [21.38, 23.62, 20.64, 18.47, 17.83, 18.06, 17.71, 19.36, 18.74, 19.3, 20.53, 22.49],
   },
   {
     id: "lanzarote",
@@ -2903,7 +2903,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GDN",
     closestCity: "\u0141eba",
     continent: "Europe",
-    meanWindKtsByMonth: [12.04, 12.07, 9.06, 9.92, 8.57, 8.11, 9.37, 7.86, 8.62, 10.37, 9.15, 10.42],
+    meanWindKtsByMonth: [23.4, 23.46, 17.61, 19.28, 16.66, 15.76, 18.21, 15.28, 16.76, 20.16, 17.79, 20.25],
   },
   {
     id: "lefkada-vassiliki-greece",
@@ -2959,7 +2959,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LGW",
     closestCity: "Littlehampton",
     continent: "Europe",
-    meanWindKtsByMonth: [10.17, 11.46, 10.62, 10.23, 8.41, 8.96, 9.69, 9.13, 8.94, 9.82, 10.97, 11.39],
+    meanWindKtsByMonth: [19.77, 22.28, 20.64, 19.89, 16.35, 17.42, 18.84, 17.75, 17.38, 19.09, 21.32, 22.14],
   },
   {
     id: "longniddry",
@@ -2974,7 +2974,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "EDI",
     closestCity: "Edinburgh (Longniddry)",
     continent: "Europe",
-    meanWindKtsByMonth: [11.4, 12.25, 8.85, 8.81, 7.94, 8.79, 8.51, 9.51, 8.64, 10.57, 8.59, 10.61],
+    meanWindKtsByMonth: [22.16, 23.81, 17.2, 17.13, 15.43, 17.09, 16.54, 18.49, 16.79, 20.55, 16.7, 20.62],
   },
   {
     id: "malcesine-garda",
@@ -3004,7 +3004,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TRS",
     closestCity: "Grado / Trieste",
     continent: "Europe",
-    meanWindKtsByMonth: [3.17, 3.68, 4.62, 4.81, 4.81, 4.42, 4.08, 3.97, 4.31, 4.07, 3.42, 2.97],
+    meanWindKtsByMonth: [6.16, 7.15, 8.98, 9.35, 9.35, 8.59, 7.93, 7.72, 8.38, 7.91, 6.65, 5.77],
   },
   {
     id: "marseille",
@@ -3019,7 +3019,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MRS",
     closestCity: "Marseille",
     continent: "Europe",
-    meanWindKtsByMonth: [9.44, 9.67, 10.57, 10.81, 8.01, 9.2, 9.45, 8.96, 9.87, 8.71, 9.11, 9.03],
+    meanWindKtsByMonth: [18.35, 18.8, 20.55, 21.01, 15.57, 17.88, 18.37, 17.42, 19.19, 16.93, 17.71, 17.55],
   },
   {
     id: "medemblik",
@@ -3034,7 +3034,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AMS",
     closestCity: "Medemblik",
     continent: "Europe",
-    meanWindKtsByMonth: [12.7, 13.35, 10.81, 11.74, 9.3, 9.63, 10.49, 9.35, 9.36, 11.13, 11.99, 12.53],
+    meanWindKtsByMonth: [24.69, 25.95, 21.01, 22.82, 18.08, 18.72, 20.39, 18.17, 18.19, 21.63, 23.31, 24.36],
   },
   {
     id: "mikonos",
@@ -3049,7 +3049,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "JMK",
     closestCity: "Mykonos Town",
     continent: "Europe",
-    meanWindKtsByMonth: [13.67, 14.16, 12.68, 13.13, 11.8, 14.61, 17.93, 14.4, 13.46, 14.79, 12.98, 11.11],
+    meanWindKtsByMonth: [26.57, 27.52, 24.65, 25.52, 22.94, 28.4, 34.85, 27.99, 26.16, 28.75, 25.23, 21.6],
   },
   {
     id: "monnickendam",
@@ -3064,7 +3064,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AMS",
     closestCity: "Monnickendam / Amsterdam",
     continent: "Europe",
-    meanWindKtsByMonth: [11.7, 12.6, 10.27, 11.53, 8.91, 9.37, 10.09, 9.1, 8.61, 10.24, 10.78, 11.49],
+    meanWindKtsByMonth: [22.74, 24.49, 19.96, 22.41, 17.32, 18.21, 19.61, 17.69, 16.74, 19.9, 20.95, 22.33],
   },
   {
     id: "muiderberg",
@@ -3079,7 +3079,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AMS",
     closestCity: "Muiden / Amsterdam",
     continent: "Europe",
-    meanWindKtsByMonth: [10.65, 11.65, 9.31, 10.64, 8.23, 8.79, 9.36, 8.33, 7.91, 9.25, 9.81, 10.25],
+    meanWindKtsByMonth: [20.7, 22.65, 18.1, 20.68, 16.0, 17.09, 18.19, 16.19, 15.38, 17.98, 19.07, 19.92],
   },
   {
     id: "naxos-glyfada",
@@ -3094,7 +3094,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "JNX",
     closestCity: "Naxos Town (Chora)",
     continent: "Europe",
-    meanWindKtsByMonth: [10.57, 10.87, 10.12, 9.9, 8.6, 10.68, 13.41, 10.5, 9.97, 10.5, 10.17, 8.82],
+    meanWindKtsByMonth: [20.55, 21.13, 19.67, 19.24, 16.72, 20.76, 26.07, 20.41, 19.38, 20.41, 19.77, 17.14],
   },
   {
     id: "noordwijk",
@@ -3109,7 +3109,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AMS",
     closestCity: "Noordwijk",
     continent: "Europe",
-    meanWindKtsByMonth: [12.18, 12.97, 10.1, 11.5, 8.9, 9.32, 10.51, 9.39, 8.94, 10.54, 11.35, 11.81],
+    meanWindKtsByMonth: [23.68, 25.21, 19.63, 22.35, 17.3, 18.12, 20.43, 18.25, 17.38, 20.49, 22.06, 22.96],
   },
   {
     id: "nordemey",
@@ -3124,7 +3124,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BRE",
     closestCity: "Norderney (East Frisian Islands)",
     continent: "Europe",
-    meanWindKtsByMonth: [19.1, 18.35, 13.94, 14.58, 12.24, 12.17, 14.23, 12.01, 13.63, 16.29, 17.48, 18.14],
+    meanWindKtsByMonth: [37.13, 35.67, 27.1, 28.34, 23.79, 23.66, 27.66, 23.35, 26.49, 31.67, 33.98, 35.26],
   },
   {
     id: "palanga-lithuania",
@@ -3152,7 +3152,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PAS",
     closestCity: "Parikia / Naoussa",
     continent: "Europe",
-    meanWindKtsByMonth: [11.63, 11.92, 11.0, 10.33, 8.98, 10.39, 13.18, 10.34, 10.24, 11.74, 11.08, 9.65],
+    meanWindKtsByMonth: [22.61, 23.17, 21.38, 20.08, 17.46, 20.2, 25.62, 20.1, 19.9, 22.82, 21.54, 18.76],
   },
   {
     id: "peljesac",
@@ -3167,7 +3167,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "DBV",
     closestCity: "Vigan / Orebi\u0107",
     continent: "Europe",
-    meanWindKtsByMonth: [5.79, 5.92, 7.2, 6.28, 6.61, 5.63, 6.24, 5.97, 6.36, 5.28, 6.07, 4.98],
+    meanWindKtsByMonth: [11.25, 11.51, 14.0, 12.21, 12.85, 10.94, 12.13, 11.6, 12.36, 10.26, 11.8, 9.68],
   },
   {
     id: "penhors",
@@ -3182,7 +3182,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BES",
     closestCity: "Penhors / Pouldreuzic",
     continent: "Europe",
-    meanWindKtsByMonth: [9.92, 10.39, 11.2, 9.84, 8.76, 8.12, 8.95, 8.33, 8.84, 9.58, 11.71, 11.05],
+    meanWindKtsByMonth: [19.28, 20.2, 21.77, 19.13, 17.03, 15.78, 17.4, 16.19, 17.18, 18.62, 22.76, 21.48],
   },
   {
     id: "peniche",
@@ -3197,7 +3197,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LIS",
     closestCity: "Peniche",
     continent: "Europe",
-    meanWindKtsByMonth: [9.89, 9.97, 10.84, 10.88, 11.74, 11.23, 10.97, 11.7, 10.18, 10.48, 9.36, 10.09],
+    meanWindKtsByMonth: [19.22, 19.38, 21.07, 21.15, 22.82, 21.83, 21.32, 22.74, 19.79, 20.37, 18.19, 19.61],
   },
   {
     id: "pirlanta",
@@ -3212,7 +3212,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ADB",
     closestCity: "\u00c7e\u015fme / Alaca\u0163\u0131",
     continent: "Europe",
-    meanWindKtsByMonth: [12.71, 12.9, 11.92, 12.12, 10.84, 13.34, 15.79, 12.3, 11.94, 13.19, 11.89, 10.91],
+    meanWindKtsByMonth: [24.71, 25.08, 23.17, 23.56, 21.07, 25.93, 30.69, 23.91, 23.21, 25.64, 23.11, 21.21],
   },
   {
     id: "playas-el-palo-malaga",
@@ -3255,7 +3255,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "RHO",
     closestCity: "Rhodes Town",
     continent: "Europe",
-    meanWindKtsByMonth: [8.62, 8.56, 9.0, 9.74, 9.09, 8.98, 8.38, 8.16, 8.64, 6.72, 7.58, 6.83],
+    meanWindKtsByMonth: [16.76, 16.64, 17.49, 18.93, 17.67, 17.46, 16.29, 15.86, 16.79, 13.06, 14.73, 13.28],
   },
   {
     id: "ria-de-alvor",
@@ -3270,7 +3270,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "FAO",
     closestCity: "Alvor (Algarve)",
     continent: "Europe",
-    meanWindKtsByMonth: [7.45, 7.88, 8.22, 8.26, 8.13, 8.34, 7.71, 7.36, 7.24, 7.38, 6.54, 6.42],
+    meanWindKtsByMonth: [14.48, 15.32, 15.98, 16.06, 15.8, 16.21, 14.99, 14.31, 14.07, 14.35, 12.71, 12.48],
   },
   {
     id: "constanta-romania",
@@ -3298,7 +3298,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BLL",
     closestCity: "R\u00f8m\u00f8 (Lakolk)",
     continent: "Europe",
-    meanWindKtsByMonth: [18.35, 18.3, 14.07, 14.41, 13.83, 12.92, 15.74, 12.74, 13.87, 16.9, 16.74, 17.61],
+    meanWindKtsByMonth: [35.67, 35.57, 27.35, 28.01, 26.88, 25.11, 30.6, 24.76, 26.96, 32.85, 32.54, 34.23],
   },
   {
     id: "rosses-point",
@@ -3313,7 +3313,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "NOC",
     closestCity: "Sligo",
     continent: "Europe",
-    meanWindKtsByMonth: [13.0, 14.02, 11.75, 11.61, 10.0, 10.68, 11.02, 12.1, 11.58, 12.9, 13.33, 15.05],
+    meanWindKtsByMonth: [25.27, 27.25, 22.84, 22.57, 19.44, 20.76, 21.42, 23.52, 22.51, 25.08, 25.91, 29.25],
   },
   {
     id: "sarenal-mallorca",
@@ -3343,7 +3343,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ZAD",
     closestCity: "Nin / Zadar",
     continent: "Europe",
-    meanWindKtsByMonth: [7.59, 6.74, 7.12, 6.67, 5.83, 5.61, 6.1, 6.23, 6.12, 5.16, 6.45, 6.29],
+    meanWindKtsByMonth: [14.75, 13.1, 13.84, 12.97, 11.33, 10.9, 11.86, 12.11, 11.9, 10.03, 12.54, 12.23],
   },
   {
     id: "saint-andrews",
@@ -3358,7 +3358,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "EDI",
     closestCity: "St Andrews (Fife)",
     continent: "Europe",
-    meanWindKtsByMonth: [10.65, 11.79, 9.17, 9.68, 8.65, 9.02, 8.69, 9.82, 9.18, 11.24, 8.85, 10.56],
+    meanWindKtsByMonth: [20.7, 22.92, 17.83, 18.82, 16.81, 17.53, 16.89, 19.09, 17.84, 21.85, 17.2, 20.53],
   },
   {
     id: "san-pere-pescador",
@@ -3373,7 +3373,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GRO",
     closestCity: "Sant Pere Pescador",
     continent: "Europe",
-    meanWindKtsByMonth: [5.9, 6.67, 7.26, 9.08, 8.18, 7.22, 7.27, 7.42, 6.66, 6.23, 6.09, 5.11],
+    meanWindKtsByMonth: [11.47, 12.97, 14.11, 17.65, 15.9, 14.03, 14.13, 14.42, 12.95, 12.11, 11.84, 9.93],
   },
   {
     id: "san-teodoro-la-cinta",
@@ -3388,7 +3388,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "OLB",
     closestCity: "San Teodoro",
     continent: "Europe",
-    meanWindKtsByMonth: [7.73, 6.89, 8.81, 9.62, 7.02, 7.69, 7.42, 7.42, 8.08, 6.7, 8.07, 6.92],
+    meanWindKtsByMonth: [15.03, 13.39, 17.13, 18.7, 13.65, 14.95, 14.42, 14.42, 15.71, 13.02, 15.69, 13.45],
   },
   {
     id: "santa-marinella",
@@ -3403,7 +3403,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "FCO",
     closestCity: "Santa Marinella (Rome area)",
     continent: "Europe",
-    meanWindKtsByMonth: [6.58, 6.69, 7.47, 6.95, 5.91, 6.23, 6.26, 5.93, 6.63, 6.31, 6.75, 6.33],
+    meanWindKtsByMonth: [12.79, 13.0, 14.52, 13.51, 11.49, 12.11, 12.17, 11.53, 12.89, 12.27, 13.12, 12.3],
   },
   {
     id: "sardinia-porto-botte",
@@ -3418,7 +3418,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CAG",
     closestCity: "Sant'Antioco / Cagliari",
     continent: "Europe",
-    meanWindKtsByMonth: [9.9, 9.19, 11.02, 11.59, 8.83, 10.34, 9.67, 9.8, 9.73, 9.46, 9.44, 9.38],
+    meanWindKtsByMonth: [19.24, 17.86, 21.42, 22.53, 17.16, 20.1, 18.8, 19.05, 18.91, 18.39, 18.35, 18.23],
   },
   {
     id: "sardinia-porto-pollo",
@@ -3433,7 +3433,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "OLB",
     closestCity: "Palau (Sardinia)",
     continent: "Europe",
-    meanWindKtsByMonth: [12.62, 11.27, 12.69, 13.06, 10.11, 10.69, 11.64, 10.65, 10.79, 9.54, 12.46, 10.89],
+    meanWindKtsByMonth: [24.53, 21.91, 24.67, 25.39, 19.65, 20.78, 22.63, 20.7, 20.97, 18.54, 24.22, 21.17],
   },
   {
     id: "scheveningen",
@@ -3448,7 +3448,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "RTM",
     closestCity: "The Hague (Scheveningen)",
     continent: "Europe",
-    meanWindKtsByMonth: [12.8, 13.65, 10.48, 11.93, 9.32, 9.67, 10.67, 9.61, 9.32, 10.89, 11.73, 12.2],
+    meanWindKtsByMonth: [24.88, 26.53, 20.37, 23.19, 18.12, 18.8, 20.74, 18.68, 18.12, 21.17, 22.8, 23.71],
   },
   {
     id: "sicily-mondello",
@@ -3463,7 +3463,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PMO",
     closestCity: "Palermo (Mondello)",
     continent: "Europe",
-    meanWindKtsByMonth: [6.21, 5.74, 6.45, 6.64, 4.61, 4.71, 4.99, 5.08, 5.68, 4.26, 5.89, 5.59],
+    meanWindKtsByMonth: [12.07, 11.16, 12.54, 12.91, 8.96, 9.16, 9.7, 9.87, 11.04, 8.28, 11.45, 10.87],
   },
   {
     id: "sicily-marsala",
@@ -3478,7 +3478,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TPS",
     closestCity: "Marsala",
     continent: "Europe",
-    meanWindKtsByMonth: [8.02, 8.05, 9.12, 8.82, 7.47, 6.97, 7.58, 7.26, 8.28, 7.06, 7.86, 7.99],
+    meanWindKtsByMonth: [15.59, 15.65, 17.73, 17.14, 14.52, 13.55, 14.73, 14.11, 16.09, 13.72, 15.28, 15.53],
   },
   {
     id: "sicily-portopalo",
@@ -3493,7 +3493,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CTA",
     closestCity: "Portopalo di Capo Passero",
     continent: "Europe",
-    meanWindKtsByMonth: [7.85, 8.04, 9.03, 10.28, 8.53, 7.54, 6.75, 6.8, 8.02, 6.11, 8.1, 7.37],
+    meanWindKtsByMonth: [15.26, 15.63, 17.55, 19.98, 16.58, 14.66, 13.12, 13.22, 15.59, 11.88, 15.75, 14.33],
   },
   {
     id: "sicily-puzziteddu",
@@ -3508,7 +3508,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TPS",
     closestCity: "Mazara del Vallo",
     continent: "Europe",
-    meanWindKtsByMonth: [8.17, 8.24, 9.74, 9.36, 8.1, 7.18, 7.51, 7.15, 8.21, 7.19, 8.03, 8.13],
+    meanWindKtsByMonth: [15.88, 16.02, 18.93, 18.19, 15.75, 13.96, 14.6, 13.9, 15.96, 13.98, 15.61, 15.8],
   },
   {
     id: "skerries",
@@ -3523,7 +3523,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "DUB",
     closestCity: "Skerries (Dublin area)",
     continent: "Europe",
-    meanWindKtsByMonth: [9.54, 10.8, 10.1, 9.34, 7.85, 8.22, 8.23, 8.93, 8.89, 9.59, 9.45, 10.74],
+    meanWindKtsByMonth: [18.54, 20.99, 19.63, 18.16, 15.26, 15.98, 16.0, 17.36, 17.28, 18.64, 18.37, 20.88],
   },
   {
     id: "south-of-oslo",
@@ -3538,7 +3538,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "OSL",
     closestCity: "Oslo (Larkollen / Hvasser)",
     continent: "Europe",
-    meanWindKtsByMonth: [5.32, 5.63, 4.86, 5.58, 5.41, 5.38, 5.57, 5.57, 5.5, 6.24, 5.95, 4.77],
+    meanWindKtsByMonth: [10.34, 10.94, 9.45, 10.85, 10.52, 10.46, 10.83, 10.83, 10.69, 12.13, 11.57, 9.27],
   },
   {
     id: "st-peter-ordings",
@@ -3553,7 +3553,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HAM",
     closestCity: "St. Peter-Ording",
     continent: "Europe",
-    meanWindKtsByMonth: [13.45, 13.56, 10.09, 10.67, 9.63, 9.25, 11.03, 8.68, 9.33, 11.38, 11.69, 12.4],
+    meanWindKtsByMonth: [26.14, 26.36, 19.61, 20.74, 18.72, 17.98, 21.44, 16.87, 18.14, 22.12, 22.72, 24.1],
   },
   {
     id: "stavanger",
@@ -3568,7 +3568,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SVG",
     closestCity: "Stavanger",
     continent: "Europe",
-    meanWindKtsByMonth: [8.83, 9.32, 7.49, 7.41, 7.35, 7.62, 7.52, 7.67, 6.81, 8.43, 7.67, 8.17],
+    meanWindKtsByMonth: [17.16, 18.12, 14.56, 14.4, 14.29, 14.81, 14.62, 14.91, 13.24, 16.39, 14.91, 15.88],
   },
   {
     id: "stavoren",
@@ -3583,7 +3583,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AMS",
     closestCity: "Stavoren (Friesland)",
     continent: "Europe",
-    meanWindKtsByMonth: [13.46, 14.08, 11.02, 11.96, 9.37, 9.74, 11.01, 9.55, 9.85, 11.64, 12.66, 13.22],
+    meanWindKtsByMonth: [26.16, 27.37, 21.42, 23.25, 18.21, 18.93, 21.4, 18.56, 19.15, 22.63, 24.61, 25.7],
   },
   {
     id: "swinoujscie",
@@ -3598,7 +3598,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BER",
     closestCity: "\u015awinouj\u015bcie",
     continent: "Europe",
-    meanWindKtsByMonth: [11.94, 12.18, 9.58, 10.78, 9.35, 8.5, 9.31, 8.34, 9.03, 10.13, 9.53, 10.07],
+    meanWindKtsByMonth: [23.21, 23.68, 18.62, 20.95, 18.17, 16.52, 18.1, 16.21, 17.55, 19.69, 18.52, 19.57],
   },
   {
     id: "sylt",
@@ -3613,7 +3613,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GWT",
     closestCity: "Westerland (Sylt)",
     continent: "Europe",
-    meanWindKtsByMonth: [17.65, 17.52, 13.77, 13.95, 12.77, 11.8, 14.66, 12.08, 13.49, 16.59, 16.51, 17.37],
+    meanWindKtsByMonth: [34.31, 34.06, 26.77, 27.12, 24.82, 22.94, 28.5, 23.48, 26.22, 32.25, 32.09, 33.76],
   },
   {
     id: "tarifa",
@@ -3628,7 +3628,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GIB",
     closestCity: "Tarifa",
     continent: "Europe",
-    meanWindKtsByMonth: [11.65, 13.12, 11.0, 11.14, 10.53, 11.22, 9.9, 9.14, 9.6, 10.87, 8.66, 9.1],
+    meanWindKtsByMonth: [22.65, 25.5, 21.38, 21.65, 20.47, 21.81, 19.24, 17.77, 18.66, 21.13, 16.83, 17.69],
   },
   {
     id: "tenerife",
@@ -3643,7 +3643,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TFS",
     closestCity: "El M\u00e9dano",
     continent: "Europe",
-    meanWindKtsByMonth: [3.81, 4.37, 4.9, 4.56, 4.09, 3.91, 2.99, 2.98, 4.44, 4.11, 3.66, 4.12],
+    meanWindKtsByMonth: [7.41, 8.49, 9.52, 8.86, 7.95, 7.6, 5.81, 5.79, 8.63, 7.99, 7.11, 8.01],
   },
   {
     id: "ulcinj-montenegro",
@@ -3686,7 +3686,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BRS",
     closestCity: "Weston-super-Mare",
     continent: "Europe",
-    meanWindKtsByMonth: [10.51, 12.76, 10.85, 10.44, 9.26, 9.36, 10.16, 9.67, 9.46, 9.53, 10.79, 11.98],
+    meanWindKtsByMonth: [20.43, 24.8, 21.09, 20.29, 18.0, 18.19, 19.75, 18.8, 18.39, 18.52, 20.97, 23.29],
   },
   {
     id: "zadar",
@@ -3701,7 +3701,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ZAD",
     closestCity: "Zadar",
     continent: "Europe",
-    meanWindKtsByMonth: [7.07, 7.09, 7.7, 7.22, 6.42, 6.25, 6.67, 6.71, 6.52, 5.85, 6.4, 6.07],
+    meanWindKtsByMonth: [13.74, 13.78, 14.97, 14.03, 12.48, 12.15, 12.97, 13.04, 12.67, 11.37, 12.44, 11.8],
   },
   {
     id: "zandvoort",
@@ -3716,7 +3716,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AMS",
     closestCity: "Zandvoort / Amsterdam",
     continent: "Europe",
-    meanWindKtsByMonth: [13.69, 14.17, 11.02, 12.52, 9.72, 10.36, 11.89, 10.58, 10.22, 12.16, 13.3, 13.63],
+    meanWindKtsByMonth: [26.61, 27.54, 21.42, 24.34, 18.89, 20.14, 23.11, 20.57, 19.87, 23.64, 25.85, 26.49],
   },
   {
     id: "anakao",
@@ -3731,7 +3731,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TLE",
     closestCity: "Anakao / Tulear",
     continent: "Africa",
-    meanWindKtsByMonth: [9.72, 8.75, 9.04, 9.41, 8.49, 8.77, 8.51, 9.78, 9.91, 9.99, 10.43, 9.85],
+    meanWindKtsByMonth: [18.89, 17.01, 17.57, 18.29, 16.5, 17.05, 16.54, 19.01, 19.26, 19.42, 20.27, 19.15],
   },
   {
     id: "bazaruto",
@@ -3746,7 +3746,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "VNX",
     closestCity: "Vilanculos",
     continent: "Africa",
-    meanWindKtsByMonth: [12.68, 13.63, 13.09, 11.1, 9.21, 13.1, 10.02, 12.34, 11.46, 11.52, 11.07, 10.33],
+    meanWindKtsByMonth: [24.65, 26.49, 25.44, 21.58, 17.9, 25.46, 19.48, 23.99, 22.28, 22.39, 21.52, 20.08],
   },
   {
     id: "cape-town",
@@ -3761,7 +3761,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CPT",
     closestCity: "Cape Town",
     continent: "Africa",
-    meanWindKtsByMonth: [9.74, 9.43, 9.28, 8.15, 6.94, 8.16, 7.91, 8.38, 8.71, 8.92, 9.24, 9.76],
+    meanWindKtsByMonth: [18.93, 18.33, 18.04, 15.84, 13.49, 15.86, 15.38, 16.29, 16.93, 17.34, 17.96, 18.97],
   },
   {
     id: "cape-verde-boa-vista",
@@ -3802,7 +3802,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MYD",
     closestCity: "Malindi",
     continent: "Africa",
-    meanWindKtsByMonth: [8.38, 8.53, 7.96, 9.34, 12.47, 13.22, 12.08, 11.85, 11.14, 9.66, 6.17, 6.54],
+    meanWindKtsByMonth: [16.29, 16.58, 15.47, 18.16, 24.24, 25.7, 23.48, 23.03, 21.65, 18.78, 11.99, 12.71],
   },
   {
     id: "coetivy",
@@ -3817,7 +3817,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SEZ",
     closestCity: "Coetivy Island",
     continent: "Africa",
-    meanWindKtsByMonth: [9.76, 10.9, 7.48, 6.25, 10.37, 13.63, 15.31, 15.32, 14.41, 10.1, 7.4, 9.63],
+    meanWindKtsByMonth: [18.97, 21.19, 14.54, 12.15, 20.16, 26.49, 29.76, 29.78, 28.01, 19.63, 14.38, 18.72],
   },
   {
     id: "dahab",
@@ -3832,7 +3832,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SSH",
     closestCity: "Dahab",
     continent: "Africa",
-    meanWindKtsByMonth: [8.68, 9.79, 10.32, 9.74, 11.05, 11.21, 9.94, 10.8, 11.2, 9.89, 8.63, 8.18],
+    meanWindKtsByMonth: [16.87, 19.03, 20.06, 18.93, 21.48, 21.79, 19.32, 20.99, 21.77, 19.22, 16.78, 15.9],
   },
   {
     id: "dakar-senegal",
@@ -3873,7 +3873,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "DUR",
     closestCity: "Durban",
     continent: "Africa",
-    meanWindKtsByMonth: [10.31, 10.19, 10.86, 9.26, 8.72, 7.41, 8.77, 10.23, 10.51, 11.31, 10.64, 10.42],
+    meanWindKtsByMonth: [20.04, 19.81, 21.11, 18.0, 16.95, 14.4, 17.05, 19.89, 20.43, 21.98, 20.68, 20.25],
   },
   {
     id: "essaouira-morocco",
@@ -3901,7 +3901,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HRG",
     closestCity: "Hurghada",
     continent: "Africa",
-    meanWindKtsByMonth: [11.71, 12.79, 12.77, 12.14, 13.34, 14.67, 13.18, 15.07, 14.39, 13.65, 11.71, 10.44],
+    meanWindKtsByMonth: [22.76, 24.86, 24.82, 23.6, 25.93, 28.52, 25.62, 29.29, 27.97, 26.53, 22.76, 20.29],
   },
   {
     id: "langebaan",
@@ -3916,7 +3916,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CPT",
     closestCity: "Langebaan",
     continent: "Africa",
-    meanWindKtsByMonth: [6.96, 6.54, 6.71, 5.9, 5.62, 6.92, 6.16, 6.99, 7.92, 8.45, 7.99, 7.82],
+    meanWindKtsByMonth: [13.53, 12.71, 13.04, 11.47, 10.92, 13.45, 11.97, 13.59, 15.4, 16.43, 15.53, 15.2],
   },
   {
     id: "le-morne",
@@ -3931,7 +3931,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MRU",
     closestCity: "Le Morne Village",
     continent: "Africa",
-    meanWindKtsByMonth: [11.18, 13.76, 12.11, 11.9, 12.99, 13.7, 13.69, 14.28, 14.68, 12.11, 10.67, 10.35],
+    meanWindKtsByMonth: [21.73, 26.75, 23.54, 23.13, 25.25, 26.63, 26.61, 27.76, 28.54, 23.54, 20.74, 20.12],
   },
   {
     id: "luderitz-namibia",
@@ -3959,7 +3959,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CPT",
     closestCity: "Cape Town (Muizenberg)",
     continent: "Africa",
-    meanWindKtsByMonth: [12.15, 11.69, 11.71, 10.72, 9.22, 10.35, 10.55, 11.08, 11.27, 12.06, 12.16, 12.56],
+    meanWindKtsByMonth: [23.62, 22.72, 22.76, 20.84, 17.92, 20.12, 20.51, 21.54, 21.91, 23.44, 23.64, 24.41],
   },
   {
     id: "nyali",
@@ -3974,7 +3974,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MBA",
     closestCity: "Mombasa (Nyali)",
     continent: "Africa",
-    meanWindKtsByMonth: [8.36, 8.63, 7.96, 9.09, 11.2, 11.92, 11.02, 10.33, 9.72, 8.49, 6.32, 6.03],
+    meanWindKtsByMonth: [16.25, 16.78, 15.47, 17.67, 21.77, 23.17, 21.42, 20.08, 18.89, 16.5, 12.29, 11.72],
   },
   {
     id: "ras-sudr",
@@ -3989,7 +3989,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CAI",
     closestCity: "Ras Sudr",
     continent: "Africa",
-    meanWindKtsByMonth: [7.53, 8.75, 9.35, 11.39, 10.68, 12.18, 10.93, 11.96, 11.49, 11.12, 8.68, 7.6],
+    meanWindKtsByMonth: [14.64, 17.01, 18.17, 22.14, 20.76, 23.68, 21.25, 23.25, 22.33, 21.62, 16.87, 14.77],
   },
   {
     id: "ras-el-jebel",
@@ -4004,7 +4004,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TUN",
     closestCity: "Ras Jebel",
     continent: "Africa",
-    meanWindKtsByMonth: [10.26, 9.39, 10.27, 10.25, 9.11, 9.11, 8.77, 9.05, 8.75, 8.08, 8.95, 9.87],
+    meanWindKtsByMonth: [19.94, 18.25, 19.96, 19.92, 17.71, 17.71, 17.05, 17.59, 17.01, 15.71, 17.4, 19.19],
   },
   {
     id: "reunion-island",
@@ -4032,7 +4032,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HRG",
     closestCity: "Safaga",
     continent: "Africa",
-    meanWindKtsByMonth: [10.15, 12.06, 12.0, 11.59, 13.16, 14.12, 12.62, 14.48, 14.19, 13.17, 11.54, 10.0],
+    meanWindKtsByMonth: [19.73, 23.44, 23.33, 22.53, 25.58, 27.45, 24.53, 28.15, 27.58, 25.6, 22.43, 19.44],
   },
   {
     id: "sal",
@@ -4047,7 +4047,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SID",
     closestCity: "Santa Maria",
     continent: "Africa",
-    meanWindKtsByMonth: [11.76, 13.61, 13.26, 12.08, 12.73, 11.78, 9.12, 8.79, 10.47, 10.44, 11.97, 12.3],
+    meanWindKtsByMonth: [22.86, 26.46, 25.78, 23.48, 24.75, 22.9, 17.73, 17.09, 20.35, 20.29, 23.27, 23.91],
   },
   {
     id: "sharm-el-sheikh",
@@ -4062,7 +4062,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SSH",
     closestCity: "Sharm El Sheikh",
     continent: "Africa",
-    meanWindKtsByMonth: [5.42, 6.6, 6.55, 6.95, 6.83, 6.7, 6.34, 6.38, 6.06, 5.39, 5.8, 5.42],
+    meanWindKtsByMonth: [10.54, 12.83, 12.73, 13.51, 13.28, 13.02, 12.32, 12.4, 11.78, 10.48, 11.27, 10.54],
   },
   {
     id: "umdloti-beach",
@@ -4077,7 +4077,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "DUR",
     closestCity: "Durban (Umdloti)",
     continent: "Africa",
-    meanWindKtsByMonth: [9.46, 9.0, 9.51, 7.79, 7.05, 6.15, 7.17, 8.41, 8.81, 9.65, 9.3, 9.38],
+    meanWindKtsByMonth: [18.39, 17.49, 18.49, 15.14, 13.7, 11.95, 13.94, 16.35, 17.13, 18.76, 18.08, 18.23],
   },
   {
     id: "wadi-lahami",
@@ -4092,7 +4092,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "RMF",
     closestCity: "Marsa Alam",
     continent: "Africa",
-    meanWindKtsByMonth: [11.54, 13.36, 13.47, 12.83, 14.77, 14.71, 11.2, 12.62, 14.84, 13.3, 11.69, 11.89],
+    meanWindKtsByMonth: [22.43, 25.97, 26.18, 24.94, 28.71, 28.59, 21.77, 24.53, 28.85, 25.85, 22.72, 23.11],
   },
   {
     id: "watamu",
@@ -4107,7 +4107,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MYD",
     closestCity: "Watamu",
     continent: "Africa",
-    meanWindKtsByMonth: [8.25, 8.52, 8.1, 9.59, 12.54, 13.34, 12.27, 11.91, 11.07, 9.56, 6.33, 6.19],
+    meanWindKtsByMonth: [16.04, 16.56, 15.75, 18.64, 24.38, 25.93, 23.85, 23.15, 21.52, 18.58, 12.3, 12.03],
   },
   {
     id: "zanzibar",
@@ -4122,7 +4122,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ZNZ",
     closestCity: "Stone Town / Paje / Jambiani",
     continent: "Africa",
-    meanWindKtsByMonth: [8.91, 8.84, 7.5, 6.79, 8.76, 9.38, 8.85, 8.58, 8.31, 8.11, 6.74, 7.08],
+    meanWindKtsByMonth: [17.32, 17.18, 14.58, 13.2, 17.03, 18.23, 17.2, 16.68, 16.15, 15.76, 13.1, 13.76],
   },
   {
     id: "aceh",
@@ -4137,7 +4137,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BTJ",
     closestCity: "Banda Aceh",
     continent: "Asia",
-    meanWindKtsByMonth: [3.43, 3.5, 3.26, 2.95, 3.25, 3.33, 4.23, 3.24, 3.81, 2.86, 2.71, 2.8],
+    meanWindKtsByMonth: [6.67, 6.8, 6.34, 5.73, 6.32, 6.47, 8.22, 6.3, 7.41, 5.56, 5.27, 5.44],
   },
   {
     id: "akyarlar",
@@ -4152,7 +4152,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BJV",
     closestCity: "Bodrum / Turgutreis",
     continent: "Asia",
-    meanWindKtsByMonth: [10.01, 10.09, 9.87, 10.22, 9.0, 10.09, 11.63, 8.92, 9.76, 8.42, 8.91, 8.38],
+    meanWindKtsByMonth: [19.46, 19.61, 19.19, 19.87, 17.49, 19.61, 22.61, 17.34, 18.97, 16.37, 17.32, 16.29],
   },
   {
     id: "al-wakrah",
@@ -4167,7 +4167,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "DOH",
     closestCity: "Al Wakrah",
     continent: "Asia",
-    meanWindKtsByMonth: [9.46, 10.86, 10.16, 9.41, 12.27, 10.6, 10.53, 8.76, 8.59, 8.06, 7.91, 7.49],
+    meanWindKtsByMonth: [18.39, 21.11, 19.75, 18.29, 23.85, 20.6, 20.47, 17.03, 16.7, 15.67, 15.38, 14.56],
   },
   {
     id: "alacati",
@@ -4182,7 +4182,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ADB",
     closestCity: "Alaca\u0163\u0131 / \u00c7e\u015fme",
     continent: "Asia",
-    meanWindKtsByMonth: [9.97, 10.0, 9.53, 9.91, 8.64, 10.44, 12.36, 10.08, 9.63, 9.68, 9.46, 9.01],
+    meanWindKtsByMonth: [19.38, 19.44, 18.52, 19.26, 16.79, 20.29, 24.03, 19.59, 18.72, 18.82, 18.39, 17.51],
   },
   {
     id: "amwaj-yatch-club",
@@ -4197,7 +4197,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BAH",
     closestCity: "Manama",
     continent: "Asia",
-    meanWindKtsByMonth: [10.2, 11.41, 10.75, 9.46, 12.11, 11.17, 10.99, 9.05, 9.41, 8.74, 8.67, 8.11],
+    meanWindKtsByMonth: [19.83, 22.18, 20.9, 18.39, 23.54, 21.71, 21.36, 17.59, 18.29, 16.99, 16.85, 15.76],
   },
   {
     id: "aqtau-kust",
@@ -4212,7 +4212,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SCO",
     closestCity: "Aqtau",
     continent: "Asia",
-    meanWindKtsByMonth: [12.48, 11.24, 11.26, 11.37, 11.48, 10.82, 10.55, 9.48, 10.88, 11.22, 12.97, 12.48],
+    meanWindKtsByMonth: [24.26, 21.85, 21.89, 22.1, 22.32, 21.03, 20.51, 18.43, 21.15, 21.81, 25.21, 24.26],
   },
   {
     id: "araneb-island",
@@ -4227,7 +4227,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Anfeh / Tripoli",
     continent: "Asia",
-    meanWindKtsByMonth: [5.35, 5.34, 6.6, 5.22, 6.46, 5.73, 6.39, 6.6, 5.76, 4.02, 3.99, 3.44],
+    meanWindKtsByMonth: [10.4, 10.38, 12.83, 10.15, 12.56, 11.14, 12.42, 12.83, 11.2, 7.81, 7.76, 6.69],
   },
   {
     id: "arugam-bay",
@@ -4242,7 +4242,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CMB",
     closestCity: "Arugam Bay (Pottuvil)",
     continent: "Asia",
-    meanWindKtsByMonth: [8.94, 9.21, 6.92, 5.44, 9.38, 10.89, 9.5, 10.47, 11.1, 6.5, 5.12, 6.95],
+    meanWindKtsByMonth: [17.38, 17.9, 13.45, 10.57, 18.23, 21.17, 18.47, 20.35, 21.58, 12.63, 9.95, 13.51],
   },
   {
     id: "arugam-point",
@@ -4257,7 +4257,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CMB",
     closestCity: "Arugam Bay (Pottuvil)",
     continent: "Asia",
-    meanWindKtsByMonth: [8.38, 8.5, 6.58, 5.31, 7.75, 7.77, 6.4, 7.77, 8.3, 5.07, 4.99, 6.65],
+    meanWindKtsByMonth: [16.29, 16.52, 12.79, 10.32, 15.06, 15.1, 12.44, 15.1, 16.13, 9.86, 9.7, 12.93],
   },
   {
     id: "asylah",
@@ -4272,7 +4272,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SLL",
     closestCity: "Salalah",
     continent: "Asia",
-    meanWindKtsByMonth: [10.28, 9.35, 10.14, 11.42, 14.27, 15.14, 14.72, 15.65, 14.32, 9.84, 8.39, 9.51],
+    meanWindKtsByMonth: [19.98, 18.17, 19.71, 22.2, 27.74, 29.43, 28.61, 30.42, 27.84, 19.13, 16.31, 18.49],
   },
   {
     id: "athaiba",
@@ -4287,7 +4287,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MCT",
     closestCity: "Muscat",
     continent: "Asia",
-    meanWindKtsByMonth: [7.04, 7.26, 7.49, 7.14, 7.38, 7.31, 7.56, 6.99, 6.93, 6.34, 6.03, 6.13],
+    meanWindKtsByMonth: [13.68, 14.11, 14.56, 13.88, 14.35, 14.21, 14.7, 13.59, 13.47, 12.32, 11.72, 11.92],
   },
   {
     id: "bac-binh",
@@ -4302,7 +4302,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SGN",
     closestCity: "Phan R\u00ed C\u1eeda",
     continent: "Asia",
-    meanWindKtsByMonth: [10.92, 12.04, 10.98, 8.09, 7.8, 7.57, 9.09, 9.33, 8.06, 5.73, 9.84, 10.49],
+    meanWindKtsByMonth: [21.23, 23.4, 21.34, 15.73, 15.16, 14.71, 17.67, 18.14, 15.67, 11.14, 19.13, 20.39],
   },
   {
     id: "bagasbas-beach",
@@ -4317,7 +4317,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "WNP",
     closestCity: "Daet",
     continent: "Asia",
-    meanWindKtsByMonth: [9.28, 9.12, 7.55, 6.42, 5.21, 3.98, 4.86, 4.18, 4.6, 5.84, 7.46, 8.38],
+    meanWindKtsByMonth: [18.04, 17.73, 14.68, 12.48, 10.13, 7.74, 9.45, 8.13, 8.94, 11.35, 14.5, 16.29],
   },
   {
     id: "bali-sanur",
@@ -4332,7 +4332,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "DPS",
     closestCity: "Sanur",
     continent: "Asia",
-    meanWindKtsByMonth: [7.08, 5.56, 4.68, 5.58, 7.43, 7.73, 9.47, 8.86, 7.81, 6.65, 4.9, 5.98],
+    meanWindKtsByMonth: [13.76, 10.81, 9.1, 10.85, 14.44, 15.03, 18.41, 17.22, 15.18, 12.93, 9.52, 11.62],
   },
   {
     id: "bat-galim",
@@ -4347,7 +4347,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HFA",
     closestCity: "Haifa",
     continent: "Asia",
-    meanWindKtsByMonth: [8.31, 7.98, 8.67, 7.61, 8.55, 7.7, 8.48, 8.03, 7.69, 7.52, 7.46, 7.5],
+    meanWindKtsByMonth: [16.15, 15.51, 16.85, 14.79, 16.62, 14.97, 16.48, 15.61, 14.95, 14.62, 14.5, 14.58],
   },
   {
     id: "batroun",
@@ -4362,7 +4362,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Batroun",
     continent: "Asia",
-    meanWindKtsByMonth: [8.09, 7.62, 8.84, 7.43, 9.28, 8.31, 9.61, 9.46, 8.02, 6.3, 6.33, 5.69],
+    meanWindKtsByMonth: [15.73, 14.81, 17.18, 14.44, 18.04, 16.15, 18.68, 18.39, 15.59, 12.25, 12.3, 11.06],
   },
   {
     id: "beit-yanay",
@@ -4377,7 +4377,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TLV",
     closestCity: "Netanya",
     continent: "Asia",
-    meanWindKtsByMonth: [7.73, 7.82, 8.13, 7.03, 8.15, 7.6, 8.22, 7.89, 7.71, 7.47, 7.34, 7.55],
+    meanWindKtsByMonth: [15.03, 15.2, 15.8, 13.67, 15.84, 14.77, 15.98, 15.34, 14.99, 14.52, 14.27, 14.68],
   },
   {
     id: "beit-yannai",
@@ -4392,7 +4392,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TLV",
     closestCity: "Netanya",
     continent: "Asia",
-    meanWindKtsByMonth: [7.73, 7.82, 8.13, 7.03, 8.15, 7.6, 8.22, 7.89, 7.71, 7.47, 7.34, 7.55],
+    meanWindKtsByMonth: [15.03, 15.2, 15.8, 13.67, 15.84, 14.77, 15.98, 15.34, 14.99, 14.52, 14.27, 14.68],
   },
   {
     id: "bentota-beach",
@@ -4407,7 +4407,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CMB",
     closestCity: "Bentota",
     continent: "Asia",
-    meanWindKtsByMonth: [3.79, 4.28, 4.6, 4.39, 7.65, 8.28, 8.61, 8.56, 8.05, 6.34, 4.97, 5.14],
+    meanWindKtsByMonth: [7.37, 8.32, 8.94, 8.53, 14.87, 16.09, 16.74, 16.64, 15.65, 12.32, 9.66, 9.99],
   },
   {
     id: "binhai",
@@ -4422,7 +4422,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HAK",
     closestCity: "Wenchang / Haikou",
     continent: "Asia",
-    meanWindKtsByMonth: [8.46, 9.06, 7.59, 7.78, 7.58, 8.83, 8.78, 6.97, 7.09, 8.6, 7.27, 8.99],
+    meanWindKtsByMonth: [16.44, 17.61, 14.75, 15.12, 14.73, 17.16, 17.07, 13.55, 13.78, 16.72, 14.13, 17.48],
   },
   {
     id: "bitez",
@@ -4437,7 +4437,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BJV",
     closestCity: "Bodrum",
     continent: "Asia",
-    meanWindKtsByMonth: [9.38, 9.52, 9.43, 10.03, 8.45, 9.45, 10.95, 8.4, 9.1, 7.72, 8.41, 7.81],
+    meanWindKtsByMonth: [18.23, 18.51, 18.33, 19.5, 16.43, 18.37, 21.29, 16.33, 17.69, 15.01, 16.35, 15.18],
   },
   {
     id: "bodufinolhu",
@@ -4452,7 +4452,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MLE",
     closestCity: "Bodufinolhu Resort",
     continent: "Asia",
-    meanWindKtsByMonth: [9.38, 9.54, 7.42, 6.61, 13.12, 8.5, 7.58, 9.03, 9.63, 11.56, 9.72, 9.75],
+    meanWindKtsByMonth: [18.23, 18.54, 14.42, 12.85, 25.5, 16.52, 14.73, 17.55, 18.72, 22.47, 18.89, 18.95],
   },
   {
     id: "boracay-bulabog-beach",
@@ -4467,7 +4467,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MPH",
     closestCity: "Boracay (Bulabog)",
     continent: "Asia",
-    meanWindKtsByMonth: [12.78, 12.33, 11.16, 9.24, 7.72, 5.77, 7.91, 8.72, 9.04, 8.11, 9.92, 11.41],
+    meanWindKtsByMonth: [24.84, 23.97, 21.69, 17.96, 15.01, 11.22, 15.38, 16.95, 17.57, 15.76, 19.28, 22.18],
   },
   {
     id: "boracay-puka-beach",
@@ -4482,7 +4482,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MPH",
     closestCity: "Boracay",
     continent: "Asia",
-    meanWindKtsByMonth: [12.78, 12.33, 11.16, 9.24, 7.72, 5.77, 7.91, 8.72, 9.04, 8.11, 9.92, 11.41],
+    meanWindKtsByMonth: [24.84, 23.97, 21.69, 17.96, 15.01, 11.22, 15.38, 16.95, 17.57, 15.76, 19.28, 22.18],
   },
   {
     id: "boracay-tambisaan-beach-crocodile",
@@ -4497,7 +4497,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MPH",
     closestCity: "Boracay (Manoc-Manoc)",
     continent: "Asia",
-    meanWindKtsByMonth: [12.78, 12.33, 11.16, 9.24, 7.72, 5.77, 7.91, 8.72, 9.04, 8.11, 9.92, 11.41],
+    meanWindKtsByMonth: [24.84, 23.97, 21.69, 17.96, 15.01, 11.22, 15.38, 16.95, 17.57, 15.76, 19.28, 22.18],
   },
   {
     id: "boracay-white-beach-willys-rock",
@@ -4512,7 +4512,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MPH",
     closestCity: "Boracay (Manoc-Manoc)",
     continent: "Asia",
-    meanWindKtsByMonth: [12.78, 12.33, 11.16, 9.24, 7.72, 5.77, 7.91, 8.72, 9.04, 8.11, 9.92, 11.41],
+    meanWindKtsByMonth: [24.84, 23.97, 21.69, 17.96, 15.01, 11.22, 15.38, 16.95, 17.57, 15.76, 19.28, 22.18],
   },
   {
     id: "carnasa-island",
@@ -4527,7 +4527,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MPH",
     closestCity: "Antique province",
     continent: "Asia",
-    meanWindKtsByMonth: [20.3, 19.85, 16.69, 12.76, 9.33, 6.67, 9.59, 9.23, 10.41, 10.84, 15.75, 18.92],
+    meanWindKtsByMonth: [39.46, 38.59, 32.44, 24.8, 18.14, 12.97, 18.64, 17.94, 20.24, 21.07, 30.62, 36.78],
   },
   {
     id: "cebu-philippines",
@@ -4555,7 +4555,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TLV",
     closestCity: "Caesarea",
     continent: "Asia",
-    meanWindKtsByMonth: [7.35, 7.37, 7.73, 6.65, 7.7, 7.06, 7.49, 7.27, 7.14, 6.98, 6.99, 7.35],
+    meanWindKtsByMonth: [14.29, 14.33, 15.03, 12.93, 14.97, 13.72, 14.56, 14.13, 13.88, 13.57, 13.59, 14.29],
   },
   {
     id: "cherating",
@@ -4570,7 +4570,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "KUA",
     closestCity: "Cherating / Kuantan",
     continent: "Asia",
-    meanWindKtsByMonth: [8.66, 8.31, 7.07, 4.67, 4.6, 4.74, 6.12, 5.83, 5.45, 4.03, 4.68, 6.76],
+    meanWindKtsByMonth: [16.83, 16.15, 13.74, 9.08, 8.94, 9.21, 11.9, 11.33, 10.59, 7.83, 9.1, 13.14],
   },
   {
     id: "cheung-sha-beach",
@@ -4585,7 +4585,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HKG",
     closestCity: "Lantau Island",
     continent: "Asia",
-    meanWindKtsByMonth: [8.17, 8.93, 8.76, 9.02, 8.35, 8.86, 8.66, 6.96, 7.39, 9.05, 8.13, 8.48],
+    meanWindKtsByMonth: [15.88, 17.36, 17.03, 17.53, 16.23, 17.22, 16.83, 13.53, 14.36, 17.59, 15.8, 16.48],
   },
   {
     id: "chin-sui",
@@ -4600,7 +4600,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TPE",
     closestCity: "Hsinchu / Miaoli area",
     continent: "Asia",
-    meanWindKtsByMonth: [4.69, 4.55, 4.32, 3.97, 3.91, 3.25, 4.03, 3.78, 4.61, 5.43, 4.26, 4.36],
+    meanWindKtsByMonth: [9.12, 8.84, 8.4, 7.72, 7.6, 6.32, 7.83, 7.35, 8.96, 10.56, 8.28, 8.48],
   },
   {
     id: "colonel",
@@ -4615,7 +4615,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Batroun",
     continent: "Asia",
-    meanWindKtsByMonth: [8.09, 7.62, 8.84, 7.43, 9.28, 8.31, 9.61, 9.46, 8.02, 6.3, 6.33, 5.69],
+    meanWindKtsByMonth: [15.73, 14.81, 17.18, 14.44, 18.04, 16.15, 18.68, 18.39, 15.59, 12.25, 12.3, 11.06],
   },
   {
     id: "crocodile-rock",
@@ -4630,7 +4630,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CMB",
     closestCity: "Arugam Bay (Pottuvil)",
     continent: "Asia",
-    meanWindKtsByMonth: [8.38, 8.5, 6.58, 5.31, 7.75, 7.77, 6.4, 7.77, 8.3, 5.07, 4.99, 6.65],
+    meanWindKtsByMonth: [16.29, 16.52, 12.79, 10.32, 15.06, 15.1, 12.44, 15.1, 16.13, 9.86, 9.7, 12.93],
   },
   {
     id: "dadepo-beach",
@@ -4645,7 +4645,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PUS",
     closestCity: "Busan",
     continent: "Asia",
-    meanWindKtsByMonth: [7.97, 8.25, 8.21, 8.3, 7.92, 7.98, 8.14, 8.36, 8.01, 7.77, 7.41, 7.77],
+    meanWindKtsByMonth: [15.49, 16.04, 15.96, 16.13, 15.4, 15.51, 15.82, 16.25, 15.57, 15.1, 14.4, 15.1],
   },
   {
     id: "dansui-river",
@@ -4660,7 +4660,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TSA",
     closestCity: "New Taipei City (Tamsui)",
     continent: "Asia",
-    meanWindKtsByMonth: [10.52, 10.14, 8.58, 7.9, 7.97, 7.44, 7.47, 6.75, 8.7, 12.13, 10.47, 11.44],
+    meanWindKtsByMonth: [20.45, 19.71, 16.68, 15.36, 15.49, 14.46, 14.52, 13.12, 16.91, 23.58, 20.35, 22.24],
   },
   {
     id: "diamond-beach",
@@ -4675,7 +4675,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TLV",
     closestCity: "Hadera (Tel Aviv area)",
     continent: "Asia",
-    meanWindKtsByMonth: [4.26, 4.51, 5.85, 5.84, 7.29, 7.34, 7.87, 7.63, 6.51, 4.96, 4.18, 3.5],
+    meanWindKtsByMonth: [8.28, 8.77, 11.37, 11.35, 14.17, 14.27, 15.3, 14.83, 12.65, 9.64, 8.13, 6.8],
   },
   {
     id: "durrat",
@@ -4690,7 +4690,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BAH",
     closestCity: "Durrat Al Bahrain",
     continent: "Asia",
-    meanWindKtsByMonth: [9.69, 11.67, 11.53, 10.26, 11.29, 11.36, 9.92, 9.95, 11.16, 9.34, 8.4, 9.3],
+    meanWindKtsByMonth: [18.84, 22.68, 22.41, 19.94, 21.95, 22.08, 19.28, 19.34, 21.69, 18.16, 16.33, 18.08],
   },
   {
     id: "eilat-naval-center",
@@ -4705,7 +4705,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ETM",
     closestCity: "Eilat",
     continent: "Asia",
-    meanWindKtsByMonth: [5.89, 6.9, 6.68, 8.21, 8.51, 9.0, 8.07, 8.91, 9.49, 8.67, 7.1, 6.24],
+    meanWindKtsByMonth: [11.45, 13.41, 12.98, 15.96, 16.54, 17.49, 15.69, 17.32, 18.45, 16.85, 13.8, 12.13],
   },
   {
     id: "eilat-kite-beach",
@@ -4720,7 +4720,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ETM",
     closestCity: "Eilat",
     continent: "Asia",
-    meanWindKtsByMonth: [5.89, 6.9, 6.68, 8.21, 8.51, 9.0, 8.07, 8.91, 9.49, 8.67, 7.1, 6.24],
+    meanWindKtsByMonth: [11.45, 13.41, 12.98, 15.96, 16.54, 17.49, 15.69, 17.32, 18.45, 16.85, 13.8, 12.13],
   },
   {
     id: "eliat",
@@ -4735,7 +4735,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ETM",
     closestCity: "Eilat",
     continent: "Asia",
-    meanWindKtsByMonth: [5.89, 6.9, 6.68, 8.21, 8.51, 9.0, 8.07, 8.91, 9.49, 8.67, 7.1, 6.24],
+    meanWindKtsByMonth: [11.45, 13.41, 12.98, 15.96, 16.54, 17.49, 15.69, 17.32, 18.45, 16.85, 13.8, 12.13],
   },
   {
     id: "fener-bodrum",
@@ -4750,7 +4750,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BJV",
     closestCity: "Bodrum / Yal\u0131kavak",
     continent: "Asia",
-    meanWindKtsByMonth: [10.01, 10.09, 9.87, 10.22, 9.0, 10.09, 11.63, 8.92, 9.76, 8.42, 8.91, 8.38],
+    meanWindKtsByMonth: [19.46, 19.61, 19.19, 19.87, 17.49, 19.61, 22.61, 17.34, 18.97, 16.37, 17.32, 16.29],
   },
   {
     id: "fishermens-bay",
@@ -4765,7 +4765,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MCT",
     closestCity: "Muscat",
     continent: "Asia",
-    meanWindKtsByMonth: [10.01, 9.14, 10.03, 11.31, 14.17, 14.89, 14.32, 15.35, 14.16, 9.67, 8.21, 9.19],
+    meanWindKtsByMonth: [19.46, 17.77, 19.5, 21.98, 27.54, 28.94, 27.84, 29.84, 27.52, 18.8, 15.96, 17.86],
   },
   {
     id: "goa",
@@ -4780,7 +4780,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "GOI",
     closestCity: "Goa (Anjuna / Morjim)",
     continent: "Asia",
-    meanWindKtsByMonth: [6.91, 7.65, 8.52, 8.22, 10.1, 7.58, 9.5, 8.71, 7.52, 5.27, 5.3, 6.02],
+    meanWindKtsByMonth: [13.43, 14.87, 16.56, 15.98, 19.63, 14.73, 18.47, 16.93, 14.62, 10.24, 10.3, 11.7],
   },
   {
     id: "gokceada-eshelek",
@@ -4795,7 +4795,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CKZ",
     closestCity: "G\u00f6k\u00e7eada (Imbros)",
     continent: "Asia",
-    meanWindKtsByMonth: [11.28, 10.41, 9.64, 9.12, 8.33, 8.81, 9.3, 9.62, 9.46, 9.98, 10.71, 10.46],
+    meanWindKtsByMonth: [21.93, 20.24, 18.74, 17.73, 16.19, 17.13, 18.08, 18.7, 18.39, 19.4, 20.82, 20.33],
   },
   {
     id: "gokova-akyaka",
@@ -4810,7 +4810,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "DLM",
     closestCity: "Akyaka",
     continent: "Asia",
-    meanWindKtsByMonth: [3.96, 4.15, 4.65, 4.96, 4.82, 5.11, 6.18, 5.38, 4.98, 4.21, 3.75, 3.11],
+    meanWindKtsByMonth: [7.7, 8.07, 9.04, 9.64, 9.37, 9.93, 12.01, 10.46, 9.68, 8.18, 7.29, 6.05],
   },
   {
     id: "hokkaido-japan",
@@ -4838,7 +4838,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PHH",
     closestCity: "Mui Ne / Phan Thiet",
     continent: "Asia",
-    meanWindKtsByMonth: [9.48, 11.4, 10.59, 7.94, 7.85, 7.79, 9.21, 9.51, 8.39, 5.53, 8.74, 9.02],
+    meanWindKtsByMonth: [18.43, 22.16, 20.59, 15.43, 15.26, 15.14, 17.9, 18.49, 16.31, 10.75, 16.99, 17.53],
   },
   {
     id: "hua-hin",
@@ -4853,7 +4853,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HHQ",
     closestCity: "Hua Hin",
     continent: "Asia",
-    meanWindKtsByMonth: [7.12, 7.1, 7.04, 7.38, 6.09, 6.28, 6.29, 5.89, 5.41, 4.94, 7.04, 8.7],
+    meanWindKtsByMonth: [13.84, 13.8, 13.68, 14.35, 11.84, 12.21, 12.23, 11.45, 10.52, 9.6, 13.68, 16.91],
   },
   {
     id: "jbeil",
@@ -4868,7 +4868,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Byblos (Jbeil)",
     continent: "Asia",
-    meanWindKtsByMonth: [5.72, 5.36, 6.07, 4.9, 6.08, 5.2, 5.57, 5.86, 5.38, 4.7, 4.49, 3.99],
+    meanWindKtsByMonth: [11.12, 10.42, 11.8, 9.52, 11.82, 10.11, 10.83, 11.39, 10.46, 9.14, 8.73, 7.76],
   },
   {
     id: "jebel-ali-beach",
@@ -4883,7 +4883,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "DXB",
     closestCity: "Dubai (Jebel Ali)",
     continent: "Asia",
-    meanWindKtsByMonth: [8.71, 9.63, 9.16, 9.15, 10.2, 9.69, 9.68, 8.92, 8.86, 7.99, 7.32, 6.72],
+    meanWindKtsByMonth: [16.93, 18.72, 17.81, 17.79, 19.83, 18.84, 18.82, 17.34, 17.22, 15.53, 14.23, 13.06],
   },
   {
     id: "jeju-south-korea",
@@ -4911,7 +4911,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TPE",
     closestCity: "Miaoli (Jhunan)",
     continent: "Asia",
-    meanWindKtsByMonth: [13.25, 13.25, 10.4, 9.88, 9.62, 9.73, 8.55, 7.79, 9.03, 15.74, 13.41, 15.52],
+    meanWindKtsByMonth: [25.76, 25.76, 20.22, 19.21, 18.7, 18.91, 16.62, 15.14, 17.55, 30.6, 26.07, 30.17],
   },
   {
     id: "jinha-beach",
@@ -4926,7 +4926,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "USN",
     closestCity: "Ulsan",
     continent: "Asia",
-    meanWindKtsByMonth: [6.85, 7.86, 7.97, 8.24, 7.63, 7.73, 7.69, 7.73, 7.65, 7.1, 6.75, 6.95],
+    meanWindKtsByMonth: [13.32, 15.28, 15.49, 16.02, 14.83, 15.03, 14.95, 15.03, 14.87, 13.8, 13.12, 13.51],
   },
   {
     id: "jinsan",
@@ -4941,7 +4941,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TSA",
     closestCity: "New Taipei (Jinshan)",
     continent: "Asia",
-    meanWindKtsByMonth: [8.2, 7.98, 6.78, 6.06, 6.63, 4.28, 5.18, 4.94, 7.25, 9.77, 8.13, 8.58],
+    meanWindKtsByMonth: [15.94, 15.51, 13.18, 11.78, 12.89, 8.32, 10.07, 9.6, 14.09, 18.99, 15.8, 16.68],
   },
   {
     id: "jiyeh",
@@ -4956,7 +4956,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Beirut",
     continent: "Asia",
-    meanWindKtsByMonth: [7.5, 7.06, 7.3, 6.6, 7.59, 6.61, 7.19, 6.99, 6.48, 6.24, 6.21, 6.26],
+    meanWindKtsByMonth: [14.58, 13.72, 14.19, 12.83, 14.75, 12.85, 13.98, 13.59, 12.6, 12.13, 12.07, 12.17],
   },
   {
     id: "kalpitiya-lagoon",
@@ -4986,7 +4986,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PNH",
     closestCity: "Kampot",
     continent: "Asia",
-    meanWindKtsByMonth: [5.83, 4.91, 4.79, 5.28, 4.28, 4.13, 4.34, 4.31, 4.04, 3.44, 5.62, 7.96],
+    meanWindKtsByMonth: [11.33, 9.54, 9.31, 10.26, 8.32, 8.03, 8.44, 8.38, 7.85, 6.69, 10.92, 15.47],
   },
   {
     id: "kappalady-kalpitya",
@@ -5001,7 +5001,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CMB",
     closestCity: "Kalpitiya",
     continent: "Asia",
-    meanWindKtsByMonth: [8.13, 8.74, 7.71, 6.39, 11.86, 13.68, 12.47, 12.14, 13.04, 8.52, 6.3, 8.02],
+    meanWindKtsByMonth: [15.8, 16.99, 14.99, 12.42, 23.05, 26.59, 24.24, 23.6, 25.35, 16.56, 12.25, 15.59],
   },
   {
     id: "kho-pha-ngan-thong-sala-beach",
@@ -5016,7 +5016,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "USM",
     closestCity: "Koh Pha Ngan (Thong Sala)",
     continent: "Asia",
-    meanWindKtsByMonth: [8.2, 8.25, 7.42, 5.49, 7.48, 7.82, 8.99, 8.09, 9.56, 6.07, 7.38, 9.08],
+    meanWindKtsByMonth: [15.94, 16.04, 14.42, 10.67, 14.54, 15.2, 17.48, 15.73, 18.58, 11.8, 14.35, 17.65],
   },
   {
     id: "kingfisher",
@@ -5031,7 +5031,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MPH",
     closestCity: "Boracay",
     continent: "Asia",
-    meanWindKtsByMonth: [14.07, 12.13, 10.46, 8.78, 7.37, 5.81, 7.36, 8.72, 8.62, 12.63, 14.01, 16.84],
+    meanWindKtsByMonth: [27.35, 23.58, 20.33, 17.07, 14.33, 11.29, 14.31, 16.95, 16.76, 24.55, 27.23, 32.73],
   },
   {
     id: "koh-samui-chaweng-beach",
@@ -5046,7 +5046,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "USM",
     closestCity: "Chaweng (Koh Samui)",
     continent: "Asia",
-    meanWindKtsByMonth: [7.32, 7.48, 6.72, 4.88, 6.15, 6.58, 7.26, 6.75, 7.83, 5.09, 6.29, 7.94],
+    meanWindKtsByMonth: [14.23, 14.54, 13.06, 9.49, 11.95, 12.79, 14.11, 13.12, 15.22, 9.89, 12.23, 15.43],
   },
   {
     id: "koh-samui-lamai-beach",
@@ -5061,7 +5061,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "USM",
     closestCity: "Lamai (Koh Samui)",
     continent: "Asia",
-    meanWindKtsByMonth: [7.27, 7.51, 6.77, 4.96, 6.28, 6.68, 7.45, 6.85, 7.94, 5.01, 6.16, 7.8],
+    meanWindKtsByMonth: [14.13, 14.6, 13.16, 9.64, 12.21, 12.98, 14.48, 13.32, 15.43, 9.74, 11.97, 15.16],
   },
   {
     id: "koh-samui-samui-orchid-kitebeach",
@@ -5076,7 +5076,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "USM",
     closestCity: "Hua Thanon (Koh Samui)",
     continent: "Asia",
-    meanWindKtsByMonth: [7.27, 7.51, 6.77, 4.96, 6.28, 6.68, 7.45, 6.85, 7.94, 5.01, 6.16, 7.8],
+    meanWindKtsByMonth: [14.13, 14.6, 13.16, 9.64, 12.21, 12.98, 14.48, 13.32, 15.43, 9.74, 11.97, 15.16],
   },
   {
     id: "kuatan-pantai-pelindong",
@@ -5091,7 +5091,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "KUA",
     closestCity: "Kuantan",
     continent: "Asia",
-    meanWindKtsByMonth: [8.45, 8.28, 6.94, 4.39, 4.28, 4.54, 5.57, 5.36, 5.31, 3.79, 4.41, 6.62],
+    meanWindKtsByMonth: [16.43, 16.09, 13.49, 8.53, 8.32, 8.83, 10.83, 10.42, 10.32, 7.37, 8.57, 12.87],
   },
   {
     id: "kuredo",
@@ -5106,7 +5106,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MLE",
     closestCity: "Kuredu Resort",
     continent: "Asia",
-    meanWindKtsByMonth: [10.65, 10.64, 8.15, 6.33, 12.98, 12.59, 11.4, 11.56, 10.23, 10.85, 6.48, 9.23],
+    meanWindKtsByMonth: [20.7, 20.68, 15.84, 12.3, 25.23, 24.47, 22.16, 22.47, 19.89, 21.09, 12.6, 17.94],
   },
   {
     id: "kyushu-fukuoka-japan",
@@ -5134,7 +5134,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LCA",
     closestCity: "Limassol",
     continent: "Asia",
-    meanWindKtsByMonth: [6.67, 6.16, 7.86, 6.87, 7.75, 7.26, 7.31, 7.7, 7.12, 5.33, 5.44, 4.76],
+    meanWindKtsByMonth: [12.97, 11.97, 15.28, 13.35, 15.06, 14.11, 14.21, 14.97, 13.84, 10.36, 10.57, 9.25],
   },
   {
     id: "le-cemara",
@@ -5149,7 +5149,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TGG",
     closestCity: "Kuala Terengganu",
     continent: "Asia",
-    meanWindKtsByMonth: [9.22, 9.45, 7.78, 4.4, 4.91, 4.79, 6.16, 5.97, 6.01, 4.8, 4.65, 7.42],
+    meanWindKtsByMonth: [17.92, 18.37, 15.12, 8.55, 9.54, 9.31, 11.97, 11.6, 11.68, 9.33, 9.04, 14.42],
   },
   {
     id: "lombok-indonesia",
@@ -5177,7 +5177,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MZG",
     closestCity: "Magong (Penghu)",
     continent: "Asia",
-    meanWindKtsByMonth: [22.67, 21.53, 16.06, 13.23, 14.19, 10.97, 10.56, 8.92, 11.37, 23.78, 21.7, 25.24],
+    meanWindKtsByMonth: [44.07, 41.85, 31.22, 25.72, 27.58, 21.32, 20.53, 17.34, 22.1, 46.22, 42.18, 49.06],
   },
   {
     id: "malibu",
@@ -5192,7 +5192,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SGN",
     closestCity: "Phan Thiet (Mui Ne)",
     continent: "Asia",
-    meanWindKtsByMonth: [9.48, 11.4, 10.59, 7.94, 7.85, 7.79, 9.21, 9.51, 8.39, 5.53, 8.74, 9.02],
+    meanWindKtsByMonth: [18.43, 22.16, 20.59, 15.43, 15.26, 15.14, 17.9, 18.49, 16.31, 10.75, 16.99, 17.53],
   },
   {
     id: "masirah-island-gazebo",
@@ -5207,7 +5207,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MCT",
     closestCity: "Masirah",
     continent: "Asia",
-    meanWindKtsByMonth: [9.11, 7.87, 7.95, 9.99, 12.83, 13.72, 16.29, 14.88, 10.54, 7.58, 6.7, 8.88],
+    meanWindKtsByMonth: [17.71, 15.3, 15.45, 19.42, 24.94, 26.67, 31.67, 28.92, 20.49, 14.73, 13.02, 17.26],
   },
   {
     id: "masirah-island-ras-jazirat",
@@ -5222,7 +5222,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MCT",
     closestCity: "Masirah",
     continent: "Asia",
-    meanWindKtsByMonth: [9.08, 7.94, 8.21, 10.53, 13.44, 14.91, 17.2, 16.56, 11.64, 7.76, 6.82, 8.95],
+    meanWindKtsByMonth: [17.65, 15.43, 15.96, 20.47, 26.13, 28.98, 33.43, 32.19, 22.63, 15.08, 13.26, 17.4],
   },
   {
     id: "masirah-island-sur-masirah",
@@ -5237,7 +5237,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MCT",
     closestCity: "Sur Masirah",
     continent: "Asia",
-    meanWindKtsByMonth: [8.9, 8.1, 8.37, 11.08, 13.85, 15.35, 17.94, 17.32, 11.88, 7.8, 6.58, 8.77],
+    meanWindKtsByMonth: [17.3, 15.75, 16.27, 21.54, 26.92, 29.84, 34.87, 33.67, 23.09, 15.16, 12.79, 17.05],
   },
   {
     id: "mc-donald-s-beach",
@@ -5252,7 +5252,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "KWI",
     closestCity: "Kuwait City",
     continent: "Asia",
-    meanWindKtsByMonth: [9.15, 9.62, 9.71, 9.06, 10.36, 11.04, 10.77, 9.44, 9.56, 7.99, 8.47, 8.07],
+    meanWindKtsByMonth: [17.79, 18.7, 18.87, 17.61, 20.14, 21.46, 20.94, 18.35, 18.58, 15.53, 16.46, 15.69],
   },
   {
     id: "meeru-island",
@@ -5267,7 +5267,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MLE",
     closestCity: "Meeru Resort",
     continent: "Asia",
-    meanWindKtsByMonth: [10.97, 10.85, 8.01, 6.66, 13.4, 11.71, 10.26, 10.94, 10.25, 11.1, 7.27, 9.41],
+    meanWindKtsByMonth: [21.32, 21.09, 15.57, 12.95, 26.05, 22.76, 19.94, 21.27, 19.92, 21.58, 14.13, 18.29],
   },
   {
     id: "mosque",
@@ -5282,7 +5282,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MCT",
     closestCity: "Muscat",
     continent: "Asia",
-    meanWindKtsByMonth: [9.36, 8.66, 9.06, 10.57, 12.99, 13.66, 13.39, 13.95, 12.75, 8.79, 7.95, 9.35],
+    meanWindKtsByMonth: [18.19, 16.83, 17.61, 20.55, 25.25, 26.55, 26.03, 27.12, 24.78, 17.09, 15.45, 18.17],
   },
   {
     id: "mui-ne-bay",
@@ -5297,7 +5297,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PHH",
     closestCity: "Phan Thiet",
     continent: "Asia",
-    meanWindKtsByMonth: [9.48, 11.4, 10.59, 7.94, 7.85, 7.79, 9.21, 9.51, 8.39, 5.53, 8.74, 9.02],
+    meanWindKtsByMonth: [18.43, 22.16, 20.59, 15.43, 15.26, 15.14, 17.9, 18.49, 16.31, 10.75, 16.99, 17.53],
   },
   {
     id: "mui-ne-beach",
@@ -5312,7 +5312,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PHH",
     closestCity: "Mui Ne",
     continent: "Asia",
-    meanWindKtsByMonth: [8.03, 10.18, 9.69, 7.54, 7.22, 7.02, 8.1, 8.33, 7.41, 4.89, 7.37, 7.51],
+    meanWindKtsByMonth: [15.61, 19.79, 18.84, 14.66, 14.03, 13.65, 15.75, 16.19, 14.4, 9.51, 14.33, 14.6],
   },
   {
     id: "najomtien-blue-lagoon",
@@ -5327,7 +5327,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BKK",
     closestCity: "Pattaya / Najomtien",
     continent: "Asia",
-    meanWindKtsByMonth: [6.48, 6.46, 6.6, 7.18, 6.72, 7.57, 7.88, 7.18, 6.65, 4.98, 6.51, 7.95],
+    meanWindKtsByMonth: [12.6, 12.56, 12.83, 13.96, 13.06, 14.71, 15.32, 13.96, 12.93, 9.68, 12.65, 15.45],
   },
   {
     id: "negombo-pearl",
@@ -5342,7 +5342,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CMB",
     closestCity: "Negombo",
     continent: "Asia",
-    meanWindKtsByMonth: [6.8, 6.65, 5.92, 5.1, 8.71, 9.49, 9.15, 9.41, 9.36, 6.84, 4.88, 6.23],
+    meanWindKtsByMonth: [13.22, 12.93, 11.51, 9.91, 16.93, 18.45, 17.79, 18.29, 18.19, 13.3, 9.49, 12.11],
   },
   {
     id: "newe-yam-beach",
@@ -5357,7 +5357,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HFA",
     closestCity: "Atlit (near Haifa)",
     continent: "Asia",
-    meanWindKtsByMonth: [7.36, 7.27, 7.75, 6.7, 7.79, 7.13, 7.54, 7.34, 7.12, 6.82, 6.85, 7.13],
+    meanWindKtsByMonth: [14.31, 14.13, 15.06, 13.02, 15.14, 13.86, 14.66, 14.27, 13.84, 13.26, 13.32, 13.86],
   },
   {
     id: "okinawa-nashiro-beach",
@@ -5372,7 +5372,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "OKA",
     closestCity: "Naha (Okinawa)",
     continent: "Asia",
-    meanWindKtsByMonth: [10.12, 10.74, 10.03, 9.85, 10.0, 10.39, 10.04, 8.96, 9.79, 10.01, 9.97, 10.94],
+    meanWindKtsByMonth: [19.67, 20.88, 19.5, 19.15, 19.44, 20.2, 19.52, 17.42, 19.03, 19.46, 19.38, 21.27],
   },
   {
     id: "okinawa-tori-beach",
@@ -5387,7 +5387,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "OKA",
     closestCity: "Okinawa (Naha)",
     continent: "Asia",
-    meanWindKtsByMonth: [9.77, 10.4, 9.84, 9.66, 9.86, 10.03, 9.84, 8.84, 9.76, 9.8, 9.81, 10.72],
+    meanWindKtsByMonth: [18.99, 20.22, 19.13, 18.78, 19.17, 19.5, 19.13, 17.18, 18.97, 19.05, 19.07, 20.84],
   },
   {
     id: "olhuveli-island",
@@ -5402,7 +5402,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MLE",
     closestCity: "Olhuveli Resort",
     continent: "Asia",
-    meanWindKtsByMonth: [10.55, 10.45, 7.79, 6.7, 13.34, 10.75, 9.43, 10.38, 9.96, 11.24, 7.84, 9.31],
+    meanWindKtsByMonth: [20.51, 20.31, 15.14, 13.02, 25.93, 20.9, 18.33, 20.18, 19.36, 21.85, 15.24, 18.1],
   },
   {
     id: "palawan-philippines",
@@ -5430,7 +5430,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Tripoli",
     continent: "Asia",
-    meanWindKtsByMonth: [6.41, 5.98, 7.66, 6.09, 7.2, 6.47, 7.44, 7.57, 6.4, 4.52, 4.64, 4.48],
+    meanWindKtsByMonth: [12.46, 11.62, 14.89, 11.84, 14.0, 12.58, 14.46, 14.71, 12.44, 8.79, 9.02, 8.71],
   },
   {
     id: "pantai-balok-beach",
@@ -5445,7 +5445,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "KUA",
     closestCity: "Kuantan",
     continent: "Asia",
-    meanWindKtsByMonth: [8.67, 8.46, 7.11, 4.51, 4.43, 4.63, 5.81, 5.58, 5.44, 3.86, 4.49, 6.69],
+    meanWindKtsByMonth: [16.85, 16.44, 13.82, 8.77, 8.61, 9.0, 11.29, 10.85, 10.57, 7.5, 8.73, 13.0],
   },
   {
     id: "pervolia-larnaca",
@@ -5460,7 +5460,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LCA",
     closestCity: "Larnaca (Pervolia)",
     continent: "Asia",
-    meanWindKtsByMonth: [7.36, 6.6, 8.28, 7.21, 8.2, 8.25, 8.15, 8.44, 7.34, 6.21, 6.41, 5.68],
+    meanWindKtsByMonth: [14.31, 12.83, 16.09, 14.02, 15.94, 16.04, 15.84, 16.41, 14.27, 12.07, 12.46, 11.04],
   },
   {
     id: "phu-quy-island-lagoon",
@@ -5475,7 +5475,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SGN",
     closestCity: "Phu Quy Island",
     continent: "Asia",
-    meanWindKtsByMonth: [23.95, 21.3, 16.16, 11.0, 11.61, 13.57, 16.21, 16.28, 15.04, 13.06, 20.58, 26.22],
+    meanWindKtsByMonth: [46.55, 41.4, 31.41, 21.38, 22.57, 26.38, 31.51, 31.65, 29.24, 25.39, 40.0, 50.97],
   },
   {
     id: "phu-quy-island-skate-park",
@@ -5490,7 +5490,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SGN",
     closestCity: "Phu Quy Island",
     continent: "Asia",
-    meanWindKtsByMonth: [23.76, 21.15, 15.96, 10.75, 11.38, 13.43, 16.08, 16.07, 15.0, 12.88, 20.35, 26.01],
+    meanWindKtsByMonth: [46.19, 41.11, 31.02, 20.9, 22.12, 26.11, 31.26, 31.24, 29.16, 25.04, 39.56, 50.56],
   },
   {
     id: "phuket-bang-tao-beach",
@@ -5505,7 +5505,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HKT",
     closestCity: "Bang Tao / Surin (Phuket)",
     continent: "Asia",
-    meanWindKtsByMonth: [5.77, 5.86, 5.16, 4.93, 5.71, 6.07, 6.63, 6.33, 7.08, 4.87, 4.51, 5.86],
+    meanWindKtsByMonth: [11.22, 11.39, 10.03, 9.58, 11.1, 11.8, 12.89, 12.3, 13.76, 9.47, 8.77, 11.39],
   },
   {
     id: "pierre-and-friends",
@@ -5520,7 +5520,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Batroun",
     continent: "Asia",
-    meanWindKtsByMonth: [8.09, 7.62, 8.84, 7.43, 9.28, 8.31, 9.61, 9.46, 8.02, 6.3, 6.33, 5.69],
+    meanWindKtsByMonth: [15.73, 14.81, 17.18, 14.44, 18.04, 16.15, 18.68, 18.39, 15.59, 12.25, 12.3, 11.06],
   },
   {
     id: "pirlanta-beach",
@@ -5535,7 +5535,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "ADB",
     closestCity: "\u00c7e\u015fme / Alaca\u0163\u0131",
     continent: "Asia",
-    meanWindKtsByMonth: [12.71, 12.9, 11.92, 12.12, 10.84, 13.34, 15.79, 12.3, 11.94, 13.19, 11.89, 10.91],
+    meanWindKtsByMonth: [24.71, 25.08, 23.17, 23.56, 21.07, 25.93, 30.69, 23.91, 23.21, 25.64, 23.11, 21.21],
   },
   {
     id: "poleg",
@@ -5550,7 +5550,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TLV",
     closestCity: "Netanya",
     continent: "Asia",
-    meanWindKtsByMonth: [6.39, 6.68, 7.18, 6.27, 7.35, 7.07, 7.44, 7.26, 6.97, 6.32, 5.78, 5.53],
+    meanWindKtsByMonth: [12.42, 12.98, 13.96, 12.19, 14.29, 13.74, 14.46, 14.11, 13.55, 12.29, 11.24, 10.75],
   },
   {
     id: "portugal-bay-karaitivu",
@@ -5565,7 +5565,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CMB",
     closestCity: "Kalpitiya (Karaitivu Island)",
     continent: "Asia",
-    meanWindKtsByMonth: [7.61, 8.02, 7.14, 6.15, 11.58, 13.89, 12.95, 12.09, 13.47, 8.36, 6.15, 7.81],
+    meanWindKtsByMonth: [14.79, 15.59, 13.88, 11.95, 22.51, 27.0, 25.17, 23.5, 26.18, 16.25, 11.95, 15.18],
   },
   {
     id: "pottuvil-point",
@@ -5580,7 +5580,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CMB",
     closestCity: "Arugam Bay (Pottuvil)",
     continent: "Asia",
-    meanWindKtsByMonth: [8.38, 8.5, 6.58, 5.31, 7.75, 7.77, 6.4, 7.77, 8.3, 5.07, 4.99, 6.65],
+    meanWindKtsByMonth: [16.29, 16.52, 12.79, 10.32, 15.06, 15.1, 12.44, 15.1, 16.13, 9.86, 9.7, 12.93],
   },
   {
     id: "power-plant-beach",
@@ -5595,7 +5595,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "KWI",
     closestCity: "Kuwait City (south)",
     continent: "Asia",
-    meanWindKtsByMonth: [9.77, 10.08, 10.06, 9.6, 10.61, 10.84, 10.96, 9.48, 9.63, 8.8, 9.74, 9.35],
+    meanWindKtsByMonth: [18.99, 19.59, 19.56, 18.66, 20.62, 21.07, 21.3, 18.43, 18.72, 17.11, 18.93, 18.17],
   },
   {
     id: "pui-o-beach",
@@ -5610,7 +5610,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HKG",
     closestCity: "Lantau (Pui O)",
     continent: "Asia",
-    meanWindKtsByMonth: [8.17, 8.93, 8.76, 9.02, 8.35, 8.86, 8.66, 6.96, 7.39, 9.05, 8.13, 8.48],
+    meanWindKtsByMonth: [15.88, 17.36, 17.03, 17.53, 16.23, 17.22, 16.83, 13.53, 14.36, 17.59, 15.8, 16.48],
   },
   {
     id: "rak",
@@ -5625,7 +5625,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "RKT",
     closestCity: "Ras Al Khaimah",
     continent: "Asia",
-    meanWindKtsByMonth: [8.04, 8.8, 8.3, 8.53, 8.93, 8.61, 9.08, 8.63, 8.45, 7.13, 7.04, 6.64],
+    meanWindKtsByMonth: [15.63, 17.11, 16.13, 16.58, 17.36, 16.74, 17.65, 16.78, 16.43, 13.86, 13.68, 12.91],
   },
   {
     id: "rabigh",
@@ -5640,7 +5640,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "JED",
     closestCity: "Rabigh",
     continent: "Asia",
-    meanWindKtsByMonth: [9.04, 10.79, 10.92, 9.95, 10.99, 11.52, 11.06, 10.35, 11.13, 9.35, 8.6, 8.63],
+    meanWindKtsByMonth: [17.57, 20.97, 21.23, 19.34, 21.36, 22.39, 21.5, 20.12, 21.63, 18.17, 16.72, 16.78],
   },
   {
     id: "ras-al-hadd-lagoon",
@@ -5655,7 +5655,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MCT",
     closestCity: "Sur / Ras Al Hadd",
     continent: "Asia",
-    meanWindKtsByMonth: [10.37, 9.22, 9.81, 9.0, 10.1, 11.42, 12.18, 12.69, 11.51, 8.11, 7.43, 9.01],
+    meanWindKtsByMonth: [20.16, 17.92, 19.07, 17.49, 19.63, 22.2, 23.68, 24.67, 22.37, 15.76, 14.44, 17.51],
   },
   {
     id: "ras-el-chekka",
@@ -5670,7 +5670,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Chekka / Tripoli",
     continent: "Asia",
-    meanWindKtsByMonth: [8.17, 7.78, 9.0, 7.49, 9.44, 8.48, 10.2, 10.05, 8.42, 6.42, 6.76, 6.03],
+    meanWindKtsByMonth: [15.88, 15.12, 17.49, 14.56, 18.35, 16.48, 19.83, 19.54, 16.37, 12.48, 13.14, 11.72],
   },
   {
     id: "remeileh",
@@ -5685,7 +5685,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Saida (Sidon)",
     continent: "Asia",
-    meanWindKtsByMonth: [7.5, 7.06, 7.3, 6.6, 7.59, 6.61, 7.19, 6.99, 6.48, 6.24, 6.21, 6.26],
+    meanWindKtsByMonth: [14.58, 13.72, 14.19, 12.83, 14.75, 12.85, 13.98, 13.59, 12.6, 12.13, 12.07, 12.17],
   },
   {
     id: "saint-raphael-beach",
@@ -5700,7 +5700,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "LCA",
     closestCity: "Limassol",
     continent: "Asia",
-    meanWindKtsByMonth: [12.21, 10.81, 12.59, 10.12, 10.85, 8.97, 9.71, 10.92, 10.2, 8.93, 10.12, 9.91],
+    meanWindKtsByMonth: [23.73, 21.01, 24.47, 19.67, 21.09, 17.44, 18.87, 21.23, 19.83, 17.36, 19.67, 19.26],
   },
   {
     id: "sajuwan",
@@ -5715,7 +5715,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TPE",
     closestCity: "New Taipei City (Sanjhih)",
     continent: "Asia",
-    meanWindKtsByMonth: [8.35, 7.97, 6.82, 6.12, 6.6, 4.72, 5.01, 5.04, 7.45, 9.86, 8.23, 8.73],
+    meanWindKtsByMonth: [16.23, 15.49, 13.26, 11.9, 12.83, 9.17, 9.74, 9.8, 14.48, 19.17, 16.0, 16.97],
   },
   {
     id: "sandy-beach",
@@ -5730,7 +5730,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Beirut",
     continent: "Asia",
-    meanWindKtsByMonth: [8.17, 7.78, 9.0, 7.49, 9.44, 8.48, 10.2, 10.05, 8.42, 6.42, 6.76, 6.03],
+    meanWindKtsByMonth: [15.88, 15.12, 17.49, 14.56, 18.35, 16.48, 19.83, 19.54, 16.37, 12.48, 13.14, 11.72],
   },
   {
     id: "seco-island",
@@ -5745,7 +5745,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MPH",
     closestCity: "Tibiao (Antique)",
     continent: "Asia",
-    meanWindKtsByMonth: [18.22, 17.76, 15.19, 12.09, 8.35, 6.42, 8.84, 8.65, 9.86, 10.25, 14.01, 16.64],
+    meanWindKtsByMonth: [35.42, 34.52, 29.53, 23.5, 16.23, 12.48, 17.18, 16.81, 19.17, 19.92, 27.23, 32.35],
   },
   {
     id: "shaiba",
@@ -5760,7 +5760,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "DMM",
     closestCity: "Jubail",
     continent: "Asia",
-    meanWindKtsByMonth: [9.23, 11.41, 11.4, 10.25, 11.47, 12.41, 12.36, 11.32, 11.0, 8.11, 7.82, 8.7],
+    meanWindKtsByMonth: [17.94, 22.18, 22.16, 19.92, 22.3, 24.12, 24.03, 22.0, 21.38, 15.76, 15.2, 16.91],
   },
   {
     id: "siargao-philippines",
@@ -5788,7 +5788,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "JED",
     closestCity: "Jeddah",
     continent: "Asia",
-    meanWindKtsByMonth: [9.26, 11.1, 11.09, 10.17, 11.14, 11.4, 10.24, 10.24, 11.03, 9.03, 8.16, 9.0],
+    meanWindKtsByMonth: [18.0, 21.58, 21.56, 19.77, 21.65, 22.16, 19.9, 19.9, 21.44, 17.55, 15.86, 17.49],
   },
   {
     id: "socotra-island",
@@ -5803,7 +5803,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SCT",
     closestCity: "Hadibo",
     continent: "Asia",
-    meanWindKtsByMonth: [10.15, 8.5, 7.01, 5.79, 6.15, 15.08, 20.26, 18.02, 13.48, 5.94, 8.97, 11.34],
+    meanWindKtsByMonth: [19.73, 16.52, 13.63, 11.25, 11.95, 29.31, 39.38, 35.03, 26.2, 11.55, 17.44, 22.04],
   },
   {
     id: "sour-south",
@@ -5818,7 +5818,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Tyre (Sour)",
     continent: "Asia",
-    meanWindKtsByMonth: [6.75, 6.32, 6.87, 5.79, 6.81, 5.92, 6.55, 6.34, 5.85, 5.47, 5.4, 5.3],
+    meanWindKtsByMonth: [13.12, 12.29, 13.35, 11.25, 13.24, 11.51, 12.73, 12.32, 11.37, 10.63, 10.5, 10.3],
   },
   {
     id: "south-corniche",
@@ -5833,7 +5833,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "JED",
     closestCity: "Jeddah",
     continent: "Asia",
-    meanWindKtsByMonth: [9.1, 11.42, 11.37, 10.11, 11.61, 12.37, 11.83, 11.09, 11.07, 8.33, 7.98, 9.0],
+    meanWindKtsByMonth: [17.69, 22.2, 22.1, 19.65, 22.57, 24.05, 23.0, 21.56, 21.52, 16.19, 15.51, 17.49],
   },
   {
     id: "sun-island",
@@ -5848,7 +5848,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MLE",
     closestCity: "Sun Island Resort",
     continent: "Asia",
-    meanWindKtsByMonth: [10.29, 9.97, 7.7, 6.59, 13.04, 10.12, 8.74, 9.72, 9.59, 11.18, 8.18, 9.08],
+    meanWindKtsByMonth: [20.0, 19.38, 14.97, 12.81, 25.35, 19.67, 16.99, 18.89, 18.64, 21.73, 15.9, 17.65],
   },
   {
     id: "tam-tam",
@@ -5863,7 +5863,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Beirut",
     continent: "Asia",
-    meanWindKtsByMonth: [5.72, 5.36, 6.07, 4.9, 6.08, 5.2, 5.57, 5.86, 5.38, 4.7, 4.49, 3.99],
+    meanWindKtsByMonth: [11.12, 10.42, 11.8, 9.52, 11.82, 10.11, 10.83, 11.39, 10.46, 9.14, 8.73, 7.76],
   },
   {
     id: "tel-aviv",
@@ -5878,7 +5878,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TLV",
     closestCity: "Tel Aviv",
     continent: "Asia",
-    meanWindKtsByMonth: [6.56, 6.85, 7.46, 6.69, 7.74, 7.44, 7.8, 7.49, 7.31, 6.62, 5.98, 5.37],
+    meanWindKtsByMonth: [12.75, 13.32, 14.5, 13.0, 15.05, 14.46, 15.16, 14.56, 14.21, 12.87, 11.62, 10.44],
   },
   {
     id: "the-secret-beach",
@@ -5893,7 +5893,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TPE",
     closestCity: "New Taipei",
     continent: "Asia",
-    meanWindKtsByMonth: [11.5, 11.32, 9.41, 8.58, 7.6, 7.87, 7.7, 5.71, 6.95, 9.05, 8.94, 11.65],
+    meanWindKtsByMonth: [22.35, 22.0, 18.29, 16.68, 14.77, 15.3, 14.97, 11.1, 13.51, 17.59, 17.38, 22.65],
   },
   {
     id: "tokyo-kanagawa-japan",
@@ -5921,7 +5921,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BEY",
     closestCity: "Tripoli",
     continent: "Asia",
-    meanWindKtsByMonth: [5.35, 5.34, 6.6, 5.22, 6.46, 5.73, 6.39, 6.6, 5.76, 4.02, 3.99, 3.44],
+    meanWindKtsByMonth: [10.4, 10.38, 12.83, 10.15, 12.56, 11.14, 12.42, 12.83, 11.2, 7.81, 7.76, 6.69],
   },
   {
     id: "vilu-reef",
@@ -5936,7 +5936,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MLE",
     closestCity: "Vilu Reef Resort",
     continent: "Asia",
-    meanWindKtsByMonth: [10.14, 9.85, 7.57, 6.65, 13.03, 9.55, 8.25, 9.51, 9.61, 11.33, 8.57, 9.24],
+    meanWindKtsByMonth: [19.71, 19.15, 14.71, 12.93, 25.33, 18.56, 16.04, 18.49, 18.68, 22.02, 16.66, 17.96],
   },
   {
     id: "vung-tau",
@@ -5951,7 +5951,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SGN",
     closestCity: "Vung Tau",
     continent: "Asia",
-    meanWindKtsByMonth: [11.2, 14.29, 13.82, 10.53, 9.58, 8.39, 10.62, 9.76, 10.34, 7.63, 9.77, 8.57],
+    meanWindKtsByMonth: [21.77, 27.78, 26.86, 20.47, 18.62, 16.31, 20.64, 18.97, 20.1, 14.83, 18.99, 16.66],
   },
   {
     id: "wenchang",
@@ -5966,7 +5966,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "HAK",
     closestCity: "Wenchang",
     continent: "Asia",
-    meanWindKtsByMonth: [8.84, 9.45, 9.05, 11.39, 8.09, 8.89, 8.55, 6.15, 6.32, 9.55, 9.05, 9.55],
+    meanWindKtsByMonth: [17.18, 18.37, 17.59, 22.14, 15.73, 17.28, 16.62, 11.95, 12.29, 18.56, 17.59, 18.56],
   },
   {
     id: "wollongong-beach",
@@ -5981,7 +5981,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SYD",
     closestCity: "Wollongong",
     continent: "Asia",
-    meanWindKtsByMonth: [8.92, 9.78, 9.25, 9.25, 10.13, 9.58, 9.86, 9.07, 9.04, 8.1, 7.38, 6.88],
+    meanWindKtsByMonth: [17.34, 19.01, 17.98, 17.98, 19.69, 18.62, 19.17, 17.63, 17.57, 15.75, 14.35, 13.37],
   },
   {
     id: "yalikavak",
@@ -5996,7 +5996,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BJV",
     closestCity: "Yal\u0131kavak / Bodrum",
     continent: "Asia",
-    meanWindKtsByMonth: [9.38, 9.52, 9.43, 10.03, 8.45, 9.45, 10.95, 8.4, 9.1, 7.72, 8.41, 7.81],
+    meanWindKtsByMonth: [18.23, 18.51, 18.33, 19.5, 16.43, 18.37, 21.29, 16.33, 17.69, 15.01, 16.35, 15.18],
   },
   {
     id: "yas-island-yas-abu-dhabi",
@@ -6011,7 +6011,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AUH",
     closestCity: "Abu Dhabi (Yas Island)",
     continent: "Asia",
-    meanWindKtsByMonth: [9.49, 10.34, 9.77, 9.03, 10.36, 9.71, 9.66, 8.79, 8.69, 8.04, 7.18, 7.14],
+    meanWindKtsByMonth: [18.45, 20.1, 18.99, 17.55, 20.14, 18.87, 18.78, 17.09, 16.89, 15.63, 13.96, 13.88],
   },
   {
     id: "yilan-neibi-beach",
@@ -6026,7 +6026,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "TSA",
     closestCity: "Yilan",
     continent: "Asia",
-    meanWindKtsByMonth: [5.4, 5.26, 5.02, 4.76, 4.66, 3.82, 4.56, 4.26, 5.07, 5.61, 4.24, 4.8],
+    meanWindKtsByMonth: [10.5, 10.22, 9.76, 9.25, 9.06, 7.43, 8.86, 8.28, 9.86, 10.9, 8.24, 9.33],
   },
   {
     id: "zour-beach",
@@ -6041,7 +6041,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "KWI",
     closestCity: "Al Zour",
     continent: "Asia",
-    meanWindKtsByMonth: [9.15, 9.62, 9.71, 9.06, 10.36, 11.04, 10.77, 9.44, 9.56, 7.99, 8.47, 8.07],
+    meanWindKtsByMonth: [17.79, 18.7, 18.87, 17.61, 20.14, 21.46, 20.94, 18.35, 18.58, 15.53, 16.46, 15.69],
   },
   {
     id: "auckland-glendowie-sandspit",
@@ -6056,7 +6056,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "AKL",
     closestCity: "Auckland",
     continent: "Oceania",
-    meanWindKtsByMonth: [10.29, 10.27, 9.61, 10.52, 10.35, 9.83, 10.87, 8.93, 10.97, 11.4, 10.46, 9.33],
+    meanWindKtsByMonth: [20.0, 19.96, 18.68, 20.45, 20.12, 19.11, 21.13, 17.36, 21.32, 22.16, 20.33, 18.14],
   },
   {
     id: "brisbane-brighton-kitebeach",
@@ -6071,7 +6071,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "BNE",
     closestCity: "Brisbane (Brighton)",
     continent: "Oceania",
-    meanWindKtsByMonth: [7.02, 6.8, 7.0, 6.73, 6.51, 5.24, 7.02, 6.68, 7.38, 7.83, 7.75, 7.2],
+    meanWindKtsByMonth: [13.65, 13.22, 13.61, 13.08, 12.65, 10.19, 13.65, 12.98, 14.35, 15.22, 15.06, 14.0],
   },
   {
     id: "byron-bay-belongil",
@@ -6101,7 +6101,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "CHC",
     closestCity: "Christchurch",
     continent: "Oceania",
-    meanWindKtsByMonth: [9.35, 8.8, 8.74, 7.2, 6.19, 7.28, 7.28, 7.09, 8.4, 8.69, 9.0, 8.79],
+    meanWindKtsByMonth: [18.17, 17.11, 16.99, 14.0, 12.03, 14.15, 14.15, 13.78, 16.33, 16.89, 17.49, 17.09],
   },
   {
     id: "cocos-keeling",
@@ -6157,7 +6157,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "MEL",
     closestCity: "Melbourne (St Kilda)",
     continent: "Oceania",
-    meanWindKtsByMonth: [8.55, 9.41, 8.24, 7.45, 6.9, 8.57, 7.98, 8.68, 9.18, 8.93, 8.77, 8.86],
+    meanWindKtsByMonth: [16.62, 18.29, 16.02, 14.48, 13.41, 16.66, 15.51, 16.87, 17.84, 17.36, 17.05, 17.22],
   },
   {
     id: "new-caledonia-noumea",
@@ -6185,7 +6185,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "PER",
     closestCity: "Perth (Crawley)",
     continent: "Oceania",
-    meanWindKtsByMonth: [11.79, 10.59, 9.99, 8.78, 8.21, 8.56, 9.85, 9.64, 9.76, 10.07, 10.16, 10.34],
+    meanWindKtsByMonth: [22.92, 20.59, 19.42, 17.07, 15.96, 16.64, 19.15, 18.74, 18.97, 19.57, 19.75, 20.1],
   },
   {
     id: "sydney-dolls-point",
@@ -6200,7 +6200,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SYD",
     closestCity: "Sydney (Sans Souci)",
     continent: "Oceania",
-    meanWindKtsByMonth: [9.61, 9.02, 8.05, 7.47, 6.97, 7.56, 8.33, 7.16, 8.64, 9.05, 8.92, 8.98],
+    meanWindKtsByMonth: [18.68, 17.53, 15.65, 14.52, 13.55, 14.7, 16.19, 13.92, 16.79, 17.59, 17.34, 17.46],
   },
   {
     id: "sydney-long-reef-beach",
@@ -6215,7 +6215,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "SYD",
     closestCity: "Sydney (Collaroy)",
     continent: "Oceania",
-    meanWindKtsByMonth: [8.79, 8.31, 7.31, 7.03, 6.49, 7.05, 7.76, 6.92, 8.17, 8.48, 8.38, 8.28],
+    meanWindKtsByMonth: [17.09, 16.15, 14.21, 13.67, 12.62, 13.7, 15.08, 13.45, 15.88, 16.48, 16.29, 16.09],
   },
   {
     id: "wellington",
@@ -6230,7 +6230,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "WLG",
     closestCity: "Wellington",
     continent: "Oceania",
-    meanWindKtsByMonth: [10.94, 13.13, 11.83, 10.69, 9.84, 10.28, 10.94, 12.77, 13.11, 13.34, 12.99, 12.0],
+    meanWindKtsByMonth: [21.27, 25.52, 23.0, 20.78, 19.13, 19.98, 21.27, 24.82, 25.48, 25.93, 25.25, 23.33],
   },
 ];
 
