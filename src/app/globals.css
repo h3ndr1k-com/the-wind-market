@@ -96,6 +96,30 @@ html[data-profile-banner="true"] main {
       background-position: 100% 100%;
     }
   }
+
+}
+
+/* Wind rose ink palette — kept OUTSIDE the @theme block so Tailwind v4's
+   token compiler doesn't intercept these and the html.light override below
+   can cleanly win via cascade. Dark defaults: white ink + dark halo against
+   a dark map. Light overrides further down. */
+:root {
+  --rose-ink-heavy: rgba(255, 255, 255, 0.95);
+  --rose-ink-mid: rgba(255, 255, 255, 0.55);
+  --rose-ink-light: rgba(255, 255, 255, 0.25);
+  --rose-text-halo: rgba(0, 0, 0, 0.65);
+  --rose-center-disc: rgba(0, 0, 0, 0.55);
+
+  /* Forecast table — gradient temp + row dividers. Dark defaults below;
+     light overrides further down. Pastels read fine on dark; on light we
+     swap for saturated dark variants so the gradient cue survives. */
+  --temp-cold: #93c5fd;
+  --temp-cool: #bfdbfe;
+  --temp-mild: #e2e8f0;
+  --temp-warm: #fde68a;
+  --temp-hot: #fca5a5;
+  --forecast-divider: rgba(255, 255, 255, 0.18);
+  --forecast-divider-strong: rgba(255, 255, 255, 0.32);
 }
 
 /* === Light Theme === */
@@ -159,6 +183,25 @@ html.light {
 
   --color-outline: #c6c6c8;
   --color-outline-variant: #e5e5ea;
+
+  /* Wind rose ink palette — inverted for light theme (dark ink on light bg,
+     with a white halo behind text so labels stay readable over the map). */
+  --rose-ink-heavy: rgba(0, 0, 0, 0.85);
+  --rose-ink-mid: rgba(0, 0, 0, 0.5);
+  --rose-ink-light: rgba(0, 0, 0, 0.22);
+  --rose-text-halo: rgba(255, 255, 255, 0.85);
+  --rose-center-disc: rgba(255, 255, 255, 0.55);
+
+  /* Forecast table — saturated dark variants so the temp gradient cue
+     stays legible on a white surface, plus a stronger divider so day/row
+     separators don't disappear into the background. */
+  --temp-cold: #1e40af;
+  --temp-cool: #2563eb;
+  --temp-mild: #334155;
+  --temp-warm: #b45309;
+  --temp-hot: #b91c1c;
+  --forecast-divider: rgba(0, 0, 0, 0.18);
+  --forecast-divider-strong: rgba(0, 0, 0, 0.32);
 }
 
 /* Body background — mostly black with three soft blue hue spots and a

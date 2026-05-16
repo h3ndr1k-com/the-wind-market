@@ -8,6 +8,8 @@ import { degreesToCardinal } from "@/lib/utils";
 import { getSpotImage } from "@/lib/spot-images";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { StarRating } from "@/components/ui/star-rating";
+import { directionVerdict } from "@/lib/direction";
+import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 
 interface TrendingSpotsProps {
   spots: RankedSpot[];
@@ -20,17 +22,54 @@ interface TrendingSpotsProps {
 // for." Adjust in lockstep with SPORT_CONFIG thresholds if that file changes.
 const MIN_TRENDING_WIND_KTS = 15;
 
-function getWindDirectionLabel(deg: number): string {
-  const cardinal = degreesToCardinal(deg);
-  if (["N", "S"].includes(cardinal)) return "On-Shore";
-  if (["E", "W"].includes(cardinal)) return "Off-Shore";
-  if (cardinal.includes("N") && cardinal.includes("E")) return "Side-On";
-  if (cardinal.includes("S") && cardinal.includes("W")) return "Side";
-  return "Side-On";
+// Onshore/offshore depends on which way the BEACH FACES, not on absolute
+// compass direction. SPOT_DIRECTIONS holds the shoreNormalDeg + usable arc
+// per spot — feeding both into directionVerdict gives the correct shore-
+// relative label. Falls back to the cardinal bearing when a spot has no
+// direction data (avoids misleading users with a guess).
+function getWindDirectionLabel(spotId: string, deg: number): string {
+  const dir = SPOT_DIRECTIONS[spotId];
+  if (!dir) return degreesToCardinal(deg);
+  const verdict = directionVerdict(
+    { usableDirections: dir.usableDirections, shoreNormalDeg: dir.shoreNormalDeg },
+    deg,
+  );
+  switch (verdict) {
+    case "onshore": return "On-Shore";
+    case "side": return "Side-On";
+    case "offshore": return "Off-Shore";
+    case "unknown": return degreesToCardinal(deg);
+  }
 }
 
-function getWindRotation(deg: number): string {
-  return `rotate(${deg}deg)`;
+// Small compass with a rotating arrow. Wind direction follows the meteorology
+// convention (where wind blows FROM) — arrow points toward the source bearing,
+// so wind FROM 90° (E) shows an arrow pointing right.
+function WindCompass({ deg, size = 36 }: { deg: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 40 40"
+      className="text-primary"
+      aria-hidden
+    >
+      <circle cx="20" cy="20" r="17" stroke="currentColor" strokeWidth="1.2" fill="none" opacity="0.4" />
+      {/* Cardinal tick marks. N is slightly emphasized for orientation. */}
+      <line x1="20" y1="3" x2="20" y2="7" stroke="currentColor" strokeWidth="1.5" />
+      <line x1="37" y1="20" x2="33" y2="20" stroke="currentColor" strokeWidth="1" opacity="0.55" />
+      <line x1="20" y1="37" x2="20" y2="33" stroke="currentColor" strokeWidth="1" opacity="0.55" />
+      <line x1="3" y1="20" x2="7" y2="20" stroke="currentColor" strokeWidth="1" opacity="0.55" />
+      {/* Path geometry chosen so the filled shape's centroid sits exactly at
+          (20, 20), the rotation pivot — otherwise the arrow looks like it
+          orbits off-center as deg changes. With the notched-arrow form, the
+          centroid is at y = (Aouter * yo - Anotch * yn) / (Aouter - Anotch).
+          Solving that for the proportions below puts the centroid at y=20. */}
+      <g transform={`rotate(${deg} 20 20)`}>
+        <path d="M 20 11 L 25 27 L 20 22 L 15 27 Z" fill="currentColor" />
+      </g>
+    </svg>
+  );
 }
 
 function getSpotIcon(index: number): string {
@@ -88,6 +127,16 @@ function TrendingCard({ ranked, index }: TrendingCardProps) {
     [ranked.avgWindSpeedKts, ranked.forecast, ranked.kiteableDaysPct],
   );
 
+  // Average gust across the same forecast window as avgWindSpeedKts. We show
+  // the avg, not the peak, so the number stays comparable to the sustained-
+  // wind figure — a peak-gust across 14 days would dwarf a sensible avg and
+  // mislead. Click into the spot detail page for current/peak gust by hour.
+  const avgGustKts = useMemo(() => {
+    if (!ranked.forecast?.length) return 0;
+    const sum = ranked.forecast.reduce((s, h) => s + h.gustSpeedKts, 0);
+    return sum / ranked.forecast.length;
+  }, [ranked.forecast]);
+
   return (
     <Link
       href={`/spots/${ranked.spot.id}`}
@@ -120,7 +169,7 @@ function TrendingCard({ ranked, index }: TrendingCardProps) {
         </div>
       </div>
 
-      <div className="p-6 pt-5 flex-1 flex flex-col">
+      <div className="px-6 pt-5 pb-3 flex flex-col">
         <div className="mb-4">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs text-on-surface-variant font-medium">
@@ -139,7 +188,7 @@ function TrendingCard({ ranked, index }: TrendingCardProps) {
               {skillLabel}
             </span>
           </div>
-          <h4 className="text-2xl font-headline font-bold tracking-tight">
+          <h4 className="text-2xl font-headline font-bold tracking-tight line-clamp-2 min-h-[4rem]">
             {ranked.spot.name}
           </h4>
           <div className="text-[10px] text-on-surface-variant uppercase tracking-widest mt-1">
@@ -155,20 +204,17 @@ function TrendingCard({ ranked, index }: TrendingCardProps) {
             <span className="text-xl font-bold font-headline">
               {Math.round(ranked.avgWindSpeedKts)}
             </span>
+            <span className="text-xs text-on-surface-variant">→</span>
+            <span className="text-xl font-bold font-headline">
+              {Math.round(avgGustKts)}
+            </span>
             <span className="text-xs text-on-surface-variant">kts</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-tighter">
-              {getWindDirectionLabel(ranked.dominantDirection)}
+              {getWindDirectionLabel(ranked.spot.id, ranked.dominantDirection)}
             </span>
-            <span
-              className="material-symbols-outlined text-primary"
-              style={{
-                transform: getWindRotation(ranked.dominantDirection),
-              }}
-            >
-              navigation
-            </span>
+            <WindCompass deg={ranked.dominantDirection} />
           </div>
         </div>
       </div>
@@ -199,6 +245,10 @@ export function TrendingSpots({
           kiteableDaysPct: r.kiteableDaysPct,
         }).stars,
       }))
+      // Wind-speed alone isn't enough — a spot can hit 15+ kts but still
+      // score 0★ from bad direction or low kiteable hours. Trending = good
+      // for a trip, so drop zero-star results entirely.
+      .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score)
       .map((x) => x.ranked);
   }, [spots]);
@@ -251,7 +301,7 @@ export function TrendingSpots({
 
       <div
         ref={scrollContainerRef}
-        className="flex overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4"
+        className="flex items-start overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4"
       >
         {loading ? (
           Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)

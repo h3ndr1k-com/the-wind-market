@@ -4,7 +4,7 @@ const FEEDBACK_FORM_URL = "https://tally.so/r/2E1eze";
 
 export function Footer() {
   return (
-    <footer className="relative z-10 bg-[#02040a] w-full pt-8 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] md:pb-8 border-t border-outline-variant/30">
+    <footer className="relative z-10 bg-surface-container-low w-full pt-8 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] md:pb-8 border-t border-outline-variant/30">
       <div className="flex flex-col md:flex-row justify-between items-center px-6 md:px-8 gap-5 md:gap-4">
         <div className="flex items-center gap-3 text-xs tracking-wide text-on-surface-variant">
           <span>&copy; {new Date().getFullYear()} The Wind Market</span>

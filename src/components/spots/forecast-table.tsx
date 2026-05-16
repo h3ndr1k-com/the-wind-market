@@ -52,12 +52,15 @@ function getKiteSizeBadgeStyle(sizeStr: string): { bg: string; fg: string } {
   return { bg: bracket.hex, fg: isLight ? "#1f1f1f" : "#fff" };
 }
 
+// CSS vars defined in globals.css. Dark mode uses pastels (readable on the
+// dark surface); light mode swaps in saturated dark variants so the gradient
+// cold→hot cue still reads against a white surface.
 function getTempColor(tempC: number): string {
-  if (tempC <= 0) return "#93c5fd"; // blue
-  if (tempC <= 10) return "#bfdbfe";
-  if (tempC <= 20) return "#e2e8f0";
-  if (tempC <= 30) return "#fde68a";
-  return "#fca5a5"; // red
+  if (tempC <= 0) return "var(--temp-cold)";
+  if (tempC <= 10) return "var(--temp-cool)";
+  if (tempC <= 20) return "var(--temp-mild)";
+  if (tempC <= 30) return "var(--temp-warm)";
+  return "var(--temp-hot)";
 }
 
 function getPrecipColor(mm: number): string {
@@ -165,15 +168,15 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
       <div className="overflow-x-auto no-scrollbar">
         {/* Day tabs — inline-flex sized to match the table width so the
             day cells line up with their 8 interval columns 1:1. */}
-        <div className="flex border-b border-outline-variant/20 w-max min-w-full">
+        <div className="flex border-b border-[color:var(--forecast-divider)] w-max min-w-full">
           <div
-            className="sticky left-0 z-30 bg-surface-container-low border-r border-outline-variant/10 flex-shrink-0"
+            className="sticky left-0 z-30 bg-surface-container-low border-r border-[color:var(--forecast-divider)] flex-shrink-0"
             style={{ width: `${ROW_LABEL_PX}px` }}
           />
           {days.map((day) => (
             <div
               key={day.date}
-              className={`flex-shrink-0 flex flex-col items-center justify-center px-3 py-2 border-r border-outline-variant/10 last:border-r-0 ${
+              className={`flex-shrink-0 flex flex-col items-center justify-center px-3 py-2 border-r border-[color:var(--forecast-divider)] last:border-r-0 ${
                 day.isWeekend ? "text-primary" : "text-on-surface-variant"
               }`}
               style={{ width: `${day.hours.length * INTERVAL_PX}px` }}
@@ -198,7 +201,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                   <th
                     key={colId(dayIdx, hourIdx)}
                     className={`px-1 py-1.5 text-center text-xs font-mono font-semibold min-w-[44px] ${
-                      hourIdx === 0 ? "border-l border-outline-variant/20" : ""
+                      hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
                     } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
                     onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                   >
@@ -229,7 +232,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                     <td
                       key={colId(dayIdx, hourIdx)}
                       className={`px-0.5 py-1 text-center min-w-[44px] ${
-                        hourIdx === 0 ? "border-l border-outline-variant/20" : ""
+                        hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
                       onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                     >
@@ -258,7 +261,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                   <td
                     key={colId(dayIdx, hourIdx)}
                     className={`px-0.5 py-1 text-center min-w-[44px] ${
-                      hourIdx === 0 ? "border-l border-outline-variant/20" : ""
+                      hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
                     } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
                     onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                   >
@@ -288,7 +291,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                     <td
                       key={colId(dayIdx, hourIdx)}
                       className={`px-0.5 py-1 text-center font-mono text-xs font-bold min-w-[44px] ${
-                        hourIdx === 0 ? "border-l border-outline-variant/20" : ""
+                        hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "ring-1 ring-primary/30" : ""}`}
                       style={{
                         backgroundColor: h ? getWindSpeedColor(kts) : "transparent",
@@ -315,7 +318,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                     <td
                       key={colId(dayIdx, hourIdx)}
                       className={`px-0.5 py-1 text-center font-mono text-xs min-w-[44px] ${
-                        hourIdx === 0 ? "border-l border-outline-variant/20" : ""
+                        hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
                       style={{
                         backgroundColor: h ? getGustColor(kts) : "transparent",
@@ -342,7 +345,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                     <td
                       key={colId(dayIdx, hourIdx)}
                       className={`px-0.5 py-1 text-center font-mono text-xs min-w-[44px] ${
-                        hourIdx === 0 ? "border-l border-outline-variant/20" : ""
+                        hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
                       onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                     >
@@ -367,7 +370,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                     <td
                       key={colId(dayIdx, hourIdx)}
                       className={`px-0.5 py-1 text-center font-mono text-xs min-w-[44px] ${
-                        hourIdx === 0 ? "border-l border-outline-variant/20" : ""
+                        hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
                       style={{ backgroundColor: getPrecipColor(precip) }}
                       onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
@@ -394,7 +397,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                   <td
                     key={colId(dayIdx, hourIdx)}
                     className={`px-0.5 py-1 text-center min-w-[44px] ${
-                      hourIdx === 0 ? "border-l border-outline-variant/20" : ""
+                      hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
                     } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
                     onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                   >
@@ -410,7 +413,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
       </div>
 
       {/* Wind speed legend */}
-      <div className="flex items-center gap-3 px-4 py-2 border-t border-outline-variant/10 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-3 px-4 py-2 border-t border-[color:var(--forecast-divider)] overflow-x-auto no-scrollbar">
         <span className="text-[10px] text-on-surface font-semibold uppercase tracking-wider shrink-0">Wind scale</span>
         {[
           { label: "<10", bg: getWindSpeedColor(5) },

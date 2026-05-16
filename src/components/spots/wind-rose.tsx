@@ -146,15 +146,15 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
   // maxRadius so labels float on the disc edge, not on the map behind.
   const bgRadius = maxRadius + 22;
 
-  // White ink colors — rose now sits over a dark map (no white disc),
-  // so labels and structural lines need to be light to read. Opacity
-  // varies so cardinal spokes read heavier than intercardinal ones.
-  const INK_HEAVY = "rgba(255,255,255,0.95)";
-  const INK_MID = "rgba(255,255,255,0.55)";
-  const INK_LIGHT = "rgba(255,255,255,0.25)";
-  // Dark halo for text — sits behind white labels so they don't dissolve
-  // when a bright tile feature (label, road) is directly underneath.
-  const TEXT_HALO = "rgba(0,0,0,0.65)";
+  // Ink + halo colors come from CSS variables that flip per theme (see the
+  // --rose-* definitions in src/app/globals.css). Dark mode: white ink on
+  // dark map with a dark halo behind text. Light mode: dark ink on light bg
+  // with a white halo. Centralized so theme toggling doesn't leave the rose
+  // looking out of place.
+  const INK_HEAVY = "var(--rose-ink-heavy)";
+  const INK_MID = "var(--rose-ink-mid)";
+  const INK_LIGHT = "var(--rose-ink-light)";
+  const TEXT_HALO = "var(--rose-text-halo)";
 
   return (
     <div
@@ -218,12 +218,13 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
           );
         })}
 
-        {/* Inner disc — small dark dot to keep the centre readout clean. */}
+        {/* Inner disc — opposite-tone dot to keep the centre readout clean
+            (dark in dark mode, light in light mode). Drives off --rose-center-disc. */}
         <circle
           cx={cx}
           cy={cy}
           r={minRadius}
-          fill="rgba(0,0,0,0.55)"
+          fill="var(--rose-center-disc)"
           stroke={INK_MID}
           strokeWidth={0.7}
         />

@@ -7,6 +7,7 @@ import { getSpotImage } from "@/lib/spot-images";
 import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
+import { Footer } from "@/components/layout/footer";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
@@ -658,7 +659,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           {/* Spot Overview & Wind Value combined into a cohesive 2-card block.
               This replaces the 4 separate info cards to make it easier on the eyes. */}
           <section className="grid md:grid-cols-3 gap-3 md:gap-4">
-            <div className="md:col-span-2 bg-surface-container px-4 py-3 md:px-5 border-2 border-white/20 shadow-sm flex flex-col justify-center rounded-xl">
+            <div className="order-2 md:order-none md:col-span-2 bg-surface-container px-4 py-3 md:px-5 border-2 border-white/20 shadow-sm flex flex-col justify-center rounded-xl">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 {/* Skill Levels */}
                 <div className="flex flex-col gap-1.5">
@@ -699,7 +700,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
               </div>
             </div>
             
-            <div className="md:col-span-1 [&>div]:h-full flex flex-col">
+            <div className="order-1 md:order-none md:col-span-1 [&>div]:h-full flex flex-col">
               {/* Wind Value — adjusted rating, uses kiteable-days curve when
                   min_wind is in the URL (searched-from-deals flow). */}
               <WindValueForSpot
@@ -871,6 +872,8 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           )}
         </div>
       </main>
+
+      <Footer />
 
       {/* Wind AI Tip — floating panel on mobile */}
       <div className="md:hidden">

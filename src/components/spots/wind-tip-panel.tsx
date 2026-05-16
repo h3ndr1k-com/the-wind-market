@@ -235,12 +235,14 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
 
           <div
             className={`
-              relative z-10 overflow-hidden transition-all duration-300 ease-out bg-surface-container-low/20 backdrop-blur-md
+              relative z-10 overflow-hidden transition-all duration-300 ease-out bg-surface-container-low/20 backdrop-blur-md flex flex-col
               ${isExpanded ? "max-h-[60vh] opacity-100" : "max-h-0 opacity-0 md:max-h-[400px] md:opacity-100"}
             `}
           >
-            {/* Messages */}
-            <div className="px-5 py-5 space-y-4 overflow-y-auto max-h-[calc(60vh-80px)] md:max-h-[320px]">
+            {/* Messages — flex-1 + min-h-0 so the input form below keeps its
+                natural height inside the overflow-hidden parent. Without this
+                the messages box pushes the form out of view on mobile. */}
+            <div className="flex-1 min-h-0 px-5 py-5 space-y-4 overflow-y-auto md:max-h-[320px]">
               {messages.map((msg, i) => {
                 const isLast = i === messages.length - 1;
                 const showTypingDot =
@@ -276,7 +278,7 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
               <div ref={messagesEndRef} />
             </div>
 
-            <div className="px-5 pb-5 pt-2">
+            <div className="flex-none px-5 pb-5 pt-2">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
