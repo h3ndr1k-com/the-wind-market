@@ -4,8 +4,13 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useProfile } from "@/hooks/useProfile";
 import { ProfileBanner } from "./profile-banner";
+import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 
-const EXEMPT_PREFIXES = ["/welcome", "/privacy", "/terms", "/safety", "/support", "/api"];
+// /gate is the beta password screen — running an onboarding takeover on top
+// of it would be hostile UX. /welcome is the legacy notification onboarding;
+// the new OnboardingFlow takes over the first-touch role so /welcome stays
+// available but doesn't double-trigger.
+const EXEMPT_PREFIXES = ["/welcome", "/privacy", "/terms", "/safety", "/support", "/api", "/gate"];
 
 function isExemptPath(pathname: string | null): boolean {
   if (!pathname) return true;
@@ -37,6 +42,7 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
     <>
       {showBanner && <ProfileBanner />}
       {children}
+      {!exempt && <OnboardingFlow />}
     </>
   );
 }

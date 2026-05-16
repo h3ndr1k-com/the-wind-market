@@ -6,7 +6,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { checkRateLimit } from "@/lib/flight-rate-limiter";
+import { checkAiRateLimit } from "@/lib/ai-rate-limiter";
 import { getSpotBySlug, getAllSpots } from "@/lib/spots-db";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 import { buildSpotContext } from "@/lib/wind-ai-context";
@@ -38,10 +38,15 @@ export async function POST(request: Request): Promise<Response> {
     request.headers.get("x-real-ip") ??
     "unknown";
 
-  const rate = checkRateLimit(`wind-ai:${ip}`);
+  const rate = checkAiRateLimit(ip);
   if (!rate.allowed) {
     return Response.json(
-      { error: "rate_limited", retryAfter: rate.retryAfter },
+      {
+        error: "rate_limited",
+        reason: rate.reason,
+        retryAfter: rate.retryAfter,
+        limit: rate.limit,
+      },
       { status: 429, headers: { "Retry-After": String(rate.retryAfter ?? 60) } }
     );
   }

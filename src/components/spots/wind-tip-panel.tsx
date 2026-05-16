@@ -92,12 +92,23 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
       });
 
       if (!res.ok || !res.body) {
-        const fallback =
-          res.status === 429
-            ? "Slow down a sec — too many questions in a short window. Try again in a minute."
-            : res.status === 503
-              ? "Wind AI isn't configured yet (missing API key on the server)."
-              : "Wind AI hit a snag. Try again?";
+        let fallback: string;
+        if (res.status === 429) {
+          // Read the rate-limit detail so we can tell users *which* limit
+          // they hit (burst vs daily) — a 5-min cooldown reads very
+          // differently from a 24-hour one.
+          const body = await res.json().catch(() => ({}));
+          if (body.reason === "daily") {
+            fallback = "You've hit Wind AI's daily limit (30 questions per day during the beta). Comes back tomorrow.";
+          } else {
+            const minutes = body.retryAfter ? Math.max(1, Math.ceil(body.retryAfter / 60)) : 5;
+            fallback = `Slow down a sec — too many questions in a short window. Try again in ~${minutes} min.`;
+          }
+        } else if (res.status === 503) {
+          fallback = "Wind AI isn't configured yet (missing API key on the server).";
+        } else {
+          fallback = "Wind AI hit a snag. Try again?";
+        }
         setMessages((prev) => {
           const next = [...prev];
           next[next.length - 1] = { role: "assistant", text: fallback };
