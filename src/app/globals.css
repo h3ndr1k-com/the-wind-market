@@ -120,6 +120,13 @@ html[data-profile-banner="true"] main {
   --temp-hot: #fca5a5;
   --forecast-divider: rgba(255, 255, 255, 0.18);
   --forecast-divider-strong: rgba(255, 255, 255, 0.32);
+
+  /* Alternating column stripes — even/odd 3-hour intervals get different
+     tints so the eye can group hours without relying on faint cell borders.
+     Dark: dark-blue → near-black. Cells with their own inline bg color
+     (windspeed, gust, precip) keep theirs because inline wins over class. */
+  --forecast-stripe-even: rgba(0, 30, 60, 0.5);
+  --forecast-stripe-odd: rgba(0, 0, 0, 0.35);
 }
 
 /* === Light Theme === */
@@ -202,6 +209,10 @@ html.light {
   --temp-hot: #b91c1c;
   --forecast-divider: rgba(0, 0, 0, 0.18);
   --forecast-divider-strong: rgba(0, 0, 0, 0.32);
+
+  /* Light-mode stripes — white ↔ light grey, same group-by-3h effect. */
+  --forecast-stripe-even: rgba(255, 255, 255, 0.7);
+  --forecast-stripe-odd: rgba(0, 0, 0, 0.06);
 }
 
 /* Body background — mostly black with three soft blue hue spots and a

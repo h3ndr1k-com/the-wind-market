@@ -202,7 +202,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                     key={colId(dayIdx, hourIdx)}
                     className={`px-1 py-1.5 text-center text-xs font-mono font-semibold min-w-[44px] ${
                       hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
-                    } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
+                    } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                     onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                   >
                     <span className="text-on-surface font-semibold">
@@ -233,7 +233,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                       key={colId(dayIdx, hourIdx)}
                       className={`px-0.5 py-1 text-center min-w-[44px] ${
                         hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
-                      } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
+                      } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                       onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                     >
                       {showBadge && sizeNum ? (
@@ -262,7 +262,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                     key={colId(dayIdx, hourIdx)}
                     className={`px-0.5 py-1 text-center min-w-[44px] ${
                       hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
-                    } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
+                    } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                     onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                   >
                     {h ? (
@@ -319,7 +319,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                       key={colId(dayIdx, hourIdx)}
                       className={`px-0.5 py-1 text-center font-mono text-xs min-w-[44px] ${
                         hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
-                      } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
+                      } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                       style={{
                         backgroundColor: h ? getGustColor(kts) : "transparent",
                         color: h ? getWindSpeedTextColor(kts) : "inherit",
@@ -346,7 +346,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                       key={colId(dayIdx, hourIdx)}
                       className={`px-0.5 py-1 text-center font-mono text-xs min-w-[44px] ${
                         hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
-                      } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
+                      } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                       onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                     >
                       {temp != null ? (
@@ -371,7 +371,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                       key={colId(dayIdx, hourIdx)}
                       className={`px-0.5 py-1 text-center font-mono text-xs min-w-[44px] ${
                         hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
-                      } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
+                      } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                       style={{ backgroundColor: getPrecipColor(precip) }}
                       onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                     >
@@ -398,7 +398,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                     key={colId(dayIdx, hourIdx)}
                     className={`px-0.5 py-1 text-center min-w-[44px] ${
                       hourIdx === 0 ? "border-l border-[color:var(--forecast-divider)]" : ""
-                    } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : ""}`}
+                    } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
                     onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                   >
                     {hourIdx === Math.floor(day.hours.length / 2) ? (

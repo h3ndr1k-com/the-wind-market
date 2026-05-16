@@ -19,7 +19,6 @@ function getGreeting(spot: KiteSpot): string {
 
 export function WindTipPanel({ spot }: WindTipPanelProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(false);
   const [isHiddenByScroll, setIsHiddenByScroll] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
@@ -62,8 +61,6 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [isExpanded]);
-
-  if (isDismissed) return null;
 
   async function handleSend() {
     const trimmed = input.trim();
@@ -224,9 +221,9 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
                 </span>
               </div>
             <button
-              onClick={() => setIsDismissed(true)}
+              onClick={() => setIsExpanded(false)}
               className="p-1 text-on-surface-variant/40 hover:text-on-surface transition-colors md:hidden"
-              aria-label="Dismiss Wind AI"
+              aria-label="Close Wind AI"
             >
               <span className="material-symbols-outlined text-lg">close</span>
             </button>
