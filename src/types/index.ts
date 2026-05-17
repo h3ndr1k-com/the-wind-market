@@ -82,6 +82,11 @@ export interface RankedSpot {
   totalDays?: number;
   kiteableDaysPct?: number; // 0..100
   minWindKts?: number; // threshold used to compute the above
+  // Distance decay applied to kiteableDaysPct for the trip-ranking sort.
+  // = kiteableDaysPct * exp(-distance_km / 5000). Used as the primary sort
+  // key so Aruba doesn't outrank Byron Bay for a Sydney-based kiter.
+  // Null when userLocation is unknown (falls back to pure kiteable %).
+  tripScore?: number;
 }
 
 export interface UserLocation {

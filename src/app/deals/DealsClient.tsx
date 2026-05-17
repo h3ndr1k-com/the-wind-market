@@ -15,7 +15,7 @@ import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData, useWindDataPrefetch } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
-import { useFlightPricesBatch, routeKey } from "@/hooks/useFlightPricesBatch";
+import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlightPricesBatch";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { SpotDealCard } from "@/components/spots/spot-deal-card";
@@ -337,11 +337,13 @@ export function DealsClient({ spots }: DealsClientProps) {
     return { start, end };
   }, [departDate, returnDate]);
 
-  // Open-Meteo's free tier gives ~16 days of forecast. When the user picks
-  // dates past that horizon, EVERY spot legitimately has zero live-data days
-  // — which was being rendered as "Forecast service temporarily unavailable",
-  // implying outage. Detect the case so we can show an honest message.
-  const FORECAST_HORIZON_DAYS = 16;
+  // Open-Meteo gives 16 days but we request `forecast_days=14` (wind-api.ts)
+  // because reliability tapers off after ~14. The horizon check MUST match
+  // what we actually fetch — using 16 here meant dates picked 15–16 days
+  // out were classified as "within horizon" but live data didn't cover
+  // them, so every spot got 0 totalDays and the page rendered "Forecast
+  // service temporarily unavailable" instead of falling back to climatology.
+  const FORECAST_HORIZON_DAYS = 14;
   const beyondHorizonInfo = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -498,20 +500,15 @@ export function DealsClient({ spots }: DealsClientProps) {
   // their useFlightPrice call short-circuits when an injected price is passed.
   // Flight prices fetch for the visible slice only — provider quota
   // (Duffel/SerpAPI) is real money and we shouldn't pay for routes the user
-  // can't see. When the user clicks Load more, visibleCount grows and the
-  // newly-revealed cards start fetching their prices.
-  const priceRoutes = useMemo(
-    () =>
-      origin
-        ? activeSpots.slice(0, visibleCount).map((r) => ({
-            origin,
-            destination: r.spot.nearestAirport,
-            depart: effectiveDepart,
-            returnDate: effectiveReturn,
-          }))
-        : [],
-    [activeSpots, origin, effectiveDepart, effectiveReturn, visibleCount],
-  );
+  // can't see.
+  //
+  // priceRoutes is driven by an effect (below sortedSpots) that mirrors the
+  // *actually visible* slice (sortedSpots.slice). Using activeSpots here
+  // missed cards that filters/sort modes promoted into view from rank >N,
+  // leaving them to fall back to per-card useFlightPrice — which contended
+  // with the batch for the 120/min rate limit and silently rendered "—" on
+  // 429s. State + effect breaks the sortedSpots ↔ liftedPrices TDZ cycle.
+  const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
   const { prices: liftedPrices } = useFlightPricesBatch(priceRoutes);
 
   // OBS-02: log top-3 Wind Value stars on every wind data load.
@@ -644,6 +641,46 @@ export function DealsClient({ spots }: DealsClientProps) {
   useEffect(() => {
     setVisibleCount(PAGINATION_STRIDE);
   }, [sortedSpots.length, sortMode]);
+
+  // Drive priceRoutes from the *visible* slice of sortedSpots so cards
+  // promoted into view by filters or by bestPrice/windValue sort shifts get
+  // their flight prices batched (instead of falling back to per-card hooks
+  // that quietly 429 and render "—"). The destination-set short-circuit
+  // skips updates when only the order changes (typical for sort modes that
+  // shuffle as prices stream in) — useFlightPricesBatch's sig is
+  // order-sensitive, so without this every shuffle would re-fetch the
+  // already-batched routes.
+  useEffect(() => {
+    if (!origin) {
+      setPriceRoutes((prev) => (prev.length === 0 ? prev : []));
+      return;
+    }
+    const next: PriceRoute[] = sortedSpots
+      .slice(0, visibleCount)
+      .map((r) => ({
+        origin,
+        destination: r.spot.nearestAirport,
+        depart: effectiveDepart,
+        returnDate: effectiveReturn,
+      }))
+      .sort((a, b) => a.destination.localeCompare(b.destination));
+    setPriceRoutes((prev) => {
+      if (prev.length !== next.length) return next;
+      for (let i = 0; i < next.length; i++) {
+        const a = prev[i];
+        const b = next[i];
+        if (
+          a.origin !== b.origin ||
+          a.destination !== b.destination ||
+          a.depart !== b.depart ||
+          a.returnDate !== b.returnDate
+        ) {
+          return next;
+        }
+      }
+      return prev;
+    });
+  }, [sortedSpots, origin, effectiveDepart, effectiveReturn, visibleCount]);
 
   return (
     <>

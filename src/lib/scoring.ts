@@ -294,6 +294,24 @@ export function rankSpotsForWindow(
     const proximity = scoreProximity(spot, userLocation);
     const composite = Math.round(adjustedWindScore * 0.75 + proximity * 0.25);
 
+    // Distance decay so a globally-windy spot (Aruba's 100% kiteable trade
+    // winds) doesn't outrank a regional pick (Byron Bay from Sydney) for
+    // origins far from the Caribbean. exp(-d/5000) gives:
+    //   0 km   → 1.00  (no penalty)
+    //   1500 km → 0.74 (Sydney → NZ)
+    //   3000 km → 0.55 (Sydney → SE Asia)
+    //   5000 km → 0.37
+    //   10000 km → 0.135
+    //   15000 km → 0.05 (Sydney → Caribbean — drops Aruba's 100% to ~5)
+    // Exceptional far destinations can still surface — a 100% kiteable spot
+    // 5000 km away (tripScore 37) beats a 20% local one (tripScore 20).
+    const distanceMult = userLocation
+      ? Math.exp(
+          -haversineDistance(userLocation.lat, userLocation.lon, spot.lat, spot.lon) / 5000,
+        )
+      : 1;
+    const tripScore = kiteableDaysPct * distanceMult;
+
     return {
       spot,
       windScore: adjustedWindScore,
@@ -306,15 +324,19 @@ export function rankSpotsForWindow(
       kiteableDays,
       totalDays,
       kiteableDaysPct,
+      tripScore,
       minWindKts,
     };
   });
 
-  // Sort by kiteable-days % first (the user's actual question:
-  // "where can I reliably kite during my trip?"), tiebreak on compositeScore.
+  // Sort by tripScore (kiteable % × distance decay) first — the user's real
+  // question is "where can I reliably kite that I can actually get to?"
+  // Falls back to plain kiteable % when no userLocation. Tiebreak on
+  // compositeScore (wind+proximity blend) for stability.
   return ranked.sort((a, b) => {
-    const pctDiff = (b.kiteableDaysPct ?? 0) - (a.kiteableDaysPct ?? 0);
-    if (pctDiff !== 0) return pctDiff;
+    const aScore = a.tripScore ?? a.kiteableDaysPct ?? 0;
+    const bScore = b.tripScore ?? b.kiteableDaysPct ?? 0;
+    if (aScore !== bScore) return bScore - aScore;
     return b.compositeScore - a.compositeScore;
   });
 }

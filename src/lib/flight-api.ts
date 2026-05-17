@@ -44,13 +44,20 @@ const FLIGHT_CACHE = new Map<string, CachedEntry>();
 // charging $0.005/excess search above the 1500:1 ratio, a 24h cache cuts
 // call volume ~4x vs the previous 6h and keeps the beta burn near $9/mo.
 const FLIGHT_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
-// Null result (no flights / route doesn't exist) → 24h TTL. A niche airport
-// like YGR or HYA isn't going to spontaneously gain Google Flights inventory,
-// and "successful but empty" still costs an API call. Cache the nothing.
+// Null result with reason="no_results" → 24h TTL. A niche airport like YGR
+// or HYA isn't going to spontaneously gain Google Flights inventory, and
+// "successful but empty" still costs an API call. Cache the nothing.
 const FLIGHT_CACHE_NULL_TTL = 24 * 60 * 60 * 1000; // 24 hours
+// Null result with reason="api_error" → 5min TTL. Duffel 503s and similar
+// upstream failures are transient — caching them for 24h means a single
+// hiccup blanks the deals page for the rest of the day. 5min lets the
+// circuit breaker absorb a burst without trapping the user past recovery.
+const FLIGHT_CACHE_ERROR_TTL = 5 * 60 * 1000; // 5 minutes
 
 function ttlFor(entry: CachedEntry): number {
-  return entry.result === null ? FLIGHT_CACHE_NULL_TTL : FLIGHT_CACHE_TTL;
+  if (entry.result !== null) return FLIGHT_CACHE_TTL;
+  if (entry.reason === "api_error") return FLIGHT_CACHE_ERROR_TTL;
+  return FLIGHT_CACHE_NULL_TTL;
 }
 
 // Monotonically increasing call counter for OBS-01 logging.
