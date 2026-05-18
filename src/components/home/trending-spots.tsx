@@ -42,10 +42,31 @@ function getWindDirectionLabel(spotId: string, deg: number): string {
   }
 }
 
-// Small compass with a rotating arrow. Wind direction follows the meteorology
-// convention (where wind blows FROM) — arrow points toward the source bearing,
-// so wind FROM 90° (E) shows an arrow pointing right.
-function WindCompass({ deg, size = 36 }: { deg: number; size?: number }) {
+// Small compass with a rotating arrow + a shore reference arc.
+//
+// Convention: arrow points in the direction the wind FLOWS TO (downstream),
+// not where it comes from. Why: when the label reads "On-Shore", users
+// expect the arrow to visually point AT the land, not out to sea. Wind FROM
+// 90° (E) blows toward 270° (W) → arrow points left/west. That matches the
+// kiter's mental model — "this is the way the wind pushes you."
+//
+// shoreNormalDeg in our data points from the spot toward the open water, so
+// the land sits at the opposite bearing. Drawing a small filled arc on the
+// LAND side makes onshore/offshore self-evident: arrow points into the arc
+// → onshore; arrow points away from the arc → offshore.
+function WindCompass({
+  deg,
+  shoreNormalDeg,
+  size = 36,
+}: {
+  deg: number;
+  shoreNormalDeg?: number;
+  size?: number;
+}) {
+  const flowDeg = (deg + 180) % 360;
+  const landDeg =
+    typeof shoreNormalDeg === "number" ? (shoreNormalDeg + 180) % 360 : null;
+
   return (
     <svg
       width={size}
@@ -55,17 +76,34 @@ function WindCompass({ deg, size = 36 }: { deg: number; size?: number }) {
       aria-hidden
     >
       <circle cx="20" cy="20" r="17" stroke="currentColor" strokeWidth="1.2" fill="none" opacity="0.4" />
+      {/* Shore reference: short arc segment on the LAND side of the compass.
+          Rendered as a thicker, dimmer stroke so it reads as "this side is
+          land" without competing with the wind arrow. Drawn at angle 0 (top)
+          then rotated to landDeg so the geometry is reusable. */}
+      {landDeg !== null && (
+        <g transform={`rotate(${landDeg} 20 20)`}>
+          {/* Arc spans ~55° centered on the land bearing, sitting just outside
+              the inner circle. End-points computed from polar coords with the
+              top of the SVG = angle 0; arc sweep is counter-clockwise. */}
+          <path
+            d="M 12.5 4.5 A 17 17 0 0 1 27.5 4.5"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            fill="none"
+            opacity="0.55"
+            strokeLinecap="round"
+          />
+        </g>
+      )}
       {/* Cardinal tick marks. N is slightly emphasized for orientation. */}
-      <line x1="20" y1="3" x2="20" y2="7" stroke="currentColor" strokeWidth="1.5" />
-      <line x1="37" y1="20" x2="33" y2="20" stroke="currentColor" strokeWidth="1" opacity="0.55" />
-      <line x1="20" y1="37" x2="20" y2="33" stroke="currentColor" strokeWidth="1" opacity="0.55" />
-      <line x1="3" y1="20" x2="7" y2="20" stroke="currentColor" strokeWidth="1" opacity="0.55" />
-      {/* Path geometry chosen so the filled shape's centroid sits exactly at
-          (20, 20), the rotation pivot — otherwise the arrow looks like it
-          orbits off-center as deg changes. With the notched-arrow form, the
-          centroid is at y = (Aouter * yo - Anotch * yn) / (Aouter - Anotch).
-          Solving that for the proportions below puts the centroid at y=20. */}
-      <g transform={`rotate(${deg} 20 20)`}>
+      <line x1="20" y1="3" x2="20" y2="7" stroke="currentColor" strokeWidth="1.5" opacity="0.7" />
+      <line x1="37" y1="20" x2="33" y2="20" stroke="currentColor" strokeWidth="1" opacity="0.4" />
+      <line x1="20" y1="37" x2="20" y2="33" stroke="currentColor" strokeWidth="1" opacity="0.4" />
+      <line x1="3" y1="20" x2="7" y2="20" stroke="currentColor" strokeWidth="1" opacity="0.4" />
+      {/* Notched-arrow shape with centroid at (20, 20) so rotation pivots
+          cleanly. Rotated by flowDeg (= deg + 180) → arrow shows where the
+          wind is GOING. */}
+      <g transform={`rotate(${flowDeg} 20 20)`}>
         <path d="M 20 11 L 25 27 L 20 22 L 15 27 Z" fill="currentColor" />
       </g>
     </svg>
@@ -214,7 +252,10 @@ function TrendingCard({ ranked, index }: TrendingCardProps) {
             <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-tighter">
               {getWindDirectionLabel(ranked.spot.id, ranked.dominantDirection)}
             </span>
-            <WindCompass deg={ranked.dominantDirection} />
+            <WindCompass
+              deg={ranked.dominantDirection}
+              shoreNormalDeg={SPOT_DIRECTIONS[ranked.spot.id]?.shoreNormalDeg}
+            />
           </div>
         </div>
       </div>
