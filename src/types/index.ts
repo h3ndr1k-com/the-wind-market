@@ -61,6 +61,9 @@ export interface HourlyWind {
   gustSpeedKts: number;
   temperatureC?: number;
   precipitationMm?: number;
+  // From Open-Meteo marine endpoint. Null for inland spots (no marine coverage).
+  seaTempC?: number;
+  waveHeightM?: number;
 }
 
 export interface SpotForecast {
@@ -104,6 +107,16 @@ export interface OpenMeteoResponse {
     wind_gusts_10m: number[];
     temperature_2m?: number[];
     precipitation?: number[];
+  };
+}
+
+export interface OpenMeteoMarineResponse {
+  latitude: number;
+  longitude: number;
+  hourly: {
+    time: string[];
+    sea_surface_temperature?: (number | null)[];
+    wave_height?: (number | null)[];
   };
 }
 

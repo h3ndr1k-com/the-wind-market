@@ -1,33 +1,57 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { KiteSpot } from "@/types";
-
-interface WindTipPanelProps {
-  spot: KiteSpot;
-  hourly: unknown[];
-}
+import { usePathname } from "next/navigation";
 
 interface ChatMessage {
   role: "assistant" | "user";
   text: string;
 }
 
-function getGreeting(spot: KiteSpot): string {
-  return `Hey! I'm your Wind AI for ${spot.name}. Ask me anything — best time to go, what kite size to bring, local tips, you name it.`;
+// Spot mode is auto-detected from the URL — when the user is on /spots/[slug],
+// the API grounds answers in that spot's live forecast. Anywhere else, it runs
+// in general catalog mode. The component takes no props; one mount in the root
+// layout serves the whole app.
+function getSpotIdFromPath(pathname: string | null): string | null {
+  if (!pathname) return null;
+  const m = pathname.match(/^\/spots\/([^\/?#]+)$/);
+  return m ? decodeURIComponent(m[1]) : null;
 }
 
-export function WindTipPanel({ spot }: WindTipPanelProps) {
+function getGreeting(spotId: string | null): string {
+  if (spotId) {
+    return `Hey! I'm Wind AI. I've got the live forecast for this spot — ask me about wind, water temp, kite size, the best days to ride, anything.`;
+  }
+  return `Hey! I'm Wind AI. Ask me about kite trips, spots, gear, or what to look for in a destination. On a spot page I'll grade today's wind for you.`;
+}
+
+export function WindTipPanel() {
+  const pathname = usePathname();
+  const spotId = getSpotIdFromPath(pathname);
+
   const [isExpanded, setIsExpanded] = useState(false);
   const [isHiddenByScroll, setIsHiddenByScroll] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
-    { role: "assistant", text: getGreeting(spot) },
+    { role: "assistant", text: getGreeting(spotId) },
   ]);
   const [isStreaming, setIsStreaming] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  // When the user navigates between spot and non-spot pages, reset the chat
+  // to a mode-appropriate greeting. We key off spotId so navigating between
+  // two different spots also resets (the live forecast context differs).
+  const lastSpotIdRef = useRef<string | null>(spotId);
+  useEffect(() => {
+    if (lastSpotIdRef.current !== spotId) {
+      lastSpotIdRef.current = spotId;
+      setMessages([{ role: "assistant", text: getGreeting(spotId) }]);
+      setIsStreaming(false);
+      abortRef.current?.abort();
+    }
+  }, [spotId]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -81,7 +105,8 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          spotId: spot.id,
+          // spotId is optional — when absent, the route runs in general mode.
+          ...(spotId ? { spotId } : {}),
           // Skip the initial greeting — it's UI-only, not part of the dialog.
           messages: history.slice(1).map((m) => ({
             role: m.role,
@@ -146,20 +171,25 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
     }
   }
 
+  const placeholder = isStreaming
+    ? "Wind AI is typing..."
+    : spotId
+      ? "Ask about this spot..."
+      : "Ask about wind, spots, kite trips...";
+
   return (
     <>
-      {/* Mobile: collapsed state is a small floating AI button. Sits above
-          the bottom nav (uses env(safe-area-inset-bottom) so it never gets
-          covered by the iPhone home indicator). Tap to expand into the
-          full chat sheet — same expanded layout as desktop. */}
+      {/* Collapsed state on all viewports is a floating bubble bottom-right.
+          Sits above the footer / safe-area inset on mobile and clears the
+          nav on desktop. Tap to expand into the chat sheet. */}
       {!isExpanded && (
         <button
           onClick={() => setIsExpanded(true)}
-          aria-label={`Ask Wind AI about ${spot.name}`}
-          className={`md:hidden fixed right-4 z-50 inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary text-on-primary shadow-[0_4px_20px_rgba(41,151,255,0.4)] border-2 border-white/20 backdrop-blur-md transition-all duration-300 ease-out active:scale-90
+          aria-label="Open Wind AI"
+          className={`fixed right-4 z-50 inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary text-on-primary shadow-[0_4px_20px_rgba(41,151,255,0.4)] border-2 border-white/20 backdrop-blur-md transition-all duration-300 ease-out active:scale-90
             ${isHiddenByScroll ? "translate-y-[200%] opacity-0 pointer-events-none" : "translate-y-0 opacity-100"}
           `}
-          style={{ bottom: "calc(env(safe-area-inset-bottom) + 5.5rem)" }}
+          style={{ bottom: "calc(env(safe-area-inset-bottom) + 1.25rem)" }}
         >
           <span className="text-2xl leading-none">&#10022;</span>
           <span className="absolute top-1 right-1 flex h-2 w-2">
@@ -169,153 +199,139 @@ export function WindTipPanel({ spot }: WindTipPanelProps) {
         </button>
       )}
 
-      {/* Backdrop when expanded on mobile */}
+      {/* Backdrop when expanded */}
       {isExpanded && (
         <div
-          className="fixed inset-0 bg-on-surface/40 z-40 md:hidden"
+          className="fixed inset-0 bg-on-surface/40 z-40"
           onClick={() => setIsExpanded(false)}
         />
       )}
 
-      {/* Panel — full chat sheet. Mobile: only renders when expanded.
-          Desktop: always inline at md:relative. */}
-      <div
-        className={`
-          z-50 transition-all duration-300 ease-out
-          md:relative md:mt-8 md:mb-0 md:left-auto md:right-auto md:translate-y-0 md:opacity-100 md:pointer-events-auto md:block
-          ${isExpanded
-            ? "fixed inset-x-0"
-            : "hidden md:block md:bottom-auto"}
-        `}
-        style={isExpanded ? { bottom: "calc(env(safe-area-inset-bottom) + 4.5rem)" } : undefined}
-      >
+      {/* Expanded panel — full chat sheet. Bottom-anchored on mobile, fixed
+          bottom-right card on desktop. */}
+      {isExpanded && (
         <div
-          className={`
-            relative mx-4 md:mx-0 rounded-2xl overflow-hidden
-            bg-surface-dim border border-primary/30
-            shadow-[0_0_40px_rgba(0,113,227,0.15)]
-            md:rounded-2xl
-            transition-all duration-300
-          `}
+          className="fixed inset-x-0 z-50 md:inset-x-auto md:right-6 md:w-[420px]"
+          style={{ bottom: "calc(env(safe-area-inset-bottom) + 1rem)" }}
         >
-          {/* AI Warping Plasma Background */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 mix-blend-screen opacity-80">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] animate-spin [animation-duration:20s]">
-              <div className="absolute top-0 left-1/4 w-[50%] h-[50%] bg-primary/40 rounded-full blur-[50px]" />
-              <div className="absolute bottom-1/4 right-0 w-[60%] h-[60%] bg-tertiary/30 rounded-full blur-[60px]" />
-              <div className="absolute top-1/2 left-0 w-[40%] h-[40%] bg-cyan-500/30 rounded-full blur-[40px]" />
-            </div>
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] animate-spin [animation-duration:15s] [animation-direction:reverse]">
-              <div className="absolute top-1/4 right-1/4 w-[40%] h-[40%] bg-blue-400/30 rounded-full blur-[40px]" />
-            </div>
-          </div>
-          {/* Drag handle (mobile only) */}
           <div
-            className="flex justify-center pt-3 pb-1 cursor-pointer md:hidden"
-            onClick={() => setIsExpanded(!isExpanded)}
+            className="relative mx-4 md:mx-0 rounded-2xl overflow-hidden bg-surface-dim border border-primary/30 shadow-[0_0_40px_rgba(0,113,227,0.15)] transition-all duration-300"
           >
-            <div className="w-10 h-1 rounded-full bg-outline-variant/40" />
-          </div>
-
-          {/* Header */}
-          <div className="relative z-10 flex items-center justify-between px-5 py-4 border-b border-primary/20 bg-surface-container-low/40 backdrop-blur-xl">
+            {/* AI Warping Plasma Background */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 mix-blend-screen opacity-80">
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] animate-spin [animation-duration:20s]">
+                <div className="absolute top-0 left-1/4 w-[50%] h-[50%] bg-primary/40 rounded-full blur-[50px]" />
+                <div className="absolute bottom-1/4 right-0 w-[60%] h-[60%] bg-tertiary/30 rounded-full blur-[60px]" />
+                <div className="absolute top-1/2 left-0 w-[40%] h-[40%] bg-cyan-500/30 rounded-full blur-[40px]" />
+              </div>
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] animate-spin [animation-duration:15s] [animation-direction:reverse]">
+                <div className="absolute top-1/4 right-1/4 w-[40%] h-[40%] bg-blue-400/30 rounded-full blur-[40px]" />
+              </div>
+            </div>
+            {/* Drag handle (mobile only) */}
             <div
-              className="flex items-center gap-2 cursor-pointer md:cursor-default"
-              onClick={() => !isExpanded && setIsExpanded(true)}
+              className="flex justify-center pt-3 pb-1 cursor-pointer md:hidden"
+              onClick={() => setIsExpanded(false)}
             >
-              <span className="text-primary text-lg">&#10022;</span>
-              <span className="text-sm font-bold text-on-surface uppercase tracking-wider">
-                Wind AI
-              </span>
+              <div className="w-10 h-1 rounded-full bg-outline-variant/40" />
+            </div>
+
+            {/* Header */}
+            <div className="relative z-10 flex items-center justify-between px-5 py-4 border-b border-primary/20 bg-surface-container-low/40 backdrop-blur-xl">
+              <div className="flex items-center gap-2">
+                <span className="text-primary text-lg">&#10022;</span>
+                <span className="text-sm font-bold text-on-surface uppercase tracking-wider">
+                  Wind AI
+                </span>
                 <span className="relative flex h-2 w-2 ml-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500 shadow-[0_0_8px_rgba(6,182,212,0.8)]" />
                 </span>
+                {!spotId && (
+                  <span className="ml-2 text-[10px] uppercase tracking-wider text-on-surface-variant/60">
+                    Browsing mode
+                  </span>
+                )}
               </div>
-            <button
-              onClick={() => setIsExpanded(false)}
-              className="p-1 text-on-surface-variant/40 hover:text-on-surface transition-colors md:hidden"
-              aria-label="Close Wind AI"
-            >
-              <span className="material-symbols-outlined text-lg">close</span>
-            </button>
-          </div>
-
-
-          <div
-            className={`
-              relative z-10 overflow-hidden transition-all duration-300 ease-out bg-surface-container-low/20 backdrop-blur-md flex flex-col
-              ${isExpanded ? "max-h-[60vh] opacity-100" : "max-h-0 opacity-0 md:max-h-[400px] md:opacity-100"}
-            `}
-          >
-            {/* Messages — flex-1 + min-h-0 so the input form below keeps its
-                natural height inside the overflow-hidden parent. Without this
-                the messages box pushes the form out of view on mobile. */}
-            <div className="flex-1 min-h-0 px-5 py-5 space-y-4 overflow-y-auto md:max-h-[320px]">
-              {messages.map((msg, i) => {
-                const isLast = i === messages.length - 1;
-                const showTypingDot =
-                  isStreaming && isLast && msg.role === "assistant" && msg.text.length === 0;
-                return (
-                  <div
-                    key={i}
-                    className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                  >
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed backdrop-blur-md border shadow-lg whitespace-pre-wrap ${
-                        msg.role === "user"
-                          ? "bg-primary/80 text-on-primary rounded-br-sm border-primary/50"
-                          : "bg-surface-dim/70 text-on-surface rounded-bl-sm border-primary/20"
-                      }`}
-                    >
-                      {msg.role === "assistant" && (
-                        <span className="text-primary text-xs mr-1">&#10022;</span>
-                      )}
-                      {showTypingDot ? (
-                        <span className="inline-flex gap-1 align-middle">
-                          <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse" />
-                          <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse [animation-delay:150ms]" />
-                          <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse [animation-delay:300ms]" />
-                        </span>
-                      ) : (
-                        msg.text
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-              <div ref={messagesEndRef} />
+              <button
+                onClick={() => setIsExpanded(false)}
+                className="p-1 text-on-surface-variant/40 hover:text-on-surface transition-colors"
+                aria-label="Close Wind AI"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
             </div>
 
-            <div className="flex-none px-5 pb-5 pt-2">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSend();
-                }}
-                className="flex items-center gap-3 bg-surface-dim/80 backdrop-blur-xl rounded-xl p-2 border border-primary/30 shadow-[0_0_15px_rgba(0,113,227,0.1)] focus-within:border-primary focus-within:shadow-[0_0_20px_rgba(0,113,227,0.25)] transition-all"
-              >
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder={isStreaming ? "Wind AI is typing..." : `Ask about ${spot.name}...`}
-                  disabled={isStreaming}
-                  className="flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/50 outline-none px-2 font-medium disabled:opacity-60"
-                />
-                <button
-                  type="submit"
-                  disabled={!input.trim() || isStreaming}
-                  className="p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-30 disabled:cursor-default"
+            <div className="relative z-10 bg-surface-container-low/20 backdrop-blur-md flex flex-col">
+              {/* Messages — flex-1 + min-h-0 so the input form below keeps its
+                  natural height inside the overflow-hidden parent. Without this
+                  the messages box pushes the form out of view on mobile. */}
+              <div className="flex-1 min-h-0 px-5 py-5 space-y-4 overflow-y-auto max-h-[60vh] md:max-h-[420px]">
+                {messages.map((msg, i) => {
+                  const isLast = i === messages.length - 1;
+                  const showTypingDot =
+                    isStreaming && isLast && msg.role === "assistant" && msg.text.length === 0;
+                  return (
+                    <div
+                      key={i}
+                      className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                    >
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed backdrop-blur-md border shadow-lg whitespace-pre-wrap ${
+                          msg.role === "user"
+                            ? "bg-primary/80 text-on-primary rounded-br-sm border-primary/50"
+                            : "bg-surface-dim/70 text-on-surface rounded-bl-sm border-primary/20"
+                        }`}
+                      >
+                        {msg.role === "assistant" && (
+                          <span className="text-primary text-xs mr-1">&#10022;</span>
+                        )}
+                        {showTypingDot ? (
+                          <span className="inline-flex gap-1 align-middle">
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse [animation-delay:150ms]" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse [animation-delay:300ms]" />
+                          </span>
+                        ) : (
+                          msg.text
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={messagesEndRef} />
+              </div>
+
+              <div className="flex-none px-5 pb-5 pt-2">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSend();
+                  }}
+                  className="flex items-center gap-3 bg-surface-dim/80 backdrop-blur-xl rounded-xl p-2 border border-primary/30 shadow-[0_0_15px_rgba(0,113,227,0.1)] focus-within:border-primary focus-within:shadow-[0_0_20px_rgba(0,113,227,0.25)] transition-all"
                 >
-                  <span className="material-symbols-outlined text-xl">send</span>
-                </button>
-              </form>
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder={placeholder}
+                    disabled={isStreaming}
+                    className="flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/50 outline-none px-2 font-medium disabled:opacity-60"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!input.trim() || isStreaming}
+                    className="p-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-30 disabled:cursor-default"
+                  >
+                    <span className="material-symbols-outlined text-xl">send</span>
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

@@ -1,20 +1,25 @@
 // POST /api/wind-ai
-// Body: { spotId: string, messages: Array<{ role: "user" | "assistant", content: string }> }
-// Streams plain text back from Claude Sonnet. Server-only — the Anthropic key
-// never touches the client. Follows the same rate-limit + Zod patterns as
+// Body: { spotId?: string, messages: Array<{ role: "user" | "assistant", content: string }> }
+// Two modes:
+//   - spotId provided → grounded answers for that spot's live forecast
+//   - spotId absent    → general catalog mode (no live forecast)
+// Streams plain text back from Claude Haiku 4.5. Server-only — the Anthropic
+// key never touches the client. Same rate-limit + Zod patterns as
 // /api/flights/price (RATE-02, SEC-03).
 
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { checkAiRateLimit } from "@/lib/ai-rate-limiter";
 import { getSpotBySlug, getAllSpots } from "@/lib/spots-db";
-import { fetchAllWindForecasts } from "@/lib/wind-api";
+import { fetchAllWindForecasts, getForecastCacheAgeMin } from "@/lib/wind-api";
 import { buildSpotContext } from "@/lib/wind-ai-context";
-import { buildSystemPrompt } from "@/lib/wind-ai-prompt";
+import { buildSystemPrompt, buildGeneralSystemPrompt } from "@/lib/wind-ai-prompt";
 
 export const runtime = "nodejs";
 
-const MODEL = "claude-sonnet-4-6";
+// Haiku 4.5: grounded factual Q&A doesn't need Sonnet's reasoning headroom;
+// Haiku is ~4× cheaper and faster-to-first-token, which matters for streaming.
+const MODEL = "claude-haiku-4-5-20251001";
 const MAX_TOKENS = 1024;
 
 const MessageSchema = z.object({
@@ -23,7 +28,7 @@ const MessageSchema = z.object({
 });
 
 const BodySchema = z.object({
-  spotId: z.string().min(1).max(200),
+  spotId: z.string().min(1).max(200).optional().nullable(),
   messages: z.array(MessageSchema).min(1).max(30),
 });
 
@@ -68,16 +73,22 @@ export async function POST(request: Request): Promise<Response> {
 
   const { spotId, messages } = parsed.data;
 
-  const spot = await getSpotBySlug(spotId);
-  if (!spot) {
-    return Response.json({ error: "spot_not_found" }, { status: 404 });
+  // Branch on spotId: spot mode (grounded) vs general mode (catalog only).
+  let systemPrompt: string;
+  if (spotId) {
+    const spot = await getSpotBySlug(spotId);
+    if (!spot) {
+      return Response.json({ error: "spot_not_found" }, { status: 404 });
+    }
+    const allSpots = await getAllSpots();
+    const forecasts = await fetchAllWindForecasts(allSpots);
+    const hourly = forecasts.get(spot.id) ?? [];
+    const cacheAgeMin = getForecastCacheAgeMin(allSpots);
+    systemPrompt = buildSystemPrompt(buildSpotContext(spot, hourly), { cacheAgeMin });
+  } else {
+    const allSpots = await getAllSpots();
+    systemPrompt = buildGeneralSystemPrompt(allSpots);
   }
-
-  // Reuse the 30-min wind cache the rest of the app already fills.
-  const forecasts = await fetchAllWindForecasts(await getAllSpots());
-  const hourly = forecasts.get(spot.id) ?? [];
-
-  const systemPrompt = buildSystemPrompt(buildSpotContext(spot, hourly));
 
   const client = new Anthropic({ apiKey });
 
@@ -88,8 +99,10 @@ export async function POST(request: Request): Promise<Response> {
         const response = await client.messages.stream({
           model: MODEL,
           max_tokens: MAX_TOKENS,
-          // Cache the system prompt — the spot context is stable across a chat
-          // session, so follow-up turns hit cache and cost ~10%.
+          // Cache the system prompt — context is stable across a chat
+          // session, so follow-up turns hit cache at ~10% of the input cost.
+          // In general mode the cached blob is the full catalog (~big);
+          // in spot mode it's the spot + forecast (small but still worth it).
           system: [
             { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
           ],

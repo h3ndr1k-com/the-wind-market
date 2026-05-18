@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { SportModeProvider } from "@/components/providers/sport-mode-provider";
 import { RequireProfile } from "@/components/providers/require-profile";
 import { SpotlightCursor } from "@/components/ui/spotlight-cursor";
+import { WindTipPanel } from "@/components/spots/wind-tip-panel";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -106,6 +107,7 @@ export default function RootLayout({
           <SportModeProvider>
             <SpotlightCursor />
             <RequireProfile>{children}</RequireProfile>
+            <WindTipPanel />
           </SportModeProvider>
         </ThemeProvider>
         <Analytics />

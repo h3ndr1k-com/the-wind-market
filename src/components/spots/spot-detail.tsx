@@ -12,7 +12,6 @@ import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
 import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
-import { WindTipPanel } from "@/components/spots/wind-tip-panel";
 import { WindRose } from "@/components/spots/wind-rose";
 import { SpotMap } from "@/components/spots/spot-map";
 import { ForecastTable } from "@/components/spots/forecast-table";
@@ -863,11 +862,6 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             <ForecastTable hourly={hourly} sportMode={sportMode} />
           </section>
 
-          {/* Wind AI Tip — inline on desktop */}
-          <div className="hidden md:block">
-            <WindTipPanel spot={spot} hourly={hourly} />
-          </div>
-
           {/* Description + local notes */}
           {(spot.description || SPOT_LOCAL_NOTES[spot.id]) && (
             <section className="relative py-8">
@@ -896,11 +890,6 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
       </main>
 
       <Footer />
-
-      {/* Wind AI Tip — floating panel on mobile */}
-      <div className="md:hidden">
-        <WindTipPanel spot={spot} hourly={hourly} />
-      </div>
 
       <BottomNav />
     </>

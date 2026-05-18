@@ -1,4 +1,4 @@
-import { KiteSpot, HourlyWind, OpenMeteoResponse } from "@/types";
+import { KiteSpot, HourlyWind, OpenMeteoResponse, OpenMeteoMarineResponse } from "@/types";
 
 // Two-layer cache:
 // 1. In-memory Map below: free same-instance reuse (back-to-back requests
@@ -64,10 +64,53 @@ function buildForecastUrl(lat: number, lon: number, model: string | null): strin
   return url.toString();
 }
 
+function buildMarineUrl(lat: number, lon: number): string {
+  const url = new URL("https://marine-api.open-meteo.com/v1/marine");
+  url.searchParams.set("latitude", lat.toString());
+  url.searchParams.set("longitude", lon.toString());
+  url.searchParams.set("hourly", "sea_surface_temperature,wave_height");
+  url.searchParams.set("forecast_days", "14");
+  url.searchParams.set("timezone", "auto");
+  return url.toString();
+}
+
+// Marine data is unavailable for inland lake spots and some coastal points
+// outside the model grid. Returns null on any failure — callers treat that as
+// "we don't have water temp / wave height for this spot" rather than retrying.
+async function fetchMarineByTime(
+  lat: number,
+  lon: number
+): Promise<Map<string, { seaTempC?: number; waveHeightM?: number }> | null> {
+  try {
+    const res = await fetch(buildMarineUrl(lat, lon), { next: { revalidate: 1800 } });
+    if (!res.ok) return null;
+    const data: OpenMeteoMarineResponse = await res.json();
+    const { time, sea_surface_temperature, wave_height } = data.hourly ?? {};
+    if (!time) return null;
+    const byTime = new Map<string, { seaTempC?: number; waveHeightM?: number }>();
+    for (let i = 0; i < time.length; i++) {
+      const sst = sea_surface_temperature?.[i];
+      const wh = wave_height?.[i];
+      byTime.set(time[i], {
+        seaTempC: sst == null ? undefined : Math.round(sst * 10) / 10,
+        waveHeightM: wh == null ? undefined : Math.round(wh * 10) / 10,
+      });
+    }
+    return byTime;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
   // Try a region-specific high-res model first; fall back to Open-Meteo's
   // default blend if the model can't serve this point (outside grid, etc).
   const preferred = selectModel(spot.lat, spot.lon);
+  // Run wind and marine fetches in parallel — marine is a separate endpoint
+  // and we don't want to double the latency for spots that have both.
+  const marinePromise = fetchMarineByTime(spot.lat, spot.lon);
+
+  let wind: HourlyWind[] | null = null;
   try {
     const res = await fetch(buildForecastUrl(spot.lat, spot.lon, preferred), {
       // Next.js data cache: per-URL response cache that survives lambda
@@ -80,21 +123,35 @@ async function fetchSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
       // Some models return arrays with all-null values for out-of-grid points —
       // treat that as a soft failure and fall back.
       if (data.hourly?.wind_speed_10m?.some((v) => v !== null && v !== undefined)) {
-        return parseResponse(data);
+        wind = parseResponse(data);
       }
     }
   } catch {
     // swallow and fall back
   }
 
-  const res = await fetch(buildForecastUrl(spot.lat, spot.lon, null), {
-    next: { revalidate: 1800 },
-  });
-  if (!res.ok) {
-    throw new Error(`Open-Meteo request failed for ${spot.name}: ${res.status}`);
+  if (!wind) {
+    const res = await fetch(buildForecastUrl(spot.lat, spot.lon, null), {
+      next: { revalidate: 1800 },
+    });
+    if (!res.ok) {
+      throw new Error(`Open-Meteo request failed for ${spot.name}: ${res.status}`);
+    }
+    const data: OpenMeteoResponse = await res.json();
+    wind = parseResponse(data);
   }
-  const data: OpenMeteoResponse = await res.json();
-  return parseResponse(data);
+
+  const marine = await marinePromise;
+  if (marine) {
+    for (const h of wind) {
+      const m = marine.get(h.time);
+      if (m) {
+        h.seaTempC = m.seaTempC;
+        h.waveHeightM = m.waveHeightM;
+      }
+    }
+  }
+  return wind;
 }
 
 async function fetchBatch(spots: KiteSpot[]): Promise<Map<string, HourlyWind[]>> {
@@ -110,6 +167,16 @@ async function fetchBatch(spots: KiteSpot[]): Promise<Map<string, HourlyWind[]>>
   });
   await Promise.all(promises);
   return results;
+}
+
+// Minutes since the in-memory forecast cache was last filled for this spot set.
+// Returns null when there's no cache entry yet (e.g. first request after cold start).
+// Used by Wind AI to render an honest "Updated N min ago" source footer.
+export function getForecastCacheAgeMin(spots: KiteSpot[]): number | null {
+  const cacheKey = spots.map((s) => s.id).sort().join(",");
+  const cached = CACHE.get(cacheKey);
+  if (!cached) return null;
+  return Math.floor((Date.now() - cached.timestamp) / 60000);
 }
 
 export async function fetchAllWindForecasts(

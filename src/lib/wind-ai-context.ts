@@ -9,6 +9,9 @@ export interface DailyWindSummary {
   dominantDirection: string;
   daytimeAvgKts: number;
   precipitationMm: number;
+  avgSeaTempC?: number;
+  avgAirTempC?: number;
+  maxWaveHeightM?: number;
 }
 
 const DAYTIME_START = 8;
@@ -54,6 +57,10 @@ export function summarizeForecast(hourly: HourlyWind[]): DailyWindSummary[] {
         : avg;
     const precip = points.reduce((s, p) => s + (p.precipitationMm ?? 0), 0);
 
+    const seaTemps = points.map((p) => p.seaTempC).filter((v): v is number => typeof v === "number");
+    const airTemps = points.map((p) => p.temperatureC).filter((v): v is number => typeof v === "number");
+    const waveHeights = points.map((p) => p.waveHeightM).filter((v): v is number => typeof v === "number");
+
     summaries.push({
       date,
       avgKts: Math.round(avg * 10) / 10,
@@ -62,13 +69,36 @@ export function summarizeForecast(hourly: HourlyWind[]): DailyWindSummary[] {
       dominantDirection: dominantCardinal(daytime.length > 0 ? daytime : points),
       daytimeAvgKts: Math.round(daytimeAvg * 10) / 10,
       precipitationMm: Math.round(precip * 10) / 10,
+      avgSeaTempC: seaTemps.length
+        ? Math.round((seaTemps.reduce((s, v) => s + v, 0) / seaTemps.length) * 10) / 10
+        : undefined,
+      avgAirTempC: airTemps.length
+        ? Math.round((airTemps.reduce((s, v) => s + v, 0) / airTemps.length) * 10) / 10
+        : undefined,
+      maxWaveHeightM: waveHeights.length
+        ? Math.round(Math.max(...waveHeights) * 10) / 10
+        : undefined,
     });
   }
   return summaries;
 }
 
+function fmtNumOrUnavail(v: number | undefined, unit: string): string {
+  return typeof v === "number" ? `${v}${unit}` : "unavailable";
+}
+
 export function buildSpotContext(spot: KiteSpot, hourly: HourlyWind[]): string {
   const summary = summarizeForecast(hourly);
+  const today = summary[0];
+  const todaySnapshot = today
+    ? [
+        `Wind today: avg ${today.avgKts}kts, daytime ${today.daytimeAvgKts}kts, peak ${today.peakKts}kts @ ${today.peakHour} from ${today.dominantDirection}`,
+        `Water temp today: ${fmtNumOrUnavail(today.avgSeaTempC, "°C")}`,
+        `Air temp today: ${fmtNumOrUnavail(today.avgAirTempC, "°C")}`,
+        `Wave height today: ${fmtNumOrUnavail(today.maxWaveHeightM, "m (max)")}`,
+      ].join("\n")
+    : "Today's forecast: unavailable";
+
   const spotFacts = [
     `Name: ${spot.name}, ${spot.country}`,
     `Coordinates: ${spot.lat.toFixed(3)}, ${spot.lon.toFixed(3)}`,
@@ -79,15 +109,17 @@ export function buildSpotContext(spot: KiteSpot, hourly: HourlyWind[]): string {
       ? `Rideable wind directions (wind blows from): ${spot.usableDirections.join(", ")}`
       : "Rideable wind directions: unknown",
     `Nearest airport: ${spot.nearestAirport}`,
-    `Description: ${spot.description}`,
+    `Description: ${spot.description ?? "(none on file)"}`,
   ].join("\n");
 
   const forecastTable = summary
-    .map(
-      (d) =>
-        `${d.date}  avg ${d.avgKts}kts  daytime ${d.daytimeAvgKts}kts  peak ${d.peakKts}kts @ ${d.peakHour}  from ${d.dominantDirection}  rain ${d.precipitationMm}mm`
-    )
+    .map((d) => {
+      const sea = typeof d.avgSeaTempC === "number" ? ` sea ${d.avgSeaTempC}°C` : "";
+      const air = typeof d.avgAirTempC === "number" ? ` air ${d.avgAirTempC}°C` : "";
+      const waves = typeof d.maxWaveHeightM === "number" ? ` waves ${d.maxWaveHeightM}m` : "";
+      return `${d.date}  avg ${d.avgKts}kts  daytime ${d.daytimeAvgKts}kts  peak ${d.peakKts}kts @ ${d.peakHour}  from ${d.dominantDirection}  rain ${d.precipitationMm}mm${sea}${air}${waves}`;
+    })
     .join("\n");
 
-  return `## Spot\n${spotFacts}\n\n## 14-day forecast (daily summary)\n${forecastTable}`;
+  return `## Spot\n${spotFacts}\n\n## Today's snapshot\n${todaySnapshot}\n\n## 14-day forecast (daily summary)\n${forecastTable}`;
 }
