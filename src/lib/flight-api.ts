@@ -4,6 +4,7 @@
 
 import { FlightPrice } from "@/types";
 import { fetchAmadeusCheapestOffer } from "@/lib/amadeus";
+import { convertAmount, decimalPlacesFor } from "@/lib/fx-rates";
 
 // --- Config ---
 const DUFFEL_BASE_URL = "https://api.duffel.com";
@@ -216,9 +217,25 @@ export async function fetchCheapestPrice(
         currency
       );
       if (offer) {
+        // Same FX rationale as the Duffel block below: Amadeus may also
+        // return offers in mixed currencies. Convert to user's preference
+        // when possible; fall back to whatever Amadeus returned otherwise.
+        let amAmount = offer.amount;
+        let amCurrency = offer.currency;
+        if (offer.currency.toUpperCase() !== currency.toUpperCase()) {
+          const converted = await convertAmount(
+            parseFloat(offer.amount),
+            offer.currency,
+            currency,
+          );
+          if (converted !== null && Number.isFinite(converted)) {
+            amAmount = converted.toFixed(decimalPlacesFor(currency));
+            amCurrency = currency;
+          }
+        }
         const price: FlightPrice = {
-          amount: offer.amount,
-          currency: offer.currency,
+          amount: amAmount,
+          currency: amCurrency,
           isRoundTrip: returnDate !== undefined,
           deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
           flightOfferId: offer.offerId,
@@ -401,12 +418,34 @@ export async function fetchCheapestPrice(
     const outboundDepartTime = segments[0]?.departing_at;
     const marketing = segments[0]?.marketing_carrier;
 
-    // Currency filter: Duffel may return prices in mixed currencies (USD/GBP/EUR)
-    // depending on the carrier. Accept whatever currency Duffel returns — the chip
-    // displays the returned currency, not the requested one.
+    // Duffel honors the request body's `currency` field as a *preference*,
+    // not a guarantee. Some carriers (e.g., British Airways on transatlantic)
+    // price in their fixed denomination (USD) regardless of what we ask for.
+    // When that happens, convert via Frankfurter (ECB rates) so the chip
+    // shows the user's chosen currency. If FX is unavailable (rate-limited,
+    // unsupported currency pair), fall back to the Duffel-returned currency
+    // — that's still honest, just less personalized.
+    let finalAmount = cheapest.total_amount;
+    let finalCurrency = cheapest.total_currency;
+    if (cheapest.total_currency.toUpperCase() !== currency.toUpperCase()) {
+      const converted = await convertAmount(
+        parseFloat(cheapest.total_amount),
+        cheapest.total_currency,
+        currency,
+      );
+      if (converted !== null && Number.isFinite(converted)) {
+        finalAmount = converted.toFixed(decimalPlacesFor(currency));
+        finalCurrency = currency;
+      } else {
+        console.log(
+          `[flight-api] fx_miss requested=${currency} duffel_returned=${cheapest.total_currency} — leaving as Duffel currency`
+        );
+      }
+    }
+
     const price: FlightPrice = {
-      amount: cheapest.total_amount,
-      currency: cheapest.total_currency,
+      amount: finalAmount,
+      currency: finalCurrency,
       isRoundTrip: returnDate !== undefined,
       deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
       flightOfferId: cheapest.id,
