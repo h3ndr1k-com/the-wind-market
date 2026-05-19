@@ -16,6 +16,7 @@ import { TrendingSpots } from "@/components/home/trending-spots";
 import { ClimatologyExplorer } from "@/components/home/climatology-explorer";
 import { RoiLeaderboard } from "@/components/home/roi-leaderboard";
 import { SilkBackground } from "@/components/ui/silk-background";
+import { PriceRegistryProvider } from "@/contexts/price-registry";
 
 interface HomeClientProps {
   spots: KiteSpot[];
@@ -77,7 +78,7 @@ export function HomeClient({ spots }: HomeClientProps) {
   const trendingSpots = rankedSpots.slice(0, 20);
 
   return (
-    <>
+    <PriceRegistryProvider>
       {/* Fixed silk backdrop — covers the viewport so it stays as the
           atmospheric background across the whole homepage as the user
           scrolls. Sized to viewport (not page content) to keep the canvas
@@ -116,6 +117,6 @@ export function HomeClient({ spots }: HomeClientProps) {
 
       <Footer />
       <BottomNav />
-    </>
+    </PriceRegistryProvider>
   );
 }

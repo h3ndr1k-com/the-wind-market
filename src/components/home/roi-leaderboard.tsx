@@ -8,6 +8,7 @@ import { useFlightPricesBatch, routeKey } from "@/hooks/useFlightPricesBatch";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
+import { usePriceRegistry } from "@/contexts/price-registry";
 
 interface RoiLeaderboardProps {
   spots: RankedSpot[];
@@ -55,6 +56,7 @@ function LeaderboardRow({
     destination: ranked.spot.nearestAirport,
     depart: depart ?? null,
     returnDate: returnDate ?? null,
+    spotId: ranked.spot.id,
   });
 
   const windValueScore = useMemo(() => {
@@ -173,34 +175,34 @@ export function RoiLeaderboard({
   );
   const { prices: liftedPrices } = useFlightPricesBatch(priceRoutes);
 
+  // Client-side sort. bestPrice reads the PriceRegistry (populated by
+  // LeaderboardRow via useFlightPrice's optional spotId registration).
+  // Unresolved prices sink to bottom via Number.POSITIVE_INFINITY sentinel.
+  // RANK-01/02/05 — Phase 2.4.
+  const priceMap = usePriceRegistry();
+
   const sorted = useMemo(() => {
     const list = [...eligible];
     switch (sortMode) {
       case "windOnly":
         return list.sort((a, b) => b.windScore - a.windScore);
       case "bestPrice": {
-        // Cheapest first; spots without a resolved price (loading or
-        // unavailable) sink to the bottom, ordered by windScore.
         const priceOf = (s: RankedSpot): number => {
-          if (!origin || !depart) return Infinity;
-          const p = liftedPrices.get(
-            routeKey({ origin, destination: s.spot.nearestAirport, depart }),
-          );
-          const n = p ? parseFloat(p.amount) : NaN;
-          return Number.isFinite(n) && n > 0 ? n : Infinity;
+          const v = priceMap.get(s.spot.id);
+          return typeof v === "number" ? v : Number.POSITIVE_INFINITY;
         };
         return list.sort((a, b) => {
           const pa = priceOf(a);
           const pb = priceOf(b);
-          if (pa !== pb) return pa - pb;
-          return b.windScore - a.windScore;
+          if (pa === pb) return b.windScore - a.windScore;
+          return pa - pb;
         });
       }
       case "windValue":
       default:
         return list.sort((a, b) => b.windScore - a.windScore);
     }
-  }, [eligible, sortMode, liftedPrices, origin, depart]);
+  }, [eligible, sortMode, liftedPrices, origin, depart, priceMap]);
 
   const topSpots = sorted.slice(0, limit);
 
