@@ -219,67 +219,68 @@ Maps each v1 requirement to its phase. Phase numbering uses the 2.1 / 2.2 / 2.3 
 
 | Requirement | Phase | Status |
 |---|---|---|
-| FLAPI-01 | Phase 2.1 | Pending |
-| FLAPI-02 | Phase 2.1 | Pending |
-| FLAPI-03 | Phase 2.1 | Pending |
-| FLAPI-04 | Phase 2.1 | Pending |
-| FLAPI-05 | Phase 2.1 | Pending |
-| FLAPI-06 | Phase 2.1 | Pending |
-| FLAPI-07 | Phase 2.3 | Pending |
-| FLAPI-08 | Phase 2.4 | Pending |
-| ROUTE-01 | Phase 2.1 | Pending |
-| ROUTE-02 | Phase 2.1 | Pending |
-| ROUTE-03 | Phase 2.1 | Pending |
-| ROUTE-04 | Phase 2.1 | Pending |
-| ROUTE-05 | Phase 2.1 | Pending |
-| ROUTE-06 | Phase 2.1 | Pending |
-| ROUTE-07 | Phase 2.1 | Pending |
-| RATE-01 | Phase 2.1 | Pending |
-| RATE-02 | Phase 2.1 | Pending |
-| RATE-03 | Phase 2.1 | Pending |
+| FLAPI-01 | Phase 2.1 | Complete (via Kiwi → Duffel pivot; server-only env vars) |
+| FLAPI-02 | Phase 2.1 | Complete |
+| FLAPI-03 | Phase 2.1 | Complete |
+| FLAPI-04 | Phase 2.1 | Complete |
+| FLAPI-05 | Phase 2.1 | Complete |
+| FLAPI-06 | Phase 2.1 | Complete (apikey-based, no OAuth dance) |
+| FLAPI-07 | Phase 2.3 | Complete (IATA audit shipped in commit 1cd6274) |
+| FLAPI-08 | Phase 2.4 | Complete (production Duffel live on thewindmarket.com) |
+| ROUTE-01 | Phase 2.1 | Complete |
+| ROUTE-02 | Phase 2.1 | Complete |
+| ROUTE-03 | Phase 2.1 | Complete |
+| ROUTE-04 | Phase 2.1 | Complete |
+| ROUTE-05 | Phase 2.1 | Complete |
+| ROUTE-06 | Phase 2.1 | Complete (amount is string for decimal precision — deliberate type decision) |
+| ROUTE-07 | Phase 2.1 | Complete |
+| RATE-01 | Phase 2.1 | Complete |
+| RATE-02 | Phase 2.1 | Complete |
+| RATE-03 | Phase 2.1 | Complete |
 | RATE-04 | Phase 2.3 | Complete |
-| RATE-05 | Phase 2.2 | Pending |
-| RATE-06 | Phase 2.1 | Pending |
-| HOOK-01 | Phase 2.2 | Pending |
-| HOOK-02 | Phase 2.2 | Pending |
-| HOOK-03 | Phase 2.2 | Pending |
-| HOOK-04 | Phase 2.2 | Pending |
-| UI-01 | Phase 2.2 | Pending |
-| UI-02 | Phase 2.2 | Pending |
+| RATE-05 | Phase 2.2 | Complete (600ms debounce verified in useFlightPrice) |
+| RATE-06 | Phase 2.1 | Complete |
+| HOOK-01 | Phase 2.2 | Complete (verified retroactively 2026-05-19, see 02.2-VERIFICATION) |
+| HOOK-02 | Phase 2.2 | Complete (verified retroactively 2026-05-19) |
+| HOOK-03 | Phase 2.2 | Complete (verified retroactively 2026-05-19) |
+| HOOK-04 | Phase 2.2 | Complete (verified retroactively 2026-05-19) |
+| UI-01 | Phase 2.2 | Complete (verified retroactively 2026-05-19) |
+| UI-02 | Phase 2.2 | Complete (verified retroactively 2026-05-19) |
 | UI-03 | Phase 2.3 | Complete |
 | UI-04 | Phase 2.3 | Complete |
 | UI-05 | Phase 2.3 | Complete |
 | UI-06 | Phase 2.3 | Complete |
 | UI-07 | Phase 2.3 | Complete |
 | UI-08 | Phase 2.3 | Complete |
-| RANK-01 | Phase 2.4 | Pending (bestPrice sort no-op — reassigned from 2.3 by /gsd-plan-milestone-gaps 2026-04-23) |
-| RANK-02 | Phase 2.4 | Pending (bestPrice sort no-op — reassigned from 2.3 by /gsd-plan-milestone-gaps 2026-04-23) |
+| RANK-01 | Phase 2.4 | Complete (PriceRegistry fix landed 2026-05-19, see 02.4-03-SUMMARY) |
+| RANK-02 | Phase 2.4 | Complete (rankSpots untouched; sort logic in DealsClient/leaderboard) |
 | RANK-03 | Phase 2.3 | Complete |
 | RANK-04 | Phase 2.3 | Complete |
-| RANK-05 | Phase 2.4 | Pending (bestPrice sort no-op — reassigned from 2.3 by /gsd-plan-milestone-gaps 2026-04-23) |
+| RANK-05 | Phase 2.4 | Complete (single-dimension EUR sort = no scale mismatch for bestPrice path) |
 | RANK-06 | Phase 2.3 | Complete |
-| FAIL-01 | Phase 2.2 | Pending |
-| FAIL-02 | Phase 2.2 | Pending |
+| FAIL-01 | Phase 2.2 | Complete (verified retroactively 2026-05-19) |
+| FAIL-02 | Phase 2.2 | Complete (verified retroactively 2026-05-19) |
 | FAIL-03 | Phase 2.3 | Complete |
-| FAIL-04 | Phase 2.2 | Pending |
-| SEC-01 | Phase 2.4 | Pending |
-| SEC-02 | Phase 2.1 | Pending |
-| SEC-03 | Phase 2.1 | Pending |
-| SEC-04 | Phase 2.1 | Pending |
-| OBS-01 | Phase 2.1 | Pending |
+| FAIL-04 | Phase 2.2 | Complete (verified retroactively 2026-05-19) |
+| SEC-01 | Phase 2.4 | Partial (DUFFEL_IS_LIVE gate + Sentry as compensating controls; audit:secrets script never built — tech debt) |
+| SEC-02 | Phase 2.1 | Complete |
+| SEC-03 | Phase 2.1 | Complete |
+| SEC-04 | Phase 2.1 | Complete |
+| OBS-01 | Phase 2.1 | Complete |
 | OBS-02 | Phase 2.3 | Complete |
 | OBS-03 | Phase 2.3 | Complete |
-| LAUNCH-01 | Phase 2.4 | Pending |
-| LAUNCH-02 | Phase 2.4 | Pending |
-| LAUNCH-03 | Phase 2.4 | Pending |
-| LAUNCH-04 | Phase 2.4 | Pending |
+| LAUNCH-01 | Phase 2.4 | Partial (live in production, no formal LAUNCH-SANITY runbook — tech debt) |
+| LAUNCH-02 | Phase 2.4 | Complete (centralized "from approx." in FlightPriceChip) |
+| LAUNCH-03 | Phase 2.4 | Complete (FlightPrice.isMock → "· demo" suffix, commit 5234cdb) |
+| LAUNCH-04 | Phase 2.4 | Partial (chip-level fallback works; spot-level pre-flight override not enforced everywhere — tech debt) |
 
 **Coverage:**
 - v1 requirements: 53 total
-- Mapped to phases: 53
+- Complete: 50
+- Partial (tech debt accepted at close): 3 (SEC-01, LAUNCH-01, LAUNCH-04)
 - Unmapped: 0 ✓
 
 ---
 
 *Requirements defined: 2026-04-09*
-*Last updated: 2026-04-09 after roadmap creation (phase notation updated to 2.1/2.2/2.3/2.4)*
+*Last updated: 2026-05-19 at v1.0 milestone close — all phases verified, traceability reconciled with shipped code*
