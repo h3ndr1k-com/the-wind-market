@@ -1,99 +1,67 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: milestone
-status: executing
-stopped_at: Completed 02.3-04-PLAN.md
-last_updated: "2026-04-27T19:10:44.998Z"
-last_activity: 2026-04-27 -- Phase 02.7 planning complete
+milestone: v2.0
+milestone_name: TBD
+status: planning
+stopped_at: v1.0 milestone close
+last_updated: "2026-05-19T00:00:00.000Z"
+last_activity: 2026-05-19 -- v1.0 milestone archived; ready for v2.0 planning
 progress:
-  total_phases: 4
+  total_phases: 0
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
-  percent: 20
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: `.planning/PROJECT.md` (updated 2026-04-09)
+See: `.planning/PROJECT.md` (updated 2026-05-19 after v1.0 close)
 
 **Core value:** The best wind for your money — Kite App must answer "where should I go and how much will it cost?" in one screen for a kite surfer.
-**Current focus:** Phase 02.1 — server-foundation
+**Current focus:** Planning v2.0 milestone
 
 ## Current Position
 
-Phase: 02.1 (server-foundation) — EXECUTING
-Plan: 3 of 3
-Status: Ready to execute
-Last activity: 2026-04-27 -- Phase 02.7 planning complete
+Milestone v1.0 (Flight Price Integration) closed 2026-05-19.
 
-Progress: [██░░░░░░░░] 20% (Phase 1 shipped, Phase 2.1–2.4 ahead)
+Phase 1 (Foundation) and v1.0 (Flight prices + AI + beta gate + 363 spots + favorites + unified deal card) are live on Vercel at thewindmarket.com.
 
-## Performance Metrics
+**Ready to start v2.0 planning:** Run `/gsd:new-milestone` to define the next milestone.
 
-**Velocity:**
+## Deferred Items
 
-- Total plans completed: 0 (Phase 1 was shipped pre-GSD)
-- Average duration: —
-- Total execution time: —
+Items acknowledged and deferred at v1.0 milestone close on 2026-05-19:
 
-**By Phase:**
-
-| Phase | Plans | Total | Avg/Plan |
-|---|---|---|---|
-| 1 (Foundation) | — | shipped pre-GSD | — |
-| 2.1 Server Foundation | — | — | — |
-| 2.2 Client Hooks | — | — | — |
-| 2.3 UI Integration | — | — | — |
-| 2.4 Hardening | — | — | — |
-
-**Recent Trend:** N/A — first GSD-tracked phase ahead.
-| Phase 02.3 P02 | 25 | 2 tasks | 6 files |
-| Phase 02.3 P03 | 20m | 1 tasks | 2 files |
-| Phase 02.3 P4 | 20 | 1 tasks | 1 files |
+| Category | Item | Status |
+|----------|------|--------|
+| requirement | RANK-01/02/05 — bestPrice sort no-op | backlog 999.2 |
+| verification | 02.2–02.7 paper trail (SUMMARY/VERIFICATION not written) | accepted — start clean on v2.0 |
+| documentation | REQUIREMENTS.md traceability frozen at 2026-04-09 | archived; fresh starts with v2.0 |
+| tech-debt | Phase 02.4/02.5 plans never executed formally | accepted — code shipped ad-hoc |
 
 ## Accumulated Context
 
-### Roadmap Evolution
+### Key Decisions Since v1.0
 
-- Phase 2.6 added (2026-04-24): UI fixes — follow-up sub-phase to address UI defects surfaced during v1 milestone work. Added via `/gsd-add-phase` (which initially numbered it 1000 due to 999.x backlog entries; manually re-slotted into active milestone as 2.6).
-- Phase 2.7 inserted after Phase 2.6 (2026-04-27): Nav rename (Destinations → Favorites), Save button on profile, /favorites history-journal route, and unified 3-zone SpotDealCard with country flag + visible wind-value math. Inserted via `/gsd-insert-phase` (CLI couldn't auto-anchor on integer Phase 2 since the milestone uses decimal-only headers; created manually).
-
-### Decisions
-
-Full log in `.planning/PROJECT.md` Key Decisions table. Recent decisions affecting current work:
-
-- **Phase 2 scope swap (2026-04-09):** Flight prices replace accounts/Supabase as Phase 2. Prices unlock more value than persistence for an unvalidated product.
-- **Split flight integration (2026-04-09):** Phase 2 = informational prices + deep-link out. Phase 3 = real booking with Duffel/Amadeus production. Keeps commercial overhead out of the first shipped phase.
-- **Dates-first primary flow (2026-04-09):** "I have dates, find spots" is the core flow; spot-first is secondary.
-- **In-memory cache first, Upstash later (2026-04-09):** Matches existing `wind-api.ts` pattern; Upstash is a named migration step when traffic warrants.
-- **Amadeus Self-Service, not Duffel (2026-04-09):** Free 2,000-call/month sandbox + single SDK upgrades to Phase 3 booking. Duffel has no free tier for search.
-- [Phase 02.3]: Each consumer (SpotCard, PriceCell) owns its own useFlightPrice call to avoid hooks-in-loop
-- [Phase 02.3]: Suspense boundary added to page.tsx for useSearchParams in Next.js App Router
-- [Phase 02.3]: By Value sort uses wind-only combinedScore at sort time (FAIL-03 fallback) because prices live in DealCard state; future plan can hoist price state to DealsClient for full combined sorting
-- [Phase 02.3]: Suspense boundary added to spots/[id]/page.tsx — required by Next.js when SpotDetail gained useSearchParams in Plan 02
-- [Phase 02.3]: Wrapped useSearchParams in Suspense sub-component to satisfy Next.js static prerender for generateStaticParams pages
-- [Phase 02.3]: buildSkyscannerUrl placed at module level; FlightsUI renders inline section + fixed CTA as single Suspense-wrapped fragment
+- v1.0 accepted with gaps_found status — chose Option A (close and move on) per shipping-velocity preference
+- Paper trail lagged code throughout v1.0 — enforce better GSD discipline in v2.0
 
 ### Pending Todos
 
-None yet. Capture with `/gsd-add-todo`.
+None. Capture with `/gsd-add-todo`.
 
 ### Blockers / Concerns
 
-Carried forward from `.planning/codebase/CONCERNS.md` and Phase 2 research (addressed during Phase 2.x):
-
-- **[2.1]** No input validation on existing `/api/wind` route — SEC-03 closes this gap.
-- **[2.1]** No rate limiting anywhere — must be live before Phase 2.1 endpoint deploys (RATE-03).
-- **[2.3]** All 25 `nearest_airport` IATA codes are unvalidated — pre-launch audit (FLAPI-07).
-- **[2.4]** Amadeus sandbox prices are non-real — must be labelled "test prices" until production credentials are wired (LAUNCH-03).
-- **No test suite** — wind scoring and haversine math remain untested. Not blocking, but a standing concern.
+- **[999.2]** bestPrice sort still falls back to windScore — promote to v2.0 if sorting matters for launch
+- **No test suite** — wind scoring and haversine math untested (standing concern)
+- **In-memory wind cache** — doesn't share across Vercel serverless instances (fine at current traffic)
 
 ## Session Continuity
 
-Last session: 2026-04-10T21:17:00.476Z
-Stopped at: Completed 02.3-04-PLAN.md
+Last session: 2026-05-19
+Stopped at: v1.0 milestone close
 Resume file: None
+Next step: `/gsd:new-milestone` to define v2.0
