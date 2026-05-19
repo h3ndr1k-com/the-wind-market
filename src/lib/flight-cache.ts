@@ -1,0 +1,89 @@
+// src/lib/flight-cache.ts
+// SERVER-ONLY. L2 persistent cache for Duffel flight prices, backed by
+// Supabase. The in-memory cache in flight-api.ts is L1 (per-instance, fast
+// but lost on cold start). This module persists prices for 24h so subsequent
+// cold-started serverless instances skip the Duffel hit.
+//
+// Public API (also consumed by the cron pre-warm endpoint):
+//   - routeKey(r)         → stable cache key string
+//   - getCachedPrice(r)   → FlightPrice | null  (null = miss or expired)
+//   - setCachedPrice(r,p) → upsert, fire-and-forget at the caller
+
+import type { FlightPrice } from "@/types";
+import { createServiceClient } from "@/lib/supabase/server";
+
+export interface RouteKey {
+  origin: string;
+  destination: string;
+  depart: string;
+  returnDate?: string;
+}
+
+const TTL_MS = 24 * 60 * 60 * 1000;
+const TABLE = "flight_price_cache";
+
+export function routeKey(r: RouteKey): string {
+  return [
+    r.origin.toUpperCase(),
+    r.destination.toUpperCase(),
+    r.depart,
+    r.returnDate ?? "OW",
+  ].join("|");
+}
+
+export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {
+  try {
+    const supabase = createServiceClient();
+    const key = routeKey(r);
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select("payload, expires_at")
+      .eq("route_key", key)
+      .maybeSingle();
+
+    if (error) {
+      console.warn(`[flight-cache] read_error key=${key} msg=${error.message}`);
+      return null;
+    }
+    if (!data) return null;
+
+    const expiresAt = new Date(data.expires_at as string).getTime();
+    if (Number.isNaN(expiresAt) || expiresAt <= Date.now()) return null;
+
+    return data.payload as FlightPrice;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "unknown";
+    console.warn(`[flight-cache] read_exception msg=${msg}`);
+    return null;
+  }
+}
+
+export async function setCachedPrice(
+  r: RouteKey,
+  price: FlightPrice
+): Promise<void> {
+  try {
+    const supabase = createServiceClient();
+    const key = routeKey(r);
+    const now = Date.now();
+    const row = {
+      route_key: key,
+      origin: r.origin.toUpperCase(),
+      destination: r.destination.toUpperCase(),
+      depart: r.depart,
+      return_date: r.returnDate ?? null,
+      payload: price,
+      fetched_at: new Date(now).toISOString(),
+      expires_at: new Date(now + TTL_MS).toISOString(),
+    };
+    const { error } = await supabase
+      .from(TABLE)
+      .upsert(row, { onConflict: "route_key" });
+    if (error) {
+      console.warn(`[flight-cache] write_error key=${key} msg=${error.message}`);
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "unknown";
+    console.warn(`[flight-cache] write_exception msg=${msg}`);
+  }
+}

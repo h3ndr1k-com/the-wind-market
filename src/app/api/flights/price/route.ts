@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/flight-rate-limiter";
 import { fetchCheapestPrice } from "@/lib/flight-api";
+import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
 
 // Zod validation schema for all query params.
 const FlightQuerySchema = z.object({
@@ -71,8 +72,40 @@ export async function GET(request: Request): Promise<NextResponse> {
     );
   }
 
-  // 4. Fetch price (cache-first, then Kiwi on miss, or mock if no key)
+  // 4. Fetch price. Order: L1 in-memory (inside fetchCheapestPrice) →
+  //    L2 Supabase persistent → Duffel live. The L2 layer survives Vercel
+  //    cold starts so /deals shows prices instantly after the first
+  //    user-of-day-per-route.
   try {
+    const routeKeyInput = {
+      origin,
+      destination,
+      depart,
+      returnDate,
+    };
+
+    // L2 read-through (skipped naturally if L1 already hit upstream — we
+    // can't see L1 from here, so we always try L2; on cold start L1 is empty
+    // anyway, and on a warm instance L1 is still cheaper than the next call).
+    const l2 = await getCachedPrice(routeKeyInput);
+    if (l2) {
+      return NextResponse.json(
+        {
+          amount: l2.amount,
+          currency: l2.currency,
+          deepLinkUrl: l2.deepLinkUrl,
+          outboundStops: l2.outboundStops,
+          outboundDurationMin: l2.outboundDurationMin,
+          outboundDepartTime: l2.outboundDepartTime,
+          carrier: l2.carrier,
+          carrierIata: l2.carrierIata,
+          cachedAt: new Date().toISOString(),
+          stale: false,
+        },
+        { status: 200 }
+      );
+    }
+
     const { price, reason, cachedAt, stale } = await fetchCheapestPrice(
       origin,
       destination,
@@ -81,6 +114,12 @@ export async function GET(request: Request): Promise<NextResponse> {
       adults,
       currency
     );
+
+    // L2 write-through. Fire-and-forget — never block the user response on
+    // a cache write. Only persist real prices (mocks and nulls stay L1-only).
+    if (price && reason !== "mock") {
+      setCachedPrice(routeKeyInput, price).catch(() => {});
+    }
 
     if (!price) {
       return NextResponse.json(
