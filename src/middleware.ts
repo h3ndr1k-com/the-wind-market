@@ -42,8 +42,13 @@ export async function middleware(request: NextRequest) {
   const secret = process.env.GATE_SECRET ?? "";
   if (password && secret) {
     // /gate and its API must always pass — otherwise we redirect-loop.
+    // Cron endpoints are also exempt: they do their own bearer/x-vercel-cron
+    // auth, and Vercel's scheduler can't carry a beta-gate cookie.
     const gateExempt =
-      pathname === "/gate" || pathname.startsWith("/api/gate");
+      pathname === "/gate" ||
+      pathname.startsWith("/api/gate") ||
+      pathname.startsWith("/api/cron") ||
+      pathname.startsWith("/api/alerts/check");
     if (!gateExempt) {
       const cookie = request.cookies.get(GATE_COOKIE)?.value;
       const expected = await expectedGateCookie(password, secret);
