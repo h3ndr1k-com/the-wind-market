@@ -22,6 +22,10 @@ import { SpotDealCard } from "@/components/spots/spot-deal-card";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
+import {
+  PriceRegistryProvider,
+  usePriceRegistry,
+} from "@/contexts/price-registry";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
 
@@ -77,7 +81,15 @@ function SkeletonCard() {
 const PREFETCH_LIMIT = 50;
 const PAGINATION_STRIDE = 10;
 
-export function DealsClient({ spots }: DealsClientProps) {
+export function DealsClient(props: DealsClientProps) {
+  return (
+    <PriceRegistryProvider>
+      <DealsClientInner {...props} />
+    </PriceRegistryProvider>
+  );
+}
+
+function DealsClientInner({ spots }: DealsClientProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { location } = useGeolocation();
@@ -511,6 +523,12 @@ export function DealsClient({ spots }: DealsClientProps) {
   const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
   const { prices: liftedPrices } = useFlightPricesBatch(priceRoutes);
 
+  // PriceRegistry subscription: per-card useFlightPrice calls (in SpotDealCard)
+  // broadcast their resolved prices here, giving the parent visibility into
+  // prices that the batch hasn't fetched yet (e.g. cards beyond the initial
+  // visible slice). The bestPrice sort comparator reads this map.
+  const priceMap = usePriceRegistry();
+
   // OBS-02: log top-3 Wind Value stars on every wind data load.
   // Note: at this point liftedPrices may not have arrived yet, so the ROI
   // score will fall back to 0★ until prices resolve. Logged here for the
@@ -587,24 +605,20 @@ export function DealsClient({ spots }: DealsClientProps) {
           return b.windScore - a.windScore;
         });
       case "bestPrice": {
-        // Sort by cheapest flight first using the prices lifted into the
-        // parent. Spots with no price (or while loading) sink to the bottom
-        // sorted by windScore as a sensible secondary order.
+        // RANK-01/02/05: sort by loaded price ascending.
+        // Reads from the PriceRegistry, which receives prices from every
+        // per-card useFlightPrice call (broadcasting their resolved prices
+        // here via useRegisterPrice). Unresolved prices (undefined) and
+        // unavailable (null) sink to bottom via Number.POSITIVE_INFINITY.
         const priceOf = (s: RankedSpot): number => {
-          if (!origin) return Infinity;
-          const k = routeKey({
-            origin,
-            destination: s.spot.nearestAirport,
-            depart: effectiveDepart,
-          });
-          const p = liftedPrices.get(k);
-          return p ? parseFloat(p.amount) : Infinity;
+          const v = priceMap.get(s.spot.id);
+          return typeof v === "number" ? v : Number.POSITIVE_INFINITY;
         };
         return list.sort((a, b) => {
           const pa = priceOf(a);
           const pb = priceOf(b);
-          if (pa !== pb) return pa - pb;
-          return b.windScore - a.windScore;
+          if (pa === pb) return b.windScore - a.windScore; // tie-break on wind
+          return pa - pb;
         });
       }
       case "windValue":
@@ -633,7 +647,7 @@ export function DealsClient({ spots }: DealsClientProps) {
     // searchParams ref is stable per navigation so referencing it is enough
     // to re-sort when filters change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSpots, sortMode, rideableThreshold, liftedPrices, origin, effectiveDepart]);
+  }, [activeSpots, sortMode, rideableThreshold, liftedPrices, origin, effectiveDepart, priceMap]);
 
   // Reset pagination when filters or sort change — otherwise a user who
   // scrolled deep on a big list silently keeps that many showing after a

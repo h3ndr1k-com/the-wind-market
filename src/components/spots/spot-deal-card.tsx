@@ -14,6 +14,7 @@ import { getAirportByIata } from "@/lib/airports";
 import { classifyDeal } from "@/lib/deal-tier";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useFlightPriceAnalysis } from "@/hooks/useFlightPriceAnalysis";
+import { useRegisterPrice } from "@/contexts/price-registry";
 import { StarRating } from "@/components/ui/star-rating";
 import { formatCurrencyAmount } from "@/lib/currencies";
 
@@ -91,10 +92,22 @@ export function SpotDealCard({
     destination: ranked.spot.nearestAirport,
     depart,
     returnDate,
+    spotId: ranked.spot.id,
   });
   const price = hasInjected ? injectedPrice : live.price;
   const loading = hasInjected ? false : live.loading;
   const unavailable = hasInjected ? injectedPrice === null : live.unavailable;
+
+  // Broadcast the FINAL displayed price to the PriceRegistry so parent sort
+  // (DealsClient bestPrice) sees it regardless of source (injected vs live).
+  // useFlightPrice already registers when it owns the fetch; this handles the
+  // injected-price branch where the hook short-circuits.
+  const registeredPrice: number | null | undefined = hasInjected
+    ? injectedPrice
+      ? parseFloat(injectedPrice.amount)
+      : null
+    : undefined; // non-injected path: useFlightPrice does the registration
+  useRegisterPrice(ranked.spot.id, registeredPrice);
 
   const { quartiles } = useFlightPriceAnalysis({
     origin: origin || null,
