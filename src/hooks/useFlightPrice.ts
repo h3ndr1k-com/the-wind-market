@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { FlightPrice } from "@/types";
 import { useCurrency } from "@/hooks/useCurrency";
+import { useRegisterPrice } from "@/contexts/price-registry";
 
 interface UseFlightPriceOptions {
   origin: string | null | undefined;
@@ -14,6 +15,10 @@ interface UseFlightPriceOptions {
   // currency from the user's Profile > Preferences with an origin-airport
   // smart default — see useCurrency.
   currency?: string;
+  // Optional PriceRegistry key. When set, the resolved price (or null on
+  // unavailable) is broadcast to the registry so parent components can sort
+  // on it. No-op when omitted or when no provider is mounted above the hook.
+  spotId?: string;
 }
 
 interface UseFlightPriceResult {
@@ -115,6 +120,19 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
     opts.adults,
     effectiveCurrency,
   ]);
+
+  // Broadcast price to the PriceRegistry when consumers provide a spotId.
+  // No-op when opts.spotId is undefined or the provider is absent.
+  const priceEur: number | null | undefined =
+    !opts.origin || !opts.depart
+      ? null // explicit: no-origin/no-date means "not applicable" — register as null
+      : loading
+      ? undefined // undefined = skip registration, keep prior value
+      : unavailable || !price
+      ? null
+      : parseFloat(price.amount);
+
+  useRegisterPrice(opts.spotId, priceEur);
 
   return { price, loading, error, unavailable };
 }
