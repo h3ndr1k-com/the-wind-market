@@ -45,8 +45,8 @@ export interface KiteSpot {
   continent?: Continent;    // coarse 5-bucket grouping from XLSX section header
   // Climatology enriched from Open-Meteo Archive (10-yr historical wind).
   // 12-element arrays, index 0 = January.
-  meanWindKtsByMonth?: number[];          // mean daytime (8-18 local) wind speed in knots
-  kiteableHoursPerDayByMonth?: number[];  // avg hours/day with wind >= 15 kts
+  meanWindKtsByMonth?: number[];    // mean daytime (8-18 local) wind speed in knots; legacy fallback
+  kiteableHoursByMonth?: number[];  // avg hours/day with wind >= 15 kts (5-yr Open-Meteo scrape)
   // Derived from OSM coastlines (script staged in .tmp/spot-directions.json).
   // Optional so existing data without direction info keeps rendering.
   shoreNormalDeg?: number;          // compass bearing water → land (0-359)

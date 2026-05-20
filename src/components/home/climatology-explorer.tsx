@@ -117,10 +117,10 @@ interface SpotCardProps {
 
 function SpotCard({ spot, month, index, windUnit }: SpotCardProps) {
   const meanKt = spot.meanWindKtsByMonth?.[month - 1];
-  const hoursPerDay = spot.kiteableHoursPerDayByMonth?.[month - 1];
+  const hoursPerDay = spot.kiteableHoursByMonth?.[month - 1];
   const bestMonthsLabel = formatBestMonths(spot.bestMonths);
   const sparklineValues =
-    spot.kiteableHoursPerDayByMonth ?? spot.meanWindKtsByMonth ?? [];
+    spot.kiteableHoursByMonth ?? spot.meanWindKtsByMonth ?? [];
 
   return (
     <Link

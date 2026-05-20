@@ -69,13 +69,13 @@ function firstSaturdayOfMonth(year: number, monthIndex: number): Date {
 }
 
 // Identify the spot's peak month from climatology arrays. Prefers
-// kiteableHoursPerDayByMonth (more discriminating signal) and falls back to
-// meanWindKtsByMonth. Returns null when neither field is present, in which
+// kiteableHoursByMonth (5-yr scrape, more discriminating signal) and falls back
+// to meanWindKtsByMonth. Returns null when neither field is present, in which
 // case the Z window is skipped for that spot.
 function peakMonthForSpot(spot: KiteSpot): number | null {
   const series =
-    (spot.kiteableHoursPerDayByMonth && spot.kiteableHoursPerDayByMonth.length === 12
-      ? spot.kiteableHoursPerDayByMonth
+    (spot.kiteableHoursByMonth && spot.kiteableHoursByMonth.length === 12
+      ? spot.kiteableHoursByMonth
       : null) ??
     (spot.meanWindKtsByMonth && spot.meanWindKtsByMonth.length === 12
       ? spot.meanWindKtsByMonth

@@ -80,13 +80,16 @@ function SkeletonCard() {
 // ceiling, or raise once we move to the centrally-fetched wind pipeline (v2.0).
 const PREFETCH_LIMIT = 150;
 const PAGINATION_STRIDE = 10;
-// Pool selection floor: any spot whose monthly mean wind is below this is
-// guaranteed off-season for the trip month — not worth a live-forecast fetch.
-// Replaces the old slot-cap that left global-discovery spots (Cancun, Tarifa,
-// Brazil, Cape Verde) out of the pool from origins like Montreal in May.
-// Threshold rationale: 15 kt mean ≈ 12 kt typical day = the kite minimum.
-// Should become per-sport (kite 15 / wing 12 / windsurf 18) in v2.0.
-const MIN_CLIMATOLOGY_KTS = 15;
+// Pool selection floor: spots below these thresholds are guaranteed off-season
+// for the trip month — not worth a live-forecast fetch. Replaces the old
+// slot-cap that left global-discovery spots (Cancun, Tarifa, Brazil, Cape
+// Verde) out of the pool from origins like Montreal in May.
+// MIN_CLIMATOLOGY_HOURS: primary — 5-yr Open-Meteo kiteable-hours data.
+//   2 h/day = the kite minimum at this scale; should become per-sport in v2.0.
+// MIN_CLIMATOLOGY_KTS: fallback for the ~44 spots not yet enriched from the
+//   5-yr scrape (still carry only the legacy meanWindKtsByMonth value).
+const MIN_CLIMATOLOGY_HOURS = 2;  // hours/day
+const MIN_CLIMATOLOGY_KTS = 15;   // kts (legacy fallback)
 
 export function DealsClient(props: DealsClientProps) {
   return (
@@ -418,12 +421,15 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // expresses "spots that could plausibly be windy this month" instead of
     // "top N by historical wind". Then sort by climatology so the strongest
     // historical candidates fetch first into Tier 1 / Tier 2. Then cap at
-    // PREFETCH_LIMIT to bound parallel fetches. Forward-compatible with the
-    // v2.0 centrally-fetched wind pipeline: when wind lives in Supabase, the
-    // same `meanWindKtsByMonth >= floor` expression keeps working.
+    // PREFETCH_LIMIT to bound parallel fetches.
+    // Prefers 5-yr kiteableHoursByMonth (hours/day) when available; falls
+    // back to legacy meanWindKtsByMonth for spots not yet enriched from the
+    // scrape. Both gate on "is this spot plausibly kiteable this month?"
     const climatologyEligible = filtered.filter((s) => {
-      const meanKts = s.meanWindKtsByMonth?.[monthIdx];
-      return typeof meanKts === "number" && meanKts >= MIN_CLIMATOLOGY_KTS;
+      const hours = s.kiteableHoursByMonth?.[monthIdx];
+      if (typeof hours === "number") return hours >= MIN_CLIMATOLOGY_HOURS;
+      const kts = s.meanWindKtsByMonth?.[monthIdx];
+      return typeof kts === "number" && kts >= MIN_CLIMATOLOGY_KTS;
     });
     const climatologyRanked = rankSpotsByClimatology(climatologyEligible, month, sportMode);
     const poolSize = Math.max(visibleCount, PREFETCH_LIMIT);
@@ -494,14 +500,16 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // same sort modes — just historical signal instead of live forecast.
   // The card consumes ridePct via the `ridePctOverride` prop downstream so
   // an empty `forecast` array doesn't zero out the Wind Value tile.
-  // TODO: switch to `kiteableHoursPerDayByMonth` here for a more accurate
-  // riding-time signal once callers are ready to interpret hours/day units.
+  // Climatology fallback for trips past the live-forecast horizon.
+  // Uses kiteableHoursByMonth (hours/day) as the rank signal — scale is
+  // 0-24 but only relative ranking matters here (card sorts, not %).
+  // Falls back to 0 for spots still missing the 5-yr scrape data.
   const climatologySpots = useMemo<RankedSpot[]>(() => {
     if (!beyondHorizonInfo.beyond) return [];
     const idx = tripWindow.start.getMonth();
     return liveCandidates
       .map((spot) => {
-        const histPct = spot.meanWindKtsByMonth?.[idx] ?? 0;
+        const histPct = spot.kiteableHoursByMonth?.[idx] ?? 0;
         return {
           spot,
           windScore: histPct,
@@ -590,9 +598,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
     //     "Flex" means "I'm flexible, find me what's RELIABLY good" — not
     //     "rank these by a 14-day sample that might be unusually calm."
     const isFlexMode = !departDate || !returnDate;
-    // TODO: switch to `kiteableHoursPerDayByMonth` for hours/day units once consumers are updated.
+    // Relative-rank proxy for the flex-mode blend: uses kiteableHoursByMonth
+    // (hours/day, 0-24 scale) — the ordering matters, not the absolute value.
     const climatologyPctOf = (s: RankedSpot): number =>
-      s.spot.meanWindKtsByMonth?.[tripWindow.start.getMonth()] ?? 0;
+      s.spot.kiteableHoursByMonth?.[tripWindow.start.getMonth()] ?? 0;
     const ridePctOf = (s: RankedSpot): number => {
       if (s.forecast.length === 0) return s.kiteableDaysPct ?? 0;
       const live = kiteableHoursPct(s.forecast, rideableThreshold);

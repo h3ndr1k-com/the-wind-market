@@ -449,11 +449,11 @@ export function prefilterByMonth(spots: KiteSpot[], monthsWindow: number[]): Kit
  * Climatology-first ranker. Pure function — no API calls, runs in <5ms for
  * the full 416-spot dataset.
  *
- * Sort key: prefers `kiteableHoursPerDayByMonth[m-1]` (avg daytime hours/day
- * with wind ≥ 15 kts) when present, falls back to `meanWindKtsByMonth[m-1]`
- * (10-year historical mean daytime kt) otherwise. The hours field is the
- * better signal ("can I actually kite there?") but isn't populated for all
- * spots yet — falling back keeps rankings sensible during rollout.
+ * Sort key: prefers `kiteableHoursByMonth[m-1]` (avg hours/day with wind ≥ 15
+ * kts, 5-yr Open-Meteo scrape) when present, falls back to `meanWindKtsByMonth
+ * [m-1]` (legacy mean daytime kt) otherwise. The hours field is the better
+ * signal ("can I actually kite there?") but isn't populated for all spots yet —
+ * falling back keeps rankings sensible during rollout.
  *
  * `region` (optional) filters before ranking using `regionForCountry`. Pass
  * `null` or omit to include all regions.
@@ -480,7 +480,7 @@ export function rankSpotsByClimatology(
     spot: s,
     // Primary: kiteable hours/day. Secondary: mean kt. -1 when both missing
     // so they sink to the back.
-    primary: s.kiteableHoursPerDayByMonth?.[idx] ?? -1,
+    primary: s.kiteableHoursByMonth?.[idx] ?? -1,
     secondary: s.meanWindKtsByMonth?.[idx] ?? -1,
   }));
   scored.sort((a, b) => {
