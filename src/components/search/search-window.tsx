@@ -612,7 +612,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
           <button
             onClick={handleSearch}
             disabled={!canSearch}
-            className="bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold px-10 py-4 rounded-xl hover:opacity-90 transition-all flex items-center justify-center gap-3 disabled:opacity-40 disabled:cursor-not-allowed text-sm uppercase tracking-wider"
+            className="bg-primary hover:bg-primary/90 text-on-primary font-bold px-10 py-4 rounded-xl transition-all flex items-center justify-center gap-3 disabled:opacity-40 disabled:cursor-not-allowed text-sm uppercase tracking-wider"
           >
             <span className="material-symbols-outlined">search</span>
             <span>Find Deals</span>
