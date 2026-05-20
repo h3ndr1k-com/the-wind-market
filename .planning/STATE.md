@@ -40,9 +40,11 @@ Items acknowledged and deferred at v1.0 milestone close on 2026-05-19:
 | requirement | SEC-01 — audit:secrets CI tripwire | Partial; Sentry + .env.example compensate; backlog 999.6 |
 | requirement | LAUNCH-01 — formal LAUNCH-SANITY runbook | Partial; prod live; backlog 999.6 |
 | requirement | LAUNCH-04 — spot-level pre-flight override | Partial; chip-level fallback works; accepted |
-| code-hygiene | kiwi.com leftover in ALLOWED_DOMAINS (2 files) | Backlog 999.6 |
+| code-hygiene | kiwi.com leftover in ALLOWED_DOMAINS (2 files) | ✓ Cleaned 2026-05-19 (commit daaccab) |
+| ui-polish | Find Deals gradient → solid bg-primary (UI-POLISH-04) | ✓ Cleaned 2026-05-19 (commit a3d49d0) |
+| ui-polish | .btn-neutral utility + 4-file migration (UI-POLISH-02/03) | Dropped — dark-blue redesign supersedes intent |
 | phase | 02.5 documentation alignment | Dropped — superseded by retroactive backfill at close |
-| phase | 02.6 UI fixes | Dropped — superseded by dark-blue redesign for card-lift intent |
+| phase | 02.6 UI fixes | Mostly dropped — UI-POLISH-04 cleaned 2026-05-19; rest superseded by dark-blue redesign |
 
 ## Accumulated Context
 

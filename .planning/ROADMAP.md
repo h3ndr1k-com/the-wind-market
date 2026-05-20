@@ -144,18 +144,25 @@ premium hand-picked photos on flagship spots (Tarifa, Cape Hatteras, etc.).
 Plans:
 - [ ] TBD (promote with /gsd-review-backlog when ready)
 
-### Phase 999.6: v1.0 tech-debt cleanup (BACKLOG)
+### Phase 999.6: v1.0 tech-debt cleanup (BACKLOG — partially landed)
 
-**Goal:** Address the partial-deliveries accepted at v1.0 close:
-(1) Remove `kiwi.com` from `ALLOWED_DOMAINS` in `flight-price-chip.tsx:20`
-and `flights/FlightsClient.tsx:14`. (2) Add `scripts/audit-secrets.sh` +
-`npm run audit:secrets` as the SEC-01 CI tripwire. (3) Write
-`.planning/milestones/v1.0-LAUNCH-SANITY.md` runbook documenting the
-production Duffel cutover. (4) Optionally execute the dropped Phase 02.6
-fixes (Find Deals solid blue, .btn-neutral utility) if the dark-blue
-redesign hasn't fully covered the visual intent.
-**Requirements:** SEC-01, LAUNCH-01, LAUNCH-04 (clean up to Complete)
-**Plans:** 0 plans
+**Status:** 2 of 4 items shipped 2026-05-19 (commits daaccab + a3d49d0).
+Remaining items live here for v2.0 hygiene pass if needed.
+
+**Done:**
+- ✓ Removed `kiwi.com` from `ALLOWED_DOMAINS` in `flight-price-chip.tsx`
+  and `flights/FlightsClient.tsx` (skyscanner-only now).
+- ✓ Find Deals button: gradient → flat `bg-primary` (UI-POLISH-04 closed).
+
+**Remaining (optional v2.0 hygiene):**
+- [ ] Add `scripts/audit-secrets.sh` + `npm run audit:secrets` as SEC-01
+  CI tripwire (compensating coverage via Sentry already in place; only
+  worth doing if a formal compliance gate becomes a requirement).
+- [ ] Write `.planning/milestones/v1.0-LAUNCH-SANITY.md` runbook for the
+  production Duffel cutover (paper-only; production is live and working).
+
+**Requirements:** SEC-01, LAUNCH-01 (still Partial after this; close
+fully only if the items above land)
 
 Plans:
 - [ ] TBD (promote with /gsd-review-backlog when ready)
