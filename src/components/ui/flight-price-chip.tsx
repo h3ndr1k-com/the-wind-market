@@ -17,7 +17,6 @@ interface FlightPriceChipProps {
 }
 
 const ALLOWED_DOMAINS = [
-  "https://www.kiwi.com",
   "https://www.skyscanner.net",
 ];
 

@@ -11,7 +11,6 @@ import { countryToFlag } from "@/lib/country-flag";
 import { getAirportByIata } from "@/lib/airports";
 
 const ALLOWED_BOOKING_DOMAINS = [
-  "https://www.kiwi.com",
   "https://www.skyscanner.net",
 ];
 
