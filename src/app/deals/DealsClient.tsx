@@ -693,8 +693,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
       setPriceRoutes((prev) => (prev.length === 0 ? prev : []));
       return;
     }
+    // Fetch prices for at least 30 spots upfront so bestPrice sort + windValue
+    // sort have enough non-null prices to rank meaningfully. With ~50% Duffel
+    // success rate (bad IATAs, no inventory), top-10 batch yields only ~5
+    // usable prices. Stopgap until v2.0 server-side pricing.
+    const BATCH_FLOOR = 30;
     const next: PriceRoute[] = sortedSpots
-      .slice(0, visibleCount)
+      .slice(0, Math.max(visibleCount, BATCH_FLOOR))
       .map((r) => ({
         origin,
         destination: r.spot.nearestAirport,
