@@ -75,11 +75,18 @@ function SkeletonCard() {
 //  - Tier 2 (prefetch): background-fetched wind for the next climatology-ranked
 //    spots up to PREFETCH_LIMIT, so sort modes (Wind Only / Wind Value) can
 //    surface a hidden champion before the user clicks Load more.
-// PREFETCH_LIMIT caps at 50 to stay inside Open-Meteo's 10k/day free per-IP
-// limit at realistic traffic (~200 sessions/day). Tunable — drop to 30 if
-// we start hitting the ceiling, or raise once we move to paid Open-Meteo.
-const PREFETCH_LIMIT = 50;
+// PREFETCH_LIMIT caps at 150 to stay inside Open-Meteo's 10k/day free per-IP
+// limit at realistic traffic (~60 sessions/day). Tunable — drop if we hit the
+// ceiling, or raise once we move to the centrally-fetched wind pipeline (v2.0).
+const PREFETCH_LIMIT = 150;
 const PAGINATION_STRIDE = 10;
+// Pool selection floor: any spot whose monthly mean wind is below this is
+// guaranteed off-season for the trip month — not worth a live-forecast fetch.
+// Replaces the old slot-cap that left global-discovery spots (Cancun, Tarifa,
+// Brazil, Cape Verde) out of the pool from origins like Montreal in May.
+// Threshold rationale: 15 kt mean ≈ 12 kt typical day = the kite minimum.
+// Should become per-sport (kite 15 / wing 12 / windsurf 18) in v2.0.
+const MIN_CLIMATOLOGY_KTS = 15;
 
 export function DealsClient(props: DealsClientProps) {
   return (
@@ -406,11 +413,21 @@ function DealsClientInner({ spots }: DealsClientProps) {
       return true;
     });
     const month = tripWindow.start.getMonth() + 1;
-    // Pool size grows past PREFETCH_LIMIT as the user clicks Load more, so
-    // newly-revealed spots can be wind-fetched on demand. Never shrinks below
-    // PREFETCH_LIMIT so Tier 2 always has spots to background-fetch.
+    const monthIdx = month - 1;
+    // Pool selection: climatology floor (quality gate) first, so the pool
+    // expresses "spots that could plausibly be windy this month" instead of
+    // "top N by historical wind". Then sort by climatology so the strongest
+    // historical candidates fetch first into Tier 1 / Tier 2. Then cap at
+    // PREFETCH_LIMIT to bound parallel fetches. Forward-compatible with the
+    // v2.0 centrally-fetched wind pipeline: when wind lives in Supabase, the
+    // same `meanWindKtsByMonth >= floor` expression keeps working.
+    const climatologyEligible = filtered.filter((s) => {
+      const meanKts = s.meanWindKtsByMonth?.[monthIdx];
+      return typeof meanKts === "number" && meanKts >= MIN_CLIMATOLOGY_KTS;
+    });
+    const climatologyRanked = rankSpotsByClimatology(climatologyEligible, month, sportMode);
     const poolSize = Math.max(visibleCount, PREFETCH_LIMIT);
-    return rankSpotsByClimatology(filtered, month, sportMode).slice(0, poolSize);
+    return climatologyRanked.slice(0, poolSize);
   }, [spots, destType, destValue, waterConditions, skillLevels, tripWindow, sportMode, visibleCount]);
 
   const candidateIds = useMemo(
