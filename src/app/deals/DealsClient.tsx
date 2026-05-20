@@ -579,14 +579,12 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const list = activeSpots.filter(matchesFilters);
     const priceOfSpot = (s: RankedSpot): number | null => {
       if (!origin) return null;
-      const k = routeKey({
-        origin,
-        destination: s.spot.nearestAirport,
-        depart: effectiveDepart,
-      });
-      const p = liftedPrices.get(k);
-      const n = p ? parseFloat(p.amount) : NaN;
-      return Number.isFinite(n) && n > 0 ? n : null;
+      // Read from PriceRegistry (canonical source — every card registers its
+      // displayed price via useRegisterPrice). Keeps windValue sort consistent
+      // with what users see on the card, regardless of whether the price came
+      // from the batch (liftedPrices) or per-card useFlightPrice fallback.
+      const v = priceMap.get(s.spot.id);
+      return typeof v === "number" ? v : null;
     };
     // Riding-time % source per spot. Three modes:
     //   - climatology fallback (no live forecast): use synthesized kiteableDaysPct.
