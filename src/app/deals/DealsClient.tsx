@@ -1115,7 +1115,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 })}
           </div>
 
-          {!loading && sortedSpots.length > visibleCount && (
+          {sortedSpots.length > visibleCount && (
             <div className="flex flex-col items-center gap-2 mt-8">
               <button
                 onClick={() => setVisibleCount((n) => n + PAGINATION_STRIDE)}
