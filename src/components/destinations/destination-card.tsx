@@ -196,6 +196,21 @@ export function DestinationCard({
     return qs ? `/spots/${best.spot.id}?${qs}` : `/spots/${best.spot.id}`;
   })();
 
+  // Skyscanner CTA fallback for when Duffel returns no inventory. Mirrors
+  // buildSkyscannerUrl in flight-api.ts (server-side). Surfacing this on
+  // the destination card means a card with no price isn't a dead "—" —
+  // user clicks straight through to real prices on Skyscanner for the
+  // exact origin/destination/dates they asked about. Without this, the
+  // /deals card was the one consumer of the unavailable-price contract
+  // that never wired the CTA, while spot-detail and roi-leaderboard did.
+  const skyscannerHref = origin && depart
+    ? (() => {
+        const fmt = (d: string) => d.slice(2).replace(/-/g, ""); // "2026-06-01" → "260601"
+        const base = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${commercialAirport.toLowerCase()}/${fmt(depart)}`;
+        return returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
+      })()
+    : null;
+
   const constituentLabel =
     spotCount === 1 ? "" : `${spotCount} spots`;
 
@@ -277,6 +292,14 @@ export function DestinationCard({
                 ? ` ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
                 : " · wind only"}
             </span>
+            <div className="flex items-baseline justify-end mt-1 sm:mt-0">
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
+                Go to spot
+                <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
+                  arrow_forward
+                </span>
+              </span>
+            </div>
           </Link>
 
           {/* Zone 2 — WIND */}
@@ -311,6 +334,14 @@ export function DestinationCard({
               {windDir ? ` · ${windDir}` : ""}
               {flag ? ` ${flag}` : ""}
             </span>
+            <div className="flex items-baseline justify-end mt-1 sm:mt-0">
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
+                Check wind
+                <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
+                  arrow_forward
+                </span>
+              </span>
+            </div>
           </Link>
 
           {/* Zone 3 — FLIGHT */}
@@ -339,13 +370,27 @@ export function DestinationCard({
               </div>
               {origin && (
                 <div className="flex items-baseline gap-1 shrink-0 sm:hidden">
-                  <span className="text-lg font-headline font-bold tabular-nums">
-                    {price && priceAmount != null
-                      ? formatCurrencyAmount(priceAmount, priceCurrency)
-                      : loading
-                        ? "…"
-                        : "—"}
-                  </span>
+                  {price && priceAmount != null ? (
+                    <span className="text-lg font-headline font-bold tabular-nums">
+                      {formatCurrencyAmount(priceAmount, priceCurrency)}
+                    </span>
+                  ) : loading ? (
+                    <span className="text-lg font-headline font-bold tabular-nums">…</span>
+                  ) : skyscannerHref ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        window.open(skyscannerHref, "_blank", "noopener,noreferrer");
+                      }}
+                      className="text-[11px] font-bold uppercase tracking-wider text-primary hover:underline cursor-pointer"
+                    >
+                      Find on Skyscanner →
+                    </button>
+                  ) : (
+                    <span className="text-lg font-headline font-bold tabular-nums">—</span>
+                  )}
                   {deal.tier !== "normal" && deal.discountPct > 0 && (
                     <span
                       className={`text-[10px] font-bold uppercase tracking-wider ${
@@ -362,13 +407,27 @@ export function DestinationCard({
               <>
                 <div className="hidden sm:flex items-baseline justify-between gap-2">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-xl font-headline font-bold">
-                      {price && priceAmount != null
-                        ? formatCurrencyAmount(priceAmount, priceCurrency)
-                        : loading
-                          ? "…"
-                          : "—"}
-                    </span>
+                    {price && priceAmount != null ? (
+                      <span className="text-xl font-headline font-bold">
+                        {formatCurrencyAmount(priceAmount, priceCurrency)}
+                      </span>
+                    ) : loading ? (
+                      <span className="text-xl font-headline font-bold">…</span>
+                    ) : skyscannerHref ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          window.open(skyscannerHref, "_blank", "noopener,noreferrer");
+                        }}
+                        className="text-xs font-bold uppercase tracking-wider text-primary hover:underline cursor-pointer"
+                      >
+                        Find on Skyscanner →
+                      </button>
+                    ) : (
+                      <span className="text-xl font-headline font-bold">—</span>
+                    )}
                     {deal.tier !== "normal" && deal.discountPct > 0 && (
                       <span
                         className={`text-[10px] font-bold uppercase tracking-wider ${
