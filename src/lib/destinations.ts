@@ -1,4 +1,4 @@
-import type { KiteSpot, CompassDirection } from "@/types";
+import type { KiteSpot, CompassDirection, RankedSpot } from "@/types";
 import { KITE_SPOTS } from "./spots-data";
 
 export interface Destination {
@@ -7,6 +7,19 @@ export interface Destination {
   primaryAirport: string;
   centroid: { lat: number; lon: number };
   country: string;
+}
+
+// Destination-level ranked view-model used by /deals once aggregation lands.
+// `best` is the constituent RankedSpot with the highest windScore — drives the
+// card's wind/Wind Value numbers. All constituents stay on `spots` so the card
+// can show "+N spots" and expand to list names. `hasTransfer` short-circuits
+// the transfer-badge check in the card.
+export interface RankedDestination {
+  destination: Destination;
+  best: RankedSpot;
+  spots: RankedSpot[];
+  hasTransfer: boolean;
+  spotCount: number;
 }
 
 const COMPASS_BUCKETS: CompassDirection[] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -136,4 +149,67 @@ export function transferSummary(dest: Destination): string {
     }
   }
   return "Direct";
+}
+
+// Canonical commercial airport for the destination. Phase 03.2 patched all
+// indirect spots so their nearestAirport now points at the commercial hub,
+// meaning the most-common nearestAirport across constituents IS the
+// destination's commercial entry point. Tie-break by alphabetical order so
+// the choice is deterministic across builds.
+export function representativeAirport(dest: Destination): string {
+  if (dest.spots.length === 0) return dest.primaryAirport;
+  const counts = new Map<string, number>();
+  for (const spot of dest.spots) {
+    const iata = spot.nearestAirport;
+    if (!iata) continue;
+    counts.set(iata, (counts.get(iata) ?? 0) + 1);
+  }
+  if (counts.size === 0) return dest.primaryAirport;
+  let bestIata = dest.primaryAirport;
+  let bestCount = -1;
+  for (const [iata, count] of counts) {
+    if (count > bestCount || (count === bestCount && iata < bestIata)) {
+      bestIata = iata;
+      bestCount = count;
+    }
+  }
+  return bestIata;
+}
+
+// Group a list of RankedSpots by destinationId, returning one RankedDestination
+// per cluster with `best` set to the constituent with the highest windScore.
+// Spots without a destinationId are dropped (they're rare pre-clustering edge
+// cases — callers can render those as degenerate single-spot destinations
+// downstream if needed). `spots` is sorted by windScore desc so the card can
+// list constituents in best-first order when the user expands the +N pill.
+export function aggregateSpotsByDestination(
+  spots: readonly RankedSpot[],
+): RankedDestination[] {
+  const grouped = new Map<string, RankedSpot[]>();
+  for (const ranked of spots) {
+    const destId = ranked.spot.destinationId;
+    if (!destId) continue;
+    const list = grouped.get(destId);
+    if (list) list.push(ranked);
+    else grouped.set(destId, [ranked]);
+  }
+
+  const destLookup = new Map(defaultDestinations().map((d) => [d.id, d]));
+
+  const result: RankedDestination[] = [];
+  for (const [destId, members] of grouped) {
+    const destination = destLookup.get(destId);
+    if (!destination) continue; // spot's destinationId references a destination not in the registry
+    const sorted = [...members].sort((a, b) => b.windScore - a.windScore);
+    const best = sorted[0];
+    const hasTransfer = sorted.some((r) => r.spot.transfer != null);
+    result.push({
+      destination,
+      best,
+      spots: sorted,
+      hasTransfer,
+      spotCount: sorted.length,
+    });
+  }
+  return result;
 }
