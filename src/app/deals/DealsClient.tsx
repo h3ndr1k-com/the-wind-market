@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind } from "@/types";
 import {
@@ -578,6 +578,30 @@ function DealsClientInner({ spots }: DealsClientProps) {
     });
   }, [rankedSpots, rideableThreshold]);
 
+  // Riding-time % per spot — single source of truth for both the sort and
+  // the per-card `ridePctOverride`. Without this hoist, the sort blended
+  // climatology+live in FLEX mode while the card displayed live-only, so
+  // the sort and the displayed stars disagreed and the visible list jumped
+  // (e.g. 2.6★ → 3.1★ → 2.7★) instead of monotonically decreasing.
+  //
+  // Three modes:
+  //   - climatology fallback (no live forecast): use synthesized kiteableDaysPct.
+  //   - FIXED-dates mode with live data: use live forecast directly. User
+  //     picked specific dates, we score those dates.
+  //   - FLEX mode with live data: blend 60% climatology + 40% live. Keeps
+  //     reliably-windy spots (Tarifa, Cumbuco, Cape Town) on top even when
+  //     the live 14-day window happens to be a temporary lull at that spot.
+  //     "Flex" means "I'm flexible, find me what's RELIABLY good" — not
+  //     "rank these by a 14-day sample that might be unusually calm."
+  const ridePctOf = useCallback((s: RankedSpot): number => {
+    if (s.forecast.length === 0) return s.kiteableDaysPct ?? 0;
+    const live = kiteableHoursPct(s.forecast, rideableThreshold);
+    const isFlexMode = !departDate || !returnDate;
+    if (!isFlexMode) return live;
+    const climatologyPct = s.spot.kiteableHoursByMonth?.[tripWindow.start.getMonth()] ?? 0;
+    return climatologyPct * 0.6 + live * 0.4;
+  }, [departDate, returnDate, tripWindow, rideableThreshold]);
+
   // Sort based on selected mode. Wind Value uses ROI = ridingPct / price,
   // so it depends on liftedPrices being populated. Spots whose price hasn't
   // resolved get raw=null and sink to the bottom — same fallback as Best
@@ -596,26 +620,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
       const key = s.spot.destinationId ?? s.spot.id;
       const v = priceMap.get(key);
       return typeof v === "number" ? v : null;
-    };
-    // Riding-time % source per spot. Three modes:
-    //   - climatology fallback (no live forecast): use synthesized kiteableDaysPct.
-    //   - FIXED-dates mode with live data: use live forecast directly. User
-    //     picked specific dates, we score those dates.
-    //   - FLEX mode with live data: blend 60% climatology + 40% live. Keeps
-    //     reliably-windy spots (Tarifa, Cumbuco, Cape Town) on top even when
-    //     the live 14-day window happens to be a temporary lull at that spot.
-    //     "Flex" means "I'm flexible, find me what's RELIABLY good" — not
-    //     "rank these by a 14-day sample that might be unusually calm."
-    const isFlexMode = !departDate || !returnDate;
-    // Relative-rank proxy for the flex-mode blend: uses kiteableHoursByMonth
-    // (hours/day, 0-24 scale) — the ordering matters, not the absolute value.
-    const climatologyPctOf = (s: RankedSpot): number =>
-      s.spot.kiteableHoursByMonth?.[tripWindow.start.getMonth()] ?? 0;
-    const ridePctOf = (s: RankedSpot): number => {
-      if (s.forecast.length === 0) return s.kiteableDaysPct ?? 0;
-      const live = kiteableHoursPct(s.forecast, rideableThreshold);
-      if (isFlexMode) return climatologyPctOf(s) * 0.6 + live * 0.4;
-      return live;
     };
     // Mirrors DestinationCard's windValue computation exactly: if a price
     // is loaded → ROI stars (ridingPct / flightCost); if not → wind-only
@@ -694,7 +698,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // searchParams ref is stable per navigation so referencing it is enough
     // to re-sort when filters change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSpots, sortMode, rideableThreshold, liftedPrices, origin, effectiveDepart, priceMap]);
+  }, [activeSpots, sortMode, ridePctOf, liftedPrices, origin, priceMap]);
 
   // Phase 03.3: aggregate per-spot ranking into per-destination cards.
   // Aggregation preserves sortedSpots order via .best (the strongest
@@ -1166,11 +1170,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                       returnDate={effectiveReturn}
                       maxPriceUsd={maxPriceUsd}
                       injectedPrice={injected}
-                      ridePctOverride={
-                        ranked.best.forecast.length > 0
-                          ? kiteableHoursPct(ranked.best.forecast, rideableThreshold)
-                          : (ranked.best.kiteableDaysPct ?? null)
-                      }
+                      ridePctOverride={ridePctOf(ranked.best)}
                     />
                   );
                 })}
