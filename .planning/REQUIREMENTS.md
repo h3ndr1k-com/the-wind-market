@@ -69,11 +69,11 @@ The current client-side wind-data + ranker stack only ranks the spots in the use
 
 Without history, the ranking is "absolute cheapest from Montreal" — every top spot is Caribbean in winter. Deal detection lifts good-value destinations everywhere.
 
-- [ ] **HIST-01**: New Supabase table `flight_price_history(origin, destination, depart, return_date, adults, currency, amount, fetched_at, source)` logs every Duffel price fetch. Migration lives in `kite-app/supabase/migrations/`. Indexed on `(origin, destination, fetched_at)`.
-- [ ] **HIST-02**: Rolling 30-day and 90-day median computed per `(origin, destination)` route. Computation is cached for 1h (recompute on read if stale). Lives in `src/lib/flight-price-history.ts`.
-- [ ] **HIST-03**: A price is flagged `isDeal: true` if `currentAmount <= MEDIAN_DEAL_THRESHOLD * rollingMedian90d` (default `MEDIAN_DEAL_THRESHOLD = 0.7`; environment-tuneable). Requires at least 5 historical samples on the route; below that, `isDeal` is `false` (no false positives during bootstrap).
-- [ ] **HIST-04**: When a destination's price is a deal, its effective Wind Value score is multiplied by `DEAL_RANK_BOOST` (default `1.20`). This bumps deals up the leaderboard but doesn't drown out genuinely strong wind. The boost is a separate parameter from the deal threshold so both can be tuned without redeploys.
-- [ ] **HIST-05**: Existing nightly Duffel warm-cache cron expanded — every destination × every beta-signup origin. Bounded by `WARM_CACHE_ROUTE_CAP` (default 500 routes/run); when the cap is hit, routes rotate (least-recently-warmed first) so coverage is eventually complete. Logs warm-set size and which routes were skipped this run.
+- [x] **HIST-01**: New Supabase table `flight_price_history(origin, destination, depart, return_date, adults, currency, amount, fetched_at, source)` logs every Duffel price fetch. Migration lives in `kite-app/supabase/migrations/`. Indexed on `(origin, destination, fetched_at)`.
+- [x] **HIST-02**: Rolling 30-day and 90-day median computed per `(origin, destination)` route. Computation is cached for 1h (recompute on read if stale). Lives in `src/lib/flight-price-history.ts`.
+- [x] **HIST-03**: A price is flagged `isDeal: true` if `currentAmount <= MEDIAN_DEAL_THRESHOLD * rollingMedian90d` (default `MEDIAN_DEAL_THRESHOLD = 0.7`; environment-tuneable). Requires at least 5 historical samples on the route; below that, `isDeal` is `false` (no false positives during bootstrap).
+- [x] **HIST-04**: When a destination's price is a deal, its effective Wind Value score is multiplied by `DEAL_RANK_BOOST` (default `1.20`). This bumps deals up the leaderboard but doesn't drown out genuinely strong wind. The boost is a separate parameter from the deal threshold so both can be tuned without redeploys.
+- [x] **HIST-05**: Existing nightly Duffel warm-cache cron expanded — every destination × every beta-signup origin. Bounded by `WARM_CACHE_ROUTE_CAP` (default 500 routes/run); when the cap is hit, routes rotate (least-recently-warmed first) so coverage is eventually complete. Logs warm-set size and which routes were skipped this run.
 
 ---
 
@@ -169,16 +169,16 @@ Maps each v2.0 requirement to its phase. Phase numbering uses the 03.1 / 03.2 / 
 | SSR-02 | Phase 03.5 | Complete |
 | SSR-03 | Phase 03.5 | Complete |
 | SSR-04 | Phase 03.5 | Complete (hook-only; DealsClient swap is tech debt) |
-| HIST-01 | Phase 03.6 | Pending |
-| HIST-02 | Phase 03.6 | Pending |
-| HIST-03 | Phase 03.6 | Pending |
-| HIST-04 | Phase 03.6 | Pending |
-| HIST-05 | Phase 03.6 | Pending |
+| HIST-01 | Phase 03.6 | Complete |
+| HIST-02 | Phase 03.6 | Complete |
+| HIST-03 | Phase 03.6 | Complete |
+| HIST-04 | Phase 03.6 | Complete |
+| HIST-05 | Phase 03.6 | Complete |
 
 **Coverage:**
 - v2.0 requirements: 25 total
-- Complete: 20 (DEST-01..04, XFER-01..04, DUI-01..04, DDP-01..04, SSR-01..04)
-- Pending: 5
+- Complete: 25 (DEST-01..04, XFER-01..04, DUI-01..04, DDP-01..04, SSR-01..04, HIST-01..05)
+- Pending: 0
 - Unmapped: 0 ✓
 
 Categories: DEST (4) · XFER (4) · DUI (4) · DDP (4) · SSR (4) · HIST (5).

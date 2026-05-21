@@ -199,10 +199,11 @@ Reorganise the product from spot-first to destination-first. Surface the real-wo
 
 **Requirements covered:** HIST-01, HIST-02, HIST-03, HIST-04, HIST-05
 
+**Status:** complete (2026-05-21) — substrate live; needs migration apply + vercel.json cron config + DestinationCard Deal badge UI (depends on Phase 03.5 swap-over)
 **Plans:** 3
-- [ ] 03.6-01 `flight_price_history` table + migration + write-on-every-fetch logging (HIST-01)
-- [ ] 03.6-02 Rolling median computation + `isDeal` flag + cache layer (HIST-02, HIST-03)
-- [ ] 03.6-03 Deal-flag rank boost in `rankDestinations` + warm-cache cron expansion (HIST-04, HIST-05)
+- [x] 03.6-01 `flight_price_history` table + migration + write-on-every-fetch logging (HIST-01)
+- [x] 03.6-02 Rolling median computation + `isDeal` flag + cache layer (HIST-02, HIST-03)
+- [x] 03.6-03 Deal-flag rank boost in `rankDestinations` + warm-cache cron expansion (HIST-04, HIST-05)
 
 **Deliverables:**
 - `flight_price_history` Supabase table + migration in `supabase/migrations/`
