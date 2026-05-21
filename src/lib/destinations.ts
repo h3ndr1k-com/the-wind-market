@@ -1,5 +1,6 @@
 import type { KiteSpot, CompassDirection, RankedSpot } from "@/types";
 import { KITE_SPOTS } from "./spots-data";
+import { SPOT_DIRECTIONS } from "./spot-directions";
 
 export interface Destination {
   id: string;
@@ -107,8 +108,13 @@ export function bestSpotForCurrentWind(
   windDirDeg: number,
 ): KiteSpot | null {
   const direction = degreesToCompass(windDirDeg);
+  // Wind directions are derived from OSM coastlines and live in the
+  // SPOT_DIRECTIONS map (keyed by spot.id), NOT on the KiteSpot type field.
+  // Falls back to the type field if a spot ever gets it populated there directly.
   for (const spot of dest.spots) {
-    if (spot.usableDirections?.includes(direction)) return spot;
+    const osm = SPOT_DIRECTIONS[spot.id];
+    const usable = osm?.usableDirections ?? spot.usableDirections;
+    if (usable?.includes(direction)) return spot;
   }
   return null;
 }
