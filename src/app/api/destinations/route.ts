@@ -13,7 +13,11 @@ import { buildDestinations, representativeAirport } from "@/lib/destinations";
 import { rankDestinations, calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 import { getCachedPrice } from "@/lib/flight-cache";
-import { getRollingMedian, isDeal as priceIsDeal } from "@/lib/flight-price-history";
+import {
+  getRollingMedian,
+  isDeal as priceIsDeal,
+  DEAL_RANK_BOOST,
+} from "@/lib/flight-price-history";
 
 export const dynamic = "force-dynamic";
 
@@ -172,11 +176,20 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     };
   });
 
-  // Apply sort mode (rankDestinations already sorted by wind-value-ish
-  // tripScore so the wind-value branch is a no-op; wind-only and best-price
-  // re-sort here).
+  // Apply sort mode. wind-value re-sorts by windValueStars × deal boost so
+  // routes flagged isDeal=true rise. Boost is internal — the wire payload
+  // keeps the raw windValueStars so the client shows an honest rating.
   let sorted = enriched;
-  if (q.sort === "wind-only") {
+  if (q.sort === "wind-value") {
+    sorted = [...enriched].sort((a, b) => {
+      const aBoost = a.isDeal ? DEAL_RANK_BOOST : 1;
+      const bBoost = b.isDeal ? DEAL_RANK_BOOST : 1;
+      const aBoosted = a.windValueStars * aBoost;
+      const bBoosted = b.windValueStars * bBoost;
+      if (aBoosted !== bBoosted) return bBoosted - aBoosted;
+      return b.kiteableDaysPct - a.kiteableDaysPct;
+    });
+  } else if (q.sort === "wind-only") {
     sorted = [...enriched].sort((a, b) => b.kiteableDaysPct - a.kiteableDaysPct);
   } else if (q.sort === "best-price") {
     sorted = [...enriched].sort((a, b) => {

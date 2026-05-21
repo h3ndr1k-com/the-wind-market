@@ -23,8 +23,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { rankSpotsByClimatology } from "@/lib/scoring";
 import { fetchCheapestPrice } from "@/lib/flight-api";
-import { setCachedPrice, type RouteKey } from "@/lib/flight-cache";
+import { setCachedPrice, type RouteKey, routeKey } from "@/lib/flight-cache";
 import { createServiceClient } from "@/lib/supabase/server";
+import { buildDestinations, representativeAirport } from "@/lib/destinations";
 import type { KiteSpot } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,15 @@ const MAX_ORIGINS = 10;
 const TOP_SPOTS_PER_MONTH = 30;
 const HARD_ROUTE_CAP = 200;
 const REQUEST_DELAY_MS = 200;
+// Phase 03.6 HIST-05: expand warm coverage from top-30 destinations to all
+// destinations × all beta-signup origins. Cap per-run at WARM_CACHE_ROUTE_CAP
+// (default 500). When the cap binds, rotate by least-recently-warmed so
+// coverage is eventually complete across runs.
+const WARM_CACHE_ROUTE_CAP: number = (() => {
+  const env = parseInt(process.env.WARM_CACHE_ROUTE_CAP ?? "", 10);
+  if (Number.isFinite(env) && env > 0) return env;
+  return 500;
+})();
 
 function authorized(request: NextRequest): boolean {
   const secret = process.env.CRON_SECRET;
@@ -172,6 +182,20 @@ async function resolveOrigins(): Promise<string[]> {
   }
 }
 
+// Phase 03.6 HIST-05: returns every destination's representative airport
+// across the full clustered destination pool (~250-300 IATAs). Replaces
+// the top-30 climatology-ranked slice when ?expanded=1 is set on the
+// warm-prices request.
+function resolveAllDestinationAirports(): string[] {
+  const seen = new Set<string>();
+  for (const dest of buildDestinations()) {
+    const iata = representativeAirport(dest)?.toUpperCase().trim();
+    if (!iata) continue;
+    seen.add(iata);
+  }
+  return Array.from(seen);
+}
+
 // Combines top-N spots by climatology for current + next month, dedups by
 // nearestAirport, drops spots without a nearestAirport.
 function resolveDestinations(today: Date): KiteSpot[] {
@@ -228,6 +252,62 @@ function buildRoutePlan(
   return plan;
 }
 
+// Phase 03.6 HIST-05: read recency of every candidate route from the L2
+// flight_price_cache and return them sorted least-recently-warmed first.
+// Routes with no cache entry sort first (epoch=0). When WARM_CACHE_ROUTE_CAP
+// caps the per-run plan, this guarantees eventual coverage across runs.
+async function sortByLeastRecentlyWarmed(
+  candidates: RoutePlan[],
+): Promise<RoutePlan[]> {
+  if (candidates.length === 0) return candidates;
+  try {
+    const supabase = createServiceClient();
+    const keys = candidates.map((r) =>
+      routeKey({
+        origin: r.origin,
+        destination: r.destination,
+        depart: r.depart,
+        returnDate: r.returnDate,
+      }),
+    );
+    // Single round-trip — fetch fetched_at for all candidate keys.
+    const { data, error } = await supabase
+      .from("flight_price_cache")
+      .select("route_key, fetched_at")
+      .in("route_key", keys);
+    if (error) {
+      console.warn(`[warm-prices] recency_lookup_error msg=${error.message}`);
+      return candidates;
+    }
+    const recencyMap = new Map<string, number>();
+    for (const row of data ?? []) {
+      const r = row as { route_key: string; fetched_at: string };
+      recencyMap.set(r.route_key, new Date(r.fetched_at).getTime());
+    }
+    return [...candidates].sort((a, b) => {
+      const ak = routeKey({
+        origin: a.origin,
+        destination: a.destination,
+        depart: a.depart,
+        returnDate: a.returnDate,
+      });
+      const bk = routeKey({
+        origin: b.origin,
+        destination: b.destination,
+        depart: b.depart,
+        returnDate: b.returnDate,
+      });
+      const aTime = recencyMap.get(ak) ?? 0;
+      const bTime = recencyMap.get(bk) ?? 0;
+      return aTime - bTime;
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "unknown";
+    console.warn(`[warm-prices] recency_lookup_exception msg=${msg}`);
+    return candidates;
+  }
+}
+
 async function handle(request: NextRequest): Promise<NextResponse> {
   if (!authorized(request)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -237,12 +317,40 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   const url = new URL(request.url);
   const limitParam = url.searchParams.get("limit");
   const userLimit = limitParam ? Math.max(0, parseInt(limitParam, 10) || 0) : null;
-  const effectiveLimit = userLimit ? Math.min(userLimit, HARD_ROUTE_CAP) : HARD_ROUTE_CAP;
+  // Phase 03.6 HIST-05: ?expanded=1 widens the destination pool from the
+  // top-30 climatology slice to the full 250-300 destination cluster, and
+  // raises the per-run cap to WARM_CACHE_ROUTE_CAP (default 500). Rotation
+  // by least-recently-warmed (read from flight_price_cache.fetched_at) so
+  // coverage is eventually complete across consecutive cron runs.
+  const expanded = url.searchParams.get("expanded") === "1";
+  const baseHardCap = expanded ? WARM_CACHE_ROUTE_CAP : HARD_ROUTE_CAP;
+  const effectiveLimit = userLimit ? Math.min(userLimit, baseHardCap) : baseHardCap;
 
   const today = new Date();
   const origins = await resolveOrigins();
-  const destinations = resolveDestinations(today);
-  const fullPlan = buildRoutePlan(origins, destinations, today);
+  let fullPlan: RoutePlan[];
+  if (expanded) {
+    const destAirports = resolveAllDestinationAirports();
+    // Build a flat plan for every (origin, dest) pair using the short-horizon
+    // X window only (today+7 → today+14). Skips the per-spot peak Z window
+    // because the expanded mode has no per-spot climatology context.
+    const departIso = formatYmd(addDays(today, 7));
+    const returnIso = formatYmd(addDays(today, 14));
+    const candidates: RoutePlan[] = [];
+    for (const origin of origins) {
+      for (const dest of destAirports) {
+        if (dest === origin) continue;
+        candidates.push({ origin, destination: dest, depart: departIso, returnDate: returnIso });
+      }
+    }
+    // Rotation: order by least-recently-warmed first. Routes never warmed
+    // come first (fetched_at = epoch). The flight_price_cache.fetched_at
+    // column is our recency signal.
+    fullPlan = await sortByLeastRecentlyWarmed(candidates);
+  } else {
+    const destinations = resolveDestinations(today);
+    fullPlan = buildRoutePlan(origins, destinations, today);
+  }
   const plan = fullPlan.slice(0, effectiveLimit);
 
   let succeeded = 0;
@@ -287,10 +395,12 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     attempted: plan.length,
     succeeded,
     failed,
+    skipped: fullPlan.length - plan.length, // rotation backlog for next run
     durationMs: Date.now() - startedAt,
     plannedTotal: fullPlan.length,
     origins: origins.length,
-    destinations: destinations.length,
+    expanded,
+    cap: effectiveLimit,
     // First few routes that ran — handy for verifying the planner in dev.
     samples: plan.slice(0, 5),
   });
