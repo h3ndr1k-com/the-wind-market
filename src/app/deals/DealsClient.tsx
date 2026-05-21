@@ -319,16 +319,29 @@ function DealsClientInner({ spots }: DealsClientProps) {
 
   // Build the trip window:
   //   fixed dates → [depart, return]
-  //   flex mode   → [today+3, today+3+trip_len]
-  //   neither     → [today+3, today+3+3]  ("right now" → 3-day outlook
-  //                                         after packing buffer)
-  // The +3 day departure buffer is the minimum lead time a kiter needs
-  // to actually pack and fly out — searching with today as departure
-  // produced impossible flight options.
-  const FLEX_DEPARTURE_BUFFER_DAYS = 3;
+  //   flex mode   → [today+30, today+30+trip_len]
+  //   neither     → [today+30, today+37]  (1-week trip 30 days out)
+  // The +30 day default depart is a deliberate match for Duffel inventory:
+  // live-token coverage is thin within ~14 days for many thin-route
+  // destinations (e.g. YUL→BON returns no_results at +3/+7/+14 but works
+  // at +30/+60/+90). 30 days also matches typical kite-trip planning
+  // lead time. Users who want sooner can override via the date picker.
+  //
+  // Side effect: in default mode, tripWindow.start > forecast horizon
+  // (14 days), so the page switches to climatology ranking (historical
+  // wind averages for the trip month). That's the right signal for a
+  // 30-day-out trip — live forecasts don't extend that far anyway.
+  const FLEX_DEFAULT_DEPART_DAYS = 30;
+  const FLEX_DEFAULT_TRIP_LEN = 7;
+  // Earliest sensible wind-forecast start. Decoupled from the trip default
+  // because the wind window MUST stay grounded in the live-forecast horizon
+  // (today + ~14 days max). Bumping it in lockstep with FLEX_DEFAULT_DEPART_DAYS
+  // would invert the window (start>end) and zero out every spot.
+  const WIND_FORECAST_START_DAYS = 3;
   // tripWindow = the FLIGHT window. Drives flight-price lookups and the
   // climatology month. In flex mode it's a trip_len-day stretch starting
-  // today+3 (buffer for packing). In fixed mode it's the user's chosen dates.
+  // today+30 (matches Duffel inventory horizon + typical planning lead time).
+  // In fixed mode it's the user's chosen dates.
   const tripWindow = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -336,9 +349,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
       return { start: departDate, end: returnDate };
     }
     const start = new Date(today);
-    start.setDate(start.getDate() + FLEX_DEPARTURE_BUFFER_DAYS);
+    start.setDate(start.getDate() + FLEX_DEFAULT_DEPART_DAYS);
     const tripLenParam = searchParams.get("trip_len");
-    const days = tripLenParam ? Math.max(1, Number(tripLenParam)) : 3;
+    const days = tripLenParam ? Math.max(1, Number(tripLenParam)) : FLEX_DEFAULT_TRIP_LEN;
     const end = new Date(start);
     end.setDate(end.getDate() + days);
     return { start, end };
@@ -346,11 +359,12 @@ function DealsClientInner({ spots }: DealsClientProps) {
 
   // windWindow = the WIND-RANKING window. In FIXED mode this matches
   // tripWindow (user picked specific dates → rank wind for those dates).
-  // In FLEX mode we widen to the full forecast horizon (today+3 → today+15)
+  // In FLEX mode we widen to the full live-forecast horizon (today+3 → today+15)
   // so the kiter sees "is this spot windy anywhere in the next 2 weeks?"
   // not "is this spot windy in a specific 3-day lull I happened to land on?".
-  // Without this, a 3-day calm patch at Bonaire would show 0 kts on the card
-  // even though the surrounding fortnight is solid trade winds.
+  // Note: with the 30-day flight default the page enters climatology mode
+  // (see beyondHorizonInfo below) and this window is unused — but kept
+  // consistent for any code path that needs a live-forecast horizon.
   const windWindow = useMemo(() => {
     if (departDate && returnDate) {
       return { start: departDate, end: returnDate };
@@ -358,7 +372,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const start = new Date(today);
-    start.setDate(start.getDate() + FLEX_DEPARTURE_BUFFER_DAYS);
+    start.setDate(start.getDate() + WIND_FORECAST_START_DAYS);
     const end = new Date(today);
     end.setDate(end.getDate() + 15); // up to forecast horizon (16-day API minus 1 for safety)
     return { start, end };
