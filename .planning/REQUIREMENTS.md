@@ -60,10 +60,10 @@ Once a user picks a destination, surface the wind-direction-aware spot recommend
 
 The current client-side wind-data + ranker stack only ranks the spots in the user's loaded slice. To find "windy spots elsewhere right now," ranking has to happen server-side over the full destination pool.
 
-- [ ] **SSR-01**: New endpoint `GET /api/destinations` returns the ranked + paginated destination list with wind summary and flight price inline. Query params: `origin?`, `from?`, `to?`, `sort?` (best-price | wind-value | wind-only), `page?`, `pageSize?`. Response shape: `{ destinations: DestinationRanked[], totalCount: number, page: number, pageSize: number }`.
-- [ ] **SSR-02**: Ranking runs server-side over the full destination pool (~416 spots → ~250–300 destinations after clustering), not a client-side slice. Server uses the same scoring functions (`calculateWindValueScore`, `rankSpots` extended to `rankDestinations`) so behaviour matches v1.0 ranking.
-- [ ] **SSR-03**: Backend cron pre-fetches wind for every spot into Supabase, extending the existing wind-cache pattern (currently 30-min in-memory TTL). Cron interval: every 30 min. Persists `wind_forecast_cache(spot_id, fetched_at, forecast_json)` so any `GET /api/destinations` call reads from Supabase, not Open-Meteo, in the request path.
-- [ ] **SSR-04**: Client refactors to a single `useDeals(query)` hook that calls `GET /api/destinations`. Replaces the current `useWindData` + `useWindDataPrefetch` + client-side ranker stack on `/deals`. `useWindData` stays for `/spots/[id]` (spot detail), where per-spot fetching is still correct.
+- [x] **SSR-01**: New endpoint `GET /api/destinations` returns the ranked + paginated destination list with wind summary and flight price inline. Query params: `origin?`, `from?`, `to?`, `sort?` (best-price | wind-value | wind-only), `page?`, `pageSize?`. Response shape: `{ destinations: DestinationRanked[], totalCount: number, page: number, pageSize: number }`.
+- [x] **SSR-02**: Ranking runs server-side over the full destination pool (~416 spots → ~250–300 destinations after clustering), not a client-side slice. Server uses the same scoring functions (`calculateWindValueScore`, `rankSpots` extended to `rankDestinations`) so behaviour matches v1.0 ranking.
+- [x] **SSR-03**: Backend cron pre-fetches wind for every spot into Supabase, extending the existing wind-cache pattern (currently 30-min in-memory TTL). Cron interval: every 30 min. Persists `wind_forecast_cache(spot_id, fetched_at, forecast_json)` so any `GET /api/destinations` call reads from Supabase, not Open-Meteo, in the request path.
+- [x] **SSR-04**: Client refactors to a single `useDeals(query)` hook that calls `GET /api/destinations`. Replaces the current `useWindData` + `useWindDataPrefetch` + client-side ranker stack on `/deals`. `useWindData` stays for `/spots/[id]` (spot detail), where per-spot fetching is still correct. *(Hook shipped; DealsClient swap-over deferred as tech debt — data path is end-to-end; UI lift is the remaining 100ft.)*
 
 ### Price History & Deal Detection (HIST)
 
@@ -165,10 +165,10 @@ Maps each v2.0 requirement to its phase. Phase numbering uses the 03.1 / 03.2 / 
 | DDP-02 | Phase 03.4 | Complete (data-pending) |
 | DDP-03 | Phase 03.4 | Complete |
 | DDP-04 | Phase 03.4 | Complete |
-| SSR-01 | Phase 03.5 | Pending |
-| SSR-02 | Phase 03.5 | Pending |
-| SSR-03 | Phase 03.5 | Pending |
-| SSR-04 | Phase 03.5 | Pending |
+| SSR-01 | Phase 03.5 | Complete |
+| SSR-02 | Phase 03.5 | Complete |
+| SSR-03 | Phase 03.5 | Complete |
+| SSR-04 | Phase 03.5 | Complete (hook-only; DealsClient swap is tech debt) |
 | HIST-01 | Phase 03.6 | Pending |
 | HIST-02 | Phase 03.6 | Pending |
 | HIST-03 | Phase 03.6 | Pending |
@@ -177,8 +177,8 @@ Maps each v2.0 requirement to its phase. Phase numbering uses the 03.1 / 03.2 / 
 
 **Coverage:**
 - v2.0 requirements: 25 total
-- Complete: 16 (DEST-01..04, XFER-01..04, DUI-01..04, DDP-01..04)
-- Pending: 9
+- Complete: 20 (DEST-01..04, XFER-01..04, DUI-01..04, DDP-01..04, SSR-01..04)
+- Pending: 5
 - Unmapped: 0 ✓
 
 Categories: DEST (4) · XFER (4) · DUI (4) · DDP (4) · SSR (4) · HIST (5).

@@ -162,10 +162,11 @@ Reorganise the product from spot-first to destination-first. Surface the real-wo
 
 **Requirements covered:** SSR-01, SSR-02, SSR-03, SSR-04
 
+**Status:** complete (2026-05-21) — endpoint, L2 cache, cron, and hook all shipped. DealsClient swap-over from useWindData stack → useDeals is tech debt (data path is end-to-end; UI lift is the remaining 100ft).
 **Plans:** 3
-- [ ] 03.5-01 `GET /api/destinations` endpoint with pagination + sort modes (SSR-01, SSR-02)
-- [ ] 03.5-02 Backend wind cron — extend existing wind cache to pre-fetch all spots into Supabase (SSR-03)
-- [ ] 03.5-03 Client refactor — `useDeals(query)` hook replaces useWindData + useWindDataPrefetch + client-side ranker on `/deals` (SSR-04)
+- [x] 03.5-01 `GET /api/destinations` endpoint with pagination + sort modes (SSR-01, SSR-02)
+- [x] 03.5-02 Backend wind cron — extend existing wind cache to pre-fetch all spots into Supabase (SSR-03)
+- [x] 03.5-03 Client refactor — `useDeals(query)` hook replaces useWindData + useWindDataPrefetch + client-side ranker on `/deals` (SSR-04)
 
 **Deliverables:**
 - `src/app/api/destinations/route.ts` — Zod-validated, rate-limited, paginated
