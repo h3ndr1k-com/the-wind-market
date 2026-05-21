@@ -1,0 +1,121 @@
+import type { KiteSpot, CompassDirection } from "@/types";
+import { KITE_SPOTS } from "./spots-data";
+
+export interface Destination {
+  id: string;
+  spots: KiteSpot[];
+  primaryAirport: string;
+  centroid: { lat: number; lon: number };
+  country: string;
+}
+
+const COMPASS_BUCKETS: CompassDirection[] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+export function degreesToCompass(deg: number): CompassDirection {
+  const normalized = (((deg % 360) + 360) % 360 + 22.5) % 360;
+  return COMPASS_BUCKETS[Math.floor(normalized / 45)];
+}
+
+function mostCommon<T>(values: readonly T[]): T {
+  const counts = new Map<T, number>();
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+  let bestValue = values[0];
+  let bestCount = -1;
+  for (const [v, c] of counts) {
+    if (c > bestCount) {
+      bestCount = c;
+      bestValue = v;
+    }
+  }
+  return bestValue;
+}
+
+function buildFromSpots(spots: readonly KiteSpot[]): Destination[] {
+  const grouped = new Map<string, KiteSpot[]>();
+  for (const spot of spots) {
+    if (!spot.destinationId) continue;
+    const list = grouped.get(spot.destinationId);
+    if (list) list.push(spot);
+    else grouped.set(spot.destinationId, [spot]);
+  }
+
+  const destinations: Destination[] = [];
+  for (const [id, constituent] of grouped) {
+    const latSum = constituent.reduce((acc, s) => acc + s.lat, 0);
+    const lonSum = constituent.reduce((acc, s) => acc + s.lon, 0);
+    destinations.push({
+      id,
+      spots: constituent,
+      primaryAirport: constituent[0].nearestAirport,
+      centroid: { lat: latSum / constituent.length, lon: lonSum / constituent.length },
+      country: mostCommon(constituent.map((s) => s.country)),
+    });
+  }
+  return destinations;
+}
+
+let cachedDefault: Destination[] | null = null;
+let cachedDefaultBySpot: Map<string, Destination> | null = null;
+let cachedSkipWarned = false;
+
+function defaultDestinations(): Destination[] {
+  if (cachedDefault) return cachedDefault;
+  cachedDefault = buildFromSpots(KITE_SPOTS);
+  cachedDefaultBySpot = new Map();
+  for (const dest of cachedDefault) {
+    for (const spot of dest.spots) cachedDefaultBySpot.set(spot.id, dest);
+  }
+  if (!cachedSkipWarned) {
+    const skipped = KITE_SPOTS.filter((s) => !s.destinationId);
+    if (skipped.length > 0) {
+      console.warn(
+        `[destinations] ${skipped.length} spot(s) skipped (missing destinationId): ${skipped
+          .map((s) => s.id)
+          .join(", ")}`,
+      );
+    }
+    cachedSkipWarned = true;
+  }
+  return cachedDefault;
+}
+
+export function buildDestinations(spots?: readonly KiteSpot[]): Destination[] {
+  if (!spots || spots === KITE_SPOTS) return defaultDestinations();
+  return buildFromSpots(spots);
+}
+
+export function destinationForSpot(spotId: string): Destination | null {
+  defaultDestinations();
+  return cachedDefaultBySpot?.get(spotId) ?? null;
+}
+
+export function bestSpotForCurrentWind(
+  dest: Destination,
+  windDirDeg: number,
+): KiteSpot | null {
+  const direction = degreesToCompass(windDirDeg);
+  for (const spot of dest.spots) {
+    if (spot.usableDirections?.includes(direction)) return spot;
+  }
+  return null;
+}
+
+export function bestWindAcrossSpots<T>(
+  dest: Destination,
+  metric: (spot: KiteSpot) => T | null | undefined,
+  compare: (a: T, b: T) => number = (a, b) => (a as number) - (b as number) > 0 ? -1 : 1,
+): { spot: KiteSpot; value: T } | null {
+  let best: { spot: KiteSpot; value: T } | null = null;
+  for (const spot of dest.spots) {
+    const value = metric(spot);
+    if (value === null || value === undefined) continue;
+    if (best === null || compare(value, best.value) < 0) {
+      best = { spot, value };
+    }
+  }
+  return best;
+}
+
+export function transferSummary(_dest: Destination): string {
+  return "Direct";
+}
