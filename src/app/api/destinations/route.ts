@@ -13,6 +13,7 @@ import { buildDestinations, representativeAirport } from "@/lib/destinations";
 import { rankDestinations, calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 import { getCachedPrice } from "@/lib/flight-cache";
+import { getRollingMedian, isDeal as priceIsDeal } from "@/lib/flight-price-history";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,9 @@ interface DestinationRanked {
   flightPriceCurrency: string | null;
   windValueStars: number;
   constituentSpotIds: string[];
+  isDeal: boolean;
+  median90d: number | null;
+  median90dSampleCount: number;
 }
 
 function isoToday(): string {
@@ -104,27 +108,33 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     q.sport,
   );
 
-  // Hydrate flight prices from the L2 cache (warmed by the cron). On cache
-  // miss we report null — the client doesn't block on flights, it shows the
-  // wind metrics and the price chip stays "—" until the cron fills it.
-  const priceLookups = q.origin
+  // Hydrate flight prices + rolling medians in parallel. On cache miss the
+  // price is null (cron fills it); without a price we don't compute a median
+  // (no use case — isDeal needs an amount to compare).
+  const enrichmentLookups = q.origin
     ? await Promise.all(
         rankedDestinations.map(async (rd) => {
           const dest = representativeAirport(rd.destination);
-          const cached = await getCachedPrice({
-            origin: q.origin!,
-            destination: dest,
-            depart: fromIso,
-            returnDate: toIso,
-          });
-          return cached;
+          const [cached, median] = await Promise.all([
+            getCachedPrice({
+              origin: q.origin!,
+              destination: dest,
+              depart: fromIso,
+              returnDate: toIso,
+            }),
+            getRollingMedian(q.origin!, dest, 90),
+          ]);
+          return { cached, median };
         }),
       )
-    : rankedDestinations.map(() => null);
+    : rankedDestinations.map(() => ({
+        cached: null,
+        median: { median: null, sampleCount: 0 },
+      }));
 
-  // Map rankedDestinations + price lookups → DestinationRanked rows.
+  // Map rankedDestinations + price/median lookups → DestinationRanked rows.
   const enriched: DestinationRanked[] = rankedDestinations.map((rd, i) => {
-    const price = priceLookups[i];
+    const { cached: price, median } = enrichmentLookups[i];
     const priceAmount = price ? parseFloat(price.amount) : null;
     const ridePct =
       rd.best.forecast.length > 0
@@ -136,6 +146,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       estimatedFlightCost: priceAmount ?? null,
       kiteableDaysPct: rd.best.kiteableDaysPct,
     });
+    const dealFlag =
+      priceAmount != null
+        ? priceIsDeal(priceAmount, median.median, median.sampleCount)
+        : false;
     return {
       id: rd.destination.id,
       name: rd.best.spot.name,
@@ -152,6 +166,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       flightPriceCurrency: price?.currency ?? null,
       windValueStars: wvs.stars,
       constituentSpotIds: rd.spots.map((r) => r.spot.id),
+      isDeal: dealFlag,
+      median90d: median.median,
+      median90dSampleCount: median.sampleCount,
     };
   });
 

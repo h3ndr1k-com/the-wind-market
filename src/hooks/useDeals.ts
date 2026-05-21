@@ -22,9 +22,12 @@ export interface DestinationRanked {
   flightPriceCurrency: string | null;
   windValueStars: number;
   constituentSpotIds: string[];
-  // Reserved for Phase 03.6 — present on the wire when the destination's
-  // price is below the rolling-median deal threshold.
-  isDeal?: boolean;
+  // Phase 03.6 — true when current price is below the rolling 90-day
+  // median by MEDIAN_DEAL_THRESHOLD (default 0.7) AND the route has at
+  // least 5 historical samples.
+  isDeal: boolean;
+  median90d: number | null;
+  median90dSampleCount: number;
 }
 
 export interface UseDealsQuery {
