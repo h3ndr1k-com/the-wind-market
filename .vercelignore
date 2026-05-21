@@ -2,9 +2,6 @@
 # The deployed app reads only src/lib/spots-data.ts; everything in scripts/
 # and data/ is dev-only tooling that regenerates that file from the XLSX.
 scripts/
-# Exception: check-icon-names.mjs is invoked by `npm run prebuild`, so it
-# MUST ship with the build or Vercel fails on `Cannot find module …`.
-!scripts/check-icon-names.mjs
 data/
 .tmp/
 .planning/

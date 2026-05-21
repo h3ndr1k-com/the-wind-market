@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "prebuild": "npm run check:icons",
+    "prebuild": "if [ -z \"$VERCEL\" ]; then npm run check:icons; fi",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
