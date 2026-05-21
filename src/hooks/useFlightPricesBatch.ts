@@ -49,7 +49,21 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
     let cancelled = false;
     setPending(routes.length);
 
-    routes.forEach(async (r) => {
+    // Concurrency-limited worker pool. The previous code fanned out 30+
+    // /api/flights/price requests in parallel, which on a cold L2 cache
+    // meant 30 concurrent Duffel calls hitting their burst limit. Some
+    // would 429, the route handler cached the failure as `api_error` for
+    // 5 minutes, and the affected cards rendered "—" for that window —
+    // even though Duffel actually has inventory for those routes.
+    //
+    // 6 workers is a pragmatic balance: most requests hit L2 (instant) so
+    // total wall time for 30 routes is dominated by the ~5-10 fresh Duffel
+    // calls. Spreading those over time keeps every individual call under
+    // Duffel's burst threshold.
+    const CONCURRENCY = 6;
+    const queue: PriceRoute[] = [...routes];
+
+    const processRoute = async (r: PriceRoute) => {
       const key = routeKey(r);
       try {
         if (!r.origin || !r.destination || !r.depart) {
@@ -107,7 +121,18 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
       } finally {
         if (!cancelled) setPending((n) => n - 1);
       }
-    });
+    };
+
+    // Spawn N workers; each drains the queue until empty.
+    for (let i = 0; i < Math.min(CONCURRENCY, routes.length); i++) {
+      (async () => {
+        while (!cancelled) {
+          const r = queue.shift();
+          if (!r) return;
+          await processRoute(r);
+        }
+      })();
+    }
 
     return () => {
       cancelled = true;
