@@ -60,9 +60,10 @@ Reorganise the product from spot-first to destination-first. Surface the real-wo
 
 **Requirements covered:** XFER-01, XFER-02, XFER-03, XFER-04
 
+**Status:** complete (2026-05-20)
 **Plans:** 2
-- [ ] 03.2-01 Transfer type + UI badge on SpotDealCard + spot detail trip line
-- [ ] 03.2-02 IATA audit + spot data patch (~20–50 spots: Bequia, Union Island, Dakhla, others surfaced by Duffel-inventory check)
+- [x] 03.2-01 Transfer type + UI badge on SpotDealCard + spot detail trip line
+- [x] 03.2-02 IATA audit + spot data patch (~20–50 spots: Bequia, Union Island, Dakhla, others surfaced by Duffel-inventory check)
 
 **Deliverables:**
 - `KiteSpot.transfer?` field on the type with `mode`, `approxDurationHours`, `approxCostUsd`, `notes`

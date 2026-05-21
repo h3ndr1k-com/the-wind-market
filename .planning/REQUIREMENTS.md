@@ -33,10 +33,10 @@ The data layer. Without this, none of the UI changes have anything to render aga
 
 Tiny island airports (BQU, UNI, VIL, REL) don't return Duffel prices because there's no ticketable inventory. The realistic trip is `fly to nearest hub → ferry/drive`. Encode that.
 
-- [ ] **XFER-01**: `KiteSpot` type gains an optional `transfer?: { fromAirport: string; toSpot: string; mode: 'ferry' | 'drive' | 'flight' | 'taxi'; approxDurationHours?: number; approxCostUsd?: number; notes?: string }` field.
-- [ ] **XFER-02**: Spot audit — ~20–50 spots whose current `nearestAirport` returns no Duffel inventory are patched: `nearestAirport` is changed to the commercial hub (the airport you'd actually buy a ticket to), and `transfer` describes the local leg. Examples to patch: Bequia (BQU → BGI + 1h ferry), Union Island (UNI → SVD + ferry), Dakhla (VIL → CMN/AGA + 9h drive). Source list comes from a Duffel-inventory check across all 363 spots.
-- [ ] **XFER-03**: `/deals` SpotDealCard / DestinationCard renders a `+1h ferry` (or `+9h drive`, etc.) badge when any constituent spot has a transfer. Badge is small, muted, beneath the price.
-- [ ] **XFER-04**: Spot detail page shows the full trip plan as a one-liner: "Fly to BGI, 1h ferry to Bequia (~$35)". Sits adjacent to the FlightPriceChip.
+- [x] **XFER-01**: `KiteSpot` type gains an optional `transfer?: { fromAirport: string; toSpot: string; mode: 'ferry' | 'drive' | 'flight' | 'taxi'; approxDurationHours?: number; approxCostUsd?: number; notes?: string }` field.
+- [x] **XFER-02**: Spot audit — ~20–50 spots whose current `nearestAirport` returns no Duffel inventory are patched: `nearestAirport` is changed to the commercial hub (the airport you'd actually buy a ticket to), and `transfer` describes the local leg. Examples to patch: Bequia (BQU → BGI + 1h ferry), Union Island (UNI → SVD + ferry), Dakhla (VIL → CMN/AGA + 9h drive). Source list comes from a Duffel-inventory check across all 363 spots.
+- [x] **XFER-03**: `/deals` SpotDealCard / DestinationCard renders a `+1h ferry` (or `+9h drive`, etc.) badge when any constituent spot has a transfer. Badge is small, muted, beneath the price.
+- [x] **XFER-04**: Spot detail page shows the full trip plan as a one-liner: "Fly to BGI, 1h ferry to Bequia (~$35)". Sits adjacent to the FlightPriceChip.
 
 ### Destination UI on /deals (DUI)
 
@@ -153,10 +153,10 @@ Maps each v2.0 requirement to its phase. Phase numbering uses the 03.1 / 03.2 / 
 | DEST-02 | Phase 03.1 | Complete |
 | DEST-03 | Phase 03.1 | Complete |
 | DEST-04 | Phase 03.1 | Complete |
-| XFER-01 | Phase 03.2 | Pending |
-| XFER-02 | Phase 03.2 | Pending |
-| XFER-03 | Phase 03.2 | Pending |
-| XFER-04 | Phase 03.2 | Pending |
+| XFER-01 | Phase 03.2 | Complete |
+| XFER-02 | Phase 03.2 | Complete |
+| XFER-03 | Phase 03.2 | Complete |
+| XFER-04 | Phase 03.2 | Complete |
 | DUI-01 | Phase 03.3 | Pending |
 | DUI-02 | Phase 03.3 | Pending |
 | DUI-03 | Phase 03.3 | Pending |
@@ -177,8 +177,8 @@ Maps each v2.0 requirement to its phase. Phase numbering uses the 03.1 / 03.2 / 
 
 **Coverage:**
 - v2.0 requirements: 25 total
-- Complete: 4 (DEST-01..04)
-- Pending: 21
+- Complete: 8 (DEST-01..04, XFER-01..04)
+- Pending: 17
 - Unmapped: 0 ✓
 
 Categories: DEST (4) · XFER (4) · DUI (4) · DDP (4) · SSR (4) · HIST (5).
