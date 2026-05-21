@@ -12,6 +12,7 @@ import { degreesToCardinal } from "@/lib/utils";
 import { countryToFlag } from "@/lib/country-flag";
 import { getAirportByIata } from "@/lib/airports";
 import { classifyDeal } from "@/lib/deal-tier";
+import { formatTransferLabel } from "@/lib/destinations";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useFlightPriceAnalysis } from "@/hooks/useFlightPriceAnalysis";
 import { useRegisterPrice } from "@/contexts/price-registry";
@@ -417,6 +418,11 @@ export function SpotDealCard({
                 )}
               </div>
             )}
+            {ranked.spot.transfer && (
+              <div className="mt-1.5 flex justify-start sm:justify-end">
+                <TransferBadge transfer={ranked.spot.transfer} />
+              </div>
+            )}
           </Link>
         </div>
       </div>
@@ -510,5 +516,38 @@ function PriceTierIcons({
         </span>
       ))}
     </div>
+  );
+}
+
+// Muted pill under the price showing the local leg from the commercial hub
+// (e.g. `+1h ferry`, `+9h drive`). Only renders when the spot has a `transfer`
+// field set — most spots don't. Visual style mirrors the round-trip pill above
+// it (rounded-full, primary tint) but tones down to neutral on-surface-variant
+// since it's secondary context, not a deal signal.
+function TransferBadge({ transfer }: { transfer: NonNullable<RankedSpot["spot"]["transfer"]> }) {
+  const label = formatTransferLabel(transfer);
+  return (
+    <span
+      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-dim/60 border border-outline-variant/40 text-[9px] font-bold uppercase tracking-widest text-on-surface-variant leading-none whitespace-nowrap"
+      title={
+        transfer.notes
+          ? `From ${transfer.fromAirport}: ${transfer.notes}`
+          : `From ${transfer.fromAirport}`
+      }
+    >
+      <span className="material-symbols-outlined text-[10px] leading-none">
+        {transfer.mode === "ferry" || transfer.mode === "boat"
+          ? "directions_boat"
+          : transfer.mode === "small-plane"
+            ? "flight"
+            : transfer.mode === "shuttle"
+              ? "directions_bus"
+              : "directions_car"}
+      </span>
+      {label}
+      {transfer.approxCostUsd != null && (
+        <span className="opacity-70">·~${transfer.approxCostUsd}</span>
+      )}
+    </span>
   );
 }
