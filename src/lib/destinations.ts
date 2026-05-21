@@ -262,11 +262,19 @@ export function representativeAirport(dest: Destination): string {
 }
 
 // Group a list of RankedSpots by destinationId, returning one RankedDestination
-// per cluster with `best` set to the constituent with the highest windScore.
+// per cluster with `best` set to the FIRST constituent encountered in the
+// input order. The input is `sortedSpots` (already in the user's active sort
+// order), so `members[0]` is the spot that drove this destination's rank.
+// Using it as `best` keeps the card's displayed metrics (ride%, stars,
+// wind speed) consistent with the position the user sees the card at —
+// previously this was sorted by windScore and could pick a different
+// constituent than the one that earned the rank, causing the visible
+// numbers to jump non-monotonically down the list.
+//
 // Spots without a destinationId are dropped (they're rare pre-clustering edge
 // cases — callers can render those as degenerate single-spot destinations
-// downstream if needed). `spots` is sorted by windScore desc so the card can
-// list constituents in best-first order when the user expands the +N pill.
+// downstream if needed). `spots` preserves input order so the +N expand pill
+// also matches the active sort.
 export function aggregateSpotsByDestination(
   spots: readonly RankedSpot[],
 ): RankedDestination[] {
@@ -285,15 +293,14 @@ export function aggregateSpotsByDestination(
   for (const [destId, members] of grouped) {
     const destination = destLookup.get(destId);
     if (!destination) continue; // spot's destinationId references a destination not in the registry
-    const sorted = [...members].sort((a, b) => b.windScore - a.windScore);
-    const best = sorted[0];
-    const hasTransfer = sorted.some((r) => r.spot.transfer != null);
+    const best = members[0]; // driven by active sort order, not windScore
+    const hasTransfer = members.some((r) => r.spot.transfer != null);
     result.push({
       destination,
       best,
-      spots: sorted,
+      spots: members,
       hasTransfer,
-      spotCount: sorted.length,
+      spotCount: members.length,
     });
   }
   return result;
