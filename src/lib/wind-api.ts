@@ -1,11 +1,17 @@
 import { KiteSpot, HourlyWind, OpenMeteoResponse, OpenMeteoMarineResponse } from "@/types";
+import {
+  getCachedWindForecasts,
+  setCachedWindForecast,
+} from "@/lib/wind-cache";
 
-// Two-layer cache:
+// Three-layer cache:
 // 1. In-memory Map below: free same-instance reuse (back-to-back requests
 //    on a warm Vercel function). Lost on cold start.
-// 2. Next.js data cache via `fetch(..., { next: { revalidate: 1800 } })`
-//    in fetchSpotForecast: survives cold starts. Per-URL granularity, so
-//    changing the spot set yields partial hits, not a full miss.
+// 2. Supabase L2 cache (wind-cache.ts): survives cold starts; warmed by
+//    the /api/cron/warm-wind cron every 30 min. Per-spot granularity.
+// 3. Next.js data cache via `fetch(..., { next: { revalidate: 1800 } })`
+//    in fetchSpotForecast: per-URL granularity, last-resort save before
+//    a true Open-Meteo round-trip.
 const CACHE = new Map<string, { data: Map<string, HourlyWind[]>; timestamp: number }>();
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
 
@@ -189,15 +195,38 @@ export async function fetchAllWindForecasts(
   }
 
   const allResults = new Map<string, HourlyWind[]>();
-  const batchSize = 5;
 
-  for (let i = 0; i < spots.length; i += batchSize) {
-    const batch = spots.slice(i, i + batchSize);
+  // L2 — check Supabase wind_forecast_cache for any pre-warmed entries
+  // before fanning out to Open-Meteo. Skip silently if Supabase isn't
+  // configured (dev without credentials) or returns empty.
+  let l2Hits = new Map<string, HourlyWind[]>();
+  try {
+    l2Hits = await getCachedWindForecasts(spots.map((s) => s.id));
+  } catch {
+    // wind-cache already logs; treat as full miss.
+  }
+  for (const [spotId, hourly] of l2Hits) {
+    allResults.set(spotId, hourly);
+  }
+
+  // Only fan out to Open-Meteo for spots not already populated from L2.
+  const missingSpots = spots.filter((s) => !allResults.has(s.id));
+  const batchSize = 5;
+  for (let i = 0; i < missingSpots.length; i += batchSize) {
+    const batch = missingSpots.slice(i, i + batchSize);
     const batchResults = await fetchBatch(batch);
-    batchResults.forEach((value, key) => allResults.set(key, value));
+    batchResults.forEach((value, key) => {
+      allResults.set(key, value);
+      // Fire-and-forget write-through to L2 so the next cold start hits cache.
+      if (value.length > 0) {
+        setCachedWindForecast(key, value).catch(() => {
+          // swallow — already logged inside wind-cache
+        });
+      }
+    });
 
     // Small delay between batches to be respectful
-    if (i + batchSize < spots.length) {
+    if (i + batchSize < missingSpots.length) {
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
   }
