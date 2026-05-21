@@ -18,7 +18,11 @@ import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlightPricesBatch";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
-import { SpotDealCard } from "@/components/spots/spot-deal-card";
+import { DestinationCard } from "@/components/destinations/destination-card";
+import {
+  aggregateSpotsByDestination,
+  representativeAirport,
+} from "@/lib/destinations";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
@@ -673,12 +677,45 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSpots, sortMode, rideableThreshold, liftedPrices, origin, effectiveDepart, priceMap]);
 
+  // Phase 03.3: aggregate per-spot ranking into per-destination cards.
+  // Aggregation preserves sortedSpots order via .best (the strongest
+  // constituent), then re-sort by destination-level signals for Best
+  // Price (price registered under destination.id, not spot.id).
+  const sortedDestinations = useMemo(() => {
+    const aggregated = aggregateSpotsByDestination(sortedSpots);
+    const list = [...aggregated];
+    if (sortMode === "bestPrice") {
+      return list.sort((a, b) => {
+        const pa = priceMap.get(a.destination.id);
+        const pb = priceMap.get(b.destination.id);
+        const av = typeof pa === "number" ? pa : Number.POSITIVE_INFINITY;
+        const bv = typeof pb === "number" ? pb : Number.POSITIVE_INFINITY;
+        if (av === bv) return b.best.windScore - a.best.windScore;
+        return av - bv;
+      });
+    }
+    // windValue / windOnly: aggregated already follows sortedSpots order
+    // via .best, which inherits the user-selected sort. No re-sort needed.
+    return list;
+  }, [sortedSpots, sortMode, priceMap]);
+
+  // Distinct destination count used for the header "X destinations ranked"
+  // copy below. Reads from sortedSpots instead of sortedDestinations because
+  // we want the count before pagination/filter slicing.
+  const totalDestinationCount = useMemo(() => {
+    const set = new Set<string>();
+    for (const r of activeSpots) {
+      if (r.spot.destinationId) set.add(r.spot.destinationId);
+    }
+    return set.size;
+  }, [activeSpots]);
+
   // Reset pagination when filters or sort change — otherwise a user who
   // scrolled deep on a big list silently keeps that many showing after a
   // new search.
   useEffect(() => {
     setVisibleCount(PAGINATION_STRIDE);
-  }, [sortedSpots.length, sortMode]);
+  }, [sortedDestinations.length, sortMode]);
 
   // Drive priceRoutes from the *visible* slice of sortedSpots so cards
   // promoted into view by filters or by bestPrice/windValue sort shifts get
@@ -693,16 +730,17 @@ function DealsClientInner({ spots }: DealsClientProps) {
       setPriceRoutes((prev) => (prev.length === 0 ? prev : []));
       return;
     }
-    // Fetch prices for at least 30 spots upfront so bestPrice sort + windValue
-    // sort have enough non-null prices to rank meaningfully. With ~50% Duffel
-    // success rate (bad IATAs, no inventory), top-10 batch yields only ~5
-    // usable prices. Stopgap until v2.0 server-side pricing.
+    // Fetch prices for at least 30 destinations upfront so bestPrice + windValue
+    // sort have enough non-null prices to rank meaningfully. Phase 03.3 keys
+    // routes by representativeAirport (the destination's commercial hub)
+    // instead of per-spot nearestAirport, which collapses duplicates (Aruba
+    // was previously fetching FUE twice for two spots clustered to AUA).
     const BATCH_FLOOR = 30;
-    const next: PriceRoute[] = sortedSpots
+    const next: PriceRoute[] = sortedDestinations
       .slice(0, Math.max(visibleCount, BATCH_FLOOR))
       .map((r) => ({
         origin,
-        destination: r.spot.nearestAirport,
+        destination: representativeAirport(r.destination),
         depart: effectiveDepart,
         returnDate: effectiveReturn,
       }))
@@ -723,7 +761,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       }
       return prev;
     });
-  }, [sortedSpots, origin, effectiveDepart, effectiveReturn, visibleCount]);
+  }, [sortedDestinations, origin, effectiveDepart, effectiveReturn, visibleCount]);
 
   return (
     <>
@@ -773,8 +811,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 {loading
                   ? "Loading…"
                   : usingClimatology
-                    ? `${activeSpots.length} spots ranked by 3-year historical wind`
-                    : `${activeSpots.length} spots ranked by wind + value`}
+                    ? `${totalDestinationCount} destinations ranked by 3-year historical wind`
+                    : `${totalDestinationCount} destinations ranked by wind + value`}
               </p>
 
               {/* Centered search-style airport input. White-ish surface
@@ -1083,24 +1121,23 @@ function DealsClientInner({ spots }: DealsClientProps) {
               ? Array.from({ length: 6 }).map((_, i) => (
                   <SkeletonCard key={i} />
                 ))
-              : sortedSpots.slice(0, visibleCount).map((ranked, i) => {
+              : sortedDestinations.slice(0, visibleCount).map((ranked, i) => {
+                  // Read injected price by representativeAirport (destination's
+                  // commercial hub) so the cached fetch from the batch above
+                  // resolves to the same key the card asks for.
                   const k = origin
                     ? routeKey({
                         origin,
-                        destination: ranked.spot.nearestAirport,
+                        destination: representativeAirport(ranked.destination),
                         depart: effectiveDepart,
                       })
                     : null;
-                  // Map.has is the signal: parent has resolved this route
-                  // (price may be FlightPrice or null = unavailable). When
-                  // not yet in the Map, leave injectedPrice undefined so
-                  // the card runs its own hook as a fallback.
                   const injected = k && liftedPrices.has(k)
                     ? liftedPrices.get(k) ?? null
                     : undefined;
                   return (
-                    <SpotDealCard
-                      key={ranked.spot.id}
+                    <DestinationCard
+                      key={ranked.destination.id}
                       ranked={ranked}
                       tripDays={tripDays}
                       rank={i + 1}
@@ -1111,16 +1148,16 @@ function DealsClientInner({ spots }: DealsClientProps) {
                       maxPriceUsd={maxPriceUsd}
                       injectedPrice={injected}
                       ridePctOverride={
-                        ranked.forecast.length > 0
-                          ? kiteableHoursPct(ranked.forecast, rideableThreshold)
-                          : (ranked.kiteableDaysPct ?? null)
+                        ranked.best.forecast.length > 0
+                          ? kiteableHoursPct(ranked.best.forecast, rideableThreshold)
+                          : (ranked.best.kiteableDaysPct ?? null)
                       }
                     />
                   );
                 })}
           </div>
 
-          {sortedSpots.length > visibleCount && (
+          {sortedDestinations.length > visibleCount && (
             <div className="flex flex-col items-center gap-2 mt-8">
               <button
                 onClick={() => setVisibleCount((n) => n + PAGINATION_STRIDE)}
@@ -1130,7 +1167,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 Load more
               </button>
               <span className="text-[10px] uppercase tracking-widest text-outline">
-                {visibleCount} of {sortedSpots.length} spots
+                {visibleCount} of {sortedDestinations.length} destinations
               </span>
             </div>
           )}
@@ -1206,13 +1243,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
             </div>
           )}
 
-          {!loading && activeSpots.length > 0 && sortedSpots.length === 0 && (
+          {!loading && activeSpots.length > 0 && sortedDestinations.length === 0 && (
             <div className="text-center py-20">
               <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
                 filter_alt_off
               </span>
               <p className="text-on-surface-variant text-lg mb-2">
-                No spots match your {activeFilterCount} active{" "}
+                No destinations match your {activeFilterCount} active{" "}
                 {activeFilterCount === 1 ? "filter" : "filters"}.
               </p>
               <p className="text-sm text-outline">
