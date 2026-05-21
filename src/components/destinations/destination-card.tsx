@@ -13,6 +13,7 @@ import { countryToFlag } from "@/lib/country-flag";
 import { getAirportByIata } from "@/lib/airports";
 import { classifyDeal } from "@/lib/deal-tier";
 import {
+  destinationDisplayName,
   formatTransferLabel,
   representativeAirport,
   type RankedDestination,
@@ -61,13 +62,12 @@ function parseISO(iso: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-// Use the destination id as a "display name" via the best constituent spot's
-// name. Until the spots-data review pass adds explicit destination names, the
-// best constituent name is the best signal we have (e.g. "Fisherman's Hut" for
-// Aruba). When > 1 spot is clustered, the country + "+N spots" pill carries
-// the disambiguation, so this label is fine as the headline.
+// Display title for the card. Small-island countries (Aruba, Bonaire, Cape
+// Verde, etc.) use the country name; everywhere else uses the most common
+// `closestCity` among constituent spots, parentheticals stripped. See
+// `destinationDisplayName` in @/lib/destinations for the full rule set.
 function destinationLabel(ranked: RankedDestination): string {
-  return ranked.best.spot.name;
+  return destinationDisplayName(ranked.destination);
 }
 
 export function DestinationCard({

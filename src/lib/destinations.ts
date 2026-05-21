@@ -151,6 +151,91 @@ export function transferSummary(dest: Destination): string {
   return "Direct";
 }
 
+// "Small island" countries where the country name IS the destination users
+// mentally book to. For these, the destination card should say "Aruba" or
+// "Bonaire", not the name of a specific beach on the island. Curated list —
+// covers the small-country / island-nation case where there's typically one
+// commercial airport and the whole island is the kite destination.
+const SMALL_ISLAND_COUNTRIES: ReadonlySet<string> = new Set([
+  "Anguilla",
+  "Antigua and Barbuda",
+  "Aruba",
+  "Bahamas",
+  "Barbados",
+  "Bonaire",
+  "British Virgin Islands",
+  "Cape Verde",
+  "Cabo Verde",
+  "Cayman Islands",
+  "Cocos (Keeling) Islands",
+  "Comoros",
+  "Curaçao",
+  "Curacao",
+  "Dominica",
+  "Fiji",
+  "French Polynesia",
+  "Grenada",
+  "Guadeloupe",
+  "Jamaica",
+  "Maldives",
+  "Malta",
+  "Martinique",
+  "Mauritius",
+  "Mayotte",
+  "Montserrat",
+  "New Caledonia",
+  "Réunion",
+  "Reunion",
+  "Saint Kitts and Nevis",
+  "Saint Lucia",
+  "Saint Martin",
+  "Saint Vincent and the Grenadines",
+  "Seychelles",
+  "Sint Maarten",
+  "Trinidad and Tobago",
+  "Turks and Caicos",
+  "Vanuatu",
+]);
+
+/**
+ * Human-friendly title for a destination card.
+ *
+ * Rules (in order):
+ * 1. Small-island country → use the country itself. "Aruba" not "Boca Grandi";
+ *    "Bonaire" not "Atlantis". Users think of the destination as the island.
+ * 2. Otherwise → most common `closestCity` among constituent spots, with any
+ *    parenthetical disambiguation stripped ("Adicora (Paraguaná)" → "Adicora",
+ *    "Kalpitiya (Karaitivu Island)" → "Kalpitiya").
+ * 3. Fall back to the first spot's name if no closestCity is set anywhere.
+ *
+ * The country is shown separately in the card's subtitle row so the user
+ * still sees country + spot count regardless of which rule fired.
+ */
+export function destinationDisplayName(dest: Destination): string {
+  if (SMALL_ISLAND_COUNTRIES.has(dest.country)) {
+    return dest.country;
+  }
+  const cityCounts = new Map<string, number>();
+  for (const spot of dest.spots) {
+    const city = spot.closestCity;
+    if (!city) continue;
+    const normalized = city.split(" (")[0].trim();
+    cityCounts.set(normalized, (cityCounts.get(normalized) ?? 0) + 1);
+  }
+  if (cityCounts.size > 0) {
+    let bestCity = "";
+    let bestCount = 0;
+    for (const [city, count] of cityCounts) {
+      if (count > bestCount) {
+        bestCity = city;
+        bestCount = count;
+      }
+    }
+    return bestCity;
+  }
+  return dest.spots[0]?.closestCity?.split(" (")[0].trim() ?? dest.spots[0]?.name ?? "Unknown";
+}
+
 // Canonical commercial airport for the destination. Phase 03.2 patched all
 // indirect spots so their nearestAirport now points at the commercial hub,
 // meaning the most-common nearestAirport across constituents IS the
