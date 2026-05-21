@@ -184,22 +184,34 @@ export function groupForecastByDay(hourly: HourlyWind[], sportMode: SportMode = 
 export const MIN_KITEABLE_HOURS = 3;
 
 /**
- * Kiteable-days % → 1★ floor threshold. Used by /deals filter, not display.
- * 5 of 14 days (≈ 36%) is the minimum viable trip.
+ * Kiteable-days % → 1★ floor threshold. Used by /deals filter and spot
+ * detail "is this a real kite spot at all" check. 30% is roughly:
+ *   - Live (forecast): 4 of 14 days kiteable (one weekend's worth)
+ *   - Climatology: 3 windy daylight hours / day (one decent session/day)
  */
-export const KITEABLE_MIN_PCT = 35.7;
+export const KITEABLE_MIN_PCT = 30;
 
 /**
- * Maps kiteable-days % to a 0–5 star rating.
- * Anchors (user-calibrated for a 2-week trip, scaled by %):
- *   - 5 of 14 days  (≈ 36%)  → 1 star  (minimum viable trip)
- *   - 13 of 14 days (≈ 93%)  → 5 stars (Epic)
- * Linear between, clamped to [0, 5]. Because the anchors are percentages the
- * curve works for any trip length without retuning.
+ * Maps a kiteable-percentage to a 0–5 star rating.
+ *
+ * The percentage carries different semantics by mode but the same scale:
+ *   - Live mode:        % of forecast days with ≥3 windy daytime hours
+ *   - Climatology mode: % of a 10-hour daylight window with ≥15 kt wind
+ *
+ * Anchors:
+ *   - 30% → 1 star  (minimum interesting — ~3hrs/day or 4/14 days kiteable)
+ *   - 70% → 5 stars (Epic — ~7hrs/day, or 10/14 days, kiteable)
+ *
+ * Linear between, clamped to [0, 5]. Previously anchored at 35.7→1 and
+ * 92.8→5 (calibrated for "13 of 14 days" as the 5★ ceiling), which was
+ * too steep — even Bonaire-class trade-wind destinations with 7 hrs/day
+ * of usable daylight wind (70% on the climatology scale) only earned
+ * ~3.4★. The current anchors match real-world intuition: 7+ daylight
+ * hours of wind IS a 5★ kite trip.
  */
 export function ratingFromKiteablePct(pct: number): number {
-  const LOW = 35.7;
-  const HIGH = 92.8;
+  const LOW = 30;
+  const HIGH = 70;
   const stars = 1 + ((pct - LOW) / (HIGH - LOW)) * 4;
   return Math.max(0, Math.min(5, stars));
 }
