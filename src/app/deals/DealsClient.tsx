@@ -7,6 +7,7 @@ import {
   rankSpotsForWindow,
   rankSpotsByClimatology,
   calculateRoiScore,
+  calculateWindValueScore,
   kiteableHoursPct,
 } from "@/lib/scoring";
 import { regionForCountry } from "@/lib/regions";
@@ -586,10 +587,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const priceOfSpot = (s: RankedSpot): number | null => {
       if (!origin) return null;
       // Read from PriceRegistry (canonical source — every card registers its
-      // displayed price via useRegisterPrice). Keeps windValue sort consistent
-      // with what users see on the card, regardless of whether the price came
-      // from the batch (liftedPrices) or per-card useFlightPrice fallback.
-      const v = priceMap.get(s.spot.id);
+      // displayed price via useRegisterPrice). DestinationCard keys prices by
+      // destination.id (not spot.id) since v2.0 Phase 03.3 — look up by
+      // destinationId first, fall back to spot.id for any legacy/unclustered
+      // spot. Without this lookup, sort always saw `null` here and treated
+      // every spot as "no price", sinking all of them to proximity tie-break
+      // and silently breaking the visible windValue / bestPrice ordering.
+      const key = s.spot.destinationId ?? s.spot.id;
+      const v = priceMap.get(key);
       return typeof v === "number" ? v : null;
     };
     // Riding-time % source per spot. Three modes:
@@ -612,8 +617,25 @@ function DealsClientInner({ spots }: DealsClientProps) {
       if (isFlexMode) return climatologyPctOf(s) * 0.6 + live * 0.4;
       return live;
     };
-    const windValueOf = (s: RankedSpot): { raw: number | null; stars: number } =>
-      calculateRoiScore({ ridingTimePct: ridePctOf(s), flightCost: priceOfSpot(s) });
+    // Mirrors DestinationCard's windValue computation exactly: if a price
+    // is loaded → ROI stars (ridingPct / flightCost); if not → wind-only
+    // stars (no flight-cost penalty). This means a 5★ wind-only spot
+    // (Adicora, no price yet) sorts above a 3★ ROI spot (expensive
+    // flight). When the price loads, the spot re-ranks naturally on
+    // next render.
+    const windValueOf = (s: RankedSpot): { stars: number; tiebreak: number } => {
+      const price = priceOfSpot(s);
+      if (price != null) {
+        const roi = calculateRoiScore({ ridingTimePct: ridePctOf(s), flightCost: price });
+        return { stars: roi.stars, tiebreak: roi.raw ?? 0 };
+      }
+      const wo = calculateWindValueScore({
+        avgWindKts: s.avgWindSpeedKts,
+        rideableHoursPct: ridePctOf(s),
+        kiteableDaysPct: s.kiteableDaysPct,
+      });
+      return { stars: wo.stars, tiebreak: 0 };
+    };
 
     switch (sortMode) {
       case "windOnly":
@@ -653,22 +675,17 @@ function DealsClientInner({ spots }: DealsClientProps) {
       }
       case "windValue":
       default:
-        // ROI = ridingPct / flightPrice. Sort by raw ratio (more precision
-        // than the rounded stars). Spots with no price (raw=null) sink to
-        // the bottom, ordered by proximity so the user still sees nearby
-        // candidates while prices stream in.
+        // Sort strictly by displayed stars (descending) — the EXACT number
+        // shown on the WIND VALUE chip. Tiebreak by raw ROI ratio (more
+        // precision than rounded stars), then proximity. No "price-loaded
+        // spots win over price-pending" special case — that produced
+        // ordering that contradicted what users saw on the cards (5★
+        // wind-only Adicora ranked below 3.2★ ROI spots).
         return list.sort((a, b) => {
           const va = windValueOf(a);
           const vb = windValueOf(b);
-          const aHas = va.raw != null;
-          const bHas = vb.raw != null;
-          if (aHas && bHas) {
-            const diff = (vb.raw as number) - (va.raw as number);
-            if (diff !== 0) return diff;
-            return b.proximityScore - a.proximityScore;
-          }
-          if (aHas) return -1;
-          if (bHas) return 1;
+          if (va.stars !== vb.stars) return vb.stars - va.stars;
+          if (va.tiebreak !== vb.tiebreak) return vb.tiebreak - va.tiebreak;
           return b.proximityScore - a.proximityScore;
         });
     }
