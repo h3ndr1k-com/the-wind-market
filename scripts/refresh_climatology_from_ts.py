@@ -4,8 +4,8 @@ Refresh climatology for every spot in src/lib/spots-data.ts using a 10-year
 historical window (2015-01-01 → 2024-12-31) from Open-Meteo Archive API.
 
 Writes TWO fields per spot per calendar month:
-  - meanWindKtsByMonth: number[12]         — mean daytime (8-18 local) wind in knots
-  - kiteableHoursPerDayByMonth: number[12] — avg hours/day where wind >= 15 kts
+  - meanWindKtsByMonth: number[12]   — mean daytime (8-18 local) wind in knots
+  - kiteableHoursByMonth: number[12] — avg hours/day where wind >= 15 kts
 
 Self-contained — does NOT depend on the XLSX or legacy climatology JSON.
 Parses spots directly from the TS file (id + lat + lon), fetches archive wind,
@@ -45,7 +45,7 @@ REQUEST_TIMEOUT_SEC = 60
 RATE_LIMIT_BACKOFF_SEC = 300.0   # On 429, wait 5 min before retrying (hourly bucket)
 MAX_RETRIES = 4
 
-KITEABLE_THRESHOLD_KTS = 15.0    # hours/day above this count toward kiteableHoursPerDayByMonth
+KITEABLE_THRESHOLD_KTS = 15.0    # hours/day above this count toward kiteableHoursByMonth
 
 KITE_SPOTS_HEADER = "export const KITE_SPOTS: KiteSpot[] = ["
 KITE_SPOTS_FOOTER_PATTERN = re.compile(r"^\];", re.MULTILINE)
@@ -96,12 +96,8 @@ ID_RE = re.compile(r'id:\s*"([^"]+)"')
 LAT_RE = re.compile(r"lat:\s*(-?\d+(?:\.\d+)?)")
 LON_RE = re.compile(r"lon:\s*(-?\d+(?:\.\d+)?)")
 
-# Matches the old field name (to detect and replace)
-OLD_KIT_RE = re.compile(r"kiteableHoursByMonth:\s*\[([^\]]*)\]")
-# Matches the new mean wind field
 MEAN_WIND_RE = re.compile(r"meanWindKtsByMonth:\s*\[([^\]]*)\]")
-# Matches the new kiteable hours field
-KIT_HOURS_RE = re.compile(r"kiteableHoursPerDayByMonth:\s*\[([^\]]*)\]")
+KIT_HOURS_RE = re.compile(r"kiteableHoursByMonth:\s*\[([^\]]*)\]")
 
 
 def parse_spot(block: str) -> dict | None:
@@ -110,7 +106,7 @@ def parse_spot(block: str) -> dict | None:
     lon_m = LON_RE.search(block)
     if not (id_m and lat_m and lon_m):
         return None
-    has_new_fields = bool(MEAN_WIND_RE.search(block)) and bool(KIT_HOURS_RE.search(block))
+    has_new_fields = bool(KIT_HOURS_RE.search(block))
     return {
         "id": id_m.group(1),
         "lat": float(lat_m.group(1)),
@@ -203,49 +199,40 @@ def fmt_array(values: list[float]) -> str:
 
 def replace_or_insert_fields(block: str, mean_wind: list[float], kiteable_hours: list[float]) -> str:
     """
-    Replace/insert both new fields. Handles three cases:
-      1. Both old kiteableHoursByMonth AND new fields present → replace old with meanWindKtsByMonth, update kiteableHoursPerDayByMonth
-      2. Only old field present → replace it with meanWindKtsByMonth, insert kiteableHoursPerDayByMonth after
+    Replace/insert both fields. Three cases:
+      1. kiteableHoursByMonth already present (+ optional meanWindKtsByMonth) → update values
+      2. Only meanWindKtsByMonth present → update it, insert kiteableHoursByMonth after
       3. Neither present → insert both before closing brace
     """
     mean_str = f"meanWindKtsByMonth: {fmt_array(mean_wind)}"
-    kit_str = f"kiteableHoursPerDayByMonth: {fmt_array(kiteable_hours)}"
+    kit_str = f"kiteableHoursByMonth: {fmt_array(kiteable_hours)}"
 
-    has_old = bool(OLD_KIT_RE.search(block))
     has_mean = bool(MEAN_WIND_RE.search(block))
     has_kit = bool(KIT_HOURS_RE.search(block))
 
-    if has_mean and has_kit:
-        # Both new fields already exist — just update their values
-        block = MEAN_WIND_RE.sub(mean_str, block, count=1)
+    if has_kit:
+        # Field already exists — update its value (and mean if present)
         block = KIT_HOURS_RE.sub(kit_str, block, count=1)
+        if has_mean:
+            block = MEAN_WIND_RE.sub(mean_str, block, count=1)
         return block
 
-    if has_old:
-        # Replace old field with meanWindKtsByMonth
-        block = OLD_KIT_RE.sub(mean_str + ",", block, count=1)
-        if has_kit:
-            block = KIT_HOURS_RE.sub(kit_str, block, count=1)
-        else:
-            # Insert kiteableHoursPerDayByMonth right after meanWindKtsByMonth
-            # Find the new field we just inserted and add after its line
-            mean_match = MEAN_WIND_RE.search(block)
-            if mean_match:
-                insert_pos = mean_match.end()
-                # Find end of this line
-                newline_pos = block.find("\n", insert_pos)
-                if newline_pos < 0:
-                    newline_pos = len(block)
-                # Determine indentation from the meanWindKtsByMonth line
-                line_start = block.rfind("\n", 0, mean_match.start()) + 1
-                indent = ""
-                for ch in block[line_start:]:
-                    if ch in " \t":
-                        indent += ch
-                    else:
-                        break
-                insertion = f"\n{indent}{kit_str},"
-                block = block[:newline_pos] + insertion + block[newline_pos:]
+    if has_mean:
+        # Only mean wind present — update it, then insert kiteableHoursByMonth on next line
+        block = MEAN_WIND_RE.sub(mean_str, block, count=1)
+        mean_match = MEAN_WIND_RE.search(block)
+        if mean_match:
+            newline_pos = block.find("\n", mean_match.end())
+            if newline_pos < 0:
+                newline_pos = len(block)
+            line_start = block.rfind("\n", 0, mean_match.start()) + 1
+            indent = ""
+            for ch in block[line_start:]:
+                if ch in " \t":
+                    indent += ch
+                else:
+                    break
+            block = block[:newline_pos] + f"\n{indent}{kit_str}," + block[newline_pos:]
         return block
 
     # Neither field present — insert both before closing brace
@@ -325,7 +312,10 @@ def main() -> int:
     all_kiteable: list[float] = []
 
     for i, spot in enumerate(parsed, 1):
-        if spot["id"] in completed:
+        if spot["id"] in completed and spot["has_new_fields"]:
+            # Skip only if the progress cache says done AND the field is actually
+            # present in the live file. If the field is missing (e.g. file was
+            # regenerated from Notion after the scrape), re-fetch anyway.
             skipped_resume += 1
             continue
         result = fetch_climatology(spot["lat"], spot["lon"])
@@ -379,7 +369,7 @@ def main() -> int:
         print(f"\nWrote {TS_PATH}")
 
     if all_kiteable:
-        print(f"kiteableHoursPerDayByMonth range: {min(all_kiteable):.2f} – {max(all_kiteable):.2f} h/day")
+        print(f"kiteableHoursByMonth range: {min(all_kiteable):.2f} – {max(all_kiteable):.2f} h/day")
 
     progress["completed"] = sorted(completed)
     progress["failed"] = sorted(set(failed))
