@@ -27,8 +27,9 @@ Reorganise the product from spot-first to destination-first. Surface the real-wo
 
 **Requirements covered:** DEST-01, DEST-02, DEST-03, DEST-04
 
+**Status:** complete (2026-05-20)
 **Plans:** 1
-- [ ] 03.1-01 Destination type + clustering script + view-model helpers
+- [x] 03.1-01 Destination type + clustering script + view-model helpers
 
 **Deliverables:**
 - `KiteSpot.destinationId?: string` field on the type

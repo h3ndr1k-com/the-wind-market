@@ -24,10 +24,10 @@ Requirements for the committed milestone. Each maps to a phase under Phases 03.1
 
 The data layer. Without this, none of the UI changes have anything to render against.
 
-- [ ] **DEST-01**: `KiteSpot` type gains an optional `destinationId?: string` field. Populated by the clustering script during build, or via manual override (DEST-03).
-- [ ] **DEST-02**: Clustering algorithm groups spots into destinations using `nearestAirport` + 120 km radius single-linkage. Two spots end up in the same destination iff (a) they share a `nearestAirport` IATA, or (b) they are within 120 km of each other and at least one is already linked to that cluster. Default `destinationId` slug is the airport IATA (lowercased) — overridden where multiple regions share an airport.
-- [ ] **DEST-03**: Manual `destinationId` overrides in Notion (and exported into `spots-data.ts`) win over auto-assignment. Use this for: (a) islands that share an airport but are clearly different trips, (b) mainland regions where the airport IATA is misleading.
-- [ ] **DEST-04**: A `Destination` view-model aggregates constituent spots and exposes: `id`, `name`, `country`, `nearestAirport`, `spots: KiteSpot[]`, `bestWindAcrossSpots`, `bestSpotForCurrentWind(directionDeg)`, `transferSummary` (if any constituent spot has a transfer), `coordinates` (centroid).
+- [x] **DEST-01**: `KiteSpot` type gains an optional `destinationId?: string` field. Populated by the clustering script during build, or via manual override (DEST-03).
+- [x] **DEST-02**: Clustering algorithm groups spots into destinations using `nearestAirport` + 120 km radius single-linkage. Two spots end up in the same destination iff (a) they share a `nearestAirport` IATA, or (b) they are within 120 km of each other and at least one is already linked to that cluster. Default `destinationId` slug is the airport IATA (lowercased) — overridden where multiple regions share an airport.
+- [x] **DEST-03**: Manual `destinationId` overrides in Notion (and exported into `spots-data.ts`) win over auto-assignment. Use this for: (a) islands that share an airport but are clearly different trips, (b) mainland regions where the airport IATA is misleading.
+- [x] **DEST-04**: A `Destination` view-model aggregates constituent spots and exposes: `id`, `name`, `country`, `nearestAirport`, `spots: KiteSpot[]`, `bestWindAcrossSpots`, `bestSpotForCurrentWind(directionDeg)`, `transferSummary` (if any constituent spot has a transfer), `coordinates` (centroid).
 
 ### Transfer Field for Indirect Airports (XFER)
 
@@ -149,10 +149,10 @@ Maps each v2.0 requirement to its phase. Phase numbering uses the 03.1 / 03.2 / 
 
 | Requirement | Phase | Status |
 |---|---|---|
-| DEST-01 | Phase 03.1 | Pending |
-| DEST-02 | Phase 03.1 | Pending |
-| DEST-03 | Phase 03.1 | Pending |
-| DEST-04 | Phase 03.1 | Pending |
+| DEST-01 | Phase 03.1 | Complete |
+| DEST-02 | Phase 03.1 | Complete |
+| DEST-03 | Phase 03.1 | Complete |
+| DEST-04 | Phase 03.1 | Complete |
 | XFER-01 | Phase 03.2 | Pending |
 | XFER-02 | Phase 03.2 | Pending |
 | XFER-03 | Phase 03.2 | Pending |
@@ -177,7 +177,8 @@ Maps each v2.0 requirement to its phase. Phase numbering uses the 03.1 / 03.2 / 
 
 **Coverage:**
 - v2.0 requirements: 25 total
-- Pending: 25
+- Complete: 4 (DEST-01..04)
+- Pending: 21
 - Unmapped: 0 ✓
 
 Categories: DEST (4) · XFER (4) · DUI (4) · DDP (4) · SSR (4) · HIST (5).
