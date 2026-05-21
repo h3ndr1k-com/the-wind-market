@@ -91,18 +91,6 @@ export function FlightPriceChip({
       </span>
     ) : null;
 
-    // Estimate badge — subtle muted "· estimate" suffix when the price came
-    // from the curated estimate table (Duffel had no inventory). Tooltip
-    // explains it's a manually-anchored "from" price, not a live quote.
-    const estimateSuffix = price.isEstimate ? (
-      <span
-        className="ml-1.5 text-on-surface-variant font-normal"
-        title="From-price estimate. Live fares vary — click to check current prices on Skyscanner."
-      >
-        · estimate
-      </span>
-    ) : null;
-
     // Validate deep link URL before rendering as href (T-2.2-03)
     const isSafeUrl =
       price.deepLinkUrl &&
@@ -118,7 +106,6 @@ export function FlightPriceChip({
         >
           <span className="text-primary font-medium">{label}</span>
           {mockSuffix}
-          {estimateSuffix}
         </a>
       );
     }
@@ -129,7 +116,6 @@ export function FlightPriceChip({
       >
         <span className="text-primary font-medium">{label}</span>
         {mockSuffix}
-        {estimateSuffix}
       </span>
     );
   }

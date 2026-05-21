@@ -99,11 +99,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     // L2 read-through (skipped naturally if L1 already hit upstream — we
     // can't see L1 from here, so we always try L2; on cold start L1 is empty
     // anyway, and on a warm instance L1 is still cheaper than the next call).
-    // Read L2 but ignore stale estimates — those should always come from
-    // the live flight-estimates.ts table so edits propagate immediately.
-    // Real Duffel prices are still served from L2 (the common case).
     const l2 = await getCachedPrice(routeKeyInput);
-    if (l2 && !l2.isEstimate) {
+    if (l2) {
       return NextResponse.json(
         {
           amount: l2.amount,
@@ -116,7 +113,6 @@ export async function GET(request: Request): Promise<NextResponse> {
           carrierIata: l2.carrierIata,
           cachedAt: new Date().toISOString(),
           stale: false,
-          ...(l2.isEstimate ? { isEstimate: true } : {}),
         },
         { status: 200 }
       );
@@ -132,10 +128,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     );
 
     // L2 write-through. Fire-and-forget — never block the user response on
-    // a cache write. Only persist real Duffel prices (mocks and nulls stay
-    // L1-only; estimates skip L2 so edits to flight-estimates.ts propagate
-    // immediately instead of being trapped in L2 for up to 24h).
-    if (price && reason !== "mock" && !price.isEstimate) {
+    // a cache write. Only persist real prices (mocks and nulls stay L1-only).
+    if (price && reason !== "mock") {
       setCachedPrice(routeKeyInput, price).catch(() => {});
     }
 
@@ -174,7 +168,6 @@ export async function GET(request: Request): Promise<NextResponse> {
         carrierIata: price.carrierIata,
         cachedAt,
         stale,
-        ...(price.isEstimate ? { isEstimate: true } : {}),
         ...(reason === "mock" ? { reason: "mock" } : {}),
       },
       { status: 200 }

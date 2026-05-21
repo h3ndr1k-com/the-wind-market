@@ -99,7 +99,6 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
             flightOfferId: "",
             lastTicketingDate: null,
             isMock: json.reason === "mock",
-            isEstimate: json.isEstimate === true,
             outboundStops: json.outboundStops,
             outboundDurationMin: json.outboundDurationMin,
             outboundDepartTime: json.outboundDepartTime,
