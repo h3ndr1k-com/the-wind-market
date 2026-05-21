@@ -1,0 +1,192 @@
+// src/app/api/destinations/route.ts
+// GET /api/destinations — ranked + paginated destination list. Server-side
+// ranking over the full destination pool (Phase 03.5 SSR-01/02). Wind data
+// flows from the in-memory cache in wind-api.ts (filled by the warm-prices
+// + warm-wind crons); flight prices flow from the L2 supabase cache filled
+// by the warm-prices cron. Both caches respond fast on cache hit; misses
+// either fetch synchronously (wind — small per-request fan-out) or return
+// null (flight — never block the request, the cron eventually fills it).
+
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { buildDestinations, representativeAirport } from "@/lib/destinations";
+import { rankDestinations, calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
+import { fetchAllWindForecasts } from "@/lib/wind-api";
+import { getCachedPrice } from "@/lib/flight-cache";
+
+export const dynamic = "force-dynamic";
+
+const SortSchema = z.enum(["wind-value", "wind-only", "best-price"]).default("wind-value");
+const SportSchema = z.enum(["kite", "wing", "windsurf"]).default("kite");
+
+const Query = z.object({
+  origin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, "expected 3-letter IATA")
+    .optional(),
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD")
+    .optional(),
+  to: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD")
+    .optional(),
+  sport: SportSchema,
+  sort: SortSchema,
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+  minWind: z.coerce.number().int().min(0).max(50).default(12),
+});
+
+interface DestinationRanked {
+  id: string;
+  name: string;
+  country: string;
+  primaryAirport: string;
+  spotCount: number;
+  hasTransfer: boolean;
+  bestSpotId: string;
+  avgWindKts: number;
+  peakWindKts: number;
+  kiteableDaysPct: number;
+  dominantDirectionDeg: number;
+  flightPriceAmount: number | null;
+  flightPriceCurrency: string | null;
+  windValueStars: number;
+  constituentSpotIds: string[];
+}
+
+function isoToday(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function addDays(isoDate: string, days: number): string {
+  const d = new Date(isoDate + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  const url = new URL(request.url);
+  const parsed = Query.safeParse(Object.fromEntries(url.searchParams.entries()));
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "invalid_params", details: parsed.error.flatten().fieldErrors },
+      { status: 400 },
+    );
+  }
+  const q = parsed.data;
+  const fromIso = q.from ?? addDays(isoToday(), 7);
+  const toIso = q.to ?? addDays(fromIso, 7);
+  const fromDate = new Date(fromIso + "T00:00:00Z");
+  const toDate = new Date(toIso + "T23:59:59Z");
+
+  const destinations = buildDestinations();
+  const allSpots = destinations.flatMap((d) => d.spots);
+  let forecasts: Awaited<ReturnType<typeof fetchAllWindForecasts>>;
+  try {
+    forecasts = await fetchAllWindForecasts(allSpots);
+  } catch (err) {
+    console.warn(`[api/destinations] wind_fetch_failed msg=${err instanceof Error ? err.message : "unknown"}`);
+    return NextResponse.json({ error: "wind_unavailable" }, { status: 503 });
+  }
+
+  const rankedDestinations = rankDestinations(
+    destinations,
+    forecasts,
+    fromDate,
+    toDate,
+    null, // server has no userLocation — distance decay is no-op
+    q.minWind,
+    q.sport,
+  );
+
+  // Hydrate flight prices from the L2 cache (warmed by the cron). On cache
+  // miss we report null — the client doesn't block on flights, it shows the
+  // wind metrics and the price chip stays "—" until the cron fills it.
+  const priceLookups = q.origin
+    ? await Promise.all(
+        rankedDestinations.map(async (rd) => {
+          const dest = representativeAirport(rd.destination);
+          const cached = await getCachedPrice({
+            origin: q.origin!,
+            destination: dest,
+            depart: fromIso,
+            returnDate: toIso,
+          });
+          return cached;
+        }),
+      )
+    : rankedDestinations.map(() => null);
+
+  // Map rankedDestinations + price lookups → DestinationRanked rows.
+  const enriched: DestinationRanked[] = rankedDestinations.map((rd, i) => {
+    const price = priceLookups[i];
+    const priceAmount = price ? parseFloat(price.amount) : null;
+    const ridePct =
+      rd.best.forecast.length > 0
+        ? kiteableHoursPct(rd.best.forecast, q.minWind)
+        : (rd.best.kiteableDaysPct ?? 0);
+    const wvs = calculateWindValueScore({
+      avgWindKts: rd.best.avgWindSpeedKts,
+      rideableHoursPct: ridePct,
+      estimatedFlightCost: priceAmount ?? null,
+      kiteableDaysPct: rd.best.kiteableDaysPct,
+    });
+    return {
+      id: rd.destination.id,
+      name: rd.best.spot.name,
+      country: rd.destination.country,
+      primaryAirport: representativeAirport(rd.destination),
+      spotCount: rd.spotCount,
+      hasTransfer: rd.hasTransfer,
+      bestSpotId: rd.best.spot.id,
+      avgWindKts: rd.best.avgWindSpeedKts,
+      peakWindKts: rd.best.peakWindSpeedKts,
+      kiteableDaysPct: rd.best.kiteableDaysPct ?? 0,
+      dominantDirectionDeg: rd.best.dominantDirection,
+      flightPriceAmount: priceAmount,
+      flightPriceCurrency: price?.currency ?? null,
+      windValueStars: wvs.stars,
+      constituentSpotIds: rd.spots.map((r) => r.spot.id),
+    };
+  });
+
+  // Apply sort mode (rankDestinations already sorted by wind-value-ish
+  // tripScore so the wind-value branch is a no-op; wind-only and best-price
+  // re-sort here).
+  let sorted = enriched;
+  if (q.sort === "wind-only") {
+    sorted = [...enriched].sort((a, b) => b.kiteableDaysPct - a.kiteableDaysPct);
+  } else if (q.sort === "best-price") {
+    sorted = [...enriched].sort((a, b) => {
+      const pa = a.flightPriceAmount ?? Number.POSITIVE_INFINITY;
+      const pb = b.flightPriceAmount ?? Number.POSITIVE_INFINITY;
+      if (pa === pb) return b.kiteableDaysPct - a.kiteableDaysPct;
+      return pa - pb;
+    });
+  }
+
+  const totalCount = sorted.length;
+  const offset = (q.page - 1) * q.pageSize;
+  const page = sorted.slice(offset, offset + q.pageSize);
+
+  return NextResponse.json(
+    {
+      destinations: page,
+      totalCount,
+      page: q.page,
+      pageSize: q.pageSize,
+    },
+    {
+      headers: {
+        // Edge cache: 10 min fresh, 30 min stale-while-revalidate. Wind
+        // moves on hour timescale; this is a comfortable buffer.
+        "Cache-Control": "s-maxage=600, stale-while-revalidate=1800",
+      },
+    },
+  );
+}

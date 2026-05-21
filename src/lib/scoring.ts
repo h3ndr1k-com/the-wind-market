@@ -4,6 +4,7 @@ import { SPORT_CONFIG } from "@/lib/sport-config";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { directionVerdict, directionMultiplier } from "@/lib/direction";
 import { regionForCountry } from "@/lib/regions";
+import type { Destination, RankedDestination } from "@/lib/destinations";
 
 export interface DayForecast {
   date: string; // "YYYY-MM-DD"
@@ -855,4 +856,59 @@ export function calculateRoiScore(input: RoiInput): RoiScore {
     raw,
     stars: Math.round(stars * 10) / 10,
   };
+}
+
+// ── Destination-level ranking (Phase 03.5 server-side ranker) ─────────
+// Calls rankSpotsForWindow per destination then lifts the constituent-spot
+// rankings to destination-level rows. The "best" constituent (highest
+// windScore) drives each destination's headline wind metrics; the full
+// sorted constituent list is preserved on `spots` so the UI can render the
+// +N expansion or per-spot recommender.
+//
+// This is the server-side counterpart to the client-side aggregator in
+// destinations.ts (aggregateSpotsByDestination). Both share the same
+// RankedDestination shape so the API response and the client-rendered
+// fallback agree on field semantics.
+export function rankDestinations(
+  destinations: Destination[],
+  forecasts: Map<string, HourlyWind[]>,
+  startDate: Date,
+  endDate: Date,
+  userLocation: UserLocation | null,
+  minWindKts: number,
+  sportMode: SportMode = "kite",
+): RankedDestination[] {
+  const result: RankedDestination[] = [];
+  for (const destination of destinations) {
+    if (destination.spots.length === 0) continue;
+    const rankedSpots = rankSpotsForWindow(
+      destination.spots,
+      forecasts,
+      startDate,
+      endDate,
+      userLocation,
+      minWindKts,
+      sportMode,
+    );
+    if (rankedSpots.length === 0) continue;
+    // rankSpotsForWindow returns spots sorted by tripScore desc, so [0] is
+    // the destination's best constituent.
+    const sorted = rankedSpots;
+    const best = sorted[0];
+    const hasTransfer = sorted.some((r) => r.spot.transfer != null);
+    result.push({
+      destination,
+      best,
+      spots: sorted,
+      hasTransfer,
+      spotCount: sorted.length,
+    });
+  }
+
+  return result.sort((a, b) => {
+    const aScore = a.best.tripScore ?? a.best.kiteableDaysPct ?? 0;
+    const bScore = b.best.tripScore ?? b.best.kiteableDaysPct ?? 0;
+    if (aScore !== bScore) return bScore - aScore;
+    return b.best.compositeScore - a.best.compositeScore;
+  });
 }
