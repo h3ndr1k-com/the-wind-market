@@ -514,33 +514,36 @@ function DealsClientInner({ spots }: DealsClientProps) {
   }, [liveCandidates, forecasts, windWindow, location, rideableThreshold]);
 
   // Climatology fallback for trips past the 16-day live-forecast horizon.
-  // Synthesizes a RankedSpot[] from each spot's `meanWindKtsByMonth` array
-  // (10-year historical mean daytime wind in knots per month). Same card,
-  // same sort modes — just historical signal instead of live forecast.
-  // The card consumes ridePct via the `ridePctOverride` prop downstream so
-  // an empty `forecast` array doesn't zero out the Wind Value tile.
-  // Climatology fallback for trips past the live-forecast horizon.
-  // Uses kiteableHoursByMonth (hours/day) as the rank signal — scale is
-  // 0-24 but only relative ranking matters here (card sorts, not %).
-  // Falls back to 0 for spots still missing the 5-yr scrape data.
+  // Synthesizes a RankedSpot[] from each spot's `kiteableHoursByMonth` array
+  // (10-year historical hours/day with wind ≥ 15 kt, 0-24 scale).
+  //
+  // Two derived values per spot:
+  //   - windScore: keep as hoursPerDay (relative ranking, sort-only).
+  //   - kiteableDaysPct: convert to 0-100 percentage of a 24h day. This is
+  //     consumed everywhere downstream (card display, sort tiebreaker, ROI)
+  //     as a 0-100 percentage. Previously we stored the raw hoursPerDay
+  //     value here too, which is correct on a 0-24 scale but wrong on the
+  //     0-100 scale every consumer assumed — so a Bonaire spot with 17h/day
+  //     of usable wind rendered as "17%" instead of ~70%.
   const climatologySpots = useMemo<RankedSpot[]>(() => {
     if (!beyondHorizonInfo.beyond) return [];
     const idx = tripWindow.start.getMonth();
     return liveCandidates
       .map((spot) => {
-        const histPct = spot.kiteableHoursByMonth?.[idx] ?? 0;
+        const hoursPerDay = spot.kiteableHoursByMonth?.[idx] ?? 0;
+        const pctOfDay = Math.min(100, (hoursPerDay / 24) * 100);
         return {
           spot,
-          windScore: histPct,
+          windScore: hoursPerDay,
           proximityScore: 0,
-          compositeScore: histPct,
+          compositeScore: hoursPerDay,
           avgWindSpeedKts: 0,
           peakWindSpeedKts: 0,
           dominantDirection: 0,
           forecast: [] as HourlyWind[],
           totalDays: 0,
           kiteableDays: 0,
-          kiteableDaysPct: histPct,
+          kiteableDaysPct: pctOfDay,
         };
       })
       .filter((r) => r.windScore > 0);
