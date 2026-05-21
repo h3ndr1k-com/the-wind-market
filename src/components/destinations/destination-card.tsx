@@ -126,6 +126,11 @@ export function DestinationCard({
     [best.forecast],
   );
   const ridePct = ridePctOverride ?? computedRidePct;
+  // Display formatting: 1 decimal place. The climatology+live blend in
+  // /deals produces floats like 49.98000000001 (FP noise); we want "50.0".
+  // Keep `ridePct` precise so ROI math and the RidingTimeIcons mapping
+  // aren't degraded — only round at the rendering site.
+  const ridePctDisplay = ridePct.toFixed(1);
 
   const roiScore = calculateRoiScore({
     ridingTimePct: ridePct,
@@ -254,7 +259,7 @@ export function DestinationCard({
               </div>
             </div>
             <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">
-              {ridePct}%
+              {ridePctDisplay}%
               {priceAmount != null
                 ? ` ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
                 : " · wind only"}
@@ -281,7 +286,7 @@ export function DestinationCard({
               </div>
               <div className="flex items-baseline gap-1 shrink-0">
                 <span className="text-lg sm:text-xl font-headline font-bold tabular-nums">
-                  {ridePct}%
+                  {ridePctDisplay}%
                 </span>
                 <span className="hidden sm:inline text-[10px] text-on-surface-variant">
                   riding time
