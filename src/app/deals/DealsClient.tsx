@@ -552,10 +552,12 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
   const { prices: liftedPrices } = useFlightPricesBatch(priceRoutes);
 
-  // PriceRegistry subscription: per-card useFlightPrice calls (in SpotDealCard)
+  // PriceRegistry subscription: per-card useFlightPrice calls (in DestinationCard)
   // broadcast their resolved prices here, giving the parent visibility into
   // prices that the batch hasn't fetched yet (e.g. cards beyond the initial
-  // visible slice). The bestPrice sort comparator reads this map.
+  // visible slice). The bestPrice sort comparator reads this map. Cards
+  // register under destination.id (not spot.id) so destination-level sorts
+  // see one canonical price per cluster.
   const priceMap = usePriceRegistry();
 
   // OBS-02: log top-3 Wind Value stars on every wind data load.

@@ -42,10 +42,10 @@ Tiny island airports (BQU, UNI, VIL, REL) don't return Duffel prices because the
 
 Replace the per-spot card with a per-destination card. This is what stops the two Aruba cards from cluttering the top of /deals.
 
-- [ ] **DUI-01**: `/deals` renders one card per `destinationId`. Spots without a `destinationId` (rare; pre-clustering edge cases) render as a degenerate single-spot destination.
-- [ ] **DUI-02**: DestinationCard shows: destination name + country flag, best wind across constituent spots (with date), flight price for the commercial airport, transfer badge if any spot has a transfer, "+N spots" indicator when the destination has more than one spot.
-- [ ] **DUI-03**: Tapping a DestinationCard navigates to `/destinations/[destinationId]` (defined in DDP). Tapping the "+N spots" pill expands the card in-place to preview spot names (no navigation).
-- [ ] **DUI-04**: Existing sort modes — Best Price, Wind Value, Wind Only — all operate at destination level, not spot level. Best Price reads the destination's commercial-airport price from the PriceRegistry; Wind Value uses the destination's best wind across spots; Wind Only ranks by best constituent-spot wind score.
+- [x] **DUI-01**: `/deals` renders one card per `destinationId`. Spots without a `destinationId` (rare; pre-clustering edge cases) render as a degenerate single-spot destination.
+- [x] **DUI-02**: DestinationCard shows: destination name + country flag, best wind across constituent spots (with date), flight price for the commercial airport, transfer badge if any spot has a transfer, "+N spots" indicator when the destination has more than one spot.
+- [x] **DUI-03**: Tapping a DestinationCard navigates to `/destinations/[destinationId]` (defined in DDP). Tapping the "+N spots" pill expands the card in-place to preview spot names (no navigation).
+- [x] **DUI-04**: Existing sort modes — Best Price, Wind Value, Wind Only — all operate at destination level, not spot level. Best Price reads the destination's commercial-airport price from the PriceRegistry; Wind Value uses the destination's best wind across spots; Wind Only ranks by best constituent-spot wind score.
 
 ### Destination Detail Page (DDP)
 
@@ -157,10 +157,10 @@ Maps each v2.0 requirement to its phase. Phase numbering uses the 03.1 / 03.2 / 
 | XFER-02 | Phase 03.2 | Complete |
 | XFER-03 | Phase 03.2 | Complete |
 | XFER-04 | Phase 03.2 | Complete |
-| DUI-01 | Phase 03.3 | Pending |
-| DUI-02 | Phase 03.3 | Pending |
-| DUI-03 | Phase 03.3 | Pending |
-| DUI-04 | Phase 03.3 | Pending |
+| DUI-01 | Phase 03.3 | Complete |
+| DUI-02 | Phase 03.3 | Complete |
+| DUI-03 | Phase 03.3 | Complete |
+| DUI-04 | Phase 03.3 | Complete |
 | DDP-01 | Phase 03.4 | Pending |
 | DDP-02 | Phase 03.4 | Pending |
 | DDP-03 | Phase 03.4 | Pending |
@@ -177,8 +177,8 @@ Maps each v2.0 requirement to its phase. Phase numbering uses the 03.1 / 03.2 / 
 
 **Coverage:**
 - v2.0 requirements: 25 total
-- Complete: 8 (DEST-01..04, XFER-01..04)
-- Pending: 17
+- Complete: 12 (DEST-01..04, XFER-01..04, DUI-01..04)
+- Pending: 13
 - Unmapped: 0 ✓
 
 Categories: DEST (4) · XFER (4) · DUI (4) · DDP (4) · SSR (4) · HIST (5).

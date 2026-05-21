@@ -94,9 +94,10 @@ Reorganise the product from spot-first to destination-first. Surface the real-wo
 
 **Requirements covered:** DUI-01, DUI-02, DUI-03, DUI-04
 
+**Status:** complete (2026-05-20)
 **Plans:** 2
-- [ ] 03.3-01 DestinationCard component + transfer/spots-count badges (DUI-02)
-- [ ] 03.3-02 Client-side destination aggregation in DealsClient + sort logic update (DUI-01, DUI-03, DUI-04)
+- [x] 03.3-01 DestinationCard component + transfer/spots-count badges (DUI-02)
+- [x] 03.3-02 Client-side destination aggregation in DealsClient + sort logic update (DUI-01, DUI-03, DUI-04)
 
 **Deliverables:**
 - `<DestinationCard />` component in `src/components/destinations/`
