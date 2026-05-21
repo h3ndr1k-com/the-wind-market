@@ -1,0 +1,535 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import type { FlightPrice, KiteSpot } from "@/types";
+import {
+  calculateRoiScore,
+  calculateWindValueScore,
+  kiteableHoursPct,
+} from "@/lib/scoring";
+import { degreesToCardinal } from "@/lib/utils";
+import { countryToFlag } from "@/lib/country-flag";
+import { getAirportByIata } from "@/lib/airports";
+import { classifyDeal } from "@/lib/deal-tier";
+import {
+  formatTransferLabel,
+  representativeAirport,
+  type RankedDestination,
+} from "@/lib/destinations";
+import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { useFlightPriceAnalysis } from "@/hooks/useFlightPriceAnalysis";
+import { useRegisterPrice } from "@/contexts/price-registry";
+import { StarRating } from "@/components/ui/star-rating";
+import { formatCurrencyAmount } from "@/lib/currencies";
+
+type SortMode = "windValue" | "windOnly" | "bestPrice";
+
+interface DestinationCardProps {
+  ranked: RankedDestination;
+  rank: number;
+  tripDays: number;
+  origin: string;
+  depart: string | null;
+  returnDate: string | null;
+  sortMode?: SortMode;
+  maxPriceUsd?: number | null;
+  ridePctOverride?: number | null;
+  // Parent-injected price (batch). undefined = card fetches; null = parent
+  // confirms unavailable; FlightPrice = use this.
+  injectedPrice?: FlightPrice | null;
+}
+
+function formatDateRange(
+  depart: string | null,
+  returnDate: string | null,
+): string | null {
+  if (!depart) return null;
+  const d = parseISO(depart);
+  const r = returnDate ? parseISO(returnDate) : null;
+  if (!d) return null;
+  if (!r)
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return `${d.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  })} → ${r.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+}
+
+function parseISO(iso: string): Date | null {
+  const d = new Date(iso + "T12:00:00");
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+// Use the destination id as a "display name" via the best constituent spot's
+// name. Until the spots-data review pass adds explicit destination names, the
+// best constituent name is the best signal we have (e.g. "Fisherman's Hut" for
+// Aruba). When > 1 spot is clustered, the country + "+N spots" pill carries
+// the disambiguation, so this label is fine as the headline.
+function destinationLabel(ranked: RankedDestination): string {
+  return ranked.best.spot.name;
+}
+
+export function DestinationCard({
+  ranked,
+  rank,
+  tripDays,
+  origin,
+  depart,
+  returnDate,
+  sortMode,
+  maxPriceUsd = null,
+  ridePctOverride,
+  injectedPrice,
+}: DestinationCardProps) {
+  const [expanded, setExpanded] = useState(false);
+
+  const { destination, best, spots, hasTransfer, spotCount } = ranked;
+  const commercialAirport = representativeAirport(destination);
+  const flag = countryToFlag(destination.country);
+  const windDir = degreesToCardinal(best.dominantDirection);
+
+  // Same injected-price short-circuit as SpotDealCard.
+  const hasInjected = injectedPrice !== undefined;
+  const live = useFlightPrice({
+    origin: hasInjected ? null : origin || null,
+    destination: commercialAirport,
+    depart,
+    returnDate,
+    spotId: destination.id, // PriceRegistry keyed by destinationId for sort
+  });
+  const price = hasInjected ? injectedPrice : live.price;
+  const loading = hasInjected ? false : live.loading;
+  const unavailable = hasInjected ? injectedPrice === null : live.unavailable;
+
+  // Broadcast injected branch to PriceRegistry (same pattern as SpotDealCard).
+  const registeredPrice: number | null | undefined = hasInjected
+    ? injectedPrice
+      ? parseFloat(injectedPrice.amount)
+      : null
+    : undefined;
+  useRegisterPrice(destination.id, registeredPrice);
+
+  const { quartiles } = useFlightPriceAnalysis({
+    origin: origin || null,
+    destination: commercialAirport,
+    departureDate: depart,
+    currency: price?.currency,
+  });
+
+  const deal = price
+    ? classifyDeal(parseFloat(price.amount), quartiles, price.currency)
+    : { tier: "normal" as const, discountPct: 0 };
+
+  const computedRidePct = useMemo(
+    () => kiteableHoursPct(best.forecast, 12),
+    [best.forecast],
+  );
+  const ridePct = ridePctOverride ?? computedRidePct;
+
+  const roiScore = calculateRoiScore({
+    ridingTimePct: ridePct,
+    flightCost: price ? parseFloat(price.amount) : null,
+  });
+  const windOnlyScore = calculateWindValueScore({
+    avgWindKts: best.avgWindSpeedKts,
+    rideableHoursPct: ridePct,
+    kiteableDaysPct: best.kiteableDaysPct,
+  });
+  const hasPrice = roiScore.raw != null;
+  const windValueScore = hasPrice
+    ? roiScore
+    : { raw: null as number | null, stars: windOnlyScore.stars };
+  const isEpic = windValueScore.stars >= 4.5;
+
+  if (maxPriceUsd != null && origin) {
+    if (unavailable) return null;
+    if (price && parseFloat(price.amount) > maxPriceUsd) return null;
+  }
+
+  const dateRange = formatDateRange(depart, returnDate);
+  const priceCurrency = price?.currency ?? "";
+  const priceAmount = price ? Math.round(parseFloat(price.amount)) : null;
+
+  // First constituent spot with a transfer drives the badge.
+  const transferSpot: KiteSpot | undefined = hasTransfer
+    ? spots.find((r) => r.spot.transfer != null)?.spot
+    : undefined;
+
+  const flightHref = (() => {
+    const params = new URLSearchParams();
+    if (origin) params.set("origin", origin);
+    params.set("destination", commercialAirport);
+    if (depart) params.set("depart", depart);
+    if (returnDate) params.set("return", returnDate);
+    params.set("spot", best.spot.id);
+    return `/flights?${params.toString()}`;
+  })();
+
+  // Body navigation → /destinations/[id] (route lands in Phase 03.4).
+  // Plan's risk section accepts a clean 404 in the interim.
+  const destinationHref = (() => {
+    const params = new URLSearchParams();
+    if (depart) params.set("depart", depart);
+    if (returnDate) params.set("return", returnDate);
+    if (origin) params.set("origin", origin);
+    if (priceAmount != null) params.set("price", String(priceAmount));
+    const qs = params.toString();
+    return qs ? `/destinations/${destination.id}?${qs}` : `/destinations/${destination.id}`;
+  })();
+
+  const constituentLabel =
+    spotCount === 1 ? "" : `${spotCount} spots`;
+
+  const displayName = destinationLabel(ranked);
+
+  return (
+    <div className="bg-surface-container-low rounded-2xl border-2 border-white/35 hover:border-white/60 shadow-lg shadow-black/20 transition-all duration-300 overflow-hidden group">
+      <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-80 group-hover:opacity-100 transition-opacity" />
+
+      <div className="p-4 sm:p-6">
+        <Link
+          href={destinationHref}
+          className="flex items-start justify-between mb-3 sm:mb-4"
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-2xl font-headline font-bold text-primary italic">
+              #{String(rank).padStart(2, "0")}
+            </span>
+            <div>
+              <h3 className="text-xl font-headline font-bold tracking-tight">
+                {displayName}
+              </h3>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-xs text-on-surface-variant">
+                  {destination.country}
+                </span>
+                {constituentLabel && (
+                  <>
+                    <span className="w-1 h-1 bg-outline-variant rounded-full" />
+                    <span className="text-[10px] uppercase font-bold text-on-surface-variant">
+                      {constituentLabel}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {isEpic && (
+            <div className="flex flex-col items-end gap-1">
+              <span className="text-[9px] uppercase tracking-widest font-bold text-primary px-2 py-1 rounded-full bg-primary/10">
+                Epic
+              </span>
+            </div>
+          )}
+        </Link>
+
+        <div className="flex flex-col gap-2 sm:grid sm:grid-cols-3 sm:gap-4 mb-3 sm:mb-4">
+          {/* Zone 1 — WIND VALUE */}
+          <Link
+            href={destinationHref}
+            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
+              sortMode === "windValue"
+                ? "bg-primary/10 border-primary/80 shadow-md"
+                : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <div className="flex items-center gap-2 sm:block">
+                <span className="text-lg sm:text-[10px] text-on-surface sm:text-on-surface-variant font-headline font-bold sm:uppercase sm:tracking-widest sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
+                  Wind Value
+                </span>
+                <div className="sm:mb-1">
+                  <StarRating score={windValueScore.stars} size="md" />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-1 shrink-0">
+                <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
+                  {windValueScore.stars.toFixed(1)}
+                </span>
+                <span className="hidden sm:inline text-[10px] text-on-surface-variant">
+                  / 5
+                </span>
+              </div>
+            </div>
+            <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">
+              {ridePct}%
+              {priceAmount != null
+                ? ` ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
+                : " · wind only"}
+            </span>
+          </Link>
+
+          {/* Zone 2 — WIND */}
+          <Link
+            href={destinationHref}
+            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
+              sortMode === "windOnly"
+                ? "bg-primary/10 border-primary/80 shadow-md"
+                : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <div className="flex items-center gap-2 sm:block">
+                <span className="text-lg sm:text-[10px] text-on-surface sm:text-on-surface-variant font-headline font-bold sm:uppercase sm:tracking-widest sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
+                  Wind
+                </span>
+                <div className="sm:mb-1">
+                  <RidingTimeIcons pct={ridePct} />
+                </div>
+              </div>
+              <div className="flex items-baseline gap-1 shrink-0">
+                <span className="text-lg sm:text-xl font-headline font-bold tabular-nums">
+                  {ridePct}%
+                </span>
+                <span className="hidden sm:inline text-[10px] text-on-surface-variant">
+                  riding time
+                </span>
+              </div>
+            </div>
+            <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">
+              {Math.round(best.avgWindSpeedKts)}–{Math.round(best.peakWindSpeedKts)} kts
+              {windDir ? ` · ${windDir}` : ""}
+              {flag ? ` ${flag}` : ""}
+            </span>
+          </Link>
+
+          {/* Zone 3 — FLIGHT */}
+          <Link
+            href={flightHref}
+            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
+              sortMode === "bestPrice"
+                ? "bg-tertiary/10 border-tertiary/80 shadow-md"
+                : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
+            } ${
+              deal.tier === "steal"
+                ? "!border-error/80"
+                : deal.tier === "deal"
+                  ? "!border-primary/80"
+                  : ""
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <div className="flex items-center gap-2 sm:block">
+                <span className="text-lg sm:text-[10px] text-on-surface sm:text-on-surface-variant font-headline font-bold sm:uppercase sm:tracking-widest sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
+                  Flight
+                </span>
+                <div className="sm:mb-1">
+                  <PriceTierIcons tier={deal.tier} hasPrice={!!price} />
+                </div>
+              </div>
+              {origin && (
+                <div className="flex items-baseline gap-1 shrink-0 sm:hidden">
+                  <span className="text-lg font-headline font-bold tabular-nums">
+                    {price && priceAmount != null
+                      ? formatCurrencyAmount(priceAmount, priceCurrency)
+                      : loading
+                        ? "…"
+                        : "—"}
+                  </span>
+                  {deal.tier !== "normal" && deal.discountPct > 0 && (
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider ${
+                        deal.tier === "steal" ? "text-error" : "text-primary"
+                      }`}
+                    >
+                      -{deal.discountPct}%
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            {origin ? (
+              <>
+                <div className="hidden sm:flex items-baseline justify-between gap-2">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-xl font-headline font-bold">
+                      {price && priceAmount != null
+                        ? formatCurrencyAmount(priceAmount, priceCurrency)
+                        : loading
+                          ? "…"
+                          : "—"}
+                    </span>
+                    {deal.tier !== "normal" && deal.discountPct > 0 && (
+                      <span
+                        className={`text-[10px] font-bold uppercase tracking-wider ${
+                          deal.tier === "steal" ? "text-error" : "text-primary"
+                        }`}
+                      >
+                        -{deal.discountPct}%
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-lg font-headline font-bold text-on-surface leading-none truncate min-w-0">
+                    {getAirportByIata(origin)?.city ?? origin} → {destination.country}
+                  </span>
+                </div>
+                <div className="text-on-surface-variant leading-tight tabular-nums text-[10px] sm:text-[9px] mt-1 sm:mt-0 sm:text-right flex items-center gap-1.5 sm:justify-end flex-wrap">
+                  <span>
+                    {origin} → {commercialAirport} · {tripDays}n
+                  </span>
+                  {price && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-primary/15 border border-primary/40 text-[9px] font-bold uppercase tracking-widest text-primary leading-none">
+                      {price.isRoundTrip ? "Round-trip" : "One-way"}
+                    </span>
+                  )}
+                </div>
+              </>
+            ) : (
+              <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">
+                Enter airport · {tripDays} nights
+              </span>
+            )}
+            {(dateRange || origin) && (
+              <div className="flex items-baseline justify-between gap-2 mt-1 sm:mt-0">
+                {dateRange ? (
+                  <span className="text-[10px] text-on-surface-variant truncate">
+                    {dateRange}
+                  </span>
+                ) : (
+                  <span />
+                )}
+                {origin && (
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
+                    Check flight
+                    <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
+                      arrow_forward
+                    </span>
+                  </span>
+                )}
+              </div>
+            )}
+            {transferSpot?.transfer && (
+              <div className="mt-1.5 flex justify-start sm:justify-end">
+                <TransferBadge transfer={transferSpot.transfer} />
+              </div>
+            )}
+          </Link>
+        </div>
+
+        {spotCount > 1 && (
+          <div className="border-t border-outline-variant/30 pt-3 mt-1">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                setExpanded((v) => !v);
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/40 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/20 transition-colors"
+              aria-expanded={expanded}
+            >
+              <span className="material-symbols-outlined text-[12px] leading-none">
+                {expanded ? "expand_less" : "expand_more"}
+              </span>
+              +{spotCount} spots
+            </button>
+            {expanded && (
+              <div className="mt-2 text-xs text-on-surface-variant leading-relaxed">
+                {spots.map((r) => r.spot.name).join(" · ")}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Visual primitives (card-local, mirror SpotDealCard) ────────────────
+
+function RidingTimeIcons({ pct }: { pct: number }) {
+  const filled = Math.max(0, Math.min(5, Math.ceil(pct / 20)));
+  return (
+    <div
+      className="flex items-center gap-0.5"
+      aria-label={`${filled} of 5 wind tier`}
+      role="img"
+    >
+      {Array.from({ length: 5 }).map((_, i) => (
+        <span
+          key={i}
+          className={`material-symbols-outlined text-[12px] sm:text-[18px] leading-none ${
+            i < filled ? "text-primary" : "text-on-surface-variant/35"
+          }`}
+          style={i < filled ? { fontVariationSettings: "'FILL' 1" } : undefined}
+        >
+          air
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function PriceTierIcons({
+  tier,
+  hasPrice,
+}: {
+  tier: "steal" | "deal" | "good" | "normal";
+  hasPrice: boolean;
+}) {
+  if (!hasPrice) {
+    return (
+      <div className="flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <span key={i} className="text-on-surface-variant/35">$</span>
+        ))}
+      </div>
+    );
+  }
+  const lit =
+    tier === "steal" ? 1 : tier === "deal" ? 2 : tier === "good" ? 3 : 4;
+  const litColor =
+    tier === "steal"
+      ? "text-error"
+      : tier === "deal"
+        ? "text-primary"
+        : tier === "good"
+          ? "text-primary/70"
+          : "text-on-surface-variant/60";
+  return (
+    <div className="flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <span
+          key={i}
+          className={i < lit ? litColor : "text-on-surface-variant/35"}
+        >
+          $
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function TransferBadge({
+  transfer,
+}: {
+  transfer: NonNullable<KiteSpot["transfer"]>;
+}) {
+  const label = formatTransferLabel(transfer);
+  return (
+    <span
+      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-dim/60 border border-outline-variant/40 text-[9px] font-bold uppercase tracking-widest text-on-surface-variant leading-none whitespace-nowrap"
+      title={
+        transfer.notes
+          ? `From ${transfer.fromAirport}: ${transfer.notes}`
+          : `From ${transfer.fromAirport}`
+      }
+    >
+      <span className="material-symbols-outlined text-[10px] leading-none">
+        {transfer.mode === "ferry" || transfer.mode === "boat"
+          ? "directions_boat"
+          : transfer.mode === "small-plane"
+            ? "flight"
+            : transfer.mode === "shuttle"
+              ? "directions_bus"
+              : "directions_car"}
+      </span>
+      {label}
+      {transfer.approxCostUsd != null && (
+        <span className="opacity-70">·~${transfer.approxCostUsd}</span>
+      )}
+    </span>
+  );
+}
