@@ -51,7 +51,7 @@ function LeaderboardRow({
 }) {
   const skillLabel = getSkillLabel(ranked);
 
-  const { price, loading, unavailable } = useFlightPrice({
+  const { price, loading, unavailable, unavailableDeepLink } = useFlightPrice({
     origin: origin || null,
     destination: ranked.spot.nearestAirport,
     depart: depart ?? null,
@@ -117,6 +117,7 @@ function LeaderboardRow({
               loading ? "loading" : unavailable || !price ? "unavailable" : "price"
             }
             price={price}
+            unavailableDeepLink={unavailableDeepLink}
             size="sm"
           />
         </td>

@@ -14,6 +14,11 @@ interface FlightPriceChipProps {
   // Use when the chip is rendered inside an outer link (nested anchors are
   // invalid HTML and break click routing).
   noLink?: boolean;
+  // Skyscanner deep-link to render as a CTA in the unavailable state.
+  // When set, the chip shows "Find flights on Skyscanner →" instead of "—".
+  // The server provides this for routes where Duffel has no inventory and
+  // no curated estimate exists — gives users a working path to book.
+  unavailableDeepLink?: string | null;
 }
 
 const ALLOWED_DOMAINS = [
@@ -26,6 +31,7 @@ export function FlightPriceChip({
   size = "sm",
   className = "",
   noLink = false,
+  unavailableDeepLink = null,
 }: FlightPriceChipProps): React.ReactElement | null {
   // Loading: skeleton pill with animate-pulse, no text
   if (status === "loading") {
@@ -38,13 +44,31 @@ export function FlightPriceChip({
     );
   }
 
-  // Unavailable: muted em-dash pill, no red, no error text
+  // Unavailable: prefer a Skyscanner CTA when the server gave us a deep-link.
+  // Falls back to a muted em-dash pill if no link is available (api_error,
+  // missing IATA, etc) — same as before.
   if (status === "unavailable") {
+    const sizeClass = size === "sm" ? "text-xs" : "text-sm";
+    const isSafeUrl =
+      unavailableDeepLink &&
+      ALLOWED_DOMAINS.some((d) => unavailableDeepLink.startsWith(d));
+
+    if (isSafeUrl && !noLink) {
+      return (
+        <a
+          href={unavailableDeepLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 ${sizeClass} text-on-surface hover:bg-surface-container-high transition-colors ${className}`}
+        >
+          <span className="text-primary font-medium">Find flights on Skyscanner →</span>
+        </a>
+      );
+    }
+
     return (
       <span
-        className={`inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 ${
-          size === "sm" ? "text-xs" : "text-sm"
-        } text-on-surface-variant ${className}`}
+        className={`inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 ${sizeClass} text-on-surface-variant ${className}`}
       >
         —
       </span>
@@ -67,6 +91,18 @@ export function FlightPriceChip({
       </span>
     ) : null;
 
+    // Estimate badge — subtle muted "· estimate" suffix when the price came
+    // from the curated estimate table (Duffel had no inventory). Tooltip
+    // explains it's a manually-anchored "from" price, not a live quote.
+    const estimateSuffix = price.isEstimate ? (
+      <span
+        className="ml-1.5 text-on-surface-variant font-normal"
+        title="From-price estimate. Live fares vary — click to check current prices on Skyscanner."
+      >
+        · estimate
+      </span>
+    ) : null;
+
     // Validate deep link URL before rendering as href (T-2.2-03)
     const isSafeUrl =
       price.deepLinkUrl &&
@@ -82,6 +118,7 @@ export function FlightPriceChip({
         >
           <span className="text-primary font-medium">{label}</span>
           {mockSuffix}
+          {estimateSuffix}
         </a>
       );
     }
@@ -92,6 +129,7 @@ export function FlightPriceChip({
       >
         <span className="text-primary font-medium">{label}</span>
         {mockSuffix}
+        {estimateSuffix}
       </span>
     );
   }

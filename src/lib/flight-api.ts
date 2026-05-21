@@ -6,6 +6,7 @@ import { FlightPrice } from "@/types";
 import { fetchAmadeusCheapestOffer } from "@/lib/amadeus";
 import { convertAmount, decimalPlacesFor } from "@/lib/fx-rates";
 import { logFlightPrice } from "@/lib/flight-price-history";
+import { lookupFlightEstimate } from "@/lib/flight-estimates";
 
 // --- Config ---
 const DUFFEL_BASE_URL = "https://api.duffel.com";
@@ -405,6 +406,40 @@ export async function fetchCheapestPrice(
     );
 
     if (offers.length === 0) {
+      // Duffel has no inventory for this route (thin GDS coverage — common for
+      // small Caribbean airports like BON, regional Pacific hubs, etc).
+      // Try the curated estimate table before giving up. If that misses too,
+      // return null with a Skyscanner deep-link so the UI shows a CTA.
+      const estimate = await lookupFlightEstimate(
+        origin,
+        destination,
+        returnDate !== undefined,
+        currency
+      );
+      if (estimate) {
+        const estPrice: FlightPrice = {
+          amount: estimate.amount,
+          currency: estimate.currency,
+          isRoundTrip: returnDate !== undefined,
+          isEstimate: true,
+          deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
+          flightOfferId: `est-${origin}-${destination}-${depart}`,
+          lastTicketingDate: null,
+        };
+        FLIGHT_CACHE.set(cacheKey, { result: estPrice, fetchedAt: now });
+        logFlightPrice({
+          origin,
+          destination,
+          depart,
+          returnDate,
+          adults,
+          currency: estimate.currency,
+          amount: parseFloat(estimate.amount),
+          source: "estimate",
+        }).catch(() => {});
+        return { price: estPrice, cachedAt: new Date(now).toISOString(), stale: false };
+      }
+
       FLIGHT_CACHE.set(cacheKey, {
         result: null,
         reason: "no_results",

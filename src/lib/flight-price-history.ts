@@ -43,7 +43,7 @@ export interface LogFlightPriceInput {
   adults: number;
   currency: string;
   amount: number;          // numeric, e.g. 342.00
-  source: "duffel" | "amadeus" | "mock";
+  source: "duffel" | "amadeus" | "estimate" | "mock";
 }
 
 // Fire-and-forget. Logs failures but never throws — callers in the

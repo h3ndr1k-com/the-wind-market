@@ -10,6 +10,18 @@ import { checkRateLimit } from "@/lib/flight-rate-limiter";
 import { fetchCheapestPrice } from "@/lib/flight-api";
 import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
 
+// Same format as flight-api.ts. Inlined to keep the helper there private.
+function buildPriceRouteSkyscannerUrl(
+  origin: string,
+  destination: string,
+  depart: string,
+  returnDate: string | undefined
+): string {
+  const fmt = (d: string) => d.slice(2).replace(/-/g, "");
+  const base = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${fmt(depart)}`;
+  return returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
+}
+
 // Zod validation schema for all query params.
 const FlightQuerySchema = z.object({
   origin: z
@@ -87,8 +99,11 @@ export async function GET(request: Request): Promise<NextResponse> {
     // L2 read-through (skipped naturally if L1 already hit upstream — we
     // can't see L1 from here, so we always try L2; on cold start L1 is empty
     // anyway, and on a warm instance L1 is still cheaper than the next call).
+    // Read L2 but ignore stale estimates — those should always come from
+    // the live flight-estimates.ts table so edits propagate immediately.
+    // Real Duffel prices are still served from L2 (the common case).
     const l2 = await getCachedPrice(routeKeyInput);
-    if (l2) {
+    if (l2 && !l2.isEstimate) {
       return NextResponse.json(
         {
           amount: l2.amount,
@@ -101,6 +116,7 @@ export async function GET(request: Request): Promise<NextResponse> {
           carrierIata: l2.carrierIata,
           cachedAt: new Date().toISOString(),
           stale: false,
+          ...(l2.isEstimate ? { isEstimate: true } : {}),
         },
         { status: 200 }
       );
@@ -116,17 +132,26 @@ export async function GET(request: Request): Promise<NextResponse> {
     );
 
     // L2 write-through. Fire-and-forget — never block the user response on
-    // a cache write. Only persist real prices (mocks and nulls stay L1-only).
-    if (price && reason !== "mock") {
+    // a cache write. Only persist real Duffel prices (mocks and nulls stay
+    // L1-only; estimates skip L2 so edits to flight-estimates.ts propagate
+    // immediately instead of being trapped in L2 for up to 24h).
+    if (price && reason !== "mock" && !price.isEstimate) {
       setCachedPrice(routeKeyInput, price).catch(() => {});
     }
 
     if (!price) {
+      // Even with no price, surface a Skyscanner deep-link so the UI can
+      // render "Find flights on Skyscanner →" instead of a dead "—".
+      // Don't send a link on api_error (transient; better to hide and retry).
+      const fallbackUrl =
+        reason === "api_error"
+          ? null
+          : buildPriceRouteSkyscannerUrl(origin, destination, depart, returnDate);
       return NextResponse.json(
         {
           amount: null,
           currency,
-          deepLinkUrl: null,
+          deepLinkUrl: fallbackUrl,
           cachedAt,
           stale: false,
           reason: reason ?? "no_results",
@@ -149,6 +174,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         carrierIata: price.carrierIata,
         cachedAt,
         stale,
+        ...(price.isEstimate ? { isEstimate: true } : {}),
         ...(reason === "mock" ? { reason: "mock" } : {}),
       },
       { status: 200 }

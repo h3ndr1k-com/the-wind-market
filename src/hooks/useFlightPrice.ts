@@ -26,6 +26,10 @@ interface UseFlightPriceResult {
   loading: boolean;
   error: string | null;
   unavailable: boolean;
+  // Skyscanner URL surfaced by the API even when no price is available.
+  // Used to render a "Find flights on Skyscanner →" CTA instead of a dead "—"
+  // for routes where Duffel has no inventory and the estimate table also misses.
+  unavailableDeepLink: string | null;
 }
 
 const DEBOUNCE_MS = 600;
@@ -35,6 +39,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [unavailableDeepLink, setUnavailableDeepLink] = useState<string | null>(null);
   const { currency: resolvedCurrency } = useCurrency();
   const effectiveCurrency = opts.currency ?? resolvedCurrency;
 
@@ -47,6 +52,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
       setLoading(false);
       setError(null);
       setUnavailable(false);
+      setUnavailableDeepLink(null);
       return;
     }
 
@@ -72,13 +78,17 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
           setError(json.error ?? `API returned ${res.status}`);
           setPrice(null);
           setUnavailable(false);
+          setUnavailableDeepLink(null);
           return;
         }
 
         if (json.amount === null || json.amount === undefined) {
-          // API returned 200 but no results
+          // API returned 200 but no results. Preserve the Skyscanner deep-link
+          // (if the server provided one) so the chip can render a CTA instead
+          // of a dead em-dash.
           setPrice(null);
           setUnavailable(true);
+          setUnavailableDeepLink(json.deepLinkUrl ?? null);
           setError(null);
         } else {
           setPrice({
@@ -89,6 +99,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
             flightOfferId: "",
             lastTicketingDate: null,
             isMock: json.reason === "mock",
+            isEstimate: json.isEstimate === true,
             outboundStops: json.outboundStops,
             outboundDurationMin: json.outboundDurationMin,
             outboundDepartTime: json.outboundDepartTime,
@@ -96,6 +107,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
             carrierIata: json.carrierIata,
           });
           setUnavailable(false);
+          setUnavailableDeepLink(null);
           setError(null);
         }
       } catch (err) {
@@ -103,6 +115,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
         setError(err instanceof Error ? err.message : "Failed to fetch price");
         setPrice(null);
         setUnavailable(false);
+        setUnavailableDeepLink(null);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -134,5 +147,5 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
 
   useRegisterPrice(opts.spotId, priceEur);
 
-  return { price, loading, error, unavailable };
+  return { price, loading, error, unavailable, unavailableDeepLink };
 }

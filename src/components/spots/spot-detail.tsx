@@ -125,7 +125,12 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
   const alertDepart = departStr ?? fallbackDepart;
   const alertReturn = returnStr ?? fallbackReturn;
 
-  const { price: flightPrice, loading: flightLoading, unavailable: flightUnavailable } = useFlightPrice({
+  const {
+    price: flightPrice,
+    loading: flightLoading,
+    unavailable: flightUnavailable,
+    unavailableDeepLink: flightUnavailableDeepLink,
+  } = useFlightPrice({
     origin: origin || null,
     destination: spot.nearestAirport,
     depart: departStr,
@@ -162,6 +167,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
                   : "price"
               }
               price={flightPrice}
+              unavailableDeepLink={flightUnavailableDeepLink}
               size="md"
             />
             {pricePerKiteableHour && (
@@ -429,7 +435,7 @@ function selectPeriodHourly(
   if (filtered.length === 0) {
     return {
       periodHourly: undefined,
-      periodLabel: "Next 14 Days · trip window not yet in forecast",
+      periodLabel: "Next 14 Days",
     };
   }
 
