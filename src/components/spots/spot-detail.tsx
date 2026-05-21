@@ -26,6 +26,7 @@ import { SpotAlertButton } from "@/components/ui/spot-alert-button";
 import { HotelBookingButtons } from "@/components/affiliate/hotel-booking-buttons";
 import { useSearchParams } from "next/navigation";
 import { regionForCountry } from "@/lib/regions";
+import { formatTransferLabel } from "@/lib/destinations";
 
 // "12.04°N" / "68.26°W" — short, signed-axis-letter form so the
 // coordinate line under the spot name reads naturally for non-engineers.
@@ -72,6 +73,33 @@ interface SpotDetailProps {
 interface FlightsUIProps {
   spot: KiteSpot;
   kiteableHours: number;
+}
+
+// One-line trip plan shown next to FlightPriceChip on the spot detail page
+// when this spot is reached via a transfer leg (e.g. Bequia is "Fly to BGI,
+// 1h ferry"). Sits as a sibling of FlightPriceChip in the same flex-wrap row;
+// becomes a full-width line on mobile (basis-full) so it doesn't crowd the
+// chip. Hidden entirely when spot.transfer is undefined — every direct spot
+// renders the page exactly as before.
+function TripLine({ spot }: { spot: KiteSpot }) {
+  if (!spot.transfer) return null;
+  const t = spot.transfer;
+  const label = formatTransferLabel(t).replace(/^\+/, ""); // strip leading "+" for readable prose
+  const destinationName = spot.closestCity ?? spot.name;
+  const cost = t.approxCostUsd != null ? ` · ~$${t.approxCostUsd}` : "";
+  return (
+    <div className="basis-full sm:basis-auto flex items-center gap-2 text-sm text-on-surface-variant border-l border-outline-variant/30 pl-3 leading-tight">
+      <span className="material-symbols-outlined text-base text-primary/70">route</span>
+      <span>
+        Fly to <span className="font-semibold text-on-surface">{t.fromAirport}</span>
+        {" → "}
+        <span className="font-semibold text-on-surface">{label}</span>
+        {" to "}
+        {destinationName}
+        <span className="text-on-surface-variant/70">{cost}</span>
+      </span>
+    </div>
+  );
 }
 
 function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
@@ -141,6 +169,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
                 <span className="font-semibold text-on-surface">{pricePerKiteableHour}</span>/kiteable hr
               </span>
             )}
+            <TripLine spot={spot} />
           </div>
 
           <div className="flex flex-wrap items-center gap-3 mt-2">
