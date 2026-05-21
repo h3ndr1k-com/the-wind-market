@@ -5,6 +5,7 @@
 import { FlightPrice } from "@/types";
 import { fetchAmadeusCheapestOffer } from "@/lib/amadeus";
 import { convertAmount, decimalPlacesFor } from "@/lib/fx-rates";
+import { logFlightPrice } from "@/lib/flight-price-history";
 
 // --- Config ---
 const DUFFEL_BASE_URL = "https://api.duffel.com";
@@ -247,6 +248,19 @@ export async function fetchCheapestPrice(
           carrierIata: offer.carrierIata,
         };
         FLIGHT_CACHE.set(cacheKey, { result: price, fetchedAt: now });
+        // Fire-and-forget historical log for HIST-01 deal detection.
+        logFlightPrice({
+          origin,
+          destination,
+          depart,
+          returnDate,
+          adults,
+          currency: amCurrency,
+          amount: parseFloat(amAmount),
+          source: "amadeus",
+        }).catch(() => {
+          // swallow — already logged inside flight-price-history
+        });
         return { price, cachedAt: new Date(now).toISOString(), stale: false };
       }
       // Amadeus returned null — log and fall through to Duffel as backup.
@@ -458,6 +472,19 @@ export async function fetchCheapestPrice(
     };
 
     FLIGHT_CACHE.set(cacheKey, { result: price, fetchedAt: now });
+    // Fire-and-forget historical log for HIST-01 deal detection.
+    logFlightPrice({
+      origin,
+      destination,
+      depart,
+      returnDate,
+      adults,
+      currency: finalCurrency,
+      amount: parseFloat(finalAmount),
+      source: "duffel",
+    }).catch(() => {
+      // swallow — already logged inside flight-price-history
+    });
     return { price, cachedAt: new Date(now).toISOString(), stale: false };
   } catch (err) {
     const latencyMs = Date.now() - start;
