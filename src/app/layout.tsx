@@ -87,7 +87,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" style={{ colorScheme: "dark", background: "#0e131e" }}>
+    <html
+      lang="en"
+      className="dark"
+      style={{ colorScheme: "dark", background: "#0e131e" }}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {/* Material Symbols is an icon font — we need the Google-hosted CSS
