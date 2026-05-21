@@ -259,6 +259,27 @@ body {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
+/* Material Symbols ligature defenses.
+   Icons render via CSS font ligatures — the text content (e.g. "directions_boat")
+   must match the lowercase ligature name exactly for the browser to swap it for
+   a glyph. Parent `text-transform: uppercase` (common on UI pills, badges,
+   buttons) silently breaks every icon nested inside by uppercasing the
+   ligature text. Same hazard with letter-spacing and word-spacing. Reset all
+   three on the icon class itself so callers don't have to remember. */
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp {
+  text-transform: none;
+  letter-spacing: normal;
+  word-spacing: normal;
+  font-variant: normal;
+  white-space: nowrap;
+  direction: ltr;
+  font-feature-settings: "liga";
+  -webkit-font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+}
+
 body {
   color-scheme: dark;
   background:
