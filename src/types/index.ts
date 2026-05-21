@@ -47,6 +47,13 @@ export interface KiteSpot {
   // 12-element arrays, index 0 = January.
   meanWindKtsByMonth?: number[];    // mean daytime (8-18 local) wind speed in knots; legacy fallback
   kiteableHoursByMonth?: number[];  // avg hours/day with wind >= 15 kts (5-yr Open-Meteo scrape)
+  // Cluster ID for the destination this spot belongs to. Spots sharing a
+  // destinationId are reachable from the same airport AND within 120km of
+  // each other (single-linkage). /deals aggregates by destinationId. Set
+  // automatically by scripts/assign_destination_ids.py; can be overridden
+  // manually in spots-data.ts to merge or split clusters (e.g. "aruba"
+  // instead of "aua_0").
+  destinationId?: string;
   // Derived from OSM coastlines (script staged in .tmp/spot-directions.json).
   // Optional so existing data without direction info keeps rendering.
   shoreNormalDeg?: number;          // compass bearing water → land (0-359)
