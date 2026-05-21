@@ -183,6 +183,19 @@ export function DestinationCard({
     return qs ? `/destinations/${destination.id}?${qs}` : `/destinations/${destination.id}`;
   })();
 
+  // Wind Value tile drills straight into the best constituent spot's detail
+  // page — that's where the kiteable-hours math, full forecast, and trip
+  // planner live. Skips the cluster-level destination page so the user
+  // doesn't have to disambiguate which spot drove the rank.
+  const spotHref = (() => {
+    const params = new URLSearchParams();
+    if (depart) params.set("depart", depart);
+    if (returnDate) params.set("return", returnDate);
+    if (origin) params.set("origin", origin);
+    const qs = params.toString();
+    return qs ? `/spots/${best.spot.id}?${qs}` : `/spots/${best.spot.id}`;
+  })();
+
   const constituentLabel =
     spotCount === 1 ? "" : `${spotCount} spots`;
 
@@ -231,9 +244,9 @@ export function DestinationCard({
         </Link>
 
         <div className="flex flex-col gap-2 sm:grid sm:grid-cols-3 sm:gap-4 mb-3 sm:mb-4">
-          {/* Zone 1 — WIND VALUE */}
+          {/* Zone 1 — WIND VALUE → spot detail page (skips cluster level) */}
           <Link
-            href={destinationHref}
+            href={spotHref}
             className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windValue"
                 ? "bg-primary/10 border-primary/80 shadow-md"
