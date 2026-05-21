@@ -116,6 +116,24 @@ export function bestWindAcrossSpots<T>(
   return best;
 }
 
-export function transferSummary(_dest: Destination): string {
+// Per-spot summary helper — used by both the destination-level transferSummary
+// and the SpotDealCard / SpotDetail render paths so all three surfaces agree.
+export function formatTransferLabel(transfer: NonNullable<KiteSpot["transfer"]>): string {
+  const h = transfer.approxDurationHours;
+  if (h < 1) {
+    const mins = Math.round(h * 60 / 5) * 5; // round to nearest 5 minutes
+    return `+${mins}min ${transfer.mode}`;
+  }
+  const rounded = Math.round(h * 2) / 2; // round to nearest 0.5h
+  const label = rounded % 1 === 0 ? `${rounded.toFixed(0)}h` : `${rounded.toFixed(1)}h`;
+  return `+${label} ${transfer.mode}`;
+}
+
+export function transferSummary(dest: Destination): string {
+  for (const spot of dest.spots) {
+    if (spot.transfer) {
+      return formatTransferLabel(spot.transfer);
+    }
+  }
   return "Direct";
 }

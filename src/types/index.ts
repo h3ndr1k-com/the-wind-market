@@ -54,6 +54,19 @@ export interface KiteSpot {
   // manually in spots-data.ts to merge or split clusters (e.g. "aruba"
   // instead of "aua_0").
   destinationId?: string;
+  // Realistic trip when the closest airport has no ticketable Duffel inventory.
+  // When set, `nearestAirport` is REWRITTEN to the commercial hub you'd actually
+  // buy a ticket to (e.g. BGI for Bequia), and this block describes the local
+  // leg from hub → spot (ferry, drive, small plane, boat, shuttle). Populated
+  // for ~20-50 spots by scripts/audit_indirect_airports.py (Plan 03.2-02).
+  // Most spots have no transfer — they're direct flights and this field is undefined.
+  transfer?: {
+    fromAirport: string;            // commercial hub IATA the ticket lands at, e.g. "BGI"
+    mode: "ferry" | "drive" | "small-plane" | "boat" | "shuttle";
+    approxDurationHours: number;    // e.g. 1.0 = 1hr; stored as approx so stale data isn't precision-misleading
+    approxCostUsd?: number;         // optional, e.g. 35 = $35 one-way per person
+    notes?: string;                 // optional freeform, e.g. "ferries every 2hrs from Bridgetown"
+  };
   // Derived from OSM coastlines (script staged in .tmp/spot-directions.json).
   // Optional so existing data without direction info keeps rendering.
   shoreNormalDeg?: number;          // compass bearing water → land (0-359)
