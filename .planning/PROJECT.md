@@ -12,6 +12,28 @@ Currently live at [thewindmarket.com](https://thewindmarket.com) with 363 spots,
 
 ## Requirements
 
+### Current Milestone: v2.0 — Destinations & Honest Trip Planning
+
+**Opened:** 2026-05-20
+**Status:** Planning → Phase 03.1
+**Phases:** 6 (03.1 – 03.6) · **Plans:** 13 · **Requirements:** 25
+
+**Thesis:** v1.0 ranks individual spots by wind × price from a single origin. In practice that produces (a) duplicate cards for spots that share an airport (two Aruba cards on /deals), (b) blank prices for tiny island airports with no ticketable inventory (BQU, UNI, VIL, REL), (c) a "cliff" where the top is 100% Caribbean from Montreal in winter and nothing else surfaces, (d) no recommendation across spots at one destination even though `usableDirections` already encodes it, and (e) no notion of a deal — only absolute price.
+
+v2.0 reorganises the product from spot-first to destination-first. Cluster spots by airport + 120 km radius. Encode the realistic trip (commercial airport + transfer leg). Render one card per destination on /deals. New `/destinations/[id]` page surfaces the wind-direction-aware spot pick. Move ranking server-side over the full destination pool so windy destinations elsewhere surface. Log every Duffel price into a `flight_price_history` table; bump deals up the leaderboard.
+
+**Target features:**
+- One DestinationCard per airport-cluster on `/deals` (no more duplicate Aruba)
+- Transfer field on `KiteSpot` (`fromAirport`, `mode`, `approxDurationHours`, `approxCostUsd`) — `+1h ferry` badge on cards, full trip line on spot detail
+- New `/destinations/[id]` route with wind-direction-aware spot recommender
+- Server-side `GET /api/destinations` endpoint + Supabase-backed wind cache cron, so ranking covers the full ~250–300 destination pool
+- `flight_price_history` Supabase table, rolling 30/90-day median, `isDeal` flag at ≤70% of median, ~20% Wind Value rank boost for deals
+- Single `useDeals()` client hook replaces the useWindData + ranker stack on `/deals` (kept on `/spots/[id]`)
+
+**Out of scope:** in-app booking (v3), accounts / magic-link (v4), hotels (v5), real-time websocket prices, trip sharing.
+
+See `.planning/REQUIREMENTS.md` and `.planning/ROADMAP.md` for the full breakdown.
+
 ### Validated
 
 - ✓ Hardcoded destination catalogue (363 real kite spots with coordinates) — Phase 1 + v1.0
@@ -44,7 +66,7 @@ Currently live at [thewindmarket.com](https://thewindmarket.com) with 363 spots,
 
 ### Active
 
-- [ ] **v2.0 milestone definition** — what's next? Booking flow, accounts, hotels, or deeper AI?
+- [ ] **v2.0 Phase 03.1** — Destination data model (DEST-01..04). See `.planning/REQUIREMENTS.md` for the 25 v2.0 requirements across DEST · XFER · DUI · DDP · SSR · HIST.
 
 ### Out of Scope
 
@@ -96,7 +118,9 @@ Currently live at [thewindmarket.com](https://thewindmarket.com) with 363 spots,
 | Beta password gate before public launch | Control exposure while features are half-baked | ✓ Good — correct call |
 | combinedScore uses 60/40 wind/price weighting | Kite surfers care more about wind than cost | — Pending user validation |
 | Accept paper-trail gaps and ship | Two audits found the same paperwork lag — at v1.0 close, backfilled retroactively and moved on | ✓ Good — pragmatic; sets baseline for v2.0 discipline |
+| v2.0 destination model: cluster by airport + 120 km radius | Captures islands cleanly (one Aruba, one St Vincent), handles mainland multi-spot regions (Tarifa, Cape Hatteras). Manual override via `destinationId` in Notion for edge cases (shared airports across regions, mountain-separated zones) | — Pending v2.0 execution |
+| v2.0 two-airport model: `nearestAirport` (commercial) + optional `transfer` block | Tiny island airports (BQU, UNI, VIL, REL) return no Duffel inventory. Real-world trip is fly-to-hub + ferry/drive. Encoding the local leg surfaces it in the UI as a trip plan instead of hiding spots behind a broken price chip | — Pending v2.0 execution |
 
 ---
 
-*Last updated: 2026-05-19 after v1.0 milestone close (post-fix re-close)*
+*Last updated: 2026-05-20 at v2.0 milestone open*
