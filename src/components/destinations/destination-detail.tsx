@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import type { HourlyWind, KiteSpot } from "@/types";
 import {
   representativeAirport,
+  spotDirectionData,
   transferSummary,
   formatTransferLabel,
   type Destination,
@@ -24,11 +25,9 @@ interface DestinationDetailProps {
 }
 
 function hasAnyDirectionData(destination: Destination): boolean {
-  return destination.spots.some(
-    (s) =>
-      (s.usableDirections != null && s.usableDirections.length > 0) ||
-      typeof s.shoreNormalDeg === "number",
-  );
+  // Routes through spotDirectionData so SPOT_DIRECTIONS (OSM-derived, ~98%
+  // coverage) is consulted before the empty type-field check.
+  return destination.spots.some((s) => spotDirectionData(s) !== null);
 }
 
 function skillLabel(spot: KiteSpot): string {
@@ -76,11 +75,12 @@ export function DestinationDetail({
     const out = new Map<string, { matchedDays: number; totalDays: number } | null>();
     for (const spot of destination.spots) {
       const hourly = forecasts[spot.id] ?? [];
-      const usable = spot.usableDirections;
-      if (!usable || usable.length === 0 || hourly.length === 0) {
+      const dir = spotDirectionData(spot);
+      if (!dir || hourly.length === 0) {
         out.set(spot.id, null);
         continue;
       }
+      const usable = dir.usableDirections;
       // Group hourly by day and count days with at least 3 matching hours
       // at >= 12 kt (the practical kiteable floor used elsewhere in the app).
       const dayMap = new Map<string, number>();

@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import type { HourlyWind, KiteSpot } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
-import type { Destination } from "@/lib/destinations";
+import { spotDirectionData, type Destination } from "@/lib/destinations";
 
 interface DirectionRecommenderProps {
   destination: Destination;
@@ -63,9 +63,11 @@ function bestSpotForBlock(
   const compass = degreesToCompass(windDirectionDeg);
   const candidates: { spot: KiteSpot; shoreDistance: number }[] = [];
   for (const spot of destination.spots) {
-    if (!spot.usableDirections || spot.usableDirections.length === 0) continue;
-    if (!spot.usableDirections.includes(compass)) continue;
-    const shore = spot.shoreNormalDeg;
+    // Routes through spotDirectionData so OSM-derived SPOT_DIRECTIONS is
+    // consulted instead of the empty `spot.usableDirections` type field.
+    const dir = spotDirectionData(spot);
+    if (!dir || !dir.usableDirections.includes(compass)) continue;
+    const shore = dir.shoreNormalDeg;
     const distance =
       typeof shore === "number"
         ? Math.min(

@@ -103,18 +103,37 @@ export function destinationForSpot(spotId: string): Destination | null {
   return cachedDefaultBySpot?.get(spotId) ?? null;
 }
 
+/**
+ * Merged direction data for a spot: SPOT_DIRECTIONS (OSM-derived, ~98% of
+ * spots) first, falls back to the KiteSpot type field if anything ever lands
+ * there directly. Returns null when no source has data for this spot.
+ *
+ * Single source of truth for "does this spot have direction data?" — used by
+ * the recommender, the detail-page sub-cards, and `bestSpotForCurrentWind`.
+ * Prevents the recurring bug of components reading `spot.usableDirections`
+ * directly (always empty on the type field) and rendering "data coming soon"
+ * even though the OSM scrape data is right there in SPOT_DIRECTIONS.
+ */
+export function spotDirectionData(
+  spot: KiteSpot,
+): { usableDirections: readonly CompassDirection[]; shoreNormalDeg: number | undefined } | null {
+  const osm = SPOT_DIRECTIONS[spot.id];
+  const usable = osm?.usableDirections ?? spot.usableDirections;
+  if (!usable || usable.length === 0) return null;
+  return {
+    usableDirections: usable,
+    shoreNormalDeg: osm?.shoreNormalDeg ?? spot.shoreNormalDeg,
+  };
+}
+
 export function bestSpotForCurrentWind(
   dest: Destination,
   windDirDeg: number,
 ): KiteSpot | null {
   const direction = degreesToCompass(windDirDeg);
-  // Wind directions are derived from OSM coastlines and live in the
-  // SPOT_DIRECTIONS map (keyed by spot.id), NOT on the KiteSpot type field.
-  // Falls back to the type field if a spot ever gets it populated there directly.
   for (const spot of dest.spots) {
-    const osm = SPOT_DIRECTIONS[spot.id];
-    const usable = osm?.usableDirections ?? spot.usableDirections;
-    if (usable?.includes(direction)) return spot;
+    const dir = spotDirectionData(spot);
+    if (dir?.usableDirections.includes(direction)) return spot;
   }
   return null;
 }
