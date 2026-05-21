@@ -519,19 +519,22 @@ function DealsClientInner({ spots }: DealsClientProps) {
   //
   // Two derived values per spot:
   //   - windScore: keep as hoursPerDay (relative ranking, sort-only).
-  //   - kiteableDaysPct: convert to 0-100 percentage of a 24h day. This is
-  //     consumed everywhere downstream (card display, sort tiebreaker, ROI)
-  //     as a 0-100 percentage. Previously we stored the raw hoursPerDay
-  //     value here too, which is correct on a 0-24 scale but wrong on the
-  //     0-100 scale every consumer assumed — so a Bonaire spot with 17h/day
-  //     of usable wind rendered as "17%" instead of ~70%.
+  //   - kiteableDaysPct: convert to a 0-100 percentage using a 10-hour
+  //     "kiteable daylight window" as the denominator (matches the
+  //     refresh_climatology_from_ts.py script's daytime hour filter:
+  //     hour >= 8 && hour <= 18, capped). Trade-wind spots that blow
+  //     all 10 daylight hours → 100%. Spots with marginal afternoon
+  //     thermals → ~30-60%. Caps at 100 for spots that overshoot
+  //     (e.g., the UTC-vs-local-time bug in the upstream script can
+  //     produce >10 in rare cases).
   const climatologySpots = useMemo<RankedSpot[]>(() => {
     if (!beyondHorizonInfo.beyond) return [];
     const idx = tripWindow.start.getMonth();
+    const DAYLIGHT_KITE_HOURS = 10;
     return liveCandidates
       .map((spot) => {
         const hoursPerDay = spot.kiteableHoursByMonth?.[idx] ?? 0;
-        const pctOfDay = Math.min(100, (hoursPerDay / 24) * 100);
+        const pctOfDay = Math.min(100, (hoursPerDay / DAYLIGHT_KITE_HOURS) * 100);
         return {
           spot,
           windScore: hoursPerDay,
