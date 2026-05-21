@@ -1,0 +1,174 @@
+{
+  "_meta": {
+    "description": "Curated mapping of indirect IATA codes (no Duffel inventory) to a commercial hub + local-leg transfer template. Used by audit_indirect_airports.py to propose spots-data.ts patches. Review cadence: every 6 months — ferry schedules, costs, and even airline routes change.",
+    "lastReviewed": "2026-05-20"
+  },
+  "BQU": {
+    "hub": "BGI",
+    "mode": "ferry",
+    "approxDurationHours": 1,
+    "approxCostUsd": 35,
+    "notesTemplate": "Bequia Express ferry from Bridgetown harbour, several runs daily."
+  },
+  "UNI": {
+    "hub": "BGI",
+    "mode": "ferry",
+    "approxDurationHours": 5,
+    "approxCostUsd": 80,
+    "notesTemplate": "Fly BGI→SVD then connect via ferry from Kingstown; total trip is long, schedules vary."
+  },
+  "CIW": {
+    "hub": "BGI",
+    "mode": "ferry",
+    "approxDurationHours": 4,
+    "approxCostUsd": 70,
+    "notesTemplate": "Canouan via SVD or sail charter; Duffel rarely lists CIW."
+  },
+  "MQS": {
+    "hub": "BGI",
+    "mode": "ferry",
+    "approxDurationHours": 3,
+    "approxCostUsd": 60,
+    "notesTemplate": "Mustique requires sail/ferry transfer from SVD; book locally."
+  },
+  "VIL": {
+    "hub": "CMN",
+    "mode": "drive",
+    "approxDurationHours": 14,
+    "approxCostUsd": 200,
+    "notesTemplate": "Dakhla via Casablanca + private transfer or fly CMN→VIL on a local carrier; drive is the budget option."
+  },
+  "REL": {
+    "hub": "BRC",
+    "mode": "drive",
+    "approxDurationHours": 6,
+    "approxCostUsd": 80,
+    "notesTemplate": "Puerto Madryn via Bariloche + private transfer; alternative is connecting flight to PMY."
+  },
+  "PMY": {
+    "hub": "BRC",
+    "mode": "drive",
+    "approxDurationHours": 6,
+    "approxCostUsd": 80,
+    "notesTemplate": "Trelew/Puerto Madryn from Bariloche via private transfer or rental car."
+  },
+  "PFO": {
+    "hub": "LCA",
+    "mode": "drive",
+    "approxDurationHours": 1.5,
+    "approxCostUsd": 30,
+    "notesTemplate": "Paphos via Larnaca shuttle or rental car when no direct flight is available."
+  },
+  "PVK": {
+    "hub": "ATH",
+    "mode": "drive",
+    "approxDurationHours": 5,
+    "approxCostUsd": 100,
+    "notesTemplate": "Lefkada via Athens + drive or domestic connecting flight to PVK in summer."
+  },
+  "JKH": {
+    "hub": "ATH",
+    "mode": "small-plane",
+    "approxDurationHours": 1,
+    "approxCostUsd": 90,
+    "notesTemplate": "Chios via ATH on Olympic/Aegean domestic; ferry from Piraeus also possible (~8h)."
+  },
+  "JTR": {
+    "hub": "ATH",
+    "mode": "small-plane",
+    "approxDurationHours": 1,
+    "approxCostUsd": 120,
+    "notesTemplate": "Santorini via Athens domestic; ferry from Piraeus is the budget option in summer."
+  },
+  "JMK": {
+    "hub": "ATH",
+    "mode": "small-plane",
+    "approxDurationHours": 1,
+    "approxCostUsd": 110,
+    "notesTemplate": "Mykonos via Athens domestic; in summer there's also direct from major EU hubs."
+  },
+  "JNX": {
+    "hub": "ATH",
+    "mode": "small-plane",
+    "approxDurationHours": 1,
+    "approxCostUsd": 90,
+    "notesTemplate": "Naxos via Athens domestic; ferry from Piraeus 5-6h."
+  },
+  "PAS": {
+    "hub": "ATH",
+    "mode": "ferry",
+    "approxDurationHours": 8,
+    "approxCostUsd": 50,
+    "notesTemplate": "Paros via ferry from Piraeus or Athens domestic flight; ferry is the typical kiter route."
+  },
+  "JKL": {
+    "hub": "ATH",
+    "mode": "small-plane",
+    "approxDurationHours": 1,
+    "approxCostUsd": 90,
+    "notesTemplate": "Kalymnos via Athens domestic, then onward ferry/transfer if needed."
+  },
+  "BVC": {
+    "hub": "SID",
+    "mode": "small-plane",
+    "approxDurationHours": 1,
+    "approxCostUsd": 70,
+    "notesTemplate": "Boa Vista via Sal domestic; some intl carriers also fly BVC direct in winter."
+  },
+  "VXE": {
+    "hub": "SID",
+    "mode": "small-plane",
+    "approxDurationHours": 1,
+    "approxCostUsd": 70,
+    "notesTemplate": "São Vicente via Sal domestic on CV Interilhas; ferry is the budget alternative."
+  },
+  "RAI": {
+    "hub": "LIS",
+    "mode": "small-plane",
+    "approxDurationHours": 3,
+    "approxCostUsd": 250,
+    "notesTemplate": "Praia (Santiago, Cape Verde) via Lisbon TAP — direct kite spots tend to be on Sal/Boa Vista instead."
+  },
+  "BSO": {
+    "hub": "MNL",
+    "mode": "small-plane",
+    "approxDurationHours": 1.5,
+    "approxCostUsd": 90,
+    "notesTemplate": "Basco/Batanes via Manila domestic on PAL/Cebu Pacific."
+  },
+  "MPH": {
+    "hub": "MNL",
+    "mode": "small-plane",
+    "approxDurationHours": 1,
+    "approxCostUsd": 80,
+    "notesTemplate": "Caticlan/Boracay via Manila domestic; many kiters fly into Kalibo (KLO) + 90min transfer instead."
+  },
+  "TKK": {
+    "hub": "GUM",
+    "mode": "small-plane",
+    "approxDurationHours": 2,
+    "approxCostUsd": 250,
+    "notesTemplate": "Chuuk via Guam on United Island Hopper; tiny inventory."
+  },
+  "LWN": {
+    "hub": "MNL",
+    "mode": "small-plane",
+    "approxDurationHours": 1,
+    "approxCostUsd": 80,
+    "notesTemplate": "Cuyo/Palawan island spots via Manila + light-aircraft hop."
+  },
+  "MFM": {
+    "hub": "HKG",
+    "mode": "ferry",
+    "approxDurationHours": 1,
+    "approxCostUsd": 30,
+    "notesTemplate": "Macau via Hong Kong + TurboJet ferry; saves cost vs MFM direct from EU."
+  },
+  "SCY": {
+    "hub": "GYE",
+    "mode": "small-plane",
+    "approxDurationHours": 2,
+    "approxCostUsd": 400,
+    "notesTemplate": "Galapagos via Guayaquil domestic; expensive but mandatory routing."
+  }
+}
