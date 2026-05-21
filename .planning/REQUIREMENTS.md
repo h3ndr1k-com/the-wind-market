@@ -51,10 +51,10 @@ Replace the per-spot card with a per-destination card. This is what stops the tw
 
 Once a user picks a destination, surface the wind-direction-aware spot recommendation that's already implicit in our data.
 
-- [ ] **DDP-01**: New route `/destinations/[destinationId]` renders the destination overview (name, country, airport + transfer, hero photo from constituent spots) and the constituent-spots list.
-- [ ] **DDP-02**: For each 6-hour block over the next 14 days, the page recommends the best matching constituent spot using `usableDirections` / `shoreNormalDeg`. Example: "Today 12:00 — wind E 15kt → Boca Grandi (cross-on). Today 18:00 — wind ESE 12kt → Fisherman's Hut (side-on)."
-- [ ] **DDP-03**: Constituent spots are listed as sub-cards. Each sub-card shows the spot's direction-match summary for the next 14 days ("matches wind 9 of 14 days", with the best-match days highlighted), skill level, and water type.
-- [ ] **DDP-04**: The existing `/spots/[id]` page is preserved. From a destination page, tapping a sub-card navigates to the existing spot detail page. (Optionally we render `/destinations/[destinationId]/spots/[spotId]` as an alias of `/spots/[id]` — decision lives in the phase plan, not in this requirement.)
+- [x] **DDP-01**: New route `/destinations/[destinationId]` renders the destination overview (name, country, airport + transfer, hero photo from constituent spots) and the constituent-spots list.
+- [x] **DDP-02**: For each 6-hour block over the next 14 days, the page recommends the best matching constituent spot using `usableDirections` / `shoreNormalDeg`. Example: "Today 12:00 — wind E 15kt → Boca Grandi (cross-on). Today 18:00 — wind ESE 12kt → Fisherman's Hut (side-on)." (Logic shipped; gracefully renders "data coming soon" until OSM scraper populates `usableDirections`.)
+- [x] **DDP-03**: Constituent spots are listed as sub-cards. Each sub-card shows the spot's direction-match summary for the next 14 days ("matches wind 9 of 14 days", with the best-match days highlighted), skill level, and water type.
+- [x] **DDP-04**: The existing `/spots/[id]` page is preserved. From a destination page, tapping a sub-card navigates to the existing spot detail page. (Optionally we render `/destinations/[destinationId]/spots/[spotId]` as an alias of `/spots/[id]` — decision lives in the phase plan, not in this requirement.)
 
 ### Server-Side Ranking (SSR)
 
@@ -161,10 +161,10 @@ Maps each v2.0 requirement to its phase. Phase numbering uses the 03.1 / 03.2 / 
 | DUI-02 | Phase 03.3 | Complete |
 | DUI-03 | Phase 03.3 | Complete |
 | DUI-04 | Phase 03.3 | Complete |
-| DDP-01 | Phase 03.4 | Pending |
-| DDP-02 | Phase 03.4 | Pending |
-| DDP-03 | Phase 03.4 | Pending |
-| DDP-04 | Phase 03.4 | Pending |
+| DDP-01 | Phase 03.4 | Complete |
+| DDP-02 | Phase 03.4 | Complete (data-pending) |
+| DDP-03 | Phase 03.4 | Complete |
+| DDP-04 | Phase 03.4 | Complete |
 | SSR-01 | Phase 03.5 | Pending |
 | SSR-02 | Phase 03.5 | Pending |
 | SSR-03 | Phase 03.5 | Pending |
@@ -177,8 +177,8 @@ Maps each v2.0 requirement to its phase. Phase numbering uses the 03.1 / 03.2 / 
 
 **Coverage:**
 - v2.0 requirements: 25 total
-- Complete: 12 (DEST-01..04, XFER-01..04, DUI-01..04)
-- Pending: 13
+- Complete: 16 (DEST-01..04, XFER-01..04, DUI-01..04, DDP-01..04)
+- Pending: 9
 - Unmapped: 0 ✓
 
 Categories: DEST (4) · XFER (4) · DUI (4) · DDP (4) · SSR (4) · HIST (5).

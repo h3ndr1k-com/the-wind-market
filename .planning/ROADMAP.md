@@ -129,9 +129,10 @@ Reorganise the product from spot-first to destination-first. Surface the real-wo
 
 **Requirements covered:** DDP-01, DDP-02, DDP-03, DDP-04
 
+**Status:** complete (2026-05-20) — recommender logic shipped; awaits OSM `usableDirections` data to leave its "data coming soon" state
 **Plans:** 2
-- [ ] 03.4-01 `/destinations/[destinationId]` route + page composition (DDP-01, DDP-03, DDP-04)
-- [ ] 03.4-02 Wind-direction recommender across constituent spots (DDP-02)
+- [x] 03.4-01 `/destinations/[destinationId]` route + page composition (DDP-01, DDP-03, DDP-04)
+- [x] 03.4-02 Wind-direction recommender across constituent spots (DDP-02)
 
 **Deliverables:**
 - New route file `src/app/destinations/[destinationId]/page.tsx`
