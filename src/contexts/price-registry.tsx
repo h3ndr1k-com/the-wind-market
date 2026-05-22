@@ -22,6 +22,8 @@ import React, {
 type PriceValue = number | null; // number = resolved EUR, null = explicitly unavailable
 type Snapshot = ReadonlyMap<string, PriceValue>;
 
+const EMPTY_SNAPSHOT: Snapshot = new Map();
+
 interface Store {
   get: (spotId: string) => PriceValue | undefined;
   set: (spotId: string, value: PriceValue) => void;
@@ -95,12 +97,12 @@ export function usePriceRegistry(): Snapshot {
     [store],
   );
   const getSnapshot = useCallback(
-    () => (store ? store.snapshot() : (new Map() as Snapshot)),
+    () => (store ? store.snapshot() : EMPTY_SNAPSHOT),
     [store],
   );
   // SSR-safe: same snapshot on server (empty map)
   const getServerSnapshot = useCallback(
-    () => (new Map() as Snapshot),
+    () => EMPTY_SNAPSHOT,
     [],
   );
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
