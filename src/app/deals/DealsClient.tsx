@@ -552,25 +552,20 @@ function DealsClientInner({ spots }: DealsClientProps) {
       .filter((r) => r.windScore > 0);
   }, [beyondHorizonInfo.beyond, liveCandidates, tripWindow]);
 
-  // Countries excluded from /deals because they have effectively no
-  // international commercial air service from any of our user origins.
-  // Spots here would surface as top wind-value results but render dead
-  // "Find on Skyscanner" CTAs (Skyscanner also has near-zero inventory),
-  // misleading users into thinking the product is broken. They stay
-  // discoverable via search and spot detail pages — just not promoted
-  // as bookable deals here. Re-add countries when commercial service
-  // resumes (e.g., post-sanctions for VE).
+  // Countries with effectively no international commercial air service
+  // from any of our user origins. These spots stay visible on /deals so
+  // the wind data is still discoverable, but they sink to the BOTTOM of
+  // the windValue / windOnly sort regardless of climatology score — so
+  // users don't see a 5★ Adicora card with a dead "Find on Skyscanner"
+  // CTA as the top result. Re-add when commercial service resumes.
   const UNREACHABLE_DEAL_COUNTRIES: ReadonlySet<string> = new Set([
     "Venezuela",
   ]);
 
   // Active spot list: live-ranked when forecasts cover the trip; climatology
-  // when the trip is beyond the live horizon. Both modes filter out spots
-  // whose country has no viable commercial routing (above).
+  // when the trip is beyond the live horizon.
   const usingClimatology = beyondHorizonInfo.beyond && climatologySpots.length > 0;
-  const activeSpots = (usingClimatology ? climatologySpots : rankedSpots).filter(
-    (r) => !UNREACHABLE_DEAL_COUNTRIES.has(r.spot.country),
-  );
+  const activeSpots = usingClimatology ? climatologySpots : rankedSpots;
 
   // Lift flight prices up to the parent so we can sort Best Price by them.
   // Cards still call useFlightPriceAnalysis individually for quartiles, but
@@ -676,6 +671,18 @@ function DealsClientInner({ spots }: DealsClientProps) {
       return { stars: wo.stars, tiebreak: 0 };
     };
 
+    // Pre-comparator: spots in countries without viable commercial routing
+    // (UNREACHABLE_DEAL_COUNTRIES — e.g., Venezuela) sink below all
+    // reachable spots regardless of their wind score. Users still find them
+    // by scrolling, but they don't dominate the top of the page with dead
+    // "Find on Skyscanner" CTAs.
+    const reachabilityCompare = (a: RankedSpot, b: RankedSpot): number => {
+      const au = UNREACHABLE_DEAL_COUNTRIES.has(a.spot.country);
+      const bu = UNREACHABLE_DEAL_COUNTRIES.has(b.spot.country);
+      if (au !== bu) return au ? 1 : -1;
+      return 0;
+    };
+
     switch (sortMode) {
       case "windOnly":
         // Sort by the metric displayed on the Wind tile: kiteable-hours %
@@ -684,6 +691,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
         // one averaging 11 kts that spikes above the threshold on more
         // hours. Tiebreaks: peak wind, then avg wind, then climatology score.
         return list.sort((a, b) => {
+          const r = reachabilityCompare(a, b);
+          if (r !== 0) return r;
           const aPct = ridePctOf(a);
           const bPct = ridePctOf(b);
           if (aPct !== bPct) return bPct - aPct;
@@ -721,6 +730,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
         // ordering that contradicted what users saw on the cards (5★
         // wind-only Adicora ranked below 3.2★ ROI spots).
         return list.sort((a, b) => {
+          const r = reachabilityCompare(a, b);
+          if (r !== 0) return r;
           const va = windValueOf(a);
           const vb = windValueOf(b);
           if (va.stars !== vb.stars) return vb.stars - va.stars;
