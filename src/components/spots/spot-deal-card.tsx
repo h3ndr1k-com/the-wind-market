@@ -269,6 +269,14 @@ export function SpotDealCard({
                 ? ` ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
                 : " · wind only"}
             </span>
+            <div className="flex items-baseline justify-end mt-1 sm:mt-0">
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
+                Go to spot
+                <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
+                  arrow_forward
+                </span>
+              </span>
+            </div>
           </Link>
 
           {/* Zone 2 — WIND. 5 air icons on top, filled to the riding-time
@@ -303,6 +311,14 @@ export function SpotDealCard({
               {windDir ? ` · ${windDir}` : ""}
               {flag ? ` ${flag}` : ""}
             </span>
+            <div className="flex items-baseline justify-end mt-1 sm:mt-0">
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
+                Check wind
+                <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
+                  arrow_forward
+                </span>
+              </span>
+            </div>
           </Link>
 
           {/* Zone 3 — FLIGHT. 3 dollar signs on top, count = price tier.

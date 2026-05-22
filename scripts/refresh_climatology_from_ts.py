@@ -167,8 +167,14 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
     for t, s in zip(times, speeds):
         if s is None:
             continue
+        # 9-18 local-time window (10 hours = 9am-6pm). Open-Meteo returns
+        # times in the spot's local timezone because the request sets
+        # `timezone=auto`. Pre-9am and post-6pm hours are when kiters aren't
+        # on the water even if wind is good, so excluding them prevents
+        # overnight trade winds from inflating "kiteable hours per day".
+        # Theoretical max per day is therefore 10.
         hour = int(t[11:13])
-        if hour < 8 or hour > 18:
+        if hour < 9 or hour > 18:
             continue
         idx = int(t[5:7]) - 1
         day_str = t[:10]  # "YYYY-MM-DD"
