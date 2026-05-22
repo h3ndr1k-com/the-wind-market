@@ -1123,34 +1123,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
           </div>
         )}
 
-        {/* Climatology banner — shown when the trip dates are past the
-            16-day live-forecast horizon and we're falling back to 3-year
-            historical wind quality per spot per month. Sets the expectation
-            so the cards aren't read as "today's wind" for a trip 2 months
-            out. */}
-        {usingClimatology && !loading && (
-          <div className="px-6 md:px-12 mb-6 max-w-6xl mx-auto w-full">
-            <div className="rounded-xl bg-primary/10 border-2 border-primary/40 p-4 flex items-start gap-3">
-              <span className="material-symbols-outlined text-primary text-2xl shrink-0">
-                history
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-on-surface mb-0.5">
-                  Showing historical wind for{" "}
-                  {tripWindow.start.toLocaleDateString(undefined, { month: "long" })}{" "}
-                  ({beyondHorizonInfo.daysOut} days out)
-                </p>
-                <p className="text-xs text-on-surface-variant leading-relaxed">
-                  Live forecasts only go {FORECAST_HORIZON_DAYS} days out. These
-                  rankings are based on 3-year historical wind data per spot per
-                  month — same data NOAA and Open-Meteo use for climatology. Flight
-                  prices are still live.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Quiver nudge — contextual on /deals, kite mode only, hidden if
             user has any kite gear or has dismissed. See kite-size-nudge.tsx. */}
         <KiteSizeNudge />
