@@ -1,6 +1,7 @@
 import type { KiteSpot, CompassDirection, RankedSpot } from "@/types";
 import { KITE_SPOTS } from "./spots-data";
 import { SPOT_DIRECTIONS } from "./spot-directions";
+import { commercialHubFor } from "./airport-hubs";
 
 export interface Destination {
   id: string;
@@ -266,15 +267,22 @@ export function destinationDisplayName(dest: Destination): string {
 // meaning the most-common nearestAirport across constituents IS the
 // destination's commercial entry point. Tie-break by alphabetical order so
 // the choice is deterministic across builds.
+//
+// Final pass: commercialHubFor() remaps a handful of regional airports that
+// Duffel can't quote (RMF, MYD, PHH) to their commercial hubs (HRG, MBA,
+// SGN). Without this, the per-destination price call returns api_error,
+// the card falls back to a Skyscanner CTA, and the windValue sort demotes
+// the destination — even though there IS a bookable hub-and-drive route
+// the user would happily take.
 export function representativeAirport(dest: Destination): string {
-  if (dest.spots.length === 0) return dest.primaryAirport;
+  if (dest.spots.length === 0) return commercialHubFor(dest.primaryAirport);
   const counts = new Map<string, number>();
   for (const spot of dest.spots) {
     const iata = spot.nearestAirport;
     if (!iata) continue;
     counts.set(iata, (counts.get(iata) ?? 0) + 1);
   }
-  if (counts.size === 0) return dest.primaryAirport;
+  if (counts.size === 0) return commercialHubFor(dest.primaryAirport);
   let bestIata = dest.primaryAirport;
   let bestCount = -1;
   for (const [iata, count] of counts) {
@@ -283,7 +291,7 @@ export function representativeAirport(dest: Destination): string {
       bestCount = count;
     }
   }
-  return bestIata;
+  return commercialHubFor(bestIata);
 }
 
 // Group a list of RankedSpots by destinationId, returning one RankedDestination
