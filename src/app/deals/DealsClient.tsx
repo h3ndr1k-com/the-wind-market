@@ -710,8 +710,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
         // per-card useFlightPrice call (broadcasting their resolved prices
         // here via useRegisterPrice). Unresolved prices (undefined) and
         // unavailable (null) sink to bottom via Number.POSITIVE_INFINITY.
+        // Key by destinationId first to match how DestinationCard registers
+        // (v2.0 Phase 03.3) — keying on spot.id alone always missed the
+        // registry for clustered destinations, silently degrading bestPrice
+        // mode to a wind-score tie-break.
         const priceOf = (s: RankedSpot): number => {
-          const v = priceMap.get(s.spot.id);
+          const key = s.spot.destinationId ?? s.spot.id;
+          const v = priceMap.get(key);
           return typeof v === "number" ? v : Number.POSITIVE_INFINITY;
         };
         return list.sort((a, b) => {
