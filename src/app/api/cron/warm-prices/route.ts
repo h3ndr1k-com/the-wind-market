@@ -104,18 +104,24 @@ function peakMonthForSpot(spot: KiteSpot): number | null {
 }
 
 // Returns 1 or 2 (depart, return) pairs for a given spot.
-//   - X (always): today+7 / today+14
+//   - X (always): today+30 / today+37
 //   - Z (when peak month ≠ current month): first-Saturday-of-peak-month / +7
+//
+// X window matches the /deals page's FLEX default (FLEX_DEFAULT_DEPART_DAYS=30,
+// FLEX_DEFAULT_TRIP_LEN=7 in DealsClient.tsx). If this mismatches the page
+// default, every user visit hits cold L2 → 30 fresh Duffel calls → rate-limit
+// cascade → every card renders "Find on Skyscanner" fallback. Keep aligned.
 function tripWindowsForSpot(
   spot: KiteSpot,
   today: Date,
 ): Array<{ depart: string; returnDate: string }> {
   const windows: Array<{ depart: string; returnDate: string }> = [];
 
-  // X — default short-horizon window.
+  // X — default-page-window. MUST match FLEX_DEFAULT_DEPART_DAYS +
+  // FLEX_DEFAULT_TRIP_LEN in DealsClient.tsx.
   windows.push({
-    depart: formatYmd(addDays(today, 7)),
-    returnDate: formatYmd(addDays(today, 14)),
+    depart: formatYmd(addDays(today, 30)),
+    returnDate: formatYmd(addDays(today, 37)),
   });
 
   // Z — peak-season window.
@@ -331,11 +337,12 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   let fullPlan: RoutePlan[];
   if (expanded) {
     const destAirports = resolveAllDestinationAirports();
-    // Build a flat plan for every (origin, dest) pair using the short-horizon
-    // X window only (today+7 → today+14). Skips the per-spot peak Z window
-    // because the expanded mode has no per-spot climatology context.
-    const departIso = formatYmd(addDays(today, 7));
-    const returnIso = formatYmd(addDays(today, 14));
+    // Build a flat plan for every (origin, dest) pair using the X window
+    // only (today+30 → today+37 — aligned with the /deals FLEX default).
+    // Skips the per-spot peak Z window because the expanded mode has no
+    // per-spot climatology context.
+    const departIso = formatYmd(addDays(today, 30));
+    const returnIso = formatYmd(addDays(today, 37));
     const candidates: RoutePlan[] = [];
     for (const origin of origins) {
       for (const dest of destAirports) {
