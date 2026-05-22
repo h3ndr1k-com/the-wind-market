@@ -552,10 +552,25 @@ function DealsClientInner({ spots }: DealsClientProps) {
       .filter((r) => r.windScore > 0);
   }, [beyondHorizonInfo.beyond, liveCandidates, tripWindow]);
 
+  // Countries excluded from /deals because they have effectively no
+  // international commercial air service from any of our user origins.
+  // Spots here would surface as top wind-value results but render dead
+  // "Find on Skyscanner" CTAs (Skyscanner also has near-zero inventory),
+  // misleading users into thinking the product is broken. They stay
+  // discoverable via search and spot detail pages — just not promoted
+  // as bookable deals here. Re-add countries when commercial service
+  // resumes (e.g., post-sanctions for VE).
+  const UNREACHABLE_DEAL_COUNTRIES: ReadonlySet<string> = new Set([
+    "Venezuela",
+  ]);
+
   // Active spot list: live-ranked when forecasts cover the trip; climatology
-  // when the trip is beyond the live horizon.
+  // when the trip is beyond the live horizon. Both modes filter out spots
+  // whose country has no viable commercial routing (above).
   const usingClimatology = beyondHorizonInfo.beyond && climatologySpots.length > 0;
-  const activeSpots = usingClimatology ? climatologySpots : rankedSpots;
+  const activeSpots = (usingClimatology ? climatologySpots : rankedSpots).filter(
+    (r) => !UNREACHABLE_DEAL_COUNTRIES.has(r.spot.country),
+  );
 
   // Lift flight prices up to the parent so we can sort Best Price by them.
   // Cards still call useFlightPriceAnalysis individually for quartiles, but
