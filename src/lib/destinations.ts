@@ -239,6 +239,24 @@ const SMALL_ISLAND_COUNTRIES: ReadonlySet<string> = new Set([
  */
 export function destinationDisplayName(dest: Destination): string {
   if (SMALL_ISLAND_COUNTRIES.has(dest.country)) {
+    // Most small-island countries have one cluster — country name reads
+    // best ("Bonaire", "Aruba"). But multi-island nations like Saint
+    // Vincent and the Grenadines have separate kite clusters per island
+    // (bqu = Bequia, uni = Union Island), and the country-name short-
+    // circuit makes the cards visually identical. closestCity follows
+    // the convention "Town (Island)" for these — pull the island out
+    // when it disambiguates from the country itself.
+    const islands = new Set<string>();
+    for (const spot of dest.spots) {
+      const match = spot.closestCity?.match(/\(([^)]+)\)/);
+      const island = match?.[1]?.trim();
+      if (island && island.toLowerCase() !== dest.country.toLowerCase()) {
+        islands.add(island);
+      }
+    }
+    if (islands.size === 1) {
+      return Array.from(islands)[0];
+    }
     return dest.country;
   }
   const cityCounts = new Map<string, number>();
