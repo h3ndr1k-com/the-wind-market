@@ -36,14 +36,34 @@ export function HomeClient({ spots }: HomeClientProps) {
   const departStr = searchParams.get("depart") ?? null;
   const returnStr = searchParams.get("return") ?? null;
 
-  // Pick the month to rank for: depart date if present, else current month.
-  const targetMonth = useMemo(() => {
-    if (departStr) {
-      const d = new Date(departStr);
-      if (!isNaN(d.getTime())) return d.getMonth() + 1;
-    }
-    return new Date().getMonth() + 1;
+  // When the user lands on the homepage without explicit dates, default to a
+  // 7-day trip starting today+30. Mirrors DealsClient's FLEX_DEFAULT_*: Duffel
+  // live-token coverage is thin <14 days out, reliable at +30, and the lead
+  // time matches typical kite-trip planning. Without this default the per-row
+  // useFlightPrice short-circuits on `!depart` and every chip renders "—".
+  const effectiveDepart = useMemo(() => {
+    if (departStr) return departStr;
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + 30);
+    return d.toISOString().slice(0, 10);
   }, [departStr]);
+
+  const effectiveReturn = useMemo(() => {
+    if (returnStr) return returnStr;
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + 37);
+    return d.toISOString().slice(0, 10);
+  }, [returnStr]);
+
+  // Pick the month to rank for: effective depart so climatology rank matches
+  // the trip we're pricing (default = next month, not current).
+  const targetMonth = useMemo(() => {
+    const d = new Date(effectiveDepart);
+    if (!isNaN(d.getTime())) return d.getMonth() + 1;
+    return new Date().getMonth() + 1;
+  }, [effectiveDepart]);
 
   // Climatology rank — instant, sync, zero API calls. Used as the homepage's
   // first paint and as the candidate pool for the live forecast fetch.
@@ -110,8 +130,8 @@ export function HomeClient({ spots }: HomeClientProps) {
           spots={rankedSpots}
           loading={loading}
           origin={origin}
-          depart={departStr}
-          returnDate={returnStr}
+          depart={effectiveDepart}
+          returnDate={effectiveReturn}
         />
       </main>
 

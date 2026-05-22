@@ -723,15 +723,29 @@ function DealsClientInner({ spots }: DealsClientProps) {
       }
       case "windValue":
       default:
-        // Sort strictly by displayed stars (descending) — the EXACT number
-        // shown on the WIND VALUE chip. Tiebreak by raw ROI ratio (more
-        // precision than rounded stars), then proximity. No "price-loaded
-        // spots win over price-pending" special case — that produced
-        // ordering that contradicted what users saw on the cards (5★
-        // wind-only Adicora ranked below 3.2★ ROI spots).
+        // Two-tier sort:
+        //   Tier 1: destinations with a real price OR price still loading
+        //   Tier 2: destinations with confirmed-unavailable prices (Duffel
+        //           api_error / no_results — e.g. niche regional airports
+        //           like Marsa Alam RMF, Malindi MYD that Duffel can't quote)
+        // Within each tier, sort by windValue stars (matching the displayed
+        // chip), then ROI tiebreak, then proximity. This stops 5★ wind-only
+        // destinations with no flight inventory from outranking 3★ priced
+        // destinations the user can actually book — the exact failure mode
+        // surfaced when Egypt/Kenya ranked above Aruba/Bonaire from YUL.
+        // Pending prices (priceMap.get() === undefined) stay in Tier 1 so
+        // the page doesn't shuffle dramatically as prices resolve.
+        const isUnavailable = (s: RankedSpot): boolean => {
+          if (!origin) return false;
+          const key = s.spot.destinationId ?? s.spot.id;
+          return priceMap.get(key) === null;
+        };
         return list.sort((a, b) => {
           const r = reachabilityCompare(a, b);
           if (r !== 0) return r;
+          const aUnavail = isUnavailable(a);
+          const bUnavail = isUnavailable(b);
+          if (aUnavail !== bUnavail) return aUnavail ? 1 : -1;
           const va = windValueOf(a);
           const vb = windValueOf(b);
           if (va.stars !== vb.stars) return vb.stars - va.stars;
