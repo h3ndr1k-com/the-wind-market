@@ -100,6 +100,8 @@ export function OnboardingFlow() {
 
   // Mount: decide whether to render, hydrate any resume state.
   useEffect(() => {
+    // Intentional SSR-hydration gate — flips render path from null to UI once on client.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
     const completed = localStorage.getItem(COMPLETED_KEY);
     if (completed) return;

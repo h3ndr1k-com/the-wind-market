@@ -760,7 +760,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
               <div className="min-w-0">
                 <p className="text-sm font-bold text-on-surface">Been here?</p>
                 <p className="text-xs text-on-surface-variant">
-                  Drop us feedback — wind conditions, photos, what worked, what didn't
+                  Drop us feedback — wind conditions, photos, what worked, what didn&apos;t
                 </p>
               </div>
             </div>

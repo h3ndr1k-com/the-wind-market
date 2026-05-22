@@ -3,7 +3,7 @@
 import React, {
   createContext,
   useContext,
-  useRef,
+  useState,
   useSyncExternalStore,
   useCallback,
   useEffect,
@@ -72,10 +72,9 @@ function createStore(): Store {
 const PriceRegistryContext = createContext<Store | null>(null);
 
 export function PriceRegistryProvider({ children }: { children: React.ReactNode }) {
-  const storeRef = useRef<Store | null>(null);
-  if (storeRef.current === null) storeRef.current = createStore();
+  const [store] = useState(createStore);
   return (
-    <PriceRegistryContext.Provider value={storeRef.current}>
+    <PriceRegistryContext.Provider value={store}>
       {children}
     </PriceRegistryContext.Provider>
   );
