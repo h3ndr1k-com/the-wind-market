@@ -9,8 +9,6 @@ import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { usePriceRegistry } from "@/contexts/price-registry";
-import { LoadRipple } from "@/components/ui/load-ripple";
-import { useMinDuration } from "@/hooks/useMinDuration";
 
 interface RoiLeaderboardProps {
   spots: RankedSpot[];
@@ -142,7 +140,6 @@ export function RoiLeaderboard({
 }: RoiLeaderboardProps) {
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
   const [limit, setLimit] = useState(5);
-  const showLoader = useMinDuration(loading, 800);
 
   // Drop dead-air spots (0 kiteable days / 0 avg wind) — they have no flight
   // value and shouldn't pad the "Best Holiday Value" list.
@@ -269,13 +266,11 @@ export function RoiLeaderboard({
               </tr>
             </thead>
             <tbody>
-              {showLoader ? (
+              {/* Silent placeholder row preserves table height while wind
+                  rankings load (~2s). No loader — rows pop in when ready. */}
+              {loading && topSpots.length === 0 ? (
                 <tr>
-                  <td colSpan={origin ? 6 : 5} className="py-12">
-                    <div className="min-h-[280px] flex items-center justify-center">
-                      <LoadRipple size={180} message="Ranking by wind value…" />
-                    </div>
-                  </td>
+                  <td colSpan={origin ? 6 : 5} className="min-h-[280px]" />
                 </tr>
               ) : (
                 topSpots.map((ranked, i) => (
@@ -294,7 +289,7 @@ export function RoiLeaderboard({
         </div>
       </div>
 
-      {!showLoader && limit < sorted.length && (
+      {!loading && limit < sorted.length && (
         <div className="flex justify-center mt-6">
           <button
             onClick={() => setLimit((prev) => prev + 5)}

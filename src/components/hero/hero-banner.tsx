@@ -2,15 +2,16 @@
 
 import { RankedSpot } from "@/types";
 import { HeroSpotCard } from "./hero-spot-card";
-import { LoadRipple } from "@/components/ui/load-ripple";
 import { SilkBackground } from "@/components/ui/silk-background";
 
 interface HeroBannerProps {
   spots: RankedSpot[];
-  loading: boolean;
+  // Kept for API compatibility with HomeClient — render path is now silent
+  // while the fetch is in flight (no loader). Cards pop in when ready.
+  loading?: boolean;
 }
 
-export function HeroBanner({ spots, loading }: HeroBannerProps) {
+export function HeroBanner({ spots }: HeroBannerProps) {
   return (
     <section className="relative overflow-hidden bg-[#02040a]">
       <SilkBackground />
@@ -31,17 +32,13 @@ export function HeroBanner({ spots, loading }: HeroBannerProps) {
           </h2>
         </div>
 
-        {loading ? (
-          <div className="min-h-[280px] flex items-center justify-center">
-            <LoadRipple size={180} message="Reading wind worldwide…" />
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-            {spots.slice(0, 3).map((spot, i) => (
-              <HeroSpotCard key={spot.spot.id} spot={spot} rank={i + 1} />
-            ))}
-          </div>
-        )}
+        {/* No loader: this section is fast (~2s) and decorative. The min-h
+            keeps the page from jumping when the cards arrive. */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 min-h-[280px]">
+          {spots.slice(0, 3).map((spot, i) => (
+            <HeroSpotCard key={spot.spot.id} spot={spot} rank={i + 1} />
+          ))}
+        </div>
       </div>
     </section>
   );

@@ -69,6 +69,11 @@ export const metadata: Metadata = {
   },
 };
 
+// Pre-hydration script: applies the user's theme AND reserves the profile-
+// banner space before first paint. Without the banner reserve, RequireProfile
+// adds the 44px space via useEffect AFTER paint, and the user sees <main>
+// jump down on every navigation. Keep the exempt-path list in sync with
+// require-profile.tsx.
 const themeScript = `
 (function(){
   var t = localStorage.getItem('theme');
@@ -78,6 +83,20 @@ const themeScript = `
     document.documentElement.style.colorScheme = 'light';
     document.documentElement.style.background = '#f8f9ff';
   }
+  try {
+    var path = window.location.pathname;
+    var exempt = ['/welcome', '/privacy', '/terms', '/safety', '/support', '/api', '/gate'];
+    for (var i = 0; i < exempt.length; i++) {
+      if (path === exempt[i] || path.indexOf(exempt[i] + '/') === 0) return;
+    }
+    var raw = localStorage.getItem('kite_user_profile');
+    var needsBanner = true;
+    if (raw) {
+      var p = JSON.parse(raw);
+      if (p && p.completedAt) needsBanner = false;
+    }
+    if (needsBanner) document.documentElement.setAttribute('data-profile-banner', 'true');
+  } catch(e) {}
 })();
 `;
 
