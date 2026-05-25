@@ -47,6 +47,7 @@
 
 **Critical:**
 - @supabase/supabase-js 2.99.1 - Supabase client for database and auth (Phase 2, partially integrated)
+  - Migrations: 001 user_alerts, 002 beta_signups, 003 flight_price_cache, 004 wind_forecast_cache, 005 flight_price_history, **006 profiles** (v3.0 — magic-link profile sync, RLS day-one, shared `set_updated_at()` trigger)
 - zod 4.3.6 - Schema validation for runtime data validation
 
 **UI & Date Handling:**

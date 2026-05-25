@@ -97,6 +97,36 @@ html[data-profile-banner="true"] main {
     }
   }
 
+  /* Tornado loader (LoadRipple component) — concentric rings spiraling
+     outward with rotation. The bg-gradient-to-tr on each ring makes the
+     rotation visible (perfect circles can't show angular motion). The
+     ripple expansion + spin reads as a cyclone eye viewed from above. */
+  @keyframes tornado {
+    0% {
+      transform: scale(0.2) rotate(0deg);
+      opacity: 0.9;
+    }
+    70% {
+      transform: scale(1) rotate(252deg);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1) rotate(360deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes tornado-eye {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    50% {
+      transform: scale(0.6);
+      opacity: 0.55;
+    }
+  }
+
 }
 
 /* Wind rose ink palette — kept OUTSIDE the @theme block so Tailwind v4's

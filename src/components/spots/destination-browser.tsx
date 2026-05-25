@@ -7,7 +7,7 @@ import { COUNTRY_TO_REGION, regionForCountry } from "@/lib/regions";
 import { rankLocations } from "@/lib/scoring";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { LocationCard } from "@/components/locations/location-card";
-import { SpotCardSkeleton } from "@/components/ui/loading-skeleton";
+import { LoadRipple } from "@/components/ui/load-ripple";
 
 interface DestinationBrowserProps {
   spots: KiteSpot[];
@@ -85,10 +85,8 @@ export function DestinationBrowser({ spots, forecasts }: DestinationBrowserProps
 
       {/* Location grid */}
       {!forecasts ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <SpotCardSkeleton key={i} />
-          ))}
+        <div className="min-h-[480px] flex items-center justify-center">
+          <LoadRipple size={180} message="Scanning wind forecasts…" />
         </div>
       ) : rankedLocations.length === 0 ? (
         <div className="text-center py-12">

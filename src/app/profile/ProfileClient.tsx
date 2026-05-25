@@ -12,12 +12,14 @@ import { ProfileGear } from "@/components/profile/profile-gear";
 import { ProfilePreferences } from "@/components/profile/profile-preferences";
 import { ProfilePreviewCard } from "@/components/profile/profile-preview-card";
 import { useProfile } from "@/hooks/useProfile";
+import { useAuth } from "@/hooks/useAuth";
 import { UserProfile } from "@/types";
 
 const SAVED_INDICATOR_MS = 2500;
 
 export function ProfileClient() {
-  const { profile, setProfile, resetProfile, saveNow, mounted, savedAt } = useProfile();
+  const { profile, setProfile, resetProfile, saveNow, mounted, savedAt, notice, clearNotice } = useProfile();
+  const { user } = useAuth();
   // Drive the "Saved" pill via state + a timer instead of `Date.now()` in
   // render. Pure-render lint rules forbid time-dependent computation here
   // because each render returns a different value, breaking determinism.
@@ -57,15 +59,40 @@ export function ProfileClient() {
     <>
       <TopNav activeTab="profile" />
 
+      {notice && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[200] flex items-center gap-2 bg-primary text-on-primary text-sm font-medium px-4 py-2.5 rounded-full shadow-lg">
+          <span className="material-symbols-outlined text-base">check_circle</span>
+          {notice}
+          <button onClick={clearNotice} aria-label="Dismiss" className="ml-1 opacity-70 hover:opacity-100">
+            <span className="material-symbols-outlined text-sm">close</span>
+          </button>
+        </div>
+      )}
+
       <main className="pt-24 pb-32">
         <div className="px-6 md:px-12 mb-8">
-          <h1 className="text-3xl md:text-4xl font-headline font-black text-on-surface mb-2">
-            Your Profile
-          </h1>
-          <p className="text-sm text-on-surface-variant/70 max-w-xl">
-            Set your home base, choose how you want to hear about great wind and
-            cheap flights, and build a kite card other riders can find you by.
-          </p>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-3xl md:text-4xl font-headline font-black text-on-surface mb-2">
+                Your Profile
+              </h1>
+              <p className="text-sm text-on-surface-variant/70 max-w-xl">
+                Set your home base, choose how you want to hear about great wind and
+                cheap flights, and build a kite card other riders can find you by.
+              </p>
+            </div>
+            {user && (
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                <span className="text-xs text-on-surface-variant/60 truncate max-w-[180px]">{user.email}</span>
+                <a
+                  href="/auth/signout"
+                  className="text-xs text-on-surface-variant hover:text-primary transition-colors"
+                >
+                  Sign out
+                </a>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="px-6 md:px-12 grid grid-cols-1 lg:grid-cols-3 gap-6">

@@ -9,6 +9,8 @@ import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { usePriceRegistry } from "@/contexts/price-registry";
+import { LoadRipple } from "@/components/ui/load-ripple";
+import { useMinDuration } from "@/hooks/useMinDuration";
 
 interface RoiLeaderboardProps {
   spots: RankedSpot[];
@@ -140,6 +142,7 @@ export function RoiLeaderboard({
 }: RoiLeaderboardProps) {
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
   const [limit, setLimit] = useState(5);
+  const showLoader = useMinDuration(loading, 800);
 
   // Drop dead-air spots (0 kiteable days / 0 avg wind) — they have no flight
   // value and shouldn't pad the "Best Holiday Value" list.
@@ -266,50 +269,32 @@ export function RoiLeaderboard({
               </tr>
             </thead>
             <tbody>
-              {loading
-                ? Array.from({ length: 3 }).map((_, i) => (
-                    <tr
-                      key={i}
-                      className="animate-pulse bg-surface-container shadow-sm border border-outline-variant/10"
-                    >
-                      <td className="px-3 sm:px-8 py-4 sm:py-6 rounded-l-2xl">
-                        <div className="h-5 w-8 bg-surface-container rounded" />
-                      </td>
-                      <td className="px-3 sm:px-8 py-4 sm:py-6">
-                        <div className="h-5 w-32 bg-surface-container rounded" />
-                      </td>
-                      <td className="hidden sm:table-cell px-8 py-6">
-                        <div className="h-5 w-20 bg-surface-container rounded" />
-                      </td>
-                      <td className="hidden sm:table-cell px-8 py-6">
-                        <div className="h-5 w-16 bg-surface-container rounded" />
-                      </td>
-                      {origin && (
-                        <td className="hidden sm:table-cell px-8 py-6">
-                          <div className="h-5 w-20 bg-surface-container rounded" />
-                        </td>
-                      )}
-                      <td className="px-3 sm:px-8 py-4 sm:py-6 rounded-r-2xl">
-                        <div className="h-5 w-20 bg-surface-container rounded ml-auto" />
-                      </td>
-                    </tr>
-                  ))
-                : topSpots.map((ranked, i) => (
-                    <LeaderboardRow
-                      key={ranked.spot.id}
-                      ranked={ranked}
-                      rank={i + 1}
-                      origin={origin}
-                      depart={depart}
-                      returnDate={returnDate}
-                    />
-                  ))}
+              {showLoader ? (
+                <tr>
+                  <td colSpan={origin ? 6 : 5} className="py-12">
+                    <div className="min-h-[280px] flex items-center justify-center">
+                      <LoadRipple size={180} message="Ranking by wind value…" />
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                topSpots.map((ranked, i) => (
+                  <LeaderboardRow
+                    key={ranked.spot.id}
+                    ranked={ranked}
+                    rank={i + 1}
+                    origin={origin}
+                    depart={depart}
+                    returnDate={returnDate}
+                  />
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {!loading && limit < sorted.length && (
+      {!showLoader && limit < sorted.length && (
         <div className="flex justify-center mt-6">
           <button
             onClick={() => setLimit((prev) => prev + 5)}

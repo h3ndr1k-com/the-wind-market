@@ -322,3 +322,61 @@ BOOKING_PARTNER_API_KEY=xxx
 ---
 
 *Integration audit: 2026-04-08*
+
+---
+
+### Supabase Auth (Magic-link via Resend) — v3.0
+
+**Status:** Pending dashboard configuration (Phase 04.1-02 human checkpoint)
+
+**What it does:** Email magic-link authentication. No passwords — the link is the credential and the recovery path.
+
+**Dashboard config checklist** (Supabase Dashboard → Auth):
+
+1. **Auth → Providers → Email**
+   - Enable email provider → ON
+   - Confirm email → ON
+   - Secure email change → ON
+   - Enable email signup → ON (`signInWithOtp` creates users implicitly)
+
+2. **Auth → SMTP Settings**
+   - Enable custom SMTP → ON
+   - Host: `smtp.resend.com`
+   - Port: `465`
+   - Username: `resend`
+   - Password: paste current `RESEND_API_KEY` value (same key used for alerts — do NOT generate a new one)
+   - Sender email: `noreply@thewindmarket.com`
+   - Sender name: `The Wind Market`
+
+3. **Auth → URL Configuration**
+   - Site URL: `https://thewindmarket.com`
+   - Redirect URLs (add both):
+     - `https://thewindmarket.com/auth/callback`
+     - `http://localhost:3000/auth/callback`
+
+4. **Auth → Email Templates → Magic Link**
+   - Subject: `Sign in to The Wind Market`
+   - Default body is fine for v3.0
+
+**DNS verification (Resend Domains → `thewindmarket.com`):**
+
+These records may already exist from alerts setup — verify:
+
+```
+dig +short TXT resend._domainkey.thewindmarket.com
+dig +short TXT thewindmarket.com   # SPF should include "include:_spf.resend.com"
+```
+
+If missing: add TXT records at your DNS host (Vercel/Cloudflare) and re-run Resend's "Verify" button. Propagation can take hours — do this first.
+
+**Smoke-test delivery:**
+
+1. Supabase Dashboard → Auth → Users → Invite user → `Hdky@pm.me`
+2. Expect inbox delivery in <30s (not spam)
+3. Click link → will 404 at `/auth/callback` (phase 04.2 builds the handler — this is expected). Success = email arrives + redirect URL is correct.
+
+**Env vars:** No new app-side vars. Config lives in the Supabase Dashboard. Existing `RESEND_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` cover all paths.
+
+**Important:** If you rotate `RESEND_API_KEY` in `.env`, you must ALSO update the SMTP password in Supabase Dashboard → Auth → SMTP Settings. No automatic sync.
+
+**Rate limits:** Supabase enforces 1 magic-link per email per 60s (free tier). Phase 04.2 adds a 30s client-side resend cooldown (UX-03).

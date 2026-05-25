@@ -82,7 +82,13 @@ export function FlightsClient() {
       <main className="pt-20 pb-16 min-h-screen">
         <div className="px-6 md:px-12 py-8 max-w-3xl mx-auto">
           <button
-            onClick={() => router.back()}
+            onClick={() => {
+              if (typeof window !== "undefined" && window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/deals");
+              }
+            }}
             className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary transition-colors mb-6"
           >
             <span className="material-symbols-outlined text-sm">arrow_back</span>

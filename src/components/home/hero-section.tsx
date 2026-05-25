@@ -21,9 +21,8 @@ export function HeroSection({ spots = [], origin, onOriginChange }: HeroSectionP
           </h1>
 
           <p className="text-base sm:text-lg text-on-surface/90 max-w-xl leading-relaxed">
-            Find the best wind for your money. We track wind consistency, local
-            costs, and water conditions across 450+ global spots to maximize your
-            session time and savings.
+            Find the best wind for your money. We mix wind forecast plus flight
+            costs so you can ride more.
           </p>
         </div>
 

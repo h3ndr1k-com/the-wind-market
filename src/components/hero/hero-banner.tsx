@@ -2,7 +2,7 @@
 
 import { RankedSpot } from "@/types";
 import { HeroSpotCard } from "./hero-spot-card";
-import { HeroCardSkeleton } from "@/components/ui/loading-skeleton";
+import { LoadRipple } from "@/components/ui/load-ripple";
 import { SilkBackground } from "@/components/ui/silk-background";
 
 interface HeroBannerProps {
@@ -31,19 +31,17 @@ export function HeroBanner({ spots, loading }: HeroBannerProps) {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-          {loading ? (
-            <>
-              <HeroCardSkeleton />
-              <HeroCardSkeleton />
-              <HeroCardSkeleton />
-            </>
-          ) : (
-            spots.slice(0, 3).map((spot, i) => (
+        {loading ? (
+          <div className="min-h-[280px] flex items-center justify-center">
+            <LoadRipple size={180} message="Reading wind worldwide…" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+            {spots.slice(0, 3).map((spot, i) => (
               <HeroSpotCard key={spot.spot.id} spot={spot} rank={i + 1} />
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

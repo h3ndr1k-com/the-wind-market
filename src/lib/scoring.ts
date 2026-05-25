@@ -504,6 +504,150 @@ export function rankSpotsByClimatology(
 }
 
 /**
+ * Enumerate EVERY qualifying month-window for one spot in the next
+ * `monthsAhead` calendar months. Each entry is a candidate trip window
+ * (mid-month depart, depart + tripLenDays return) for the same spot.
+ *
+ * Used by single-spot flex search: when the user picks one spot and
+ * "flex" dates, we don't want to return their peak month alone — we
+ * want a price-vs-wind matrix across the whole season so the user can
+ * pick the trip option that fits their budget and schedule.
+ *
+ * Returns entries in chronological order (earliest month first). The
+ * page-level sort comparator decides whether to display by wind, by
+ * price, or by ROI.
+ */
+export function enumerateMonthOptionsForSpot(
+  spot: KiteSpot,
+  monthsAhead: number,
+  tripLenDays: number,
+  minHoursPerDay: number = 1,
+): SpotBestMonth[] {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const currMonth = today.getMonth();
+  const currYear = today.getFullYear();
+
+  const out: SpotBestMonth[] = [];
+  const hoursArr = spot.kiteableHoursByMonth;
+  if (!hoursArr) return out;
+
+  for (let offset = 0; offset < monthsAhead; offset++) {
+    const mIdx = (currMonth + offset) % 12;
+    const yr = currYear + Math.floor((currMonth + offset) / 12);
+    const hours = hoursArr[mIdx] ?? 0;
+    if (hours < minHoursPerDay) continue;
+
+    const depart = new Date(yr, mIdx, 14);
+    const ret = new Date(depart);
+    ret.setDate(ret.getDate() + tripLenDays);
+    const daysAhead = Math.round(
+      (depart.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+    );
+
+    out.push({
+      spot,
+      monthIdx: mIdx,
+      year: yr,
+      hoursPerDay: hours,
+      monthName: MONTH_NAMES[mIdx],
+      departISO: depart.toISOString().slice(0, 10),
+      returnISO: ret.toISOString().slice(0, 10),
+      daysAhead,
+    });
+  }
+
+  return out;
+}
+
+/**
+ * Per-spot "best month" within a forward-looking horizon. For flex search:
+ * instead of pinning every spot to the same week, scan each spot's
+ * climatology over the next `monthsAhead` calendar months and pick the
+ * month with the highest kiteable hours/day.
+ *
+ * Returns one entry per spot whose peak month meets `minHoursPerDay`
+ * (spots with no plausible season inside the horizon are dropped). The
+ * `departISO`/`returnISO` are the mid-month trip window (day 14 → day
+ * 14+tripLen) — used directly as the flight-price query depart/return.
+ *
+ * Tie-break on closer month: kiters book the next opportunity, not five
+ * months out. Without this, a spot peaking at 9h in both June and
+ * November would arbitrarily flip between them as the year wraps.
+ */
+export interface SpotBestMonth {
+  spot: KiteSpot;
+  monthIdx: number;        // 0-indexed (0 = January)
+  year: number;
+  hoursPerDay: number;     // peak month score
+  monthName: string;       // "June"
+  departISO: string;       // "2026-06-14"
+  returnISO: string;       // "2026-06-21"
+  daysAhead: number;       // days from today to depart
+}
+
+export function findSpotsBestMonths(
+  spots: KiteSpot[],
+  monthsAhead: number,
+  tripLenDays: number,
+  minHoursPerDay: number = 2,
+): SpotBestMonth[] {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const currMonth = today.getMonth();
+  const currYear = today.getFullYear();
+
+  const out: SpotBestMonth[] = [];
+  for (const spot of spots) {
+    const hoursArr = spot.kiteableHoursByMonth;
+    if (!hoursArr) continue;
+
+    let bestIdx = -1;
+    let bestYear = currYear;
+    let bestScore = -1;
+    let bestOffset = Infinity;
+    for (let offset = 0; offset < monthsAhead; offset++) {
+      const mIdx = (currMonth + offset) % 12;
+      const yr = currYear + Math.floor((currMonth + offset) / 12);
+      const hours = hoursArr[mIdx] ?? 0;
+      // Strictly-better OR equal-but-closer (lower offset wins).
+      if (hours > bestScore || (hours === bestScore && offset < bestOffset)) {
+        bestScore = hours;
+        bestIdx = mIdx;
+        bestYear = yr;
+        bestOffset = offset;
+      }
+    }
+    if (bestIdx === -1 || bestScore < minHoursPerDay) continue;
+
+    const depart = new Date(bestYear, bestIdx, 14);
+    const ret = new Date(depart);
+    ret.setDate(ret.getDate() + tripLenDays);
+    const daysAhead = Math.round(
+      (depart.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+    );
+
+    out.push({
+      spot,
+      monthIdx: bestIdx,
+      year: bestYear,
+      hoursPerDay: bestScore,
+      monthName: MONTH_NAMES[bestIdx],
+      departISO: depart.toISOString().slice(0, 10),
+      returnISO: ret.toISOString().slice(0, 10),
+      daysAhead,
+    });
+  }
+
+  // Sort by peak score descending. Ties: closer month first.
+  out.sort((a, b) => {
+    if (b.hoursPerDay !== a.hoursPerDay) return b.hoursPerDay - a.hoursPerDay;
+    return a.daysAhead - b.daysAhead;
+  });
+  return out;
+}
+
+/**
  * Convenience: build the months-window from a [start, end] date range.
  * Inclusive on both ends; wraps year boundaries (Dec 28 → Jan 5 → [12, 1]).
  */

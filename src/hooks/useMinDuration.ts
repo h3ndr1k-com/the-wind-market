@@ -1,0 +1,40 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * Keeps a boolean truthy for at least `minMs` once it flips to true.
+ * Without this, fast-resolving loads (cached data, sub-200ms API) cause
+ * loaders to flash for one frame — visually jarring and worse than no
+ * loader at all. With it, the loader is guaranteed to be perceivable.
+ */
+export function useMinDuration(active: boolean, minMs = 800): boolean {
+  const [show, setShow] = useState(active);
+  const startedAt = useRef<number | null>(active ? performance.now() : null);
+
+  useEffect(() => {
+    if (active) {
+      if (startedAt.current === null) startedAt.current = performance.now();
+      setShow(true);
+      return;
+    }
+    if (startedAt.current === null) {
+      setShow(false);
+      return;
+    }
+    const elapsed = performance.now() - startedAt.current;
+    const remaining = Math.max(0, minMs - elapsed);
+    if (remaining === 0) {
+      startedAt.current = null;
+      setShow(false);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      startedAt.current = null;
+      setShow(false);
+    }, remaining);
+    return () => window.clearTimeout(id);
+  }, [active, minMs]);
+
+  return show;
+}

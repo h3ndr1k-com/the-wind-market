@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ThemeSwitch } from "@/components/ui/theme-switch-button";
 import { useProfile } from "@/hooks/useProfile";
+import { useAuth } from "@/hooks/useAuth";
 import { GlobalSearchModal } from "@/components/search/global-search-modal";
 
 interface TopNavProps {
@@ -12,6 +13,7 @@ interface TopNavProps {
 
 export function TopNav({ activeTab = "explore" }: TopNavProps) {
   const { profile, setProfile, mounted } = useProfile();
+  const { user } = useAuth();
   const [alertOpen, setAlertOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -190,23 +192,32 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           )}
         </div>
 
-        <Link
-          href="/profile#alerts"
-          className={`hidden md:inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
-            activeTab === "profile"
-              ? "text-primary"
-              : "text-on-surface-variant hover:text-primary"
-          }`}
-          aria-label={hasAlert ? "Profile — alerts active" : "Profile"}
-        >
-          <span className="material-symbols-outlined">account_circle</span>
-          {hasAlert && (
-            <span
-              className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full ring-2 ring-surface-dim"
-              aria-hidden="true"
-            />
-          )}
-        </Link>
+        {user ? (
+          <Link
+            href="/profile"
+            className={`hidden md:inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
+              activeTab === "profile"
+                ? "text-primary"
+                : "text-on-surface-variant hover:text-primary"
+            }`}
+            aria-label={hasAlert ? "Profile — alerts active" : "Profile"}
+          >
+            <span className="material-symbols-outlined">account_circle</span>
+            {hasAlert && (
+              <span
+                className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full ring-2 ring-surface-dim"
+                aria-hidden="true"
+              />
+            )}
+          </Link>
+        ) : (
+          <Link
+            href="/login"
+            className="hidden md:inline-flex items-center gap-1.5 bg-primary text-on-primary text-sm font-semibold px-4 py-2 rounded-full hover:opacity-90 transition-opacity"
+          >
+            Sign in
+          </Link>
+        )}
       </div>
     </nav>
     <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />

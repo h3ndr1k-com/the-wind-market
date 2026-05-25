@@ -45,6 +45,11 @@ interface DestinationCardProps {
   // priceRoutes effect in DealsClient — this is what flipped the page from
   // "7 priced, 3 stuck on Skyscanner fallback" to "all 10 resolve".
   inBatch?: boolean;
+  // Flex-mode signal: when set, renders a "Best in <Month> <Year>" pill
+  // under the title to explain why each card shows different dates. Null
+  // in fixed-dates mode — the page header already shows the trip window
+  // there, so the per-card pill would be noise.
+  flexBadge?: string | null;
 }
 
 function formatDateRange(
@@ -88,6 +93,7 @@ export function DestinationCard({
   ridePctOverride,
   injectedPrice,
   inBatch = false,
+  flexBadge = null,
 }: DestinationCardProps) {
   const [expanded, setExpanded] = useState(false);
 
@@ -186,30 +192,22 @@ export function DestinationCard({
     return `/flights?${params.toString()}`;
   })();
 
-  // Body navigation → /destinations/[id] (route lands in Phase 03.4).
-  // Plan's risk section accepts a clean 404 in the interim.
-  const destinationHref = (() => {
+  // All card navigation now lands on the spot detail page (the best
+  // constituent of the destination cluster). The cluster-level
+  // /destinations/[id] page is paused — it added a disambiguation step
+  // users didn't need, since the strongest spot is what they want to plan
+  // around anyway. spot-detail has the full forecast, kiteable hours,
+  // and trip planner — everything the cluster page surfaced and more.
+  const spotHref = (() => {
     const params = new URLSearchParams();
     if (depart) params.set("depart", depart);
     if (returnDate) params.set("return", returnDate);
     if (origin) params.set("origin", origin);
     if (priceAmount != null) params.set("price", String(priceAmount));
     const qs = params.toString();
-    return qs ? `/destinations/${destination.id}?${qs}` : `/destinations/${destination.id}`;
-  })();
-
-  // Wind Value tile drills straight into the best constituent spot's detail
-  // page — that's where the kiteable-hours math, full forecast, and trip
-  // planner live. Skips the cluster-level destination page so the user
-  // doesn't have to disambiguate which spot drove the rank.
-  const spotHref = (() => {
-    const params = new URLSearchParams();
-    if (depart) params.set("depart", depart);
-    if (returnDate) params.set("return", returnDate);
-    if (origin) params.set("origin", origin);
-    const qs = params.toString();
     return qs ? `/spots/${best.spot.id}?${qs}` : `/spots/${best.spot.id}`;
   })();
+  const destinationHref = spotHref;
 
   // Skyscanner CTA fallback for when Duffel returns no inventory. Mirrors
   // buildSkyscannerUrl in flight-api.ts (server-side). Surfacing this on
@@ -248,7 +246,7 @@ export function DestinationCard({
               <h3 className="text-xl font-headline font-bold tracking-tight">
                 {displayName}
               </h3>
-              <div className="flex items-center gap-2 mt-0.5">
+              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                 <span className="text-xs text-on-surface-variant">
                   {destination.country}
                 </span>
@@ -259,6 +257,11 @@ export function DestinationCard({
                       {constituentLabel}
                     </span>
                   </>
+                )}
+                {flexBadge && (
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                    {flexBadge}
+                  </span>
                 )}
               </div>
             </div>
@@ -345,7 +348,9 @@ export function DestinationCard({
               </div>
             </div>
             <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">
-              {Math.round(best.avgWindSpeedKts)}–{Math.round(best.peakWindSpeedKts)} kts
+              {best.avgWindSpeedKts > 0 || best.peakWindSpeedKts > 0
+                ? `avg ${Math.round(best.avgWindSpeedKts)}–${Math.round(best.peakWindSpeedKts)} kts`
+                : "avg kts: —"}
               {windDir ? ` · ${windDir}` : ""}
               {flag ? ` ${flag}` : ""}
             </span>
@@ -532,7 +537,7 @@ export function DestinationCard({
 // ── Visual primitives (card-local, mirror SpotDealCard) ────────────────
 
 function RidingTimeIcons({ pct }: { pct: number }) {
-  const filled = Math.max(0, Math.min(5, Math.ceil(pct / 20)));
+  const filled = Math.max(0, Math.min(5, Math.round(pct / 20)));
   return (
     <div
       className="flex items-center gap-0.5"

@@ -10,6 +10,8 @@ import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { StarRating } from "@/components/ui/star-rating";
 import { directionVerdict } from "@/lib/direction";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
+import { LoadRipple } from "@/components/ui/load-ripple";
+import { useMinDuration } from "@/hooks/useMinDuration";
 
 interface TrendingSpotsProps {
   spots: RankedSpot[];
@@ -269,6 +271,7 @@ export function TrendingSpots({
   origin,
 }: TrendingSpotsProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const showLoader = useMinDuration(loading, 800);
 
   // Strong wind is the only filter on the home page. Flight-deal filtering
   // is /deals territory; doing it here cost a per-card price fetch that
@@ -344,8 +347,10 @@ export function TrendingSpots({
         ref={scrollContainerRef}
         className="flex items-start overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4"
       >
-        {loading ? (
-          Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)
+        {showLoader ? (
+          <div className="w-full min-h-[340px] flex items-center justify-center">
+            <LoadRipple size={180} message="Reading live wind…" />
+          </div>
         ) : qualified.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
             No spots at 15+ kts right now. Check back in a few hours.

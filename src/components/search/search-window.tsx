@@ -103,8 +103,15 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
     params.set("dest_type", filters.destinationType);
     if (filters.destinationValue) params.set("dest", filters.destinationValue);
     params.set("date_mode", filters.dateMode);
-    if (filters.departDate) params.set("depart", filters.departDate);
-    if (filters.returnDate) params.set("return", filters.returnDate);
+    // Only forward depart/return when the user is actually in fixed mode.
+    // Without this gate, flex searches inherited stale dates from
+    // localStorage (or from a previous fixed-mode session in the same tab),
+    // and the /deals page interpreted the URL as fixed-dates — pinning every
+    // result to one date window and dropping the result count to 1.
+    if (filters.dateMode === "fixed") {
+      if (filters.departDate) params.set("depart", filters.departDate);
+      if (filters.returnDate) params.set("return", filters.returnDate);
+    }
     if (filters.tripLength) params.set("trip_len", String(filters.tripLength));
     if (filters.minWindSpeed) params.set("min_wind", String(filters.minWindSpeed));
     if (filters.minRidingTimePct) params.set("min_ride", String(filters.minRidingTimePct));
@@ -263,7 +270,17 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                     Fixed
                   </button>
                   <button
-                    onClick={() => update({ dateMode: "flex" })}
+                    onClick={() =>
+                      update({
+                        dateMode: "flex",
+                        // Clear any fixed-mode dates carried in state so the
+                        // user sees a clean flex search — and so a later
+                        // toggle back to Fixed doesn't surface stale dates
+                        // from a session several days old.
+                        departDate: "",
+                        returnDate: "",
+                      })
+                    }
                     className={`px-3 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
                       filters.dateMode === "flex"
                         ? "bg-primary text-on-primary"

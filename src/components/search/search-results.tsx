@@ -4,7 +4,7 @@ import { useState } from "react";
 import { RankedSpot } from "@/types";
 import { formatDate } from "@/lib/utils";
 import { SpotDealCard } from "@/components/spots/spot-deal-card";
-import { SpotCardSkeleton } from "@/components/ui/loading-skeleton";
+import { LoadRipple } from "@/components/ui/load-ripple";
 import { useProfile } from "@/hooks/useProfile";
 
 type FilterTab = "windValue" | "windOnly" | "bestPrice" | "nearest";
@@ -91,10 +91,8 @@ export function SearchResults({
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <SpotCardSkeleton key={i} />
-          ))}
+        <div className="min-h-[400px] flex items-center justify-center">
+          <LoadRipple size={180} message="Finding wind…" />
         </div>
       ) : results.length === 0 ? (
         <div className="text-center py-12">
