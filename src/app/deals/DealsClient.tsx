@@ -216,6 +216,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
     });
   }
 
+  function setMinRide(value: number | null) {
+    pushParams((p) => {
+      if (value == null) p.delete("min_ride");
+      else p.set("min_ride", String(value));
+    });
+  }
+
   function toggleArrayFilter(key: "water" | "skill", value: string) {
     const current = (searchParams.get(key) || "").split(",").filter(Boolean);
     const next = current.includes(value)
@@ -1402,6 +1409,26 @@ function DealsClientInner({ spots }: DealsClientProps) {
                           key={label}
                           active={active}
                           onClick={() => setMinWind(value)}
+                        >
+                          {label}
+                        </FilterChip>
+                      );
+                    })}
+                  </FilterGroup>
+
+                  <FilterGroup label="Min riding time">
+                    {[
+                      { label: "Any", value: null },
+                      { label: "30%+", value: 30 },
+                      { label: "50%+", value: 50 },
+                      { label: "70%+", value: 70 },
+                    ].map(({ label, value }) => {
+                      const active = (minRide ?? null) === value;
+                      return (
+                        <FilterChip
+                          key={label}
+                          active={active}
+                          onClick={() => setMinRide(value)}
                         >
                           {label}
                         </FilterChip>
