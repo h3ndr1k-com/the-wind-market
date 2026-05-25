@@ -1,6 +1,6 @@
 # ROADMAP: Kite App
 
-**Current milestone:** v3.0 — TBD
+**Current milestone:** v3.0 — Accounts & Profile Sync
 **Core value:** "The best wind for your money."
 
 ---
@@ -9,7 +9,7 @@
 
 - ✅ **v1.0 Flight Price Integration** — Phases 02.1–02.7 (shipped 2026-05-19)
 - ✅ **v2.0 Destinations & Honest Trip Planning** — Phases 03.1–03.6 (shipped 2026-05-21)
-- 📋 **v3.0 TBD** — (start with `/gsd:new-milestone`)
+- 🚧 **v3.0 Accounts & Profile Sync** — Phases 04.1–04.4 (opened 2026-05-22)
 
 ---
 
@@ -38,13 +38,136 @@ Full archive: [.planning/milestones/v2.0-ROADMAP.md](milestones/v2.0-ROADMAP.md)
 
 ---
 
-## ▶ v3.0 — TBD
+## ▶ v3.0 — Accounts & Profile Sync
 
-Start next milestone planning:
+Magic-link auth + Supabase profile sync. Cross-device profile persistence before public beta. Replaces today's localStorage-only profile system so a user's gear, favorites, and home airport follow them across phone + laptop. Magic-link verification also replaces the beta password gate.
 
-```
-/gsd:new-milestone
-```
+**Status:** planning
+**Phases:** 4 (04.1 – 04.4)
+**Plans:** 7 total
+**Requirements:** 24 (AUTH · DATA · SYNC · MIG · BETA · UX)
+**Effort:** ~1-2 days
+
+### Phase 04.1 — Supabase Auth + profiles table
+
+**Goal:** Database foundation. Migration creates `profiles` table with RLS day-one. Supabase Auth configured for magic-link via Resend SMTP. No UI yet — just the substrate downstream phases build on.
+
+**Requirements covered:** AUTH-01, AUTH-02, DATA-01, DATA-02, DATA-03, DATA-04
+
+**Plans:** 2
+- [ ] 04.1-01 Supabase migration `006_profiles.sql` + RLS policies
+- [ ] 04.1-02 `src/lib/profiles-db.ts` helpers + Supabase Auth dashboard config (magic-link + Resend SMTP + DKIM/SPF)
+
+**Deliverables:**
+- `supabase/migrations/006_profiles.sql` — `profiles` table, indexes, RLS, auto-`updated_at` trigger
+- `src/lib/profiles-db.ts` — `getProfile`, `upsertProfile`, `deleteProfile` (server-side)
+- Supabase dashboard: Auth → Email → magic-link enabled, SMTP pointed at Resend
+- DNS: DKIM + SPF TXT records on `thewindmarket.com` for Resend
+
+**Success criteria:**
+- `supabase db push` applies cleanly in dev + prod
+- `psql` SELECT on `profiles` from a non-owner session returns 0 rows (RLS works)
+- Manual magic-link test from Supabase dashboard delivers to inbox in <30s
+
+**Dependencies:** None (foundational)
+
+**Risks:**
+- DKIM/SPF setup is DNS — propagation can take hours. Mitigation: do this first; downstream phases don't block on it.
+
+---
+
+### Phase 04.2 — Magic-link UI + auth state
+
+**Goal:** Visible login. `/login` route sends magic links; `/auth/callback` exchanges the token for a session; nav shows auth state. Profile page renders email + sign-out. No profile sync yet — phase 04.3 wires that.
+
+**Requirements covered:** AUTH-03, AUTH-04, AUTH-05, UX-01, UX-02, UX-03
+
+**Plans:** 2
+- [ ] 04.2-01 `/login` route + `/auth/callback` route + server-side auth helpers
+- [ ] 04.2-02 Nav auth state (Sign in CTA / Sign out) + profile page header
+
+**Deliverables:**
+- `src/app/login/page.tsx` + `LoginClient.tsx` — email-input form, "Send magic link" CTA, "Check your email" confirmation with 30s resend cooldown
+- `src/app/auth/callback/route.ts` — Route handler that exchanges the OTP code for a session, sets cookies, redirects
+- `src/lib/supabase/auth.ts` — `getUserFromCookies()`, `requireUser()` server helpers (uses `auth.getUser()`, not `getSession()`)
+- TopNav + bottom nav: "Sign in" CTA when logged out; logged-in indicator when authed
+- Profile page header: email + Sign out button (next to existing Save button)
+
+**Success criteria:**
+- Submitting an email at `/login` sends a magic-link via Resend; click → land on `/profile` logged in
+- Failed/expired magic links land on `/login?error=...` with a usable error message
+- Sign out clears cookies + LS profile cache + redirects to `/`
+
+**Dependencies:** Phase 04.1
+
+**Risks:**
+- Magic-link email lands in spam during first deliveries (no sender reputation yet). Mitigation: warm-up the from-address with internal sends before broad use.
+
+---
+
+### Phase 04.3 — useProfile rewrite + localStorage migration
+
+**Goal:** The actual sync layer. `useProfile()` reads Supabase when authed, falls back to LS when not. Writes are debounced + dual-targeted. First-time login auto-migrates the local profile to Supabase. Cross-tab sync via Realtime.
+
+**Requirements covered:** SYNC-01, SYNC-02, SYNC-03, SYNC-04, MIG-01, MIG-02, MIG-03
+
+**Plans:** 2
+- [ ] 04.3-01 `useProfile` rewrite: Supabase reads + writes (debounced 600ms) + Realtime + LS fallback
+- [ ] 04.3-02 One-shot localStorage → Supabase migration on first authed login (+ conflict policy)
+
+**Deliverables:**
+- `src/hooks/useProfile.ts` rewritten: branches on session presence, reads/writes via `profiles-db.ts` when authed
+- 600ms debounce on writes to coalesce rapid edits into one Supabase round-trip
+- Supabase Realtime subscription on `profiles` row for cross-tab/device sync; falls back to `window.focus` refresh on Realtime failure
+- SSR profile hydration via cookies — `/profile` server component reads user + profile, hydrates the client without flash
+- On-first-authed-login migration: detect LS profile, UPSERT to Supabase, clear LS, show one-time "Loaded your account profile" toast
+- Conflict policy: Supabase wins; LS data discarded with explicit toast
+
+**Success criteria:**
+- Edit profile on Device A → reload Device B → changes appear within 5s
+- Sign out → LS becomes the source of truth again (anonymous browsing intact)
+- New user with prior LS profile → first login auto-migrates without data loss
+- Existing Supabase user with stale LS profile → toast informs them; LS data discarded
+
+**Dependencies:** Phase 04.2
+
+**Risks:**
+- Debouncing race with sign-out: a 600ms in-flight write could land after the user signed out. Mitigation: abort pending writes on sign-out.
+- Realtime quota on Supabase free tier (200 concurrent connections). Mitigation: only subscribe to the user's own row; tear down on tab close.
+
+---
+
+### Phase 04.4 — Beta gate integration + save-error surfacing
+
+**Goal:** Replace the password gate with magic-link verification. Merge known `beta_signups` rows by email on first login. Add an invite-only mode. Kill the silent `try {} catch {}` in setProfile so write failures actually surface.
+
+**Requirements covered:** BETA-01, BETA-02, BETA-03, BETA-04, UX-04
+
+**Plans:** 1
+- [ ] 04.4-01 Beta gate replacement + beta_signups merge + invite-only mode + save-error toast
+
+**Deliverables:**
+- `src/proxy.ts` (or middleware) — unauthenticated visitors redirected to `/login` instead of `/gate`
+- `src/app/gate` page removed (or stub redirects to `/login`)
+- On first magic-link success: if `beta_signups` row exists for this email, set `activated_at = now()` (one-time merge)
+- `BETA_INVITE_ONLY` env var — when `true`, magic-link send rejects emails not present in `beta_signups` with friendly "Request access" message
+- `useProfile.setProfile` write failures (LS quota, Safari private mode) surface a persistent toast instead of silent swallow
+- Documentation: update `kite-app/.env.example` with new auth + beta vars
+
+**Success criteria:**
+- Logged-out user hits any beta-gated page → redirected to `/login`
+- User on the `beta_signups` list logs in once → `activated_at` populated
+- With `BETA_INVITE_ONLY=true`, unknown email at `/login` sees "Not on beta — request access" instead of getting a magic link
+- Manually fill localStorage past quota → toast surfaces save failure on next setProfile
+
+**Dependencies:** Phase 04.3 (uses `useProfile` rewrite)
+
+**Risks:**
+- Existing alerts keyed by raw email keep working (BETA-04) but are not yet migrated to `auth.uid()`. This is intentional — a future ALERT-MIG phase. Document the seam.
+
+---
+
+
 
 ---
 

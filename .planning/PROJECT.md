@@ -12,9 +12,26 @@ Currently live at [thewindmarket.com](https://thewindmarket.com) with 284 destin
 
 ## Requirements
 
-### Current Milestone: v3.0 — TBD
+### Current Milestone: v3.0 — Accounts & Profile Sync
 
-**Status:** Not started — run `/gsd:new-milestone` to define
+**Opened:** 2026-05-22
+**Status:** Planning → Phase 04.1
+**Phases:** 4 (04.1 – 04.4) · **Plans:** 7 · **Requirements:** 24
+
+**Thesis:** v2.0 closed with profiles still localStorage-only. Cross-device sync is the load-bearing unblock before public beta — without it, partners/friends on a different phone see an empty profile, and the gear/favorites/alerts loops don't compound. v3.0 ships magic-link auth + Supabase profile sync. Tight scope: no Google/Apple OAuth, no password reset, no profile photo upload (deferred to v4). The migration path was pre-written in `useProfile.ts:103–116` — this milestone executes it.
+
+**Target features:**
+- Supabase Auth magic-link via Resend SMTP (no passwords; magic-link IS recovery)
+- New `profiles` table with RLS day-one, schema-mirroring the current `UserProfile` TypeScript type
+- `useProfile()` rewrite: reads Supabase when authed, localStorage when not; debounced 600ms writes
+- One-shot localStorage → Supabase migration on first authed login; Supabase wins on conflict
+- Cross-tab + cross-device sync via Supabase Realtime
+- Beta password gate replaced by magic-link verification; `BETA_INVITE_ONLY` mode merges with `beta_signups` by email
+- Surface previously-silent localStorage save failures via persistent toast
+
+**Out of scope:** Google/Apple OAuth, password auth, multi-device session UI, account deletion / GDPR data export, profile image upload (v4 / 999.1), alerts migration to auth.uid() (defer), in-app booking (v4 BOOK), hotels (v5).
+
+See `.planning/REQUIREMENTS.md` and `.planning/ROADMAP.md` for the full breakdown.
 
 ### Validated
 
@@ -54,13 +71,13 @@ Currently live at [thewindmarket.com](https://thewindmarket.com) with 284 destin
 
 ### Active
 
-- [ ] **v3.0** — TBD. Run `/gsd:new-milestone` to define scope.
+- [ ] **v3.0 Phase 04.1** — Supabase Auth + profiles table (DATA-01..04, AUTH-01..02). See `.planning/REQUIREMENTS.md` for the 24 v3.0 requirements across AUTH · DATA · SYNC · MIG · BETA · UX.
 
 ### Out of Scope
 
 - **In-app flight booking** — deferred to v3.0. Needs Duffel commercial contract, Stripe/PCI, refund handling.
 - **Hotel lookup** — deferred to v5.0. Flights first; hotels once flight UX is validated.
-- **User accounts / Supabase auth** — deferred to v4.0. Beta gate + localStorage profile is sufficient for now.
+- **User accounts beyond magic-link** — Google/Apple OAuth, password auth, and profile photo upload deferred to v4 (see backlog 999.1). v3.0 ships magic-link only.
 - **Multi-city / nomad trip builder** — combinatorial call explosion. Anti-feature.
 - **Price prediction / buy-now-or-wait** — requires 12+ months historical data. Anti-feature.
 - **Native mobile app** — deferred to post-PMF (backlog 999.7). Mobile-first web is sufficient until install rate signals demand.
