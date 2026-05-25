@@ -436,8 +436,8 @@ function StepSport({
               onClick={() => onPick(s.id)}
               className={`flex flex-col items-center gap-2 px-3 py-4 rounded-xl border-2 transition ${
                 active
-                  ? "border-primary bg-primary/15 text-on-surface"
-                  : "border-white/20 bg-surface-container-highest/40 text-on-surface-variant hover:border-outline-variant"
+                  ? "border-primary bg-primary/30 text-on-surface"
+                  : "border-primary/30 bg-primary/10 text-on-surface hover:border-primary/60 hover:bg-primary/15"
               }`}
             >
               <span className="material-symbols-outlined text-3xl">
@@ -484,8 +484,8 @@ function StepSkillFrequency({
                   onClick={() => onPickSkill(s.id)}
                   className={`px-3 py-2.5 rounded-xl border-2 text-sm font-medium transition ${
                     active
-                      ? "border-primary bg-primary/15 text-on-surface"
-                      : "border-white/20 bg-surface-container-highest/40 text-on-surface-variant hover:border-outline-variant"
+                      ? "border-primary bg-primary/30 text-on-surface"
+                      : "border-primary/30 bg-primary/10 text-on-surface hover:border-primary/60 hover:bg-primary/15"
                   }`}
                 >
                   {s.label}
@@ -505,7 +505,7 @@ function StepSkillFrequency({
             id="onb-frequency"
             value={frequency ?? ""}
             onChange={(e) => onPickFrequency(e.target.value as Frequency)}
-            className="w-full px-4 py-3 rounded-xl bg-surface-container-highest/40 border-2 border-white/20 text-on-surface focus:outline-none focus:border-primary"
+            className="w-full px-4 py-3 rounded-xl bg-primary/10 border-2 border-primary/30 text-on-surface focus:outline-none focus:border-primary"
           >
             <option value="" disabled>
               Pick one
@@ -545,8 +545,8 @@ function StepQuiver({
               onClick={() => onToggle(sz)}
               className={`px-4 py-2.5 rounded-xl border-2 text-sm font-semibold transition ${
                 active
-                  ? "border-primary bg-primary/15 text-on-surface"
-                  : "border-white/20 bg-surface-container-highest/40 text-on-surface-variant hover:border-outline-variant"
+                  ? "border-primary bg-primary/30 text-on-surface"
+                  : "border-primary/30 bg-primary/10 text-on-surface hover:border-primary/60 hover:bg-primary/15"
               }`}
             >
               {sz}m
@@ -582,7 +582,7 @@ function StepAirport({
         autoCapitalize="characters"
         placeholder="AMS"
         aria-label="Home airport IATA code"
-        className="w-full px-4 py-4 rounded-xl bg-surface-container-highest/40 border-2 border-white/20 text-on-surface text-center text-3xl font-bold tracking-[0.4em] uppercase placeholder:text-on-surface-variant/30 focus:outline-none focus:border-primary"
+        className="w-full px-4 py-4 rounded-xl bg-primary/10 border-2 border-primary/30 text-on-surface text-center text-3xl font-bold tracking-[0.4em] uppercase placeholder:text-on-surface-variant/30 focus:outline-none focus:border-primary"
         style={{ fontFeatureSettings: '"tnum"' }}
       />
       {error ? (
@@ -621,7 +621,7 @@ function StepEmail({
         disabled={submitting}
         placeholder="you@example.com"
         aria-label="Email address"
-        className="w-full px-4 py-3 rounded-xl bg-surface-container-highest/40 border-2 border-white/20 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary disabled:opacity-60"
+        className="w-full px-4 py-3 rounded-xl bg-primary/10 border-2 border-primary/30 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary disabled:opacity-60"
       />
       {error ? (
         <p className="mt-2 text-xs text-red-400">{error}</p>

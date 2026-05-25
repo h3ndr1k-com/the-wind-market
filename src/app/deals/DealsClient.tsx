@@ -412,9 +412,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // full spot list BEFORE picking candidates, climatology-rank what's left,
   // and only fetch live forecasts for the top N. Soft filters (min_ride %)
   // still run after the live forecasts arrive.
-  const liveCandidates = useMemo(() => {
+  // Full filter set — total spots matching the user's hard filters. Distinct
+  // from the (size-capped) liveCandidates pool that actually gets clustered
+  // and forecast-fetched. We compare visibleCount against this so the Load
+  // more button stays clickable through every spot in the filter set, not
+  // just the first PREFETCH_LIMIT-worth.
+  const filteredSpots = useMemo(() => {
     const curated = curatedSpots(spots);
-    const filtered = curated.filter((spot) => {
+    return curated.filter((spot) => {
       if (destType === "spot" && destValue && spot.id !== destValue) return false;
       if (
         destType === "country" &&
@@ -434,6 +439,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
       ) return false;
       return true;
     });
+  }, [spots, destType, destValue, waterConditions, skillLevels]);
+
+  const liveCandidates = useMemo(() => {
+    const filtered = filteredSpots;
     const month = tripWindow.start.getMonth() + 1;
     const monthIdx = month - 1;
     // Pool selection: climatology floor (quality gate) first, so the pool
@@ -451,9 +460,17 @@ function DealsClientInner({ spots }: DealsClientProps) {
       return typeof kts === "number" && kts >= MIN_CLIMATOLOGY_KTS;
     });
     const climatologyRanked = rankSpotsByClimatology(climatologyEligible, month, sportMode);
+    // Off-season / data-missing spots: append after the climatology cluster
+    // so a kiter who keeps clicking Load more can paginate through every
+    // spot in their filter set — not just the in-season ones. The eligible
+    // cluster still surfaces first (best wind for the month), so this is
+    // additive: it only affects ranks past the in-season tail.
+    const eligibleIds = new Set(climatologyEligible.map((s) => s.id));
+    const offSeason = filtered.filter((s) => !eligibleIds.has(s.id));
+    const allRanked = [...climatologyRanked, ...offSeason];
     const poolSize = Math.max(visibleCount, PREFETCH_LIMIT);
-    return climatologyRanked.slice(0, poolSize);
-  }, [spots, destType, destValue, waterConditions, skillLevels, tripWindow, sportMode, visibleCount]);
+    return allRanked.slice(0, poolSize);
+  }, [filteredSpots, tripWindow, sportMode, visibleCount]);
 
   const candidateIds = useMemo(
     () => liveCandidates.map((s) => s.id),
@@ -1207,13 +1224,19 @@ function DealsClientInner({ spots }: DealsClientProps) {
                       returnDate={effectiveReturn}
                       maxPriceUsd={maxPriceUsd}
                       injectedPrice={injected}
+                      inBatch={!!origin}
                       ridePctOverride={ridePctOf(ranked.best)}
                     />
                   );
                 })}
           </div>
 
-          {sortedDestinations.length > visibleCount && (
+          {/* Show Load more as long as there are MORE filtered spots than the
+              user has visible — even if the current pool (capped at
+              PREFETCH_LIMIT) has fewer destinations than that. Clicking past
+              the pool ceiling grows poolSize via visibleCount, which pulls
+              in additional spots → new destinations after clustering. */}
+          {(filteredSpots.length > visibleCount || sortedDestinations.length > visibleCount) && (
             <div className="flex flex-col items-center gap-2 mt-8">
               <button
                 onClick={() => setVisibleCount((n) => n + PAGINATION_STRIDE)}
@@ -1223,7 +1246,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 Load more
               </button>
               <span className="text-[10px] uppercase tracking-widest text-outline">
-                {visibleCount} of {sortedDestinations.length} destinations
+                {visibleCount} of {Math.max(sortedDestinations.length, filteredSpots.length)} spots
               </span>
             </div>
           )}
