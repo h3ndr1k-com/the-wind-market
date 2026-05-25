@@ -39,6 +39,12 @@ interface DestinationCardProps {
   // Parent-injected price (batch). undefined = card fetches; null = parent
   // confirms unavailable; FlightPrice = use this.
   injectedPrice?: FlightPrice | null;
+  // True when the parent's batched fetcher already has this route in flight.
+  // Suppresses the per-card useFlightPrice call so we don't double-fire the
+  // same /api/flights/price URL and trip the 120/min rate limiter. See the
+  // priceRoutes effect in DealsClient — this is what flipped the page from
+  // "7 priced, 3 stuck on Skyscanner fallback" to "all 10 resolve".
+  inBatch?: boolean;
 }
 
 function formatDateRange(
@@ -81,6 +87,7 @@ export function DestinationCard({
   maxPriceUsd = null,
   ridePctOverride,
   injectedPrice,
+  inBatch = false,
 }: DestinationCardProps) {
   const [expanded, setExpanded] = useState(false);
 
@@ -89,18 +96,26 @@ export function DestinationCard({
   const flag = countryToFlag(destination.country);
   const windDir = degreesToCardinal(best.dominantDirection);
 
-  // Same injected-price short-circuit as SpotDealCard.
+  // Same injected-price short-circuit as SpotDealCard. Extended with `inBatch`:
+  // when the parent batch already covers this route, short-circuit the per-card
+  // fetch (origin=null) AND skip the per-card registry write (spotId=undefined)
+  // so the only writer is the batch's injected-price path below.
   const hasInjected = injectedPrice !== undefined;
+  const awaitingBatch = inBatch && !hasInjected;
   const live = useFlightPrice({
-    origin: hasInjected ? null : origin || null,
+    origin: hasInjected || inBatch ? null : origin || null,
     destination: commercialAirport,
     depart,
     returnDate,
-    spotId: destination.id, // PriceRegistry keyed by destinationId for sort
+    spotId: hasInjected || inBatch ? undefined : destination.id,
   });
   const price = hasInjected ? injectedPrice : live.price;
-  const loading = hasInjected ? false : live.loading;
-  const unavailable = hasInjected ? injectedPrice === null : live.unavailable;
+  const loading = hasInjected ? false : awaitingBatch ? true : live.loading;
+  const unavailable = hasInjected
+    ? injectedPrice === null
+    : awaitingBatch
+      ? false
+      : live.unavailable;
 
   // Broadcast injected branch to PriceRegistry (same pattern as SpotDealCard).
   const registeredPrice: number | null | undefined = hasInjected

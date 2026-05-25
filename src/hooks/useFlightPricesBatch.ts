@@ -26,6 +26,15 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
   const [prices, setPrices] = useState<Map<string, FlightPrice | null>>(new Map());
   const [pending, setPending] = useState(0);
   const lastKeyRef = useRef<string>("");
+  // Mirror of `prices` accessible inside effects/workers without re-running on
+  // every Map mutation. Used to dedupe the queue against already-resolved
+  // routes when sig changes mid-flight (e.g. windValue sort shuffling as
+  // prices stream in).
+  const pricesRef = useRef<Map<string, FlightPrice | null>>(prices);
+  // Routes that have a fetch in flight right now. Prevents the new batch from
+  // re-queuing a route the old (cancelled-but-still-resolving) batch is
+  // already working on.
+  const inFlightRef = useRef<Set<string>>(new Set());
   const { currency: resolvedCurrency } = useCurrency();
 
   // The routes array changes identity on every render. Build a stable key
@@ -42,38 +51,50 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
 
     if (!routes.length) {
       setPrices(new Map());
+      pricesRef.current = new Map();
       setPending(0);
       return;
     }
 
-    let cancelled = false;
-    setPending(routes.length);
+    // Dedupe against already-resolved routes (pricesRef) and routes the previous
+    // (possibly-cancelled-but-still-resolving) batch is already fetching
+    // (inFlightRef). Without this, every sort shuffle re-queued the same 30
+    // routes and tripped the 120/min rate limiter.
+    const queue: PriceRoute[] = routes.filter((r) => {
+      const k = routeKey(r);
+      return !pricesRef.current.has(k) && !inFlightRef.current.has(k);
+    });
 
-    // Concurrency-limited worker pool. The previous code fanned out 30+
-    // /api/flights/price requests in parallel, which on a cold L2 cache
-    // meant 30 concurrent Duffel calls hitting their burst limit. Some
-    // would 429, the route handler cached the failure as `api_error` for
-    // 5 minutes, and the affected cards rendered "—" for that window —
-    // even though Duffel actually has inventory for those routes.
-    //
-    // 6 workers is a pragmatic balance: most requests hit L2 (instant) so
-    // total wall time for 30 routes is dominated by the ~5-10 fresh Duffel
-    // calls. Spreading those over time keeps every individual call under
-    // Duffel's burst threshold.
+    if (queue.length === 0) {
+      setPending(inFlightRef.current.size);
+      return;
+    }
+
+    let cancelled = false;
+    setPending((n) => n + queue.length);
+
+    // Concurrency-limited worker pool. 6 workers balances L2-cache hits
+    // (instant) against fresh Duffel calls under their burst threshold.
     const CONCURRENCY = 6;
-    const queue: PriceRoute[] = [...routes];
+
+    // commit() updates pricesRef SYNCHRONOUSLY before scheduling the React
+    // re-render. Without this, the ref lagged behind during sig storms —
+    // the next effect's dedup filter saw the old map and re-queued routes
+    // whose setPrices was still in React's update queue. Symptom on /deals:
+    // AUA fetched 5x in 20s.
+    const commit = (key: string, value: FlightPrice | null) => {
+      const next = new Map(pricesRef.current);
+      next.set(key, value);
+      pricesRef.current = next;
+      setPrices(next);
+    };
 
     const processRoute = async (r: PriceRoute) => {
       const key = routeKey(r);
+      inFlightRef.current.add(key);
       try {
         if (!r.origin || !r.destination || !r.depart) {
-          if (!cancelled) {
-            setPrices((prev) => {
-              const next = new Map(prev);
-              next.set(key, null);
-              return next;
-            });
-          }
+          commit(key, null);
           return;
         }
         const url = new URL("/api/flights/price", window.location.origin);
@@ -86,8 +107,11 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
 
         const res = await fetch(url.toString());
         const json = await res.json();
-        if (cancelled) return;
 
+        // Always commit the resolved price, even if `cancelled` is true.
+        // The network call already happened; dropping the result would force
+        // the next sig change to re-fetch — root cause of the rate-limit
+        // cascade on /deals.
         let price: FlightPrice | null = null;
         if (res.ok && json.amount != null) {
           price = {
@@ -105,26 +129,17 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
             carrierIata: json.carrierIata,
           };
         }
-        setPrices((prev) => {
-          const next = new Map(prev);
-          next.set(key, price);
-          return next;
-        });
+        commit(key, price);
       } catch {
-        if (!cancelled) {
-          setPrices((prev) => {
-            const next = new Map(prev);
-            next.set(key, null);
-            return next;
-          });
-        }
+        commit(key, null);
       } finally {
-        if (!cancelled) setPending((n) => n - 1);
+        inFlightRef.current.delete(key);
+        setPending((n) => Math.max(0, n - 1));
       }
     };
 
     // Spawn N workers; each drains the queue until empty.
-    for (let i = 0; i < Math.min(CONCURRENCY, routes.length); i++) {
+    for (let i = 0; i < Math.min(CONCURRENCY, queue.length); i++) {
       (async () => {
         while (!cancelled) {
           const r = queue.shift();
