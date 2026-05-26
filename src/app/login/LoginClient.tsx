@@ -39,10 +39,9 @@ export function LoginClient({ error }: { error?: string }) {
       const supabase = createBrowserSupabaseClient();
       const { error: authError } = await supabase.auth.signInWithOtp({
         email: targetEmail,
-        options: {
-          // Supabase requires this origin in Auth > URL Config > Redirect URLs
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
+        // No emailRedirectTo — keeps this a pure OTP flow. With
+        // emailRedirectTo set, Supabase binds the token to a magiclink
+        // type that verifyOtp can't unlock from a separate tab.
       });
 
       if (authError) {
@@ -72,9 +71,7 @@ export function LoginClient({ error }: { error?: string }) {
       const { error: authError } = await supabase.auth.verifyOtp({
         email,
         token: otp,
-        // signInWithOtp + emailRedirectTo stores the token with type "magiclink",
-        // not "email". Mismatching the type returns "token expired or invalid".
-        type: "magiclink",
+        type: "email",
       });
       if (authError) {
         setFormError(authError.message);
