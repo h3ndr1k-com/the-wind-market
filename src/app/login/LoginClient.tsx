@@ -105,7 +105,7 @@ export function LoginClient({ error }: { error?: string }) {
                 Sign in
               </h1>
               <p className="text-sm text-on-surface-variant mb-6">
-                We&apos;ll email you a 6-digit code. No password needed.
+                We&apos;ll email you a sign-in code. No password needed.
               </p>
 
               <form onSubmit={handleEmailSubmit} className="space-y-4">
@@ -150,27 +150,27 @@ export function LoginClient({ error }: { error?: string }) {
                 Enter your code
               </h1>
               <p className="text-sm text-on-surface-variant mb-6">
-                Sent a 6-digit code to{" "}
+                We sent a code to{" "}
                 <span className="text-on-surface font-medium">{email}</span>.
               </p>
 
               <form onSubmit={handleCodeSubmit} className="space-y-4">
                 <div>
                   <label htmlFor="otp" className="block text-xs font-semibold uppercase tracking-widest text-on-surface-variant mb-2">
-                    6-digit code
+                    Sign-in code
                   </label>
                   <input
                     id="otp"
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    maxLength={6}
+                    maxLength={10}
                     required
                     autoFocus
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                    placeholder="000000"
-                    className="w-full bg-surface-container-high rounded-xl px-4 py-3 text-on-surface text-center text-2xl font-bold tracking-[0.4em] placeholder:text-on-surface-variant/40 placeholder:text-base placeholder:font-normal placeholder:tracking-normal border border-outline-variant/20 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow"
+                    placeholder="Enter code"
+                    className="w-full bg-surface-container-high rounded-xl px-4 py-3 text-on-surface text-center text-2xl font-bold tracking-[0.3em] placeholder:text-on-surface-variant/40 placeholder:text-base placeholder:font-normal placeholder:tracking-normal border border-outline-variant/20 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow"
                   />
                 </div>
 
