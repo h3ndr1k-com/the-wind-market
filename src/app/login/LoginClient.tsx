@@ -76,10 +76,20 @@ export function LoginClient({ error }: { error?: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, token: otp }),
       });
+      const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
         setFormError(body.error ?? "Verification failed. Try a fresh code.");
         return;
+      }
+      // Write the session into the browser client's own storage so getSession()
+      // returns the user on every subsequent page mount. The server route already
+      // set the HTTP cookies for middleware; this covers the client-side half.
+      if (body.access_token && body.refresh_token) {
+        const supabase = createBrowserSupabaseClient();
+        await supabase.auth.setSession({
+          access_token: body.access_token,
+          refresh_token: body.refresh_token,
+        });
       }
       window.location.replace("/profile");
       return;
