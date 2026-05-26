@@ -13,7 +13,7 @@ interface TopNavProps {
 
 export function TopNav({ activeTab = "explore" }: TopNavProps) {
   const { profile, setProfile, mounted } = useProfile();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [alertOpen, setAlertOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -192,7 +192,10 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           )}
         </div>
 
-        {user ? (
+        {authLoading ? (
+          // Skeleton placeholder while auth resolves — prevents "Sign in" flash for logged-in users.
+          <span className="hidden md:inline-block w-11 h-11" aria-hidden="true" />
+        ) : user ? (
           <Link
             href="/profile"
             className={`hidden md:inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
