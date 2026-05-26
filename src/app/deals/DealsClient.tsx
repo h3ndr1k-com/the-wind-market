@@ -146,6 +146,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const cityParam = searchParams.get("city") || searchParams.get("from") || "";
   const departStr = searchParams.get("depart") || "";
   const returnStr = searchParams.get("return") || "";
+  const tripLenParam = searchParams.get("trip_len") || "";
 
   // Filters from search window (see search-window.tsx handleSearch)
   const minWind = searchParams.get("min_wind")
@@ -1400,38 +1401,34 @@ function DealsClientInner({ spots }: DealsClientProps) {
             out (will become a global popup later); active filters are
             now editable in-place via the popover instead of read-only. */}
         <div className="px-6 md:px-12 my-8 max-w-6xl mx-auto w-full">
-          <div className="flex flex-wrap items-center justify-between gap-y-3 gap-x-4">
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface">
-                Sort By
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {SORT_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    onClick={() => handleSortChange(opt.value)}
-                    className={`px-4 py-2 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all flex items-center gap-1.5 border ${
-                      sortMode === opt.value
-                        ? "border-2 border-primary bg-primary text-on-primary shadow-md shadow-primary/25"
-                        : "border-primary/40 bg-surface-container-highest/20 text-on-surface-variant hover:border-primary/60 hover:bg-primary/5"
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-sm">
-                      {opt.icon}
-                    </span>
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+          <span className="text-[10px] uppercase tracking-widest font-bold text-on-surface block mb-3">
+            Sort By
+          </span>
+          {/* Mobile: 2×2 grid (3 sort + 1 filter). sm+: single flex row. */}
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:items-center">
+            {SORT_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => handleSortChange(opt.value)}
+                className={`px-4 py-2.5 sm:py-2 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all flex items-center justify-center sm:justify-start gap-1.5 border ${
+                  sortMode === opt.value
+                    ? "border-2 border-primary bg-primary text-on-primary shadow-md shadow-primary/25"
+                    : "border-primary/40 bg-surface-container-highest/20 text-on-surface-variant hover:border-primary/60 hover:bg-primary/5"
+                }`}
+              >
+                <span className="material-symbols-outlined text-sm">
+                  {opt.icon}
+                </span>
+                {opt.label}
+              </button>
+            ))}
 
-            {/* Filters trigger + popover. Active count lives on the
-                button itself — no separate read-only badge. */}
+            {/* Filters trigger + popover — 4th cell in the 2-col mobile grid. */}
             <div className="relative" ref={filtersWrapperRef}>
               <button
                 type="button"
                 onClick={() => setFiltersOpen((v) => !v)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all border ${
+                className={`w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 sm:py-2 rounded-lg text-[10px] font-bold tracking-widest uppercase transition-all border ${
                   activeFilterCount > 0
                     ? "border-2 border-primary bg-primary/10 text-primary"
                     : "border-outline-variant/30 bg-surface-container-highest/20 text-on-surface-variant hover:bg-surface-container-highest/40"
@@ -1455,69 +1452,139 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 </span>
               </button>
 
+              {/* Mobile backdrop */}
+              {filtersOpen && (
+                <div
+                  className="sm:hidden fixed inset-0 z-[29] bg-black/50"
+                  onClick={() => setFiltersOpen(false)}
+                  aria-hidden="true"
+                />
+              )}
+
               {filtersOpen && (
                 <div
                   role="dialog"
                   aria-label="Adjust filters"
-                  className="absolute right-0 top-[calc(100%+8px)] z-30 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface-container-high border border-outline-variant/30 shadow-2xl p-5 flex flex-col gap-5"
+                  className="
+                    fixed bottom-0 inset-x-0 z-30 rounded-t-2xl
+                    sm:absolute sm:bottom-auto sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-80 sm:rounded-2xl
+                    bg-surface-container-high border border-outline-variant/30 shadow-2xl
+                    max-h-[85vh] sm:max-h-none overflow-y-auto
+                    flex flex-col gap-5 p-5
+                  "
                 >
-                  {/* Dates — editable inline so users don't have to bounce
-                      back to /. "Flex" clears both params and reverts to
-                      flex mode (climatology-weighted ranking over 14 days). */}
+                  {/* Drag handle (mobile only) */}
+                  <div className="sm:hidden flex justify-center -mt-1 mb-1">
+                    <div className="w-10 h-1 rounded-full bg-outline-variant/60" />
+                  </div>
+
+                  {/* Trip dates with flex duration chips */}
                   <FilterGroup label="Trip dates">
-                    <div className="flex flex-col gap-2 w-full">
-                      <div className="grid grid-cols-2 gap-2">
-                        <label className="flex flex-col gap-1">
-                          <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-widest">
-                            Depart
-                          </span>
-                          <input
-                            type="date"
-                            value={departStr}
-                            onChange={(e) =>
-                              pushParams((p) => {
-                                const v = e.target.value;
-                                if (v) p.set("depart", v);
-                                else p.delete("depart");
-                              })
-                            }
-                            className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
-                          />
-                        </label>
-                        <label className="flex flex-col gap-1">
-                          <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-widest">
-                            Return
-                          </span>
-                          <input
-                            type="date"
-                            value={returnStr}
-                            min={departStr || undefined}
-                            onChange={(e) =>
-                              pushParams((p) => {
-                                const v = e.target.value;
-                                if (v) p.set("return", v);
-                                else p.delete("return");
-                              })
-                            }
-                            className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
-                          />
-                        </label>
+                    <div className="flex flex-col gap-3 w-full">
+                      {/* Duration chips — flex mode */}
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-on-surface-variant/70 tracking-widest block mb-1.5">
+                          Duration
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            { label: "Flex", days: null },
+                            { label: "3 days", days: 3 },
+                            { label: "5 days", days: 5 },
+                            { label: "7 days", days: 7 },
+                            { label: "10 days", days: 10 },
+                            { label: "14 days", days: 14 },
+                          ].map(({ label, days }) => {
+                            const isFlexChip = days === null;
+                            const active = isFlexChip
+                              ? !departStr && !returnStr && !tripLenParam
+                              : tripLenParam === String(days) && !departStr && !returnStr;
+                            return (
+                              <FilterChip
+                                key={label}
+                                active={active}
+                                onClick={() =>
+                                  pushParams((p) => {
+                                    p.delete("depart");
+                                    p.delete("return");
+                                    p.delete("date_mode");
+                                    if (days) p.set("trip_len", String(days));
+                                    else p.delete("trip_len");
+                                  })
+                                }
+                              >
+                                {label}
+                              </FilterChip>
+                            );
+                          })}
+                        </div>
+                        {!departStr && !returnStr && (
+                          <p className="text-[10px] text-on-surface-variant/50 mt-1.5">
+                            {tripLenParam
+                              ? `Showing best ${tripLenParam}-day windows in the next 6 months`
+                              : "Showing best 7-day windows (default)"}
+                          </p>
+                        )}
                       </div>
-                      {(departStr || returnStr) && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            pushParams((p) => {
-                              p.delete("depart");
-                              p.delete("return");
-                              p.delete("date_mode");
-                            })
-                          }
-                          className="self-start text-[11px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors"
-                        >
-                          Clear dates (use flex)
-                        </button>
-                      )}
+
+                      {/* Specific date override */}
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-on-surface-variant/70 tracking-widest block mb-1.5">
+                          Specific dates (optional)
+                        </span>
+                        <div className="grid grid-cols-2 gap-2">
+                          <label className="flex flex-col gap-1">
+                            <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-widest">
+                              Depart
+                            </span>
+                            <input
+                              type="date"
+                              value={departStr}
+                              onChange={(e) =>
+                                pushParams((p) => {
+                                  const v = e.target.value;
+                                  if (v) p.set("depart", v);
+                                  else p.delete("depart");
+                                })
+                              }
+                              className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-1">
+                            <span className="text-[10px] uppercase font-bold text-on-surface-variant tracking-widest">
+                              Return
+                            </span>
+                            <input
+                              type="date"
+                              value={returnStr}
+                              min={departStr || undefined}
+                              onChange={(e) =>
+                                pushParams((p) => {
+                                  const v = e.target.value;
+                                  if (v) p.set("return", v);
+                                  else p.delete("return");
+                                })
+                              }
+                              className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
+                            />
+                          </label>
+                        </div>
+                        {(departStr || returnStr) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              pushParams((p) => {
+                                p.delete("depart");
+                                p.delete("return");
+                                p.delete("date_mode");
+                              })
+                            }
+                            className="mt-1.5 self-start text-[11px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors"
+                          >
+                            Clear dates (use flex)
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </FilterGroup>
 
