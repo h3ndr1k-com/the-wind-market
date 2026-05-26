@@ -11,6 +11,7 @@ import {
   kiteableHoursPct,
   findSpotsBestMonths,
   enumerateMonthOptionsForSpot,
+  isPlausibleKiteableHours,
   type SpotBestMonth,
 } from "@/lib/scoring";
 import { regionForCountry } from "@/lib/regions";
@@ -97,26 +98,6 @@ export function DealsClient(props: DealsClientProps) {
       <DealsClientInner {...props} />
     </PriceRegistryProvider>
   );
-}
-
-// Astronomical daylight at a latitude × month, closed-form. Used to detect
-// climatology values that are physically impossible (e.g., Henne Strand
-// claiming 10.56 kiteable hours/day in October when Denmark only gets
-// ~10.5 hours of daylight total — caused by a UTC vs local-time bug in the
-// upstream refresh_climatology_from_ts.py script). Spots exceeding this cap
-// are dropped from /deals so they can't dominate the rankings on bad data.
-//
-// Formula: declination δ ≈ 23.44° · sin(2π(day-80)/365); daylight hours =
-// (2 · acos(-tan(φ)·tan(δ))) · 12/π. Day-of-year approximated at the middle
-// of each month. Polar night/day are clamped to 0/24.
-function daylightHoursAt(latitudeDeg: number, monthZeroIndex: number): number {
-  const dayOfYear = monthZeroIndex * 30.5 + 15;
-  const declRad = (23.44 * Math.PI / 180) * Math.sin((2 * Math.PI * (dayOfYear - 80)) / 365);
-  const latRad = (latitudeDeg * Math.PI) / 180;
-  const cosH = -Math.tan(latRad) * Math.tan(declRad);
-  if (cosH >= 1) return 0;   // polar night
-  if (cosH <= -1) return 24; // polar day
-  return (2 * Math.acos(cosH) * 12) / Math.PI;
 }
 
 // Comfortable (not just flyable) minimum wind per kite size.
@@ -708,14 +689,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // month. This is the per-spot heterogeneity the user is asking for.
     if (flexSpotMonths) {
       return flexSpotMonths
-        .filter((e) => {
-          // Drop spots whose claimed kiteable hours exceed astronomical
-          // daylight at their latitude+month — physically impossible, the
-          // upstream refresh script has a known UTC bug that inflates
-          // high-latitude winter values.
-          const maxDaylight = daylightHoursAt(e.spot.lat, e.monthIdx);
-          return e.hoursPerDay <= maxDaylight * 0.95;
-        })
+        // Drop spots whose chosen month is implausible at their latitude —
+        // see isPlausibleKiteableHours for the two ceilings (astronomical
+        // daylight + script's 10h kiting window). findSpotsBestMonths now
+        // applies the same gate when picking the peak, so most bad spots
+        // already fall back to a plausible month; this filter catches the
+        // rare case where EVERY in-horizon month is corrupted.
+        .filter((e) => isPlausibleKiteableHours(e.hoursPerDay, e.spot.lat, e.monthIdx))
         .map((e) => {
           // Hard-cap at the script's actual window (9–18 = 10 hours/day max).
           // The UTC bug can produce values like 10.84 that pass the
@@ -741,6 +721,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
     if (!beyondHorizonInfo.beyond) return [];
     const idx = tripWindow.start.getMonth();
     return liveCandidates
+      // Drop spots whose climatology cell for the trip month is implausible
+      // at their latitude (corrupted upstream data). Same gate the flex
+      // branch uses — see isPlausibleKiteableHours.
+      .filter((spot) => {
+        const raw = spot.kiteableHoursByMonth?.[idx] ?? 0;
+        return isPlausibleKiteableHours(raw, spot.lat, idx);
+      })
       .map((spot) => {
         const raw = spot.kiteableHoursByMonth?.[idx] ?? 0;
         const hoursPerDay = Math.min(DAYLIGHT_KITE_HOURS, raw);
@@ -759,12 +746,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
           kiteableDaysPct: pctOfDay,
         };
       })
-      .filter((r) => r.windScore > 0)
-      .filter((r) => {
-        // Drop physically-impossible climatology (see flex branch above).
-        const maxDaylight = daylightHoursAt(r.spot.lat, idx);
-        return r.windScore <= maxDaylight * 0.95;
-      });
+      .filter((r) => r.windScore > 0);
   }, [flexSpotMonths, beyondHorizonInfo.beyond, liveCandidates, tripWindow]);
 
   // Countries with effectively no international commercial air service

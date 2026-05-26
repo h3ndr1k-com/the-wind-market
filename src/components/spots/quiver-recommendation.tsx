@@ -263,56 +263,58 @@ export function QuiverRecommendation({
 
   return (
     <div className="w-full">
-      {!mounted ? (
-        <div className="space-y-3">
-          <div className="h-12 bg-surface-container/50 animate-pulse" />
-          <div className="h-10 bg-surface-container/40 animate-pulse" />
-        </div>
-      ) : (
-        <>
-          {/* Wind Distribution — own bordered card. Share of forecast hours
-              per speed bracket. Independent from Riding Time below. */}
-          <div className="rounded-xl border-2 border-white/20 p-4 mb-4">
-            <h3 className="font-headline text-sm font-bold uppercase tracking-[0.2em] text-on-surface mb-3 flex items-center justify-between gap-2">
-              <span>Wind Distribution · {distributionLabel}</span>
-              <span className="text-xs text-on-surface/85 normal-case tracking-normal font-semibold">
-                speed in kts
-              </span>
-            </h3>
-            <TotalRidingTimeBar distribution={distribution.distribution} />
+      {/* Wind Distribution — renders IMMEDIATELY. Doesn't depend on the user
+          profile (just the spot's hourly forecast), so there's no reason to
+          gate it behind useProfile().mounted. Previously the whole component
+          waited up to ~3s for Supabase auth/profile-hydration to resolve,
+          even though this chart had nothing to wait for — that delay is what
+          made spot-detail's wind charts feel like they "load slowly". */}
+      <div className="rounded-xl border-2 border-white/20 p-4 mb-4">
+        <h3 className="font-headline text-sm font-bold uppercase tracking-[0.2em] text-on-surface mb-3 flex items-center justify-between gap-2">
+          <span>Wind Distribution · {distributionLabel}</span>
+          <span className="text-xs text-on-surface/85 normal-case tracking-normal font-semibold">
+            speed in kts
+          </span>
+        </h3>
+        <TotalRidingTimeBar distribution={distribution.distribution} />
+      </div>
+
+      {/* Riding Time — gated on `mounted` because it reads the user's quiver
+          (kite sizes) and weight from useProfile. Skeleton sits ONLY inside
+          this card now; the distribution above is already painted while the
+          profile hydrates. */}
+      <div className="rounded-xl border-2 border-white/20 p-4">
+        <h3 className="font-headline text-sm font-bold uppercase tracking-[0.2em] text-on-surface mb-4">
+          Riding Time · Your Quiver
+        </h3>
+
+        {!mounted ? (
+          <div className="space-y-3">
+            <div className="h-10 bg-surface-container/40 animate-pulse rounded" />
+            <div className="h-10 bg-surface-container/40 animate-pulse rounded" />
           </div>
-
-          {/* Riding Time — driven by the SportToggle. Picks the gear of
-              the currently selected sport (kite / wing / windsurf_sail)
-              and renders either the user's quiver or a weight-based
-              fallback recommendation for that sport. */}
-          <div className="rounded-xl border-2 border-white/20 p-4">
-            <h3 className="font-headline text-sm font-bold uppercase tracking-[0.2em] text-on-surface mb-4">
-              Riding Time · Your Quiver
-            </h3>
-
-            {kites.length === 0 ? (
-              <NoKitesFallback hourly={distributionHourly} weightKg={weightKg} sport={sportMode} skill={skill} />
-            ) : !result || result.daytimeHours === 0 ? (
-              <p className="text-sm text-on-surface-variant">
-                Not enough wind in the forecast for riding.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {ordered.map((c) => (
-                  <KiteCoverageRow key={c.kite.id} coverage={c} sport={sportMode} />
-                ))}
-              </div>
-            )}
-
-            <p className="text-sm text-on-surface mt-5 font-medium">
-              Based on {weightKg}kg rider
-              {usingDefaultWeight ? " (default)" : ""}
-              {result ? ` · ${result.rideableHours} of ${result.daytimeHours} forecast hours rideable` : ""}
-            </p>
+        ) : kites.length === 0 ? (
+          <NoKitesFallback hourly={distributionHourly} weightKg={weightKg} sport={sportMode} skill={skill} />
+        ) : !result || result.daytimeHours === 0 ? (
+          <p className="text-sm text-on-surface-variant">
+            Not enough wind in the forecast for riding.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {ordered.map((c) => (
+              <KiteCoverageRow key={c.kite.id} coverage={c} sport={sportMode} />
+            ))}
           </div>
-        </>
-      )}
+        )}
+
+        {mounted && (
+          <p className="text-sm text-on-surface mt-5 font-medium">
+            Based on {weightKg}kg rider
+            {usingDefaultWeight ? " (default)" : ""}
+            {result ? ` · ${result.rideableHours} of ${result.daytimeHours} forecast hours rideable` : ""}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

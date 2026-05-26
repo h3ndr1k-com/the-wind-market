@@ -539,6 +539,10 @@ export function enumerateMonthOptionsForSpot(
     const yr = currYear + Math.floor((currMonth + offset) / 12);
     const hours = hoursArr[mIdx] ?? 0;
     if (hours < minHoursPerDay) continue;
+    // Same plausibility gate as findSpotsBestMonths — single-spot flex
+    // shouldn't surface a "Best in July at 10.5h/day" option built on
+    // physically-impossible climatology values.
+    if (!isPlausibleKiteableHours(hours, spot.lat, mIdx)) continue;
 
     const depart = new Date(yr, mIdx, 14);
     const ret = new Date(depart);
@@ -588,6 +592,47 @@ export interface SpotBestMonth {
   daysAhead: number;       // days from today to depart
 }
 
+/**
+ * Astronomical daylight hours at a given latitude × month (closed-form,
+ * mid-month). Returns 0 (polar night) or 24 (polar day) at extremes.
+ * Used by `isPlausibleKiteableHours` to detect corrupted climatology data.
+ */
+export function daylightHoursAt(latitudeDeg: number, monthZeroIndex: number): number {
+  const dayOfYear = monthZeroIndex * 30.5 + 15;
+  const declRad = (23.44 * Math.PI / 180) * Math.sin((2 * Math.PI * (dayOfYear - 80)) / 365);
+  const latRad = (latitudeDeg * Math.PI) / 180;
+  const cosH = -Math.tan(latRad) * Math.tan(declRad);
+  if (cosH >= 1) return 0;
+  if (cosH <= -1) return 24;
+  return (2 * Math.acos(cosH) * 12) / Math.PI;
+}
+
+// The upstream refresh_climatology_from_ts.py iterates hours 9–18 local time
+// (10 hourly samples) and divides by days-in-month. So the theoretical max
+// from that script is 10.0 h/day. Anything above is impossible — either a
+// UTC vs local-time bug shifted in extra hours, or the pipeline double-counted.
+const KITE_WINDOW_MAX_HOURS = 10;
+
+/**
+ * Plausibility check for a `kiteableHoursByMonth` cell. Returns false when
+ * the value exceeds either:
+ *   - 95% of astronomical daylight (catches Denmark-Oct-class winter bugs
+ *     where days are short but climatology claims "every hour windy")
+ *   - 95% of the script's 10-hour window (catches Netherlands-Jul-class
+ *     summer bugs where daylight is plenty but the kiting window is still
+ *     capped at 10h, yet climatology shows 10.5+)
+ * Both ceilings apply — whichever is tighter wins.
+ */
+export function isPlausibleKiteableHours(
+  hours: number,
+  latitudeDeg: number,
+  monthZeroIndex: number,
+): boolean {
+  if (!Number.isFinite(hours) || hours <= 0) return false;
+  const cap = Math.min(daylightHoursAt(latitudeDeg, monthZeroIndex), KITE_WINDOW_MAX_HOURS);
+  return hours <= cap * 0.95;
+}
+
 export function findSpotsBestMonths(
   spots: KiteSpot[],
   monthsAhead: number,
@@ -612,6 +657,12 @@ export function findSpotsBestMonths(
       const mIdx = (currMonth + offset) % 12;
       const yr = currYear + Math.floor((currMonth + offset) / 12);
       const hours = hoursArr[mIdx] ?? 0;
+      // Skip months whose climatology value is physically impossible at this
+      // latitude (corrupted upstream data). Forces the spot to fall back to
+      // its next-best PLAUSIBLE month instead of headlining bogus numbers —
+      // without this, Dutch summer spots picked their corrupted-10.49h peak
+      // and ranked #1 from European origins even though no real wind exists.
+      if (!isPlausibleKiteableHours(hours, spot.lat, mIdx)) continue;
       // Strictly-better OR equal-but-closer (lower offset wins).
       if (hours > bestScore || (hours === bestScore && offset < bestOffset)) {
         bestScore = hours;
