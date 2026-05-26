@@ -59,28 +59,6 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
   { value: "bestPrice", label: "Cheapest Flight",      icon: "payments" },
 ];
 
-function SkeletonCard() {
-  return (
-    <div className="bg-surface-container-low rounded-2xl border border-outline-variant/10 overflow-hidden animate-pulse">
-      <div className="h-1 bg-surface-container" />
-      <div className="p-6 space-y-4">
-        <div className="flex justify-between">
-          <div className="space-y-2">
-            <div className="h-6 w-40 bg-surface-container rounded" />
-            <div className="h-3 w-24 bg-surface-container rounded" />
-          </div>
-          <div className="h-8 w-20 bg-surface-container rounded-lg" />
-        </div>
-        <div className="grid grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-20 bg-surface-container rounded-xl" />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // Two-tier wind fetching:
 //  - Tier 1 (visible): live wind for the spots currently rendered (visibleCount)
 //  - Tier 2 (prefetch): background-fetched wind for the next climatology-ranked
@@ -108,6 +86,26 @@ export function DealsClient(props: DealsClientProps) {
       <DealsClientInner {...props} />
     </PriceRegistryProvider>
   );
+}
+
+// Astronomical daylight at a latitude × month, closed-form. Used to detect
+// climatology values that are physically impossible (e.g., Henne Strand
+// claiming 10.56 kiteable hours/day in October when Denmark only gets
+// ~10.5 hours of daylight total — caused by a UTC vs local-time bug in the
+// upstream refresh_climatology_from_ts.py script). Spots exceeding this cap
+// are dropped from /deals so they can't dominate the rankings on bad data.
+//
+// Formula: declination δ ≈ 23.44° · sin(2π(day-80)/365); daylight hours =
+// (2 · acos(-tan(φ)·tan(δ))) · 12/π. Day-of-year approximated at the middle
+// of each month. Polar night/day are clamped to 0/24.
+function daylightHoursAt(latitudeDeg: number, monthZeroIndex: number): number {
+  const dayOfYear = monthZeroIndex * 30.5 + 15;
+  const declRad = (23.44 * Math.PI / 180) * Math.sin((2 * Math.PI * (dayOfYear - 80)) / 365);
+  const latRad = (latitudeDeg * Math.PI) / 180;
+  const cosH = -Math.tan(latRad) * Math.tan(declRad);
+  if (cosH >= 1) return 0;   // polar night
+  if (cosH <= -1) return 24; // polar day
+  return (2 * Math.acos(cosH) * 12) / Math.PI;
 }
 
 // Comfortable (not just flyable) minimum wind per kite size.
@@ -697,26 +695,43 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // outranks one peaking in Jul at 6h/day, regardless of "today's"
     // month. This is the per-spot heterogeneity the user is asking for.
     if (flexSpotMonths) {
-      return flexSpotMonths.map((e) => ({
-        spot: e.spot,
-        windScore: e.hoursPerDay,
-        proximityScore: 0,
-        compositeScore: e.hoursPerDay,
-        avgWindSpeedKts: 0,
-        peakWindSpeedKts: 0,
-        dominantDirection: 0,
-        forecast: [] as HourlyWind[],
-        totalDays: 0,
-        kiteableDays: 0,
-        kiteableDaysPct: Math.min(100, (e.hoursPerDay / DAYLIGHT_KITE_HOURS) * 100),
-      }));
+      return flexSpotMonths
+        .filter((e) => {
+          // Drop spots whose claimed kiteable hours exceed astronomical
+          // daylight at their latitude+month — physically impossible, the
+          // upstream refresh script has a known UTC bug that inflates
+          // high-latitude winter values.
+          const maxDaylight = daylightHoursAt(e.spot.lat, e.monthIdx);
+          return e.hoursPerDay <= maxDaylight * 0.95;
+        })
+        .map((e) => {
+          // Hard-cap at the script's actual window (9–18 = 10 hours/day max).
+          // The UTC bug can produce values like 10.84 that pass the
+          // astronomical filter yet exceed the theoretical 10-hour ceiling,
+          // inflating windScore for tropical spots vs equally-windy peers.
+          const cappedHours = Math.min(DAYLIGHT_KITE_HOURS, e.hoursPerDay);
+          return {
+            spot: e.spot,
+            windScore: cappedHours,
+            proximityScore: 0,
+            compositeScore: cappedHours,
+            avgWindSpeedKts: 0,
+            peakWindSpeedKts: 0,
+            dominantDirection: 0,
+            forecast: [] as HourlyWind[],
+            totalDays: 0,
+            kiteableDays: 0,
+            kiteableDaysPct: Math.min(100, (cappedHours / DAYLIGHT_KITE_HOURS) * 100),
+          };
+        });
     }
 
     if (!beyondHorizonInfo.beyond) return [];
     const idx = tripWindow.start.getMonth();
     return liveCandidates
       .map((spot) => {
-        const hoursPerDay = spot.kiteableHoursByMonth?.[idx] ?? 0;
+        const raw = spot.kiteableHoursByMonth?.[idx] ?? 0;
+        const hoursPerDay = Math.min(DAYLIGHT_KITE_HOURS, raw);
         const pctOfDay = Math.min(100, (hoursPerDay / DAYLIGHT_KITE_HOURS) * 100);
         return {
           spot,
@@ -732,7 +747,12 @@ function DealsClientInner({ spots }: DealsClientProps) {
           kiteableDaysPct: pctOfDay,
         };
       })
-      .filter((r) => r.windScore > 0);
+      .filter((r) => r.windScore > 0)
+      .filter((r) => {
+        // Drop physically-impossible climatology (see flex branch above).
+        const maxDaylight = daylightHoursAt(r.spot.lat, idx);
+        return r.windScore <= maxDaylight * 0.95;
+      });
   }, [flexSpotMonths, beyondHorizonInfo.beyond, liveCandidates, tripWindow]);
 
   // Countries with effectively no international commercial air service
@@ -1042,13 +1062,16 @@ function DealsClientInner({ spots }: DealsClientProps) {
   }, [activeSpots]);
 
   // Hold the loader until both wind AND flight prices for the first
-  // `visibleCount` visible cards are in. Without this gate, cards reveal
-  // as soon as wind lands and then visibly shuffle as flight prices
-  // stream in over the next 1-2s.
+  // REVEAL_AFTER cards are in. Without this gate, cards reveal as soon as
+  // wind lands and then visibly shuffle as flight prices stream in.
+  // We gate on the first 5 (not all visibleCount=10) so the page reveals
+  // ~50% faster on rate-limited Duffel runs — the remaining 5 prices fill
+  // in below the fold without the user feeling stuck on the loader.
+  const REVEAL_AFTER = 5;
   const firstNPricesReady = useMemo(() => {
     if (!origin) return true; // no origin = no flight calls needed
     if (isSingleSpotFlex && singleSpotForFlex) {
-      const visible = sortedSingleSpotOptions.slice(0, visibleCount);
+      const visible = sortedSingleSpotOptions.slice(0, REVEAL_AFTER);
       if (visible.length === 0) return false;
       return visible.every((opt) =>
         liftedPrices.has(
@@ -1060,7 +1083,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
         ),
       );
     }
-    const visible = sortedDestinations.slice(0, visibleCount);
+    const visible = sortedDestinations.slice(0, REVEAL_AFTER);
     if (visible.length === 0) return false;
     return visible.every((r) => {
       const { depart } = windowForDestination(r.destination.id);
@@ -1074,7 +1097,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     });
   }, [
     sortedDestinations,
-    visibleCount,
     origin,
     windowForDestination,
     liftedPrices,
@@ -1083,10 +1105,23 @@ function DealsClientInner({ spots }: DealsClientProps) {
     sortedSingleSpotOptions,
   ]);
 
-  const showLoader = useMinDuration(
-    loading || pricesLoading || !firstNPricesReady,
-    400,
-  );
+  // Gate on wind + the first REVEAL_AFTER prices only. `pricesLoading` would
+  // hold us until the whole 30-route batch settled — we don't need that;
+  // the remaining prices fill in below the fold without blocking the reveal.
+  //
+  // ONE-WAY LATCH: once the gate first opens (loader becomes hideable), stay
+  // open for the rest of the session. Without the latch the loader visibly
+  // flickers because `loading` from useWindData resets to true every time
+  // `visibleIds` changes (sortedDestinations re-ranks as prices land), and
+  // `firstNPricesReady` flips false whenever the "first 5" identity churns
+  // before all of the new "first 5" have prices in liftedPrices. Reordering
+  // after reveal is intended UX — the loader has no business reappearing.
+  const rawShow = loading || !firstNPricesReady;
+  const [hasRevealed, setHasRevealed] = useState(false);
+  useEffect(() => {
+    if (!hasRevealed && !rawShow) setHasRevealed(true);
+  }, [hasRevealed, rawShow]);
+  const showLoader = useMinDuration(!hasRevealed && rawShow, 400);
 
   // Reset pagination when filters or sort change — otherwise a user who
   // scrolled deep on a big list silently keeps that many showing after a

@@ -122,24 +122,6 @@ function getSkillLabel(spot: RankedSpot): string {
   return "Beginner";
 }
 
-function SkeletonCard() {
-  return (
-    <div className="min-w-[280px] md:min-w-[320px] glass-card rounded-2xl overflow-hidden animate-pulse">
-      <div className="h-40 w-full bg-surface-container-low" />
-      <div className="p-6 pt-5">
-        <div className="mb-4">
-          <div className="h-3 w-24 bg-surface-container-low rounded mb-2" />
-          <div className="h-7 w-36 bg-surface-container-low rounded" />
-        </div>
-        <div className="flex items-center justify-between pt-4 border-t border-outline-variant/20">
-          <div className="h-6 w-16 bg-surface-container-low rounded" />
-          <div className="h-6 w-20 bg-surface-container-low rounded" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 interface TrendingCardProps {
   ranked: RankedSpot;
   index: number;

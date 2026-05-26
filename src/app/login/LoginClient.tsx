@@ -24,34 +24,39 @@ export function LoginClient({ error }: { error?: string }) {
     setFormError("");
     setLoading(true);
 
-    // Check invite list before spending an OTP send (noop when BETA_INVITE_ONLY is off)
-    const check = await fetch("/api/auth/invite-check", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    const { allowed } = await check.json() as { allowed: boolean };
-    if (!allowed) {
+    try {
+      // Check invite list before spending an OTP send (noop when BETA_INVITE_ONLY is off)
+      const check = await fetch("/api/auth/invite-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      if (!check.ok) throw new Error(`invite-check failed: ${check.status}`);
+      const { allowed } = await check.json() as { allowed: boolean };
+      if (!allowed) {
+        setFormError("You're not on the beta list yet. Request access at thewindmarket.com.");
+        return;
+      }
+
+      const supabase = createBrowserSupabaseClient();
+      const { error: authError } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+
+      if (authError) {
+        setFormError(authError.message);
+        return;
+      }
+      setSent(true);
+      setCooldown(RESEND_COOLDOWN_S);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+    } finally {
       setLoading(false);
-      setFormError("You're not on the beta list yet. Request access at thewindmarket.com.");
-      return;
     }
-
-    const supabase = createBrowserSupabaseClient();
-    const { error: authError } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-
-    setLoading(false);
-    if (authError) {
-      setFormError(authError.message);
-      return;
-    }
-    setSent(true);
-    setCooldown(RESEND_COOLDOWN_S);
   }
 
   return (

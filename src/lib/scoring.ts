@@ -218,7 +218,9 @@ export function ratingFromKiteablePct(pct: number): number {
 
 export function isDayKiteable(day: DayForecast, minWindKts: number): boolean {
   const qualifyingHours = day.daytime.filter(
-    (h) => h.windSpeedKts >= minWindKts
+    (h) =>
+      h.windSpeedKts >= minWindKts &&
+      (h.windSpeedKts === 0 || h.gustSpeedKts / h.windSpeedKts <= MAX_GUST_RATIO),
   ).length;
   return qualifyingHours >= MIN_KITEABLE_HOURS;
 }
@@ -811,10 +813,20 @@ export function findBestWindow(
   };
 }
 
+// Maximum acceptable gust-to-sustained ratio for a "kiteable" hour. Above
+// this threshold the kite surges violently in gusts and stalls in lulls —
+// uncomfortable to fly and dangerous for learners. Real examples:
+//   10 kt sustained + 20 kt gusts (ratio 2.0) → excluded ✓
+//   20 kt sustained + 25 kt gusts (ratio 1.25) → included ✓
+//   15 kt sustained + 22 kt gusts (ratio 1.47) → included ✓
+// Applied in both `kiteableHoursPct` (ride-time %) and `isDayKiteable`
+// (trip-day count) so the same quality gate is used consistently.
+export const MAX_GUST_RATIO = 1.8;
+
 // --- Kiteable hours % ---
 // Returns the percentage of daytime forecast hours (8-18) where wind speed
-// meets or exceeds the threshold. Used by the /deals "min kite time %" filter.
-// If the user sets minWindKts=20, this is "what % of daytime hours had >= 20 kts".
+// meets or exceeds the threshold AND gusts are not excessively above sustained
+// wind (gust ratio ≤ MAX_GUST_RATIO). Used by the /deals "min kite time %" filter.
 export function kiteableHoursPct(
   forecast: HourlyWind[],
   minWindKts: number = 12
@@ -825,7 +837,13 @@ export function kiteableHoursPct(
     return hour >= 8 && hour <= 18;
   });
   if (daytime.length === 0) return 0;
-  const rideable = daytime.filter((h) => h.windSpeedKts >= minWindKts).length;
+  const rideable = daytime.filter((h) => {
+    if (h.windSpeedKts < minWindKts) return false;
+    // Exclude chaotic hours: gusts far exceed sustained wind (e.g. 10 kt
+    // sustained + 20 kt gusts). Guard div-by-zero for near-calm readings.
+    if (h.windSpeedKts > 0 && h.gustSpeedKts / h.windSpeedKts > MAX_GUST_RATIO) return false;
+    return true;
+  }).length;
   return Math.round((rideable / daytime.length) * 100);
 }
 

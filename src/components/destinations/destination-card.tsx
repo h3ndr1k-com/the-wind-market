@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { FlightPrice, KiteSpot } from "@/types";
 import {
   calculateRoiScore,
@@ -95,7 +95,6 @@ export function DestinationCard({
   inBatch = false,
   flexBadge = null,
 }: DestinationCardProps) {
-  const [expanded, setExpanded] = useState(false);
 
   const { destination, best, spots, hasTransfer, spotCount } = ranked;
   const commercialAirport = representativeAirport(destination);
@@ -506,27 +505,19 @@ export function DestinationCard({
         </div>
 
         {spotCount > 1 && (
-          <div className="border-t border-outline-variant/30 pt-3 mt-1">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                setExpanded((v) => !v);
-              }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/40 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/20 transition-colors"
-              aria-expanded={expanded}
-            >
-              <span className="material-symbols-outlined text-[12px] leading-none">
-                {expanded ? "expand_less" : "expand_more"}
-              </span>
-              +{spotCount} spots
-            </button>
-            {expanded && (
-              <div className="mt-2 text-xs text-on-surface-variant leading-relaxed">
-                {spots.map((r) => r.spot.name).join(" · ")}
-              </div>
-            )}
+          <div className="border-t border-outline-variant/30 pt-3 mt-1 flex flex-wrap gap-1.5">
+            <span className="inline-flex items-center px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+              {spotCount} spots:
+            </span>
+            {spots.map((r) => (
+              <Link
+                key={r.spot.id}
+                href={`/spots/${r.spot.id}`}
+                className="inline-flex items-center px-2.5 py-1 rounded-full bg-primary/10 border border-primary/40 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/20 transition-colors"
+              >
+                {r.spot.name}
+              </Link>
+            ))}
           </div>
         )}
       </div>
