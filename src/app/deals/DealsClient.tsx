@@ -1204,15 +1204,24 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // hold us until the whole 30-route batch settled — we don't need that;
   // the remaining prices fill in below the fold without blocking the reveal.
   //
-  // ONE-WAY LATCH: once the gate first opens (loader becomes hideable), stay
-  // open for the rest of the session. Without the latch the loader visibly
-  // flickers because `loading` from useWindData resets to true every time
-  // `visibleIds` changes (sortedDestinations re-ranks as prices land), and
-  // `firstNPricesReady` flips false whenever the "first 5" identity churns
-  // before all of the new "first 5" have prices in liftedPrices. Reordering
-  // after reveal is intended UX — the loader has no business reappearing.
+  // TRIP-CONTEXT LATCH: once the gate first opens (loader becomes hideable),
+  // stay open until the user changes fundamental trip context (airport,
+  // dates, sport mode). Within a given context the latch prevents flicker —
+  // `loading` from useWindData resets to true when visibleIds churns and
+  // `firstNPricesReady` flips false as the top-5 identity reshuffles, and
+  // neither is a real "you're waiting" signal worth surfacing twice.
+  // Across context changes the trip is materially different: wind + price
+  // batches refire from scratch, so re-arm the latch and show the loader
+  // again (the airport-swap case — without this reset the user just sees
+  // cards quietly shuffle with no indication that data is reloading).
+  // Filter changes (water, skill, min wind, dest scope) intentionally do
+  // NOT reset — those are client-side filters with no fetches behind them.
+  const tripContextSig = `${origin ?? ""}|${departStr}|${returnStr}|${sportMode}`;
   const rawShow = loading || !firstNPricesReady;
   const [hasRevealed, setHasRevealed] = useState(false);
+  useEffect(() => {
+    setHasRevealed(false);
+  }, [tripContextSig]);
   useEffect(() => {
     if (!hasRevealed && !rawShow) setHasRevealed(true);
   }, [hasRevealed, rawShow]);
