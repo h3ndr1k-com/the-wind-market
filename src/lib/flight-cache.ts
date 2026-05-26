@@ -63,6 +63,47 @@ export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {
   }
 }
 
+/**
+ * Batch read — one Supabase round-trip for N routes. Used by the
+ * /api/flights/prices/batch endpoint so /deals doesn't fan out to 30
+ * sequential GETs. Returns a Map keyed by routeKey(); routes not in the
+ * cache (or expired) are simply absent from the result.
+ */
+export async function getCachedPricesBatch(
+  routes: RouteKey[],
+): Promise<Map<string, FlightPrice>> {
+  const out = new Map<string, FlightPrice>();
+  if (routes.length === 0) return out;
+  try {
+    const supabase = createServiceClient();
+    const keys = routes.map((r) => routeKey(r));
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select("route_key, payload, expires_at")
+      .in("route_key", keys);
+    if (error) {
+      console.warn(`[flight-cache] batch_read_error msg=${error.message}`);
+      return out;
+    }
+    const now = Date.now();
+    for (const row of data ?? []) {
+      const r = row as {
+        route_key: string;
+        payload: FlightPrice;
+        expires_at: string;
+      };
+      const expiresAt = new Date(r.expires_at).getTime();
+      if (Number.isNaN(expiresAt) || expiresAt <= now) continue;
+      out.set(r.route_key, r.payload);
+    }
+    return out;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "unknown";
+    console.warn(`[flight-cache] batch_read_exception msg=${msg}`);
+    return out;
+  }
+}
+
 export async function setCachedPrice(
   r: RouteKey,
   price: FlightPrice

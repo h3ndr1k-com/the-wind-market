@@ -150,6 +150,47 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
       writeSpaCache(spaCacheKey(route, resolvedCurrency), value);
     };
 
+    // ── Phase 1: batch L2 read ───────────────────────────────────────────
+    // One POST resolves every route the daily warm-prices cron has cached.
+    // The fallback per-route fan-out only runs for L2 misses below.
+    const batchFallbackQueue: PriceRoute[] = [];
+    const runBatch = async () => {
+      try {
+        const res = await fetch("/api/flights/prices/batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            routes: queue.map((r) => ({
+              origin: r.origin.toUpperCase(),
+              destination: r.destination.toUpperCase(),
+              depart: r.depart,
+              returnDate: r.returnDate ?? undefined,
+              adults: r.adults ?? 1,
+            })),
+            currency: resolvedCurrency,
+          }),
+        });
+        if (!res.ok) throw new Error(`batch ${res.status}`);
+        const json = (await res.json()) as {
+          prices: Record<string, FlightPrice | null>;
+        };
+        for (const r of queue) {
+          if (cancelled) break;
+          const ck = routeKey(r);
+          const hit = json.prices[ck];
+          if (hit) {
+            commit(ck, hit, r);
+            setPending((n) => Math.max(0, n - 1));
+          } else {
+            batchFallbackQueue.push(r);
+          }
+        }
+      } catch {
+        // Batch failed entirely — every route falls back to per-route.
+        for (const r of queue) batchFallbackQueue.push(r);
+      }
+    };
+
     const processRoute = async (r: PriceRoute) => {
       const key = routeKey(r);
       inFlightRef.current.add(key);
@@ -203,16 +244,26 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
       }
     };
 
-    // Spawn N workers; each drains the queue until empty.
-    for (let i = 0; i < Math.min(CONCURRENCY, queue.length); i++) {
-      (async () => {
-        while (!cancelled) {
-          const r = queue.shift();
-          if (!r) return;
-          await processRoute(r);
-        }
-      })();
-    }
+    // Phase 1 (batch) → then Phase 2 (per-route fallback for misses only).
+    // The batch resolves the common path with a single HTTP roundtrip; the
+    // worker pool only runs for L2 misses.
+    (async () => {
+      await runBatch();
+      if (cancelled) return;
+      for (
+        let i = 0;
+        i < Math.min(CONCURRENCY, batchFallbackQueue.length);
+        i++
+      ) {
+        (async () => {
+          while (!cancelled) {
+            const r = batchFallbackQueue.shift();
+            if (!r) return;
+            await processRoute(r);
+          }
+        })();
+      }
+    })();
 
     return () => {
       cancelled = true;
