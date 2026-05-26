@@ -192,30 +192,35 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           )}
         </div>
 
-        {authLoading ? (
-          // Skeleton placeholder while auth resolves — prevents layout shift.
-          <span className="w-11 h-11" aria-hidden="true" />
-        ) : (
-          <Link
-            href={user ? "/profile" : "/login"}
-            className={`inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
-              activeTab === "profile"
-                ? "text-primary"
-                : user
-                  ? "text-on-surface-variant hover:text-primary"
-                  : "text-on-surface-variant/40 hover:text-on-surface-variant"
-            }`}
-            aria-label={user ? (hasAlert ? "Profile — alerts active" : "Profile") : "Sign in"}
-          >
-            <span className="material-symbols-outlined">account_circle</span>
-            {user && hasAlert && (
-              <span
-                className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full ring-2 ring-surface-dim"
-                aria-hidden="true"
-              />
-            )}
-          </Link>
-        )}
+        {/* Render the icon immediately — no skeleton flash. While auth is
+            resolving we optimistically point at /login (the safer default);
+            once we know the user is signed in, the href and emphasis update
+            in-place. This is what users expect: the icon never "disappears". */}
+        <Link
+          href={user ? "/profile" : "/login"}
+          className={`inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
+            activeTab === "profile"
+              ? "text-primary"
+              : "text-on-surface-variant hover:text-primary"
+          }`}
+          aria-label={
+            authLoading
+              ? "Account"
+              : user
+                ? hasAlert
+                  ? "Profile — alerts active"
+                  : "Profile"
+                : "Sign in"
+          }
+        >
+          <span className="material-symbols-outlined">account_circle</span>
+          {user && hasAlert && (
+            <span
+              className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full ring-2 ring-surface-dim"
+              aria-hidden="true"
+            />
+          )}
+        </Link>
       </div>
     </nav>
     <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
