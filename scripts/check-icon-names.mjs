@@ -82,6 +82,11 @@ const EXPR_PATTERN =
 
 const STRING_LITERAL = /["']([a-z][a-z0-9_]*)["']/g;
 
+// Data-array pattern: catches icons stored in object literals and passed
+// as a variable to the span, e.g.:
+//   { icon: "local_offer" }  or  icon: 'arrow_back'
+const DATA_ICON_PATTERN = /\bicon:\s*["']([a-z][a-z0-9_]*)["']/g;
+
 function extractIcons(content) {
   const icons = new Set();
 
@@ -98,6 +103,11 @@ function extractIcons(content) {
       // usage elsewhere + visible failure mode to catch them.
       if (candidate.includes("_")) icons.add(candidate);
     }
+  }
+
+  // Catch icons defined in data arrays / config objects.
+  for (const m of content.matchAll(DATA_ICON_PATTERN)) {
+    icons.add(m[1]);
   }
 
   return icons;
