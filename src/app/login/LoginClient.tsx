@@ -68,7 +68,7 @@ export function LoginClient({ error }: { error?: string }) {
     setLoading(true);
     try {
       const supabase = createBrowserSupabaseClient();
-      const { error: authError } = await supabase.auth.verifyOtp({
+      const { data, error: authError } = await supabase.auth.verifyOtp({
         email,
         token: otp,
         type: "email",
@@ -77,9 +77,16 @@ export function LoginClient({ error }: { error?: string }) {
         setFormError(authError.message);
         return;
       }
-      // Hard redirect so the middleware sees the fresh session cookies on the
-      // very next request — soft router.push can race with cookie propagation.
-      window.location.href = "/profile";
+      if (!data.session) {
+        setFormError("Verified but no session returned. Try again.");
+        return;
+      }
+      // Hard redirect so the middleware sees the fresh session cookies.
+      // Small delay lets @supabase/ssr finish writing cookie storage before
+      // the browser fires the next request.
+      setLoading(false);
+      setTimeout(() => { window.location.replace("/profile"); }, 100);
+      return;
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong. Try again.");
     } finally {
