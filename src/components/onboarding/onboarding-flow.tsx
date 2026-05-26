@@ -2,14 +2,16 @@
 
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useProfile } from "@/hooks/useProfile";
+import { useAuth } from "@/hooks/useAuth";
 import {
   useSportMode,
   SportMode,
 } from "@/components/providers/sport-mode-provider";
 import { SkillLevel, GearItem } from "@/types";
+import { brandsForType } from "@/lib/gear-catalog";
 
 // localStorage keys — keep in sync with consumers that may want to clear them.
-const COMPLETED_KEY = "onboardingCompleted";
+export const COMPLETED_KEY = "onboardingCompleted";
 const STATE_KEY = "onboardingState";
 
 type Frequency = "weekly" | "monthly" | "few" | "starting";
@@ -21,6 +23,7 @@ interface OnboardingData {
   sport: SportMode | null;
   skillLevel: SkillLevel | null;
   frequency: Frequency | null;
+  kiteBrand: string;
   kiteSizes: number[];
   homeAirport: string;
   email: string;
@@ -35,6 +38,7 @@ const EMPTY_DATA: OnboardingData = {
   sport: null,
   skillLevel: null,
   frequency: null,
+  kiteBrand: "",
   kiteSizes: [],
   homeAirport: "",
   email: "",
@@ -90,6 +94,7 @@ function readPersisted(): PersistedState | null {
 export function OnboardingFlow() {
   const { setProfile } = useProfile();
   const { setSportMode } = useSportMode();
+  const { user, loading: authLoading } = useAuth();
 
   const [mounted, setMounted] = useState(false);
   const [active, setActive] = useState(false);
@@ -100,18 +105,27 @@ export function OnboardingFlow() {
 
   // Mount: decide whether to render, hydrate any resume state.
   useEffect(() => {
-    // Intentional SSR-hydration gate — flips render path from null to UI once on client.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
     const completed = localStorage.getItem(COMPLETED_KEY);
     if (completed) return;
+
+    // Don't show onboarding to authenticated users — they have a full profile page.
+    if (!authLoading && user) {
+      try { localStorage.setItem(COMPLETED_KEY, "true"); } catch {}
+      return;
+    }
+
+    // Wait for auth check before showing (prevents flash for logged-in users).
+    if (authLoading) return;
+
     const persisted = readPersisted();
     if (persisted) {
       setStep(persisted.step);
       setData(persisted.data);
     }
     setActive(true);
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, user]);
 
   // Persist progress every step/data change while active.
   useEffect(() => {
@@ -133,7 +147,6 @@ export function OnboardingFlow() {
 
   const finish = useCallback(
     (finalData: OnboardingData, didSubmitEmail: boolean) => {
-      // Write the captured fields into the existing Profile shape.
       if (finalData.sport) setSportMode(finalData.sport);
       setProfile((prev) => {
         const next = { ...prev };
@@ -148,9 +161,6 @@ export function OnboardingFlow() {
         }
         if (finalData.email) next.email = finalData.email;
 
-        // Merge kite sizes into existing gear: keep any non-onboarding kite
-        // gear, then add a stub GearItem per newly-selected size that isn't
-        // already present.
         if (finalData.kiteSizes.length > 0) {
           const existingKiteSizes = new Set(
             prev.gear
@@ -162,7 +172,7 @@ export function OnboardingFlow() {
             .map((sz) => ({
               id: `onb-kite-${sz}-${Date.now()}`,
               type: "kite" as const,
-              brand: "",
+              brand: finalData.kiteBrand,
               model: "",
               size: `${sz}m`,
               favorite: false,
@@ -185,6 +195,12 @@ export function OnboardingFlow() {
     [setProfile, setSportMode],
   );
 
+  // "Skip all" — dismiss the entire onboarding flow immediately.
+  const skipAll = useCallback(() => {
+    setErrors({});
+    finish(data, false);
+  }, [data, finish]);
+
   const submitFinal = useCallback(async () => {
     const email = data.email.trim().toLowerCase();
     if (!EMAIL_RE.test(email)) {
@@ -192,7 +208,6 @@ export function OnboardingFlow() {
       return;
     }
     setSubmitting(true);
-    // /api/beta-signup may not exist yet — fail open so the user isn't blocked.
     try {
       await fetch("/api/beta-signup", {
         method: "POST",
@@ -204,6 +219,7 @@ export function OnboardingFlow() {
           frequency: data.frequency,
           home_airport: data.homeAirport,
           kite_sizes: data.kiteSizes,
+          kite_brand: data.kiteBrand,
         }),
       });
     } catch {}
@@ -211,10 +227,6 @@ export function OnboardingFlow() {
     finish({ ...data, email }, true);
   }, [data, finish]);
 
-  const skipFinal = useCallback(() => finish(data, false), [data, finish]);
-
-  // Step 1: Sport picker auto-advances on select (single-choice). Other steps
-  // use an explicit Continue button.
   const pickSport = (id: SportMode) => {
     setData((d) => ({ ...d, sport: id }));
   };
@@ -223,8 +235,6 @@ export function OnboardingFlow() {
     setData((d) => ({
       ...d,
       skillLevel: id,
-      // Auto-seed the quiver from the chosen skill — but only if the user
-      // hasn't already touched it (kiteSizes still empty).
       kiteSizes:
         d.kiteSizes.length === 0 ? [...DEFAULT_SIZES_BY_SKILL[id]] : d.kiteSizes,
     }));
@@ -243,6 +253,8 @@ export function OnboardingFlow() {
     }));
   };
 
+  const setKiteBrand = (v: string) => setData((d) => ({ ...d, kiteBrand: v }));
+
   const setAirport = (raw: string) => {
     const up = raw.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
     setData((d) => ({ ...d, homeAirport: up }));
@@ -250,8 +262,6 @@ export function OnboardingFlow() {
 
   const setEmail = (v: string) => setData((d) => ({ ...d, email: v }));
 
-  // Per-step continue guards. Returning false disables the next button and
-  // prevents accidental advancement past a required field. Skip always works.
   const canContinue = useMemo(() => {
     switch (step) {
       case 1:
@@ -281,10 +291,11 @@ export function OnboardingFlow() {
     goNext();
   };
 
-  const handleSkip = () => {
+  // "Skip this step" — advance to the next card without filling it in.
+  const handleSkipStep = () => {
     setErrors({});
     if (step === 5) {
-      skipFinal();
+      finish(data, false);
       return;
     }
     goNext();
@@ -318,10 +329,11 @@ export function OnboardingFlow() {
           )}
           <button
             type="button"
-            onClick={handleSkip}
+            onClick={skipAll}
             className="text-sm text-on-surface-variant hover:text-on-surface transition"
+            title="Skip setup entirely"
           >
-            Skip
+            Skip all ×
           </button>
         </div>
 
@@ -354,7 +366,9 @@ export function OnboardingFlow() {
           )}
           {step === 3 && (
             <StepQuiver
+              brand={data.kiteBrand}
               selected={data.kiteSizes}
+              onBrand={setKiteBrand}
               onToggle={toggleKiteSize}
             />
           )}
@@ -374,7 +388,7 @@ export function OnboardingFlow() {
             />
           )}
 
-          <div className="mt-8">
+          <div className="mt-8 flex flex-col gap-2">
             <button
               type="button"
               onClick={handleContinue}
@@ -387,6 +401,15 @@ export function OnboardingFlow() {
                   : "Get started"
                 : "Continue"}
             </button>
+            {step < 5 && (
+              <button
+                type="button"
+                onClick={handleSkipStep}
+                className="w-full text-xs text-on-surface-variant/60 hover:text-on-surface-variant py-1 transition-colors"
+              >
+                Skip this step →
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -522,37 +545,77 @@ function StepSkillFrequency({
   );
 }
 
+const KITE_BRANDS = brandsForType("kite");
+
 function StepQuiver({
+  brand,
   selected,
+  onBrand,
   onToggle,
 }: {
+  brand: string;
   selected: number[];
+  onBrand: (v: string) => void;
   onToggle: (sz: number) => void;
 }) {
   return (
     <>
       <StepHeader
         title="Your kite quiver"
-        subtitle="Pick the sizes you own. We pre-checked a typical set — edit it."
+        subtitle="Pick your brand and the sizes you fly."
       />
-      <div className="flex flex-wrap justify-center gap-2">
-        {KITE_SIZES.map((sz) => {
-          const active = selected.includes(sz);
-          return (
-            <button
-              key={sz}
-              type="button"
-              onClick={() => onToggle(sz)}
-              className={`px-4 py-2.5 rounded-xl border-2 text-sm font-semibold transition ${
-                active
-                  ? "border-primary bg-primary/30 text-on-surface"
-                  : "border-primary/30 bg-primary/10 text-on-surface hover:border-primary/60 hover:bg-primary/15"
-              }`}
-            >
-              {sz}m
-            </button>
-          );
-        })}
+
+      <div className="mb-4">
+        <label htmlFor="onb-brand" className="block text-sm font-medium text-on-surface mb-2">
+          Kite brand
+        </label>
+        <select
+          id="onb-brand"
+          value={brand}
+          onChange={(e) => onBrand(e.target.value)}
+          className="w-full px-4 py-3 rounded-xl bg-primary/10 border-2 border-primary/30 text-on-surface focus:outline-none focus:border-primary"
+        >
+          <option value="">— Pick brand —</option>
+          {KITE_BRANDS.map((b) => (
+            <option key={b} value={b}>
+              {b}
+            </option>
+          ))}
+          <option value="Other">Other…</option>
+        </select>
+        {brand === "Other" && (
+          <input
+            type="text"
+            placeholder="Type your brand"
+            onChange={(e) => onBrand(e.target.value)}
+            className="mt-2 w-full px-4 py-2.5 rounded-xl bg-primary/10 border-2 border-primary/30 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary text-sm"
+          />
+        )}
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-on-surface mb-2">
+          Sizes you own
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {KITE_SIZES.map((sz) => {
+            const active = selected.includes(sz);
+            return (
+              <button
+                key={sz}
+                type="button"
+                onClick={() => onToggle(sz)}
+                className={`px-4 py-2.5 rounded-xl border-2 text-sm font-semibold transition ${
+                  active
+                    ? "border-primary bg-primary/30 text-on-surface"
+                    : "border-primary/30 bg-primary/10 text-on-surface hover:border-primary/60 hover:bg-primary/15"
+                }`}
+              >
+                {sz}m
+              </button>
+            );
+          })}
+        </div>
       </div>
     </>
   );
@@ -627,7 +690,7 @@ function StepEmail({
         <p className="mt-2 text-xs text-red-400">{error}</p>
       ) : (
         <p className="mt-2 text-xs text-on-surface-variant/60">
-          No password. No spam. Skip to save your answers locally only.
+          No password. No spam. Skip all to save your answers locally only.
         </p>
       )}
     </>

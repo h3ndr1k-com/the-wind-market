@@ -9,7 +9,7 @@ interface Props {
 
 const CHANNELS: { id: NotificationChannel; label: string; icon: string; hint: string }[] = [
   { id: "email", label: "Email", icon: "mail", hint: "Uses the email above" },
-  { id: "sms", label: "SMS / Phone", icon: "sms", hint: "Uses the phone above" },
+  { id: "sms", label: "SMS / Phone", icon: "phone", hint: "Uses the phone above" },
 ];
 
 export function ProfileNotifications({ profile, onChange }: Props) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
@@ -12,6 +12,7 @@ import { ProfileGear } from "@/components/profile/profile-gear";
 import { ProfilePreferences } from "@/components/profile/profile-preferences";
 import { ProfilePreviewCard } from "@/components/profile/profile-preview-card";
 import { useProfile } from "@/hooks/useProfile";
+import { COMPLETED_KEY } from "@/components/onboarding/onboarding-flow";
 import { useAuth } from "@/hooks/useAuth";
 import { UserProfile } from "@/types";
 
@@ -24,11 +25,17 @@ export function ProfileClient() {
   // render. Pure-render lint rules forbid time-dependent computation here
   // because each render returns a different value, breaking determinism.
   const [recentlySaved, setRecentlySaved] = useState(false);
+  const didMarkOnboarding = useRef(false);
   useEffect(() => {
     if (savedAt == null) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Showing a transient "Saved" pill for 2.5s after savedAt changes is inherently a time-bound effect; the synchronous setState fires the show, the setTimeout below clears it.
     setRecentlySaved(true);
     const t = setTimeout(() => setRecentlySaved(false), SAVED_INDICATOR_MS);
+    // Mark onboarding done the first time the profile is saved from this page.
+    if (!didMarkOnboarding.current) {
+      didMarkOnboarding.current = true;
+      try { localStorage.setItem(COMPLETED_KEY, "true"); } catch {}
+    }
     return () => clearTimeout(t);
   }, [savedAt]);
 

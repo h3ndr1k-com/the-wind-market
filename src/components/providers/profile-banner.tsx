@@ -27,7 +27,7 @@ export function ProfileBanner() {
           </p>
         </div>
         <Link
-          href={`/welcome${next}`}
+          href="/profile"
           className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-on-primary/15 hover:bg-on-primary/25 transition-colors text-[12px] sm:text-[13px] font-semibold uppercase tracking-wider"
         >
           Complete profile
