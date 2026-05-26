@@ -152,6 +152,37 @@ function mergeLocalInto(sbProfile: UserProfile, ls: UserProfile): UserProfile {
   return merged;
 }
 
+// Uploads a data: URL avatar to Supabase Storage and returns the public https://
+// URL. Falls back to the original dataUrl on any error so the UI is never broken.
+// Path = avatars/{userId}/avatar.{ext} — RLS enforces owner-only writes.
+async function uploadAvatarToStorage(userId: string, dataUrl: string): Promise<string> {
+  if (!dataUrl.startsWith("data:image/")) return dataUrl;
+  try {
+    const [header, b64] = dataUrl.split(",");
+    const mime = header.match(/data:(.*?);/)?.[1] ?? "image/jpeg";
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const blob = new Blob([bytes], { type: mime });
+    // Normalise ext: "image/jpeg"→"jpg", "image/png"→"png", strip any +suffix
+    const raw = mime.split("/")[1]?.replace(/[+;].*/, "") ?? "jpg";
+    const ext = raw === "jpeg" ? "jpg" : raw;
+    const path = `${userId}/avatar.${ext}`;
+    const supabase = createBrowserSupabaseClient();
+    const { error } = await supabase.storage
+      .from("avatars")
+      .upload(path, blob, { upsert: true, contentType: mime });
+    if (error) {
+      console.error("[avatar upload] failed:", error.message);
+      return dataUrl;
+    }
+    const { data: { publicUrl } } = supabase.storage.from("avatars").getPublicUrl(path);
+    // Append upload timestamp so re-uploads bust the CDN cache.
+    return `${publicUrl}?t=${Date.now()}`;
+  } catch (err) {
+    console.error("[avatar upload] exception:", err);
+    return dataUrl;
+  }
+}
+
 export function useProfile() {
   const [profile, setProfileState] = useState<UserProfile>(DEFAULT_PROFILE);
   const [mounted, setMounted] = useState(false);
@@ -169,8 +200,22 @@ export function useProfile() {
   const scheduleSave = useCallback((p: UserProfile, userId: string) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
+      // Upload avatar to Storage if it's still a data: URL. On success, swap
+      // the profile's avatarUrl to the https:// public URL so DB + state both
+      // hold a proper URL and the blob is no longer in localStorage.
+      const profileToSave = { ...p };
+      if (p.avatarUrl?.startsWith("data:")) {
+        const httpsUrl = await uploadAvatarToStorage(userId, p.avatarUrl);
+        if (!httpsUrl.startsWith("data:")) {
+          profileToSave.avatarUrl = httpsUrl;
+          setProfileState((prev) => ({ ...prev, avatarUrl: httpsUrl }));
+          profileRef.current = { ...profileRef.current, avatarUrl: httpsUrl };
+          try { localStorage.removeItem(STORAGE_KEY + ":avatar"); } catch {}
+        }
+      }
+
       const supabase = createBrowserSupabaseClient();
-      const row = profileToRow(userId, p);
+      const row = profileToRow(userId, profileToSave);
       if (!row.email && p.email) row.email = p.email;
       const { error } = await supabase
         .from("profiles")
@@ -417,22 +462,31 @@ export function useProfile() {
   const saveNow = useCallback(() => {
     const user = authedUserRef.current;
     if (user) {
-      // Flush debounce immediately
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      const supabase = createBrowserSupabaseClient();
-      const row = profileToRow(user.id, profileRef.current);
-      if (!row.email && profileRef.current.email) row.email = profileRef.current.email;
-      supabase
-        .from("profiles")
-        .upsert(row, { onConflict: "user_id" })
-        .then(({ error }) => {
-          if (error) {
-            console.error("[profile saveNow] upsert failed:", error.message, error);
-            setNotice(`Save failed: ${error.message}. Try signing in again.`);
-            return;
+      (async () => {
+        const profileToSave = { ...profileRef.current };
+        if (profileRef.current.avatarUrl?.startsWith("data:")) {
+          const httpsUrl = await uploadAvatarToStorage(user.id, profileRef.current.avatarUrl);
+          if (!httpsUrl.startsWith("data:")) {
+            profileToSave.avatarUrl = httpsUrl;
+            setProfileState((prev) => ({ ...prev, avatarUrl: httpsUrl }));
+            profileRef.current = { ...profileRef.current, avatarUrl: httpsUrl };
+            try { localStorage.removeItem(STORAGE_KEY + ":avatar"); } catch {}
           }
-          setSavedAt(Date.now());
-        });
+        }
+        const supabase = createBrowserSupabaseClient();
+        const row = profileToRow(user.id, profileToSave);
+        if (!row.email && profileToSave.email) row.email = profileToSave.email;
+        const { error } = await supabase
+          .from("profiles")
+          .upsert(row, { onConflict: "user_id" });
+        if (error) {
+          console.error("[profile saveNow] upsert failed:", error.message, error);
+          setNotice(`Save failed: ${error.message}. Try signing in again.`);
+          return;
+        }
+        setSavedAt(Date.now());
+      })();
     } else {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(profileRef.current));
