@@ -17,6 +17,11 @@ export function routeKey(r: Pick<PriceRoute, "origin" | "destination" | "depart"
   return `${r.origin.toUpperCase()}:${r.destination.toUpperCase()}:${r.depart}`;
 }
 
+// Origins for which a background warm has already been triggered this session.
+// Module-level so it persists across SPA navigation — no point re-firing if
+// the user bounces off /deals and comes back within the same tab session.
+const warmTriggered = new Set<string>();
+
 // Module-level SPA cache — survives client-side navigation within the same tab.
 // Without this, every /deals visit re-fetches the same ~30 routes (cards "flick
 // through" while the batch worker pool drains). 10min TTL matches the server
@@ -250,6 +255,27 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
     (async () => {
       await runBatch();
       if (cancelled) return;
+
+      // If every route missed (cold origin), kick off a background warm so the
+      // *next* /deals visit hits L2. Fire-and-forget — don't block the
+      // fallback pool. The warm endpoint guards against duplicate runs with a
+      // 23h recency check; the module-level Set prevents re-firing within the
+      // same browser tab session.
+      const coldOrigin = queue[0]?.origin?.toUpperCase();
+      if (
+        coldOrigin &&
+        batchFallbackQueue.length === queue.length &&
+        queue.length > 0 &&
+        !warmTriggered.has(coldOrigin)
+      ) {
+        warmTriggered.add(coldOrigin);
+        fetch("/api/flights/warm-origin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ origin: coldOrigin }),
+        }).catch(() => {});
+      }
+
       for (
         let i = 0;
         i < Math.min(CONCURRENCY, batchFallbackQueue.length);

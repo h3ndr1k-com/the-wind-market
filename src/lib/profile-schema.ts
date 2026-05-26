@@ -11,6 +11,11 @@ import { UserProfile } from "@/types";
 export interface ProfileRow {
   user_id: string;
   email: string;
+  display_name: string | null;
+  bio: string | null;
+  home_base: string | null;
+  phone: string | null;
+  avatar_url: string | null;
   home_airport: string | null;
   sport: string | null;
   skill_level: string | null;
@@ -25,12 +30,14 @@ export interface ProfileRow {
   updated_at: string;
 }
 
-// DB fields that live in Supabase. Local-only fields (name, avatarUrl, bio,
-// homeBase, phone) are not in the DB — callers merge them from localStorage.
-const DB_DEFAULTS: Pick<
-  UserProfile,
-  "email" | "homeAirport" | "skillLevel" | "weightKg" | "preferences" | "notifications" | "favoriteSpots" | "gear" | "completedAt"
-> = {
+const DB_DEFAULTS: Omit<UserProfile, "name" | "avatarUrl" | "bio" | "homeBase" | "phone"> & {
+  name: string; avatarUrl: string; bio: string; homeBase: string; phone: string;
+} = {
+  name: "",
+  avatarUrl: "",
+  bio: "",
+  homeBase: "",
+  phone: "",
   email: "",
   homeAirport: "",
   skillLevel: "intermediate",
@@ -53,10 +60,14 @@ const DB_DEFAULTS: Pick<
   completedAt: null,
 };
 
-export function rowToProfile(row: ProfileRow): Pick<UserProfile,
-  "email" | "homeAirport" | "skillLevel" | "weightKg" | "preferences" | "notifications" | "favoriteSpots" | "gear" | "completedAt"
-> {
+export function rowToProfile(row: ProfileRow): UserProfile {
   return {
+    name: row.display_name ?? "",
+    bio: row.bio ?? "",
+    homeBase: row.home_base ?? "",
+    phone: row.phone ?? "",
+    // Only use DB avatar if it's a proper URL — data: blobs are never stored there.
+    avatarUrl: row.avatar_url && !row.avatar_url.startsWith("data:") ? row.avatar_url : "",
     email: row.email,
     homeAirport: row.home_airport ?? "",
     skillLevel: (row.skill_level as UserProfile["skillLevel"]) ?? DB_DEFAULTS.skillLevel,
@@ -83,6 +94,15 @@ export function profileToRow(
 ): Partial<ProfileRow> & { user_id: string } {
   const row: Partial<ProfileRow> & { user_id: string } = { user_id: userId };
 
+  if (patch.name !== undefined) row.display_name = patch.name || null;
+  if (patch.bio !== undefined) row.bio = patch.bio || null;
+  if (patch.homeBase !== undefined) row.home_base = patch.homeBase || null;
+  if (patch.phone !== undefined) row.phone = patch.phone || null;
+  // Don't write data: URLs to the DB — they're large blobs that belong in
+  // localStorage or Supabase Storage. Only write proper https:// avatar URLs.
+  if (patch.avatarUrl !== undefined && !patch.avatarUrl.startsWith("data:")) {
+    row.avatar_url = patch.avatarUrl || null;
+  }
   if (patch.email !== undefined) row.email = patch.email;
   if (patch.homeAirport !== undefined) row.home_airport = patch.homeAirport || null;
   if (patch.skillLevel !== undefined) row.skill_level = patch.skillLevel;

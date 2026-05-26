@@ -209,6 +209,45 @@ function buildKiteCoverage(
   return { coverage, daytimeHours: daytime.length, rideableHours };
 }
 
+// Standard gear sizes (m) to probe when the user's quiver has < 20% coverage.
+// Filtered against owned sizes before evaluation so we never re-suggest what
+// they already have.
+const STANDARD_SIZES_BY_SPORT: Record<SportMode, number[]> = {
+  kite: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 21],
+  wing: [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7],
+  windsurf: [3.5, 4.2, 5.0, 5.8, 6.5, 7.5, 8.5, 10.0],
+};
+
+function gearWordForSport(sport: SportMode): string {
+  if (sport === "wing") return "wing";
+  if (sport === "windsurf") return "sail";
+  return "kite";
+}
+
+// Try every standard size the user doesn't own and return the one that gives
+// the highest riding-time %. Returns null when no candidate beats 10%
+// (no meaningful coverage → no misleading suggestion).
+function bestAlternativeGear(
+  hourly: HourlyWind[],
+  weightKg: number,
+  sport: SportMode,
+  ownedSizes: number[],
+): { sizeM: number; pct: number } | null {
+  const type = gearTypeForSport(sport);
+  const candidates = STANDARD_SIZES_BY_SPORT[sport].filter(
+    (s) => !ownedSizes.some((owned) => Math.abs(owned - s) < 0.75),
+  );
+
+  let best: { sizeM: number; pct: number } | null = null;
+  for (const s of candidates) {
+    const fakeGear = { id: `suggest-${s}`, type, size: `${s}m`, sizeM: s } as KiteWithSize;
+    const { coverage } = buildKiteCoverage(hourly, weightKg, sport, [fakeGear]);
+    const pct = coverage[0]?.pct ?? 0;
+    if (!best || pct > best.pct) best = { sizeM: s, pct };
+  }
+  return best && best.pct >= 10 ? best : null;
+}
+
 // Fallback weight when the user hasn't set one on their profile. Picks the
 // median rider weight — close enough that the per-kite math is meaningful
 // without forcing a CTA on the spot detail page (weight lives on /profile).
@@ -249,6 +288,21 @@ export function QuiverRecommendation({
     if (!result) return [];
     return [...result.coverage].sort((a, b) => a.kite.sizeM - b.kite.sizeM);
   }, [result]);
+
+  // When the user's quiver covers < 20% of daytime hours, find the standard
+  // size that would give them the best coverage. Only shown after profile
+  // hydrates (kite list is profile-dependent).
+  const suggestion = useMemo(() => {
+    if (!mounted || !result || result.daytimeHours === 0) return null;
+    const totalPct = ordered.reduce((sum, c) => sum + c.pct, 0);
+    if (totalPct >= 20) return null;
+    return bestAlternativeGear(
+      distributionHourly,
+      weightKg,
+      sportMode,
+      kites.map((k) => k.sizeM),
+    );
+  }, [mounted, result, ordered, distributionHourly, weightKg, sportMode, kites]);
 
   // Wind-bracket distribution across all daytime hours (rideable + not)
   // for the chosen period. Drives the stacked summary bar at the top of
@@ -300,11 +354,25 @@ export function QuiverRecommendation({
             Not enough wind in the forecast for riding.
           </p>
         ) : (
-          <div className="space-y-3">
-            {ordered.map((c) => (
-              <KiteCoverageRow key={c.kite.id} coverage={c} sport={sportMode} />
-            ))}
-          </div>
+          <>
+            <div className="space-y-3">
+              {ordered.map((c) => (
+                <KiteCoverageRow key={c.kite.id} coverage={c} sport={sportMode} />
+              ))}
+            </div>
+            {suggestion && (
+              <p className="mt-4 pt-4 border-t border-white/10 text-sm text-on-surface-variant">
+                A{" "}
+                <span className="font-bold text-on-surface">
+                  {sportMode === "kite"
+                    ? Math.round(suggestion.sizeM)
+                    : suggestion.sizeM.toFixed(1)}m {gearWordForSport(sportMode)}
+                </span>{" "}
+                would give you{" "}
+                <span className="font-bold text-on-surface">{suggestion.pct}%</span> riding time
+              </p>
+            )}
+          </>
         )}
 
         {mounted && (

@@ -85,41 +85,52 @@ function readLocalProfile(): UserProfile {
   if (typeof window === "undefined") return DEFAULT_PROFILE;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PROFILE;
-    const parsed = JSON.parse(raw) as Partial<UserProfile>;
+    // Merge in the :local key written by the old code (name/bio/phone stored
+    // separately when user was authenticated). This handles existing users who
+    // have data in that key before the migration to full-DB storage.
+    let localOverrides: Partial<UserProfile> = {};
+    try {
+      const localRaw = localStorage.getItem(STORAGE_KEY + ":local");
+      if (localRaw) localOverrides = JSON.parse(localRaw) as Partial<UserProfile>;
+    } catch {}
+    // Restore cached data: avatar (not stored in DB).
+    try {
+      const avatarRaw = localStorage.getItem(STORAGE_KEY + ":avatar");
+      if (avatarRaw?.startsWith("data:")) localOverrides.avatarUrl = avatarRaw;
+    } catch {}
+
+    if (!raw && !Object.keys(localOverrides).length) return DEFAULT_PROFILE;
+    const parsed = raw ? (JSON.parse(raw) as Partial<UserProfile>) : {};
+    const merged = { ...parsed, ...localOverrides };
     const inferredCompletedAt =
-      parsed.completedAt ??
-      (parsed.homeAirport && parsed.email ? new Date().toISOString() : null);
+      merged.completedAt ??
+      (merged.homeAirport && merged.email ? new Date().toISOString() : null);
     return {
       ...DEFAULT_PROFILE,
-      ...parsed,
+      ...merged,
       completedAt: inferredCompletedAt,
-      avatarUrl: isUsableAvatar(parsed.avatarUrl) ? parsed.avatarUrl! : "",
-      notifications: { ...DEFAULT_PROFILE.notifications, ...(parsed.notifications ?? {}) },
-      favoriteSpots: (parsed.favoriteSpots ?? []).map(migrateFavorite),
-      gear: parsed.gear ?? [],
-      preferences: { ...DEFAULT_PROFILE.preferences, ...(parsed.preferences ?? {}) },
+      avatarUrl: isUsableAvatar(merged.avatarUrl) ? merged.avatarUrl! : "",
+      notifications: { ...DEFAULT_PROFILE.notifications, ...(merged.notifications ?? {}) },
+      favoriteSpots: (merged.favoriteSpots ?? []).map(migrateFavorite),
+      gear: merged.gear ?? [],
+      preferences: { ...DEFAULT_PROFILE.preferences, ...(merged.preferences ?? {}) },
     };
   } catch {
     return DEFAULT_PROFILE;
   }
 }
 
-// Local-only fields that aren't stored in Supabase.
-// On load with auth, these are merged from localStorage into the Supabase profile.
-const LOCAL_ONLY_FIELDS = ["name", "avatarUrl", "bio", "homeBase", "phone"] as const;
-type LocalOnlyField = (typeof LOCAL_ONLY_FIELDS)[number];
-
 function hasLocalData(p: UserProfile): boolean {
   return !!(p.completedAt || p.homeAirport || p.email || p.favoriteSpots.length > 0);
 }
 
-function mergeLocalInto(sbFields: ReturnType<typeof rowToProfile>, ls: UserProfile): UserProfile {
-  const merged: UserProfile = { ...DEFAULT_PROFILE, ...sbFields };
-  for (const field of LOCAL_ONLY_FIELDS) {
-    (merged as Record<LocalOnlyField, unknown>)[field] = ls[field];
+// All fields now live in Supabase. The only case where we fall back to local
+// data is a data: avatar URL — those are large blobs we don't write to DB.
+function mergeLocalInto(sbProfile: UserProfile, ls: UserProfile): UserProfile {
+  if (!sbProfile.avatarUrl && ls.avatarUrl?.startsWith("data:")) {
+    return { ...sbProfile, avatarUrl: ls.avatarUrl };
   }
-  return merged;
+  return sbProfile;
 }
 
 export function useProfile() {
@@ -323,14 +334,11 @@ export function useProfile() {
 
         const user = authedUserRef.current;
         if (user) {
-          // Authed: persist local-only fields to LS, DB fields go to Supabase
-          try {
-            const localOnly = LOCAL_ONLY_FIELDS.reduce<Partial<UserProfile>>((acc, f) => {
-              (acc as Record<LocalOnlyField, unknown>)[f] = next[f];
-              return acc;
-            }, {});
-            localStorage.setItem(STORAGE_KEY + ":local", JSON.stringify(localOnly));
-          } catch {}
+          // Authed: all fields go to Supabase. If the avatar is a data: URL,
+          // also keep it in localStorage so it survives on this device.
+          if (next.avatarUrl?.startsWith("data:")) {
+            try { localStorage.setItem(STORAGE_KEY + ":avatar", next.avatarUrl); } catch {}
+          }
           scheduleSave(next, user.id);
           window.dispatchEvent(new Event(PROFILE_CHANGE_EVENT));
         } else {
@@ -362,6 +370,7 @@ export function useProfile() {
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(STORAGE_KEY + ":local");
+      localStorage.removeItem(STORAGE_KEY + ":avatar");
       window.dispatchEvent(new Event(PROFILE_CHANGE_EVENT));
     } catch {}
   }, []);
