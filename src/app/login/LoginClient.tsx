@@ -72,7 +72,9 @@ export function LoginClient({ error }: { error?: string }) {
       const { error: authError } = await supabase.auth.verifyOtp({
         email,
         token: otp,
-        type: "email",
+        // signInWithOtp + emailRedirectTo stores the token with type "magiclink",
+        // not "email". Mismatching the type returns "token expired or invalid".
+        type: "magiclink",
       });
       if (authError) {
         setFormError(authError.message);
