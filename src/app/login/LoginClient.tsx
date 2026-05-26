@@ -67,25 +67,21 @@ export function LoginClient({ error }: { error?: string }) {
     setFormError("");
     setLoading(true);
     try {
-      const supabase = createBrowserSupabaseClient();
-      const { data, error: authError } = await supabase.auth.verifyOtp({
-        email,
-        token: otp,
-        type: "email",
+      // Verify on the server so the session cookies are written via
+      // Set-Cookie on the response — guaranteed visible to the middleware
+      // on the very next navigation. Browser-side cookie writes from
+      // @supabase/ssr's verifyOtp race the window.location redirect.
+      const res = await fetch("/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, token: otp }),
       });
-      if (authError) {
-        setFormError(authError.message);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setFormError(body.error ?? "Verification failed. Try a fresh code.");
         return;
       }
-      if (!data.session) {
-        setFormError("Verified but no session returned. Try again.");
-        return;
-      }
-      // Hard redirect so the middleware sees the fresh session cookies.
-      // Small delay lets @supabase/ssr finish writing cookie storage before
-      // the browser fires the next request.
-      setLoading(false);
-      setTimeout(() => { window.location.replace("/profile"); }, 100);
+      window.location.replace("/profile");
       return;
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong. Try again.");
