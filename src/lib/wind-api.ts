@@ -36,9 +36,13 @@ function selectModel(lat: number, lon: number): string {
   if (lat >= 25 && lat <= 50 && lon >= -125 && lon <= -65) return "gfs_hrrr";
   // ICON-D2: ~43N-58N, 2E-20E (DACH + neighbors, highest-res kite-relevant coverage in Europe)
   if (lat >= 43 && lat <= 58 && lon >= 2 && lon <= 20) return "icon_d2";
-  // ICON-EU: ~29N-70N, -23W-45E (wider Europe incl. Tarifa, Fuerteventura, North Africa coast)
-  if (lat >= 29 && lat <= 70 && lon >= -23 && lon <= 45) return "icon_eu";
-  // Everywhere else: ECMWF — more accurate than GFS globally.
+  // ICON-EU: wider Europe — but clamp to lon >= -2 to exclude the Atlantic fringe
+  // (Ireland, UK, Portugal, western France) where ICON-EU systematically underestimates
+  // maritime wind. Confirmed: ICON-EU returned 2 kts for Dublin while best_match/ECMWF
+  // returned 7 kts avg. Atlantic fringe spots fall through to ECMWF below.
+  if (lat >= 29 && lat <= 70 && lon >= -2 && lon <= 45) return "icon_eu";
+  // Everywhere else (incl. UK/Ireland, Atlantic coast, Canary Islands, Americas):
+  // ECMWF — more accurate than ICON-EU for maritime climates, solid globally.
   return "ecmwf_ifs025";
 }
 
