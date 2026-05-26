@@ -124,13 +124,32 @@ function hasLocalData(p: UserProfile): boolean {
   return !!(p.completedAt || p.homeAirport || p.email || p.favoriteSpots.length > 0);
 }
 
-// All fields now live in Supabase. The only case where we fall back to local
-// data is a data: avatar URL — those are large blobs we don't write to DB.
+// Supabase is the source of truth for all fields. Two LS-wins exceptions:
+//  1. data: avatar — never written to DB (large blob).
+//  2. Identity fields (display_name, home_base, bio, phone) that were added to
+//     the DB in migration 009 — existing rows have NULL; take LS values until
+//     the user saves from any authenticated session.
 function mergeLocalInto(sbProfile: UserProfile, ls: UserProfile): UserProfile {
-  if (!sbProfile.avatarUrl && ls.avatarUrl?.startsWith("data:")) {
-    return { ...sbProfile, avatarUrl: ls.avatarUrl };
+  const merged = { ...sbProfile };
+  if (!merged.avatarUrl && ls.avatarUrl?.startsWith("data:")) {
+    merged.avatarUrl = ls.avatarUrl;
   }
-  return sbProfile;
+  // Migration 009 backfill: pull LS identity values when DB row has nulls.
+  if (!merged.name && ls.name) merged.name = ls.name;
+  if (!merged.bio && ls.bio) merged.bio = ls.bio;
+  if (!merged.homeBase && ls.homeBase) merged.homeBase = ls.homeBase;
+  if (!merged.phone && ls.phone) merged.phone = ls.phone;
+  // Race-condition guard: when a realtime UPDATE payload fires while a save
+  // is still in-flight, the DB row can be transiently empty for arrays the
+  // user has just populated locally. Preferring LS when DB is empty stops
+  // the realtime event from wiping unsaved gear/favoriteSpots.
+  if (!merged.favoriteSpots.length && ls.favoriteSpots.length) {
+    merged.favoriteSpots = ls.favoriteSpots;
+  }
+  if (!merged.gear.length && ls.gear.length) {
+    merged.gear = ls.gear;
+  }
+  return merged;
 }
 
 export function useProfile() {
@@ -201,7 +220,16 @@ export function useProfile() {
         profileRef.current = loaded;
       } else {
         // Existing Supabase profile — Supabase wins for DB fields
-        const loaded = mergeLocalInto(rowToProfile(data as ProfileRow), ls);
+        const dbRow = data as ProfileRow;
+        const loaded = mergeLocalInto(rowToProfile(dbRow), ls);
+
+        // Migration 009 backfill: if the DB row is missing identity fields
+        // (columns were added with NULL for existing rows) but LS has them,
+        // push them up now so every future sign-in on any device sees the
+        // complete profile. Only fires once — next load the DB has the data.
+        if (!dbRow.display_name && !dbRow.home_base && (ls.name || ls.homeBase)) {
+          scheduleSave(loaded, user.id);
+        }
 
         if (hasLocalData(ls) && ls.completedAt) {
           try { localStorage.removeItem(STORAGE_KEY); } catch {}

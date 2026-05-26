@@ -193,32 +193,27 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         </div>
 
         {authLoading ? (
-          // Skeleton placeholder while auth resolves — prevents "Sign in" flash for logged-in users.
-          <span className="hidden md:inline-block w-11 h-11" aria-hidden="true" />
-        ) : user ? (
+          // Skeleton placeholder while auth resolves — prevents layout shift.
+          <span className="w-11 h-11" aria-hidden="true" />
+        ) : (
           <Link
-            href="/profile"
-            className={`hidden md:inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
+            href={user ? "/profile" : "/login"}
+            className={`inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
               activeTab === "profile"
                 ? "text-primary"
-                : "text-on-surface-variant hover:text-primary"
+                : user
+                  ? "text-on-surface-variant hover:text-primary"
+                  : "text-on-surface-variant/40 hover:text-on-surface-variant"
             }`}
-            aria-label={hasAlert ? "Profile — alerts active" : "Profile"}
+            aria-label={user ? (hasAlert ? "Profile — alerts active" : "Profile") : "Sign in"}
           >
             <span className="material-symbols-outlined">account_circle</span>
-            {hasAlert && (
+            {user && hasAlert && (
               <span
                 className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full ring-2 ring-surface-dim"
                 aria-hidden="true"
               />
             )}
-          </Link>
-        ) : (
-          <Link
-            href="/login"
-            className="hidden md:inline-flex items-center gap-1.5 bg-primary text-on-primary text-sm font-semibold px-4 py-2 rounded-full hover:opacity-90 transition-opacity"
-          >
-            Sign in
           </Link>
         )}
       </div>

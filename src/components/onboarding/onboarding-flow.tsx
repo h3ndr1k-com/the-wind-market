@@ -8,7 +8,8 @@ import {
   SportMode,
 } from "@/components/providers/sport-mode-provider";
 import { SkillLevel, GearItem } from "@/types";
-import { brandsForType } from "@/lib/gear-catalog";
+import { brandsForType, modelsForBrand } from "@/lib/gear-catalog";
+import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 
 // localStorage keys — keep in sync with consumers that may want to clear them.
 export const COMPLETED_KEY = "onboardingCompleted";
@@ -23,8 +24,7 @@ interface OnboardingData {
   sport: SportMode | null;
   skillLevel: SkillLevel | null;
   frequency: Frequency | null;
-  kiteBrand: string;
-  kiteSizes: number[];
+  gear: GearItem[];
   homeAirport: string;
   email: string;
 }
@@ -38,8 +38,7 @@ const EMPTY_DATA: OnboardingData = {
   sport: null,
   skillLevel: null,
   frequency: null,
-  kiteBrand: "",
-  kiteSizes: [],
+  gear: [],
   homeAirport: "",
   email: "",
 };
@@ -66,14 +65,18 @@ const FREQUENCIES: { id: Frequency; label: string }[] = [
   { id: "starting", label: "Just starting" },
 ];
 
-const KITE_SIZES = [5, 7, 8, 9, 10, 12, 14] as const;
+const CUSTOM_VALUE = "__custom__";
 
-// Pre-checked sizes per skill level — informs the quiver UI on entry.
-const DEFAULT_SIZES_BY_SKILL: Record<SkillLevel, number[]> = {
-  beginner: [9, 12],
-  intermediate: [7, 9, 12],
-  advanced: [5, 7, 9, 12],
-};
+function makeGearItem(): GearItem {
+  return {
+    id: `onb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    type: "kite",
+    brand: "",
+    model: "",
+    size: "",
+    favorite: false,
+  };
+}
 
 function readPersisted(): PersistedState | null {
   if (typeof window === "undefined") return null;
@@ -161,22 +164,10 @@ export function OnboardingFlow() {
         }
         if (finalData.email) next.email = finalData.email;
 
-        if (finalData.kiteSizes.length > 0) {
-          const existingKiteSizes = new Set(
-            prev.gear
-              .filter((g) => g.type === "kite")
-              .map((g) => g.size.replace(/m$/i, "")),
-          );
-          const additions: GearItem[] = finalData.kiteSizes
-            .filter((sz) => !existingKiteSizes.has(String(sz)))
-            .map((sz) => ({
-              id: `onb-kite-${sz}-${Date.now()}`,
-              type: "kite" as const,
-              brand: finalData.kiteBrand,
-              model: "",
-              size: `${sz}m`,
-              favorite: false,
-            }));
+        const newItems = finalData.gear.filter((g) => g.size.trim());
+        if (newItems.length > 0) {
+          const existingIds = new Set(prev.gear.map((g) => g.id));
+          const additions = newItems.filter((g) => !existingIds.has(g.id));
           if (additions.length > 0) next.gear = [...prev.gear, ...additions];
         }
 
@@ -218,8 +209,7 @@ export function OnboardingFlow() {
           skill_level: data.skillLevel,
           frequency: data.frequency,
           home_airport: data.homeAirport,
-          kite_sizes: data.kiteSizes,
-          kite_brand: data.kiteBrand,
+          gear: data.gear.filter((g) => g.size.trim()),
         }),
       });
     } catch {}
@@ -232,32 +222,34 @@ export function OnboardingFlow() {
   };
 
   const pickSkill = (id: SkillLevel) => {
-    setData((d) => ({
-      ...d,
-      skillLevel: id,
-      kiteSizes:
-        d.kiteSizes.length === 0 ? [...DEFAULT_SIZES_BY_SKILL[id]] : d.kiteSizes,
-    }));
+    setData((d) => ({ ...d, skillLevel: id }));
   };
 
   const pickFrequency = (id: Frequency) => {
     setData((d) => ({ ...d, frequency: id }));
   };
 
-  const toggleKiteSize = (sz: number) => {
+  const addGearItem = () => {
+    setData((d) => ({ ...d, gear: [...d.gear, makeGearItem()] }));
+  };
+
+  const updateGearItem = (id: string, patch: Partial<GearItem>) => {
     setData((d) => ({
       ...d,
-      kiteSizes: d.kiteSizes.includes(sz)
-        ? d.kiteSizes.filter((s) => s !== sz)
-        : [...d.kiteSizes, sz].sort((a, b) => a - b),
+      gear: d.gear.map((g) =>
+        g.id === id
+          ? { ...g, ...patch, ...(patch.brand !== undefined ? { model: "" } : {}) }
+          : g
+      ),
     }));
   };
 
-  const setKiteBrand = (v: string) => setData((d) => ({ ...d, kiteBrand: v }));
+  const removeGearItem = (id: string) => {
+    setData((d) => ({ ...d, gear: d.gear.filter((g) => g.id !== id) }));
+  };
 
-  const setAirport = (raw: string) => {
-    const up = raw.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
-    setData((d) => ({ ...d, homeAirport: up }));
+  const setAirport = (iata: string) => {
+    setData((d) => ({ ...d, homeAirport: iata }));
   };
 
   const setEmail = (v: string) => setData((d) => ({ ...d, email: v }));
@@ -269,7 +261,7 @@ export function OnboardingFlow() {
       case 2:
         return !!data.skillLevel && !!data.frequency;
       case 3:
-        return data.kiteSizes.length > 0;
+        return data.gear.some((g) => g.size.trim().length > 0);
       case 4:
         return IATA_RE.test(data.homeAirport);
       case 5:
@@ -280,10 +272,6 @@ export function OnboardingFlow() {
   }, [step, data]);
 
   const handleContinue = () => {
-    if (step === 4 && !IATA_RE.test(data.homeAirport)) {
-      setErrors({ airport: "IATA codes are 3 letters, e.g. AMS." });
-      return;
-    }
     if (step === 5) {
       submitFinal();
       return;
@@ -366,16 +354,15 @@ export function OnboardingFlow() {
           )}
           {step === 3 && (
             <StepQuiver
-              brand={data.kiteBrand}
-              selected={data.kiteSizes}
-              onBrand={setKiteBrand}
-              onToggle={toggleKiteSize}
+              gear={data.gear}
+              onAdd={addGearItem}
+              onUpdate={updateGearItem}
+              onRemove={removeGearItem}
             />
           )}
           {step === 4 && (
             <StepAirport
               value={data.homeAirport}
-              error={errors.airport}
               onChange={setAirport}
             />
           )}
@@ -547,114 +534,203 @@ function StepSkillFrequency({
 
 const KITE_BRANDS = brandsForType("kite");
 
-function StepQuiver({
-  brand,
-  selected,
-  onBrand,
-  onToggle,
+function GearRow({
+  item,
+  onUpdate,
+  onRemove,
+  showRemove,
 }: {
-  brand: string;
-  selected: number[];
-  onBrand: (v: string) => void;
-  onToggle: (sz: number) => void;
+  item: GearItem;
+  onUpdate: (id: string, patch: Partial<GearItem>) => void;
+  onRemove: (id: string) => void;
+  showRemove: boolean;
 }) {
+  const [customBrand, setCustomBrand] = useState("");
+  const [customModel, setCustomModel] = useState("");
+
+  const brandValue = KITE_BRANDS.includes(item.brand) ? item.brand : item.brand ? CUSTOM_VALUE : "";
+  const models = modelsForBrand("kite", item.brand);
+  const modelValue = models.includes(item.model) ? item.model : item.model ? CUSTOM_VALUE : "";
+
+  const handleBrandChange = (v: string) => {
+    if (v === CUSTOM_VALUE) {
+      onUpdate(item.id, { brand: customBrand });
+    } else {
+      setCustomBrand("");
+      onUpdate(item.id, { brand: v });
+    }
+  };
+
+  const handleModelChange = (v: string) => {
+    if (v === CUSTOM_VALUE) {
+      onUpdate(item.id, { model: customModel });
+    } else {
+      setCustomModel("");
+      onUpdate(item.id, { model: v });
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="block text-xs font-medium text-on-surface-variant mb-1">Brand</label>
+          <select
+            value={brandValue}
+            onChange={(e) => handleBrandChange(e.target.value)}
+            className="w-full px-3 py-2 rounded-lg bg-surface-container border border-primary/30 text-on-surface text-sm focus:outline-none focus:border-primary"
+          >
+            <option value="">— Brand —</option>
+            {KITE_BRANDS.map((b) => (
+              <option key={b} value={b}>{b}</option>
+            ))}
+            <option value={CUSTOM_VALUE}>Other…</option>
+          </select>
+          {brandValue === CUSTOM_VALUE && (
+            <input
+              type="text"
+              value={customBrand}
+              onChange={(e) => {
+                setCustomBrand(e.target.value);
+                onUpdate(item.id, { brand: e.target.value });
+              }}
+              placeholder="Brand name"
+              className="mt-1 w-full px-3 py-2 rounded-lg bg-surface-container border border-primary/30 text-on-surface text-sm placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary"
+            />
+          )}
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-on-surface-variant mb-1">Model</label>
+          <select
+            value={modelValue}
+            onChange={(e) => handleModelChange(e.target.value)}
+            disabled={!item.brand}
+            className="w-full px-3 py-2 rounded-lg bg-surface-container border border-primary/30 text-on-surface text-sm focus:outline-none focus:border-primary disabled:opacity-40"
+          >
+            <option value="">— Model —</option>
+            {models.map((m) => (
+              <option key={m} value={m}>{m}</option>
+            ))}
+            {item.brand && <option value={CUSTOM_VALUE}>Other…</option>}
+          </select>
+          {modelValue === CUSTOM_VALUE && (
+            <input
+              type="text"
+              value={customModel}
+              onChange={(e) => {
+                setCustomModel(e.target.value);
+                onUpdate(item.id, { model: e.target.value });
+              }}
+              placeholder="Model name"
+              className="mt-1 w-full px-3 py-2 rounded-lg bg-surface-container border border-primary/30 text-on-surface text-sm placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary"
+            />
+          )}
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="flex-1">
+          <label className="block text-xs font-medium text-on-surface-variant mb-1">Size</label>
+          <input
+            type="text"
+            value={item.size}
+            onChange={(e) => onUpdate(item.id, { size: e.target.value })}
+            placeholder="e.g. 9m"
+            className="w-full px-3 py-2 rounded-lg bg-surface-container border border-primary/30 text-on-surface text-sm placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary"
+          />
+        </div>
+        {showRemove && (
+          <button
+            type="button"
+            onClick={() => onRemove(item.id)}
+            aria-label="Remove kite"
+            className="mt-5 p-2 rounded-lg text-on-surface-variant hover:text-red-400 transition-colors"
+          >
+            <span className="material-symbols-outlined text-lg">delete</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StepQuiver({
+  gear,
+  onAdd,
+  onUpdate,
+  onRemove,
+}: {
+  gear: GearItem[];
+  onAdd: () => void;
+  onUpdate: (id: string, patch: Partial<GearItem>) => void;
+  onRemove: (id: string) => void;
+}) {
+  useEffect(() => {
+    if (gear.length === 0) onAdd();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const items = gear;
+
   return (
     <>
       <StepHeader
         title="Your kite quiver"
-        subtitle="Pick your brand and the sizes you fly."
+        subtitle="Add your kites — brand, model, and size."
       />
 
-      <div className="mb-4">
-        <label htmlFor="onb-brand" className="block text-sm font-medium text-on-surface mb-2">
-          Kite brand
-        </label>
-        <select
-          id="onb-brand"
-          value={brand}
-          onChange={(e) => onBrand(e.target.value)}
-          className="w-full px-4 py-3 rounded-xl bg-primary/10 border-2 border-primary/30 text-on-surface focus:outline-none focus:border-primary"
-        >
-          <option value="">— Pick brand —</option>
-          {KITE_BRANDS.map((b) => (
-            <option key={b} value={b}>
-              {b}
-            </option>
-          ))}
-          <option value="Other">Other…</option>
-        </select>
-        {brand === "Other" && (
-          <input
-            type="text"
-            placeholder="Type your brand"
-            onChange={(e) => onBrand(e.target.value)}
-            className="mt-2 w-full px-4 py-2.5 rounded-xl bg-primary/10 border-2 border-primary/30 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary text-sm"
-          />
+      <div className="space-y-3 max-h-[280px] overflow-y-auto pr-1">
+        {items.length === 0 ? (
+          <p className="text-sm text-on-surface-variant/60 text-center py-4">
+            No kites added yet.
+          </p>
+        ) : (
+          items.map((item) => (
+            <GearRow
+              key={item.id}
+              item={item}
+              onUpdate={onUpdate}
+              onRemove={onRemove}
+              showRemove={items.length > 1}
+            />
+          ))
         )}
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-on-surface mb-2">
-          Sizes you own
-        </label>
-        <div className="flex flex-wrap gap-2">
-          {KITE_SIZES.map((sz) => {
-            const active = selected.includes(sz);
-            return (
-              <button
-                key={sz}
-                type="button"
-                onClick={() => onToggle(sz)}
-                className={`px-4 py-2.5 rounded-xl border-2 text-sm font-semibold transition ${
-                  active
-                    ? "border-primary bg-primary/30 text-on-surface"
-                    : "border-primary/30 bg-primary/10 text-on-surface hover:border-primary/60 hover:bg-primary/15"
-                }`}
-              >
-                {sz}m
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <button
+        type="button"
+        onClick={onAdd}
+        className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed border-primary/30 text-sm text-on-surface-variant hover:border-primary/60 hover:text-on-surface transition"
+      >
+        <span className="material-symbols-outlined text-base">add</span>
+        Add kite
+      </button>
     </>
   );
 }
 
 function StepAirport({
   value,
-  error,
   onChange,
 }: {
   value: string;
-  error?: string;
-  onChange: (v: string) => void;
+  onChange: (iata: string) => void;
 }) {
   return (
     <>
       <StepHeader
         title="Home airport"
-        subtitle="The 3-letter IATA code you usually fly out of."
+        subtitle="Type your city or airport name."
       />
-      <input
-        type="text"
+      <AirportAutocomplete
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        maxLength={3}
-        autoComplete="off"
-        autoCapitalize="characters"
-        placeholder="AMS"
-        aria-label="Home airport IATA code"
-        className="w-full px-4 py-4 rounded-xl bg-primary/10 border-2 border-primary/30 text-on-surface text-center text-3xl font-bold tracking-[0.4em] uppercase placeholder:text-on-surface-variant/30 focus:outline-none focus:border-primary"
-        style={{ fontFeatureSettings: '"tnum"' }}
+        onChange={onChange}
+        placeholder="e.g. Amsterdam, Cape Town…"
+        autoFocus
+        className="w-full px-4 py-3 rounded-xl bg-primary/10 border-2 border-primary/30 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary"
       />
-      {error ? (
-        <p className="mt-2 text-xs text-red-400 text-center">{error}</p>
-      ) : (
-        <p className="mt-2 text-xs text-on-surface-variant/60 text-center">
-          e.g. AMS for Amsterdam, JFK for New York.
-        </p>
-      )}
+      <p className="mt-2 text-xs text-on-surface-variant/60 text-center">
+        Or type the 3-letter IATA code directly.
+      </p>
     </>
   );
 }

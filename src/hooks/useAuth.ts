@@ -11,16 +11,33 @@ export function useAuth() {
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    // Safety net: if getSession() rejects (network blip, Supabase 503,
+    // service-worker interception), still flip loading=false so the UI
+    // doesn't hang on the skeleton forever. The profile button rendering
+    // in top-nav depends on this resolving — otherwise the icon is gone.
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        setUser(session?.user ?? null);
+        setLoading(false);
+      })
+      .catch(() => {
+        setLoading(false);
+      });
+
+    // Hard timeout: even if getSession() never resolves AND never rejects
+    // (which has happened with stale GoTrue tokens), flip loading after 3s.
+    const fallbackId = setTimeout(() => setLoading(false), 3000);
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       setLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      clearTimeout(fallbackId);
+      subscription.unsubscribe();
+    };
   }, []);
 
   return { user, loading };
