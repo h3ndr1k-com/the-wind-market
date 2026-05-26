@@ -163,13 +163,23 @@ export function useProfile() {
   const authedUserRef = useRef<User | null>(null);
 
   // ─── Supabase write (debounced) ──────────────────────────────────────────
+  // CRITICAL: check the error on every upsert. RLS denials, expired sessions,
+  // and network failures all return `{ error }` instead of throwing — silent
+  // failures were the reason profiles weren't saving for the past few days.
   const scheduleSave = useCallback((p: UserProfile, userId: string) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
       const supabase = createBrowserSupabaseClient();
       const row = profileToRow(userId, p);
       if (!row.email && p.email) row.email = p.email;
-      await supabase.from("profiles").upsert(row, { onConflict: "user_id" });
+      const { error } = await supabase
+        .from("profiles")
+        .upsert(row, { onConflict: "user_id" });
+      if (error) {
+        console.error("[profile save] upsert failed:", error.message, error);
+        setNotice(`Save failed: ${error.message}. Try signing in again.`);
+        return;
+      }
       setSavedAt(Date.now());
     }, DEBOUNCE_MS);
   }, []);
@@ -415,7 +425,14 @@ export function useProfile() {
       supabase
         .from("profiles")
         .upsert(row, { onConflict: "user_id" })
-        .then(() => setSavedAt(Date.now()));
+        .then(({ error }) => {
+          if (error) {
+            console.error("[profile saveNow] upsert failed:", error.message, error);
+            setNotice(`Save failed: ${error.message}. Try signing in again.`);
+            return;
+          }
+          setSavedAt(Date.now());
+        });
     } else {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(profileRef.current));

@@ -18,6 +18,7 @@ const PUBLIC_ROUTES = [
   "/auth",
   "/login",
   "/welcome",
+  "/profile", // page itself renders a sign-in CTA when unauthed (no middleware redirect)
   "/gate",    // legacy — now redirects to /login, but exempt to avoid loops
   "/privacy",
   "/terms",

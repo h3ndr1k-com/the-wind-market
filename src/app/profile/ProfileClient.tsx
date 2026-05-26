@@ -62,6 +62,40 @@ export function ProfileClient() {
     );
   }
 
+  // Not signed in — show a focused sign-in CTA instead of an empty editable
+  // profile. Without this, an anon user landed on /profile and saw all the
+  // fields rendered but no indication they needed to sign in to persist them.
+  if (!user) {
+    return (
+      <>
+        <TopNav activeTab="profile" />
+        <main className="pt-24 pb-32 px-6 md:px-12 flex items-center justify-center min-h-[60vh]">
+          <div className="max-w-md w-full glass-card rounded-2xl p-8 text-center">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary/15 mb-4">
+              <span className="material-symbols-outlined text-primary text-3xl">account_circle</span>
+            </div>
+            <h1 className="text-2xl font-bold font-headline text-on-surface mb-2">
+              Sign in to see your profile
+            </h1>
+            <p className="text-sm text-on-surface-variant mb-6">
+              Your kite quiver, favorite spots, alerts, and home airport live with your account — accessible from any device by signing in with your email.
+            </p>
+            <a
+              href="/login"
+              className="inline-flex items-center justify-center w-full bg-primary text-on-primary font-semibold rounded-full py-3 transition-opacity hover:opacity-90"
+            >
+              Sign in with email
+            </a>
+            <p className="text-xs text-on-surface-variant/60 mt-4">
+              No password. We&apos;ll email you a 6-digit code.
+            </p>
+          </div>
+        </main>
+        <BottomNav />
+      </>
+    );
+  }
+
   return (
     <>
       <TopNav activeTab="profile" />
