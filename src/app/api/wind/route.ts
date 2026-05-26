@@ -51,7 +51,13 @@ export async function GET(request: Request) {
       }));
     });
 
-    return NextResponse.json({ forecasts: data });
+    return NextResponse.json({ forecasts: data }, {
+      headers: {
+        // Browser: serve from cache for 3 min, then revalidate in background.
+        // Vercel CDN: also caches — revalidate=1800 above handles edge TTL.
+        "Cache-Control": "public, max-age=180, stale-while-revalidate=1800",
+      },
+    });
   } catch (error) {
     console.error("Wind API error:", error instanceof Error ? error.message : "Unknown error");
     return NextResponse.json(

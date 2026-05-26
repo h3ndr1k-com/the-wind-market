@@ -7,6 +7,22 @@ import { HourlyWind } from "@/types";
 // passes more IDs than this, we chunk the request into parallel sub-fetches.
 const API_MAX_IDS_PER_REQUEST = 50;
 
+// Module-level SPA cache — survives client-side navigation within the same tab.
+// Key = comma-joined spot ID list. TTL = 5 minutes (wind doesn't change faster).
+// Avoids the full re-fetch every time the user navigates back to the home page.
+const SPA_CACHE_TTL_MS = 5 * 60 * 1000;
+const spaCache = new Map<string, { data: Map<string, HourlyWind[]>; fetchedAt: number }>();
+
+function getCached(key: string): Map<string, HourlyWind[]> | null {
+  const entry = spaCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.fetchedAt > SPA_CACHE_TTL_MS) {
+    spaCache.delete(key);
+    return null;
+  }
+  return entry.data;
+}
+
 function chunk<T>(arr: T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
@@ -44,24 +60,30 @@ async function fetchWindChunks(
  * Chunks transparently when ids.length > the per-request cap.
  */
 export function useWindData(spotIds: string[]) {
-  const [forecasts, setForecasts] = useState<Map<string, HourlyWind[]> | null>(null);
-  const [loading, setLoading] = useState(spotIds.length > 0);
-  const [error, setError] = useState<string | null>(null);
   const idsKey = spotIds.join(",");
+
+  // Seed state from the SPA cache so back-navigation is instant with no loader.
+  const [forecasts, setForecasts] = useState<Map<string, HourlyWind[]> | null>(
+    () => (idsKey ? getCached(idsKey) : null),
+  );
+  const [loading, setLoading] = useState(
+    () => spotIds.length > 0 && !getCached(idsKey),
+  );
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (spotIds.length === 0) return;
+    // Cache hit — data already in state; no fetch needed.
+    if (getCached(idsKey)) return;
 
     const signal = { cancelled: false };
-    // Reset loading + error at the start of every fetch. Genuine in-effect state
-    // resets are the documented exception to set-state-in-effect.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setError(null);
 
     fetchWindChunks(spotIds, signal)
       .then((map) => {
         if (signal.cancelled) return;
+        spaCache.set(idsKey, { data: map, fetchedAt: Date.now() });
         setForecasts(map);
       })
       .catch((err) => {
