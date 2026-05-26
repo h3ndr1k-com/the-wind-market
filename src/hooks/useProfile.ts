@@ -257,6 +257,19 @@ export function useProfile() {
     const supabase = createBrowserSupabaseClient();
     let cleanupRealtime: (() => void) | undefined;
 
+    // Safety net — if onAuthStateChange or the Supabase profile fetch hangs,
+    // unblock the UI after 3s with localStorage data so the page never gets
+    // stuck on the loading skeleton.
+    const mountedFallback = setTimeout(() => {
+      setMounted((prev) => {
+        if (prev) return prev;
+        const ls = readLocalProfile();
+        setProfileState(ls);
+        profileRef.current = ls;
+        return true;
+      });
+    }, 3000);
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       const user = session?.user ?? null;
       authedUserRef.current = user;
@@ -294,6 +307,7 @@ export function useProfile() {
     });
 
     return () => {
+      clearTimeout(mountedFallback);
       subscription.unsubscribe();
       cleanupRealtime?.();
       if (debounceRef.current) clearTimeout(debounceRef.current);
