@@ -17,6 +17,7 @@ const PUBLIC_ROUTES = [
   "/api/auth",
   "/auth",
   "/login",
+  "/welcome",
   "/gate",    // legacy — now redirects to /login, but exempt to avoid loops
   "/privacy",
   "/terms",

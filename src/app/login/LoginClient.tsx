@@ -1,14 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 const RESEND_COOLDOWN_S = 30;
 
 export function LoginClient({ error }: { error?: string }) {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
@@ -80,8 +78,9 @@ export function LoginClient({ error }: { error?: string }) {
         setFormError(authError.message);
         return;
       }
-      router.push("/profile");
-      router.refresh();
+      // Hard redirect so the middleware sees the fresh session cookies on the
+      // very next request — soft router.push can race with cookie propagation.
+      window.location.href = "/profile";
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong. Try again.");
     } finally {
