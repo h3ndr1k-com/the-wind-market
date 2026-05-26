@@ -127,6 +127,10 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
             outboundDepartTime: json.outboundDepartTime,
             carrier: json.carrier,
             carrierIata: json.carrierIata,
+            median90d: json.median90d ?? null,
+            sampleCount: json.sampleCount ?? 0,
+            isDeal: !!json.isDeal,
+            discountPct: json.discountPct ?? 0,
           };
         }
         commit(key, price);

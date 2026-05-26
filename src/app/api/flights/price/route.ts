@@ -9,6 +9,34 @@ import { z } from "zod";
 import { checkRateLimit } from "@/lib/flight-rate-limiter";
 import { fetchCheapestPrice } from "@/lib/flight-api";
 import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
+import { getRollingMedian, isDeal as isDealFn } from "@/lib/flight-price-history";
+
+// Server-side rolling-median lookup. Returns the deal-detection trio
+// (median90d, sampleCount, isDeal, discountPct) for the route, or all
+// zeros/false when the table has insufficient data. Never throws — a
+// median lookup failure should not 503 the price endpoint.
+async function dealInfoFor(
+  origin: string,
+  destination: string,
+  amount: number,
+): Promise<{
+  median90d: number | null;
+  sampleCount: number;
+  isDeal: boolean;
+  discountPct: number;
+}> {
+  try {
+    const { median, sampleCount } = await getRollingMedian(origin, destination, 90);
+    const flagged = isDealFn(amount, median, sampleCount);
+    const discountPct =
+      median != null && median > 0 && amount > 0
+        ? Math.max(0, Math.round(((median - amount) / median) * 100))
+        : 0;
+    return { median90d: median, sampleCount, isDeal: flagged, discountPct };
+  } catch {
+    return { median90d: null, sampleCount: 0, isDeal: false, discountPct: 0 };
+  }
+}
 
 // Same format as flight-api.ts. Inlined to keep the helper there private.
 function buildPriceRouteSkyscannerUrl(
@@ -101,6 +129,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     // anyway, and on a warm instance L1 is still cheaper than the next call).
     const l2 = await getCachedPrice(routeKeyInput);
     if (l2) {
+      const deal = await dealInfoFor(origin, destination, parseFloat(l2.amount));
       return NextResponse.json(
         {
           amount: l2.amount,
@@ -113,6 +142,7 @@ export async function GET(request: Request): Promise<NextResponse> {
           carrierIata: l2.carrierIata,
           cachedAt: new Date().toISOString(),
           stale: false,
+          ...deal,
         },
         { status: 200 }
       );
@@ -156,6 +186,11 @@ export async function GET(request: Request): Promise<NextResponse> {
 
     // 5. Return successful response — shape matches ROUTE-06
     // reason is included when the price is from mock data (LAUNCH-03 badge trigger)
+    // Mock prices skip the deal lookup (median computed over real fetches only).
+    const deal =
+      reason === "mock"
+        ? { median90d: null, sampleCount: 0, isDeal: false, discountPct: 0 }
+        : await dealInfoFor(origin, destination, parseFloat(price.amount));
     return NextResponse.json(
       {
         amount: price.amount,
@@ -168,6 +203,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         carrierIata: price.carrierIata,
         cachedAt,
         stale,
+        ...deal,
         ...(reason === "mock" ? { reason: "mock" } : {}),
       },
       { status: 200 }

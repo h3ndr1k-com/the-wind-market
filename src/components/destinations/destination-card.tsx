@@ -131,9 +131,20 @@ export function DestinationCard({
     currency: price?.currency,
   });
 
-  const deal = price
-    ? classifyDeal(parseFloat(price.amount), quartiles, price.currency)
-    : { tier: "normal" as const, discountPct: 0 };
+  // Deal-tier badge: prefer the live 90-day rolling-median signal from
+  // /api/flights/price (price.isDeal/discountPct) when present. Falls back
+  // to the legacy Amadeus quartile classifier for routes the median doesn't
+  // cover (<5 historical observations). Amadeus signup is closed for new
+  // developers so the fallback returns "normal" in practice — the live
+  // signal carries the badge now.
+  const deal: { tier: "steal" | "deal" | "good" | "normal"; discountPct: number } = price
+    ? price.isDeal
+      ? {
+          tier: (price.discountPct ?? 0) >= 40 ? "steal" : "deal",
+          discountPct: price.discountPct ?? 0,
+        }
+      : classifyDeal(parseFloat(price.amount), quartiles, price.currency)
+    : { tier: "normal", discountPct: 0 };
 
   const computedRidePct = useMemo(
     () => kiteableHoursPct(best.forecast, 12),

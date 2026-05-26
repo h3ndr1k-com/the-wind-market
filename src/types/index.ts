@@ -283,6 +283,15 @@ export interface FlightPrice {
   outboundDepartTime?: string;        // ISO timestamp of first segment departure
   carrier?: string;                   // marketing carrier name, e.g. "Air Canada"
   carrierIata?: string;               // 2-letter IATA, e.g. "AC"
+  // Rolling 90-day median + outlier classification for this exact route.
+  // Populated server-side by /api/flights/price from `flight_price_history`.
+  // Drives the "Best Deal" sort on /deals — see DealsClient bestPrice
+  // comparator. All four fields are optional; absent on routes with <5
+  // historical observations or when the median lookup failed.
+  median90d?: number | null;          // amount in same currency as `amount`
+  sampleCount?: number;               // # observations in 90-day window
+  isDeal?: boolean;                   // price <= 70% of median AND samples >= 5
+  discountPct?: number;               // (median - amount) / median * 100, rounded
 }
 
 export interface FlightPriceQuery {

@@ -104,6 +104,10 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
             outboundDepartTime: json.outboundDepartTime,
             carrier: json.carrier,
             carrierIata: json.carrierIata,
+            median90d: json.median90d ?? null,
+            sampleCount: json.sampleCount ?? 0,
+            isDeal: !!json.isDeal,
+            discountPct: json.discountPct ?? 0,
           });
           setUnavailable(false);
           setUnavailableDeepLink(null);
