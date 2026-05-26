@@ -82,18 +82,35 @@ export function HomeClient({ spots }: HomeClientProps) {
   // RankedSpot[] only — RoiLeaderboard and TrendingSpots both expect the
   // wind-wrapped shape. Empty until live forecasts arrive (skeleton renders).
   // Uses rankSpotsForWindow over a 14-day horizon (Open-Meteo's full window)
-  // so kiteableDaysPct flows into the Wind Value score — without it, the
-  // function falls back to a wind-speed curve and trending spots can show
-  // 5★ while the spot page shows 3.3★ for the same location. Threshold 15 kt
-  // matches the spot page default.
+  // Two-phase ranked list:
+  //   Phase 1 (instant): synthetic RankedSpots built from meanWindKtsByMonth
+  //     so TrendingSpots renders immediately without waiting for the network.
+  //     calculateWindValueScore falls back to windSpeedToStars when
+  //     kiteableDaysPct is undefined, so the stars are reasonable estimates.
+  //   Phase 2 (live): once /api/wind resolves, rankSpotsForWindow replaces
+  //     the estimates with real kiteableDaysPct / forecast data.
   const rankedSpots = useMemo<RankedSpot[]>(() => {
-    if (!forecasts) return [];
+    const idx = targetMonth - 1;
+    if (!forecasts) {
+      // Phase 1 — climatology estimates, no API call needed.
+      return climatologyRanked.slice(0, TOP_N_LIVE).map((spot) => ({
+        spot,
+        windScore: spot.kiteableHoursByMonth?.[idx] ?? 0,
+        proximityScore: 0,
+        compositeScore: spot.kiteableHoursByMonth?.[idx] ?? 0,
+        avgWindSpeedKts: spot.meanWindKtsByMonth?.[idx] ?? 0,
+        peakWindSpeedKts: (spot.meanWindKtsByMonth?.[idx] ?? 0) * 1.35,
+        dominantDirection: 225,
+        forecast: [],
+      }));
+    }
+    // Phase 2 — live forecast. kiteableDaysPct + real wind scores.
     const top = climatologyRanked.slice(0, TOP_N_LIVE);
     const now = new Date();
     const end = new Date(now);
     end.setDate(end.getDate() + 14);
     return rankSpotsForWindow(top, forecasts, now, end, location, 15, sportMode);
-  }, [climatologyRanked, forecasts, location, sportMode]);
+  }, [climatologyRanked, forecasts, location, sportMode, targetMonth]);
 
   const trendingSpots = rankedSpots.slice(0, 20);
 
@@ -122,7 +139,7 @@ export function HomeClient({ spots }: HomeClientProps) {
 
         <TrendingSpots
           spots={trendingSpots}
-          loading={loading}
+          loading={false}
           origin={origin}
         />
         <ClimatologyExplorer spots={spots} />
