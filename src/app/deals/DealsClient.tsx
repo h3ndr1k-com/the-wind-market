@@ -1611,7 +1611,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     injectedPrice={injected}
                     inBatch={!!origin}
                     ridePctOverride={pct}
-                    flexBadge={`${opt.monthName} ${opt.year}`}
                   />
                 );
               })
@@ -1633,10 +1632,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 const injected = k && liftedPrices.has(k)
                   ? liftedPrices.get(k) ?? null
                   : undefined;
-                const flexWin = flexWindowByDestination.get(ranked.destination.id);
-                const flexBadge = flexWin
-                  ? `Best in ${flexWin.monthName} ${flexWin.year}`
-                  : null;
                 return (
                   <DestinationCard
                     key={ranked.destination.id}
@@ -1651,7 +1646,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     injectedPrice={injected}
                     inBatch={!!origin}
                     ridePctOverride={ridePctOf(ranked.best)}
-                    flexBadge={flexBadge}
                   />
                 );
               })

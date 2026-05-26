@@ -45,11 +45,6 @@ interface DestinationCardProps {
   // priceRoutes effect in DealsClient — this is what flipped the page from
   // "7 priced, 3 stuck on Skyscanner fallback" to "all 10 resolve".
   inBatch?: boolean;
-  // Flex-mode signal: when set, renders a "Best in <Month> <Year>" pill
-  // under the title to explain why each card shows different dates. Null
-  // in fixed-dates mode — the page header already shows the trip window
-  // there, so the per-card pill would be noise.
-  flexBadge?: string | null;
 }
 
 function formatDateRange(
@@ -93,7 +88,6 @@ export function DestinationCard({
   ridePctOverride,
   injectedPrice,
   inBatch = false,
-  flexBadge = null,
 }: DestinationCardProps) {
 
   const { destination, best, spots, hasTransfer, spotCount } = ranked;
@@ -256,11 +250,6 @@ export function DestinationCard({
                       {constituentLabel}
                     </span>
                   </>
-                )}
-                {flexBadge && (
-                  <span className="text-[10px] uppercase tracking-widest font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                    {flexBadge}
-                  </span>
                 )}
               </div>
             </div>
