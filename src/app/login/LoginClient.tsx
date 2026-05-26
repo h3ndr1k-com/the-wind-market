@@ -42,6 +42,7 @@ export function LoginClient({ error }: { error?: string }) {
       const { error: authError } = await supabase.auth.signInWithOtp({
         email,
         options: {
+          // Supabase requires this origin in Auth > URL Config > Redirect URLs
           emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
       });

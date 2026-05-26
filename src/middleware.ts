@@ -14,6 +14,7 @@ const PUBLIC_ROUTES = [
   "/api/flights",
   "/api/alerts",
   "/api/cron",
+  "/api/auth",
   "/auth",
   "/login",
   "/gate",    // legacy — now redirects to /login, but exempt to avoid loops
