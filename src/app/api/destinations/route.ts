@@ -125,6 +125,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
               destination: dest,
               depart: fromIso,
               returnDate: toIso,
+              // Match the warm-prices cron — it stores in USD. The /deals page
+              // (which fetches per-user-currency via /api/flights/price) bypasses
+              // this endpoint entirely.
+              currency: "USD",
             }),
             getRollingMedian(q.origin!, dest, 90),
           ]);

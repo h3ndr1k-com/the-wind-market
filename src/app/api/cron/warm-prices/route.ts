@@ -274,6 +274,7 @@ async function sortByLeastRecentlyWarmed(
         destination: r.destination,
         depart: r.depart,
         returnDate: r.returnDate,
+        currency: "USD",
       }),
     );
     // Single round-trip — fetch fetched_at for all candidate keys.
@@ -296,12 +297,14 @@ async function sortByLeastRecentlyWarmed(
         destination: a.destination,
         depart: a.depart,
         returnDate: a.returnDate,
+        currency: "USD",
       });
       const bk = routeKey({
         origin: b.origin,
         destination: b.destination,
         depart: b.depart,
         returnDate: b.returnDate,
+        currency: "USD",
       });
       const aTime = recencyMap.get(ak) ?? 0;
       const bTime = recencyMap.get(bk) ?? 0;
@@ -380,6 +383,8 @@ async function handle(request: NextRequest): Promise<NextResponse> {
           destination: route.destination,
           depart: route.depart,
           returnDate: route.returnDate,
+          // Cron always warms in USD — must be in the key so reads in USD hit.
+          currency: "USD",
         };
         await setCachedPrice(key, result.price);
         succeeded += 1;

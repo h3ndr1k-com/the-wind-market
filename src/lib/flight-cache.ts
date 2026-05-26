@@ -17,6 +17,10 @@ export interface RouteKey {
   destination: string;
   depart: string;
   returnDate?: string;
+  // Currency MUST be part of the key — otherwise the first request for a route
+  // locks in its currency for every subsequent reader, even if they asked for
+  // a different one. Symptom on /deals: one card shows C$, the next shows $.
+  currency?: string;
 }
 
 const TTL_MS = 24 * 60 * 60 * 1000;
@@ -28,6 +32,7 @@ export function routeKey(r: RouteKey): string {
     r.destination.toUpperCase(),
     r.depart,
     r.returnDate ?? "OW",
+    (r.currency ?? "EUR").toUpperCase(),
   ].join("|");
 }
 

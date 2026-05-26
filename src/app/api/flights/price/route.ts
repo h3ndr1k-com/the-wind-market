@@ -122,6 +122,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       destination,
       depart,
       returnDate,
+      currency,
     };
 
     // L2 read-through (skipped naturally if L1 already hit upstream — we

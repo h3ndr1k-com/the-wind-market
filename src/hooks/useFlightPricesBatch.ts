@@ -17,13 +17,61 @@ export function routeKey(r: Pick<PriceRoute, "origin" | "destination" | "depart"
   return `${r.origin.toUpperCase()}:${r.destination.toUpperCase()}:${r.depart}`;
 }
 
+// Module-level SPA cache — survives client-side navigation within the same tab.
+// Without this, every /deals visit re-fetches the same ~30 routes (cards "flick
+// through" while the batch worker pool drains). 10min TTL matches the server
+// L1 cache window — if it's stale here, the server L2 will still serve it.
+//
+// Key includes currency + return + adults because all of those flip the price.
+const SPA_PRICE_TTL_MS = 10 * 60 * 1000;
+const spaPriceCache = new Map<string, { value: FlightPrice | null; cachedAt: number }>();
+
+function spaCacheKey(r: PriceRoute, currency: string): string {
+  return [
+    r.origin.toUpperCase(),
+    r.destination.toUpperCase(),
+    r.depart,
+    r.returnDate ?? "",
+    r.adults ?? 1,
+    (r.currency ?? currency).toUpperCase(),
+  ].join("|");
+}
+
+function readSpaCache(key: string): FlightPrice | null | undefined {
+  const entry = spaPriceCache.get(key);
+  if (!entry) return undefined;
+  if (Date.now() - entry.cachedAt > SPA_PRICE_TTL_MS) {
+    spaPriceCache.delete(key);
+    return undefined;
+  }
+  return entry.value;
+}
+
+function writeSpaCache(key: string, value: FlightPrice | null) {
+  spaPriceCache.set(key, { value, cachedAt: Date.now() });
+}
+
 interface UseFlightPricesBatchResult {
   prices: Map<string, FlightPrice | null>;
   loading: boolean;
 }
 
 export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatchResult {
-  const [prices, setPrices] = useState<Map<string, FlightPrice | null>>(new Map());
+  const { currency: resolvedCurrency } = useCurrency();
+
+  // Seed initial state from the SPA cache so re-navigating to /deals shows
+  // cards instantly with no loader flicker. Only seeds keys present in the
+  // requested route set so the map stays bounded.
+  const seedFromCache = (): Map<string, FlightPrice | null> => {
+    const m = new Map<string, FlightPrice | null>();
+    for (const r of routes) {
+      const cached = readSpaCache(spaCacheKey(r, resolvedCurrency));
+      if (cached !== undefined) m.set(routeKey(r), cached);
+    }
+    return m;
+  };
+
+  const [prices, setPrices] = useState<Map<string, FlightPrice | null>>(seedFromCache);
   const [pending, setPending] = useState(0);
   const lastKeyRef = useRef<string>("");
   // Mirror of `prices` accessible inside effects/workers without re-running on
@@ -35,7 +83,6 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
   // re-queuing a route the old (cancelled-but-still-resolving) batch is
   // already working on.
   const inFlightRef = useRef<Set<string>>(new Set());
-  const { currency: resolvedCurrency } = useCurrency();
 
   // The routes array changes identity on every render. Build a stable key
   // from the routes contents so we only refetch when something material
@@ -56,14 +103,26 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
       return;
     }
 
-    // Dedupe against already-resolved routes (pricesRef) and routes the previous
-    // (possibly-cancelled-but-still-resolving) batch is already fetching
-    // (inFlightRef). Without this, every sort shuffle re-queued the same 30
-    // routes and tripped the 120/min rate limiter.
-    const queue: PriceRoute[] = routes.filter((r) => {
+    // Dedupe against already-resolved routes (pricesRef), in-flight fetches
+    // (inFlightRef), and the SPA cache (cross-navigation). The SPA hit is
+    // also written back to pricesRef so the UI can render immediately.
+    const queue: PriceRoute[] = [];
+    for (const r of routes) {
       const k = routeKey(r);
-      return !pricesRef.current.has(k) && !inFlightRef.current.has(k);
-    });
+      if (pricesRef.current.has(k) || inFlightRef.current.has(k)) continue;
+
+      const cached = readSpaCache(spaCacheKey(r, resolvedCurrency));
+      if (cached !== undefined) {
+        const next = new Map(pricesRef.current);
+        next.set(k, cached);
+        pricesRef.current = next;
+        // Schedule a single setPrices below after the loop completes.
+        continue;
+      }
+      queue.push(r);
+    }
+    // Flush any SPA-cache reads into React state in one go.
+    if (pricesRef.current !== prices) setPrices(pricesRef.current);
 
     if (queue.length === 0) {
       setPending(inFlightRef.current.size);
@@ -82,11 +141,13 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
     // the next effect's dedup filter saw the old map and re-queued routes
     // whose setPrices was still in React's update queue. Symptom on /deals:
     // AUA fetched 5x in 20s.
-    const commit = (key: string, value: FlightPrice | null) => {
+    const commit = (key: string, value: FlightPrice | null, route: PriceRoute) => {
       const next = new Map(pricesRef.current);
       next.set(key, value);
       pricesRef.current = next;
       setPrices(next);
+      // Persist into the module-level cache so back-navigation is instant.
+      writeSpaCache(spaCacheKey(route, resolvedCurrency), value);
     };
 
     const processRoute = async (r: PriceRoute) => {
@@ -94,7 +155,7 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
       inFlightRef.current.add(key);
       try {
         if (!r.origin || !r.destination || !r.depart) {
-          commit(key, null);
+          commit(key, null, r);
           return;
         }
         const url = new URL("/api/flights/price", window.location.origin);
@@ -133,9 +194,9 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
             discountPct: json.discountPct ?? 0,
           };
         }
-        commit(key, price);
+        commit(key, price, r);
       } catch {
-        commit(key, null);
+        commit(key, null, r);
       } finally {
         inFlightRef.current.delete(key);
         setPending((n) => Math.max(0, n - 1));
