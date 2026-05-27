@@ -364,7 +364,47 @@ export function useProfile() {
       });
     }, 3000);
 
+    // Resolve the initial user once at mount, mirroring useAuth's pattern.
+    // Browser supabase client can fail to read the session from cookies in
+    // privacy browsers (Brave) or under race conditions during sign-in flow.
+    // In those cases `onAuthStateChange` would fire INITIAL_SESSION with
+    // user=null, useProfile would treat the user as anonymous, and every
+    // "Save" would land in localStorage instead of Supabase — exactly the
+    // failure mode where you signed in, saved everything, and the profiles
+    // table stayed empty.
+    //
+    // /api/auth/me validates the session server-side via HTTP cookies
+    // (which middleware can always read), so it works regardless of what
+    // the browser client can see.
+    async function resolveInitialUser(): Promise<User | null> {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) return session.user;
+      } catch {}
+      try {
+        const res = await fetch("/api/auth/me");
+        const { user: serverUser } = await res.json();
+        return (serverUser as User | null) ?? null;
+      } catch {
+        return null;
+      }
+    }
+
+    (async () => {
+      const user = await resolveInitialUser();
+      if (!user) return; // SIGNED_OUT path handled by the onAuthStateChange listener below
+      authedUserRef.current = user;
+      await loadAuthedProfile(user);
+      cleanupRealtime = subscribeRealtime(user.id);
+    })();
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      // INITIAL_SESSION is owned by resolveInitialUser above (with server
+      // fallback). Skipping here prevents a race where INITIAL_SESSION fires
+      // with user=null in a privacy browser and wipes out a profile we just
+      // loaded via /api/auth/me.
+      if (event === "INITIAL_SESSION") return;
+
       const user = session?.user ?? null;
       authedUserRef.current = user;
 
