@@ -122,9 +122,15 @@ function SpotCard({ spot, month, index, windUnit }: SpotCardProps) {
   const sparklineValues =
     spot.kiteableHoursByMonth ?? spot.meanWindKtsByMonth ?? [];
 
+  // Carry the user-selected month (0-indexed) into the destination/spot URL
+  // so the landing page can highlight the right month on the WindProfileChart
+  // and surface "Best Windows in [Month]" — closes the loop between
+  // homepage month selection and weekly windows.
+  const spotHref = `/spots/${spot.id}?month=${month - 1}`;
+
   return (
     <Link
-      href={`/spots/${spot.id}`}
+      href={spotHref}
       className="spotlight-hover glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
     >
       <div className="relative h-36 w-full bg-surface-container-low">
@@ -270,8 +276,10 @@ function CountryCard({ entry, month, windUnit, index }: CountryCardProps) {
     <Link
       // /deals supports a country-scoped destination filter via dest_type +
       // dest params (see DealsClient.tsx line ~114). Funnels users into the
-      // existing flow rather than a new route.
-      href={`/deals?dest_type=country&dest=${encodeURIComponent(entry.country)}`}
+      // existing flow rather than a new route. `month` param is threaded
+      // through so downstream cards (and any /destinations/[id] direct
+      // links) can highlight the selected month.
+      href={`/deals?dest_type=country&dest=${encodeURIComponent(entry.country)}&month=${month - 1}`}
       className="spotlight-hover glass-card rounded-2xl p-5 group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col gap-4"
     >
       <div className="flex items-start justify-between gap-3">

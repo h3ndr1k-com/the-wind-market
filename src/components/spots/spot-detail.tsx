@@ -9,12 +9,33 @@ import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import { calculateWindValueScore, groupForecastByDay, isDayKiteable, KITEABLE_MIN_PCT } from "@/lib/scoring";
+import {
+  calculateWindValueScore,
+  enumerateWeeklyWindowsForSpot,
+  groupForecastByDay,
+  isDayKiteable,
+  KITEABLE_MIN_PCT,
+} from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
+import { useCurrency } from "@/hooks/useCurrency";
+import { DateOptimizer } from "@/components/deals/date-optimizer";
 import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
 import { WindRose } from "@/components/spots/wind-rose";
 import { SpotMap } from "@/components/spots/spot-map";
 import { ForecastTable } from "@/components/spots/forecast-table";
+import { WindProfileChart } from "@/components/spots/wind-profile-chart";
+
+const MONTH_NAMES_FULL = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+function shortDate(iso: string): string {
+  return new Date(iso + "T00:00:00").toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+}
 import { SportToggle } from "@/components/ui/sport-toggle";
 import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -41,10 +62,57 @@ const MONTH_NAMES_SHORT = [
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-function getBestSeasonLabel(spot: KiteSpot): string {
-  const months = spot.bestMonths.sort((a, b) => a - b);
+// Derive the set of "best" months from kiteable hours/day. Threshold is
+// max(4 absolute, 75% of peak) — absolute floor catches genuinely low-wind
+// spots, relative floor catches the seasonal trough at high-wind spots
+// (Cozumel peaks at 9.3h with an Aug-Sep dip to 6.0; without the relative
+// gate the label would claim year-round wind).
+function deriveBestMonthsFromClimatology(hoursByMonth: number[]): number[] {
+  const peak = Math.max(...hoursByMonth);
+  if (peak <= 0) return [];
+  const threshold = Math.max(4, peak * 0.75);
+  const months: number[] = [];
+  for (let i = 0; i < hoursByMonth.length; i++) {
+    if (hoursByMonth[i] >= threshold) months.push(i + 1);
+  }
+  return months;
+}
+
+// Render 1-indexed months as range groups so gaps are visible. Example:
+// [1,2,3,4,5,6,7,10,11,12] → "Jan - Jul, Oct - Dec" rather than "Jan - Dec".
+function formatMonthRanges(months: number[]): string {
   if (months.length === 0) return "Year-round";
-  return `${MONTH_NAMES_SHORT[months[0] - 1]} - ${MONTH_NAMES_SHORT[months[months.length - 1] - 1]}`;
+  if (months.length === 12) return "Year-round";
+  const sorted = [...months].sort((a, b) => a - b);
+  const ranges: [number, number][] = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === prev + 1) {
+      prev = sorted[i];
+    } else {
+      ranges.push([start, prev]);
+      start = sorted[i];
+      prev = sorted[i];
+    }
+  }
+  ranges.push([start, prev]);
+  const short = (m: number) => MONTH_NAMES_SHORT[m - 1];
+  return ranges
+    .map(([a, b]) => (a === b ? short(a) : `${short(a)} - ${short(b)}`))
+    .join(", ");
+}
+
+function getBestSeasonLabel(spot: KiteSpot): string {
+  // Prefer kiteableHoursByMonth (the chart's source) over the spot.bestMonths
+  // field — single source of truth means the top-card label and the Wind by
+  // Month chart cannot drift apart. Falls back to the curated field only
+  // when climatology is missing.
+  const sourceMonths =
+    spot.kiteableHoursByMonth && spot.kiteableHoursByMonth.length === 12
+      ? deriveBestMonthsFromClimatology(spot.kiteableHoursByMonth)
+      : [...spot.bestMonths];
+  return formatMonthRanges(sourceMonths);
 }
 
 // Used when price is unavailable but origin + dates are known (UI-06)
@@ -538,6 +606,141 @@ function BestSeasonTile({ spot, hourly }: BestSeasonTileProps) {
   );
 }
 
+// ---- MonthPanel -------------------------------------------------------------
+// Renders the Wind by Month chart and (when ?month=X is in the URL) the
+// "Best Windows in [Month]" panel below it. Suspense-wrapped because
+// useSearchParams bails the page out of static rendering otherwise.
+interface MonthPanelProps {
+  spot: KiteSpot;
+}
+
+function MonthPanelContent({ spot }: MonthPanelProps) {
+  const searchParams = useSearchParams();
+  const { origin: profileOrigin } = useOriginAirport();
+  const { currency } = useCurrency();
+
+  const monthParam = searchParams.get("month");
+  const monthIdx = (() => {
+    if (monthParam == null) return null;
+    const n = Number(monthParam);
+    return Number.isInteger(n) && n >= 0 && n <= 11 ? n : null;
+  })();
+
+  const urlOrigin = searchParams.get("origin") ?? "";
+  const effectiveOrigin = (urlOrigin || profileOrigin || "").toUpperCase();
+
+  const monthWindows = useMemo(() => {
+    if (monthIdx == null) return [];
+    return enumerateWeeklyWindowsForSpot(spot, 180, 7, 1, new Set([monthIdx]));
+  }, [spot, monthIdx]);
+
+  if (!spot.kiteableHoursByMonth) return null;
+
+  return (
+    <>
+      <section>
+        <div className="flex items-center gap-3 mb-4">
+          <span className="material-symbols-outlined text-primary">insights</span>
+          <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
+            {monthIdx != null
+              ? `When to go in ${MONTH_NAMES_FULL[monthIdx]}`
+              : "Wind by Month"}
+          </h3>
+        </div>
+        <WindProfileChart
+          kiteableHoursByMonth={spot.kiteableHoursByMonth}
+          highlightMonthIdx={monthIdx ?? new Date().getMonth()}
+        />
+      </section>
+
+      {monthIdx != null && monthWindows.length > 0 && (
+        <section className="mt-6">
+          <div className="flex items-center gap-3 mb-3">
+            <span className="material-symbols-outlined text-primary">tune</span>
+            <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
+              Best Windows in {MONTH_NAMES_FULL[monthIdx]}
+            </h3>
+          </div>
+          {effectiveOrigin ? (
+            <DateOptimizer
+              spot={spot}
+              tripLenDays={7}
+              origin={effectiveOrigin}
+              currency={currency}
+              allowedMonthIdx={monthIdx}
+            />
+          ) : (
+            <div className="flex flex-col gap-2">
+              {monthWindows.map((w) => (
+                <div
+                  key={w.departISO}
+                  className="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-surface-container-low border border-outline-variant/20"
+                >
+                  <div className="min-w-[120px]">
+                    <div className="text-sm font-bold text-on-surface tabular-nums">
+                      {shortDate(w.departISO)} – {shortDate(w.returnISO)}
+                    </div>
+                    <div className="text-[10px] uppercase tracking-widest text-on-surface-variant">
+                      {w.monthName}
+                    </div>
+                  </div>
+                  <div className="flex-1 flex items-center gap-2 min-w-[140px]">
+                    <div className="flex-1 h-1.5 bg-surface-container-high rounded-full overflow-hidden min-w-[40px]">
+                      <div
+                        className="h-full bg-primary rounded-full"
+                        style={{
+                          width: `${Math.max(3, Math.min(100, (w.hoursPerDay / 10) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <span className="text-xs font-medium text-on-surface-variant tabular-nums whitespace-nowrap">
+                      {w.hoursPerDay.toFixed(1)}h/day
+                    </span>
+                  </div>
+                </div>
+              ))}
+              <a
+                href="/profile"
+                className="self-start mt-2 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary text-[11px] font-bold tracking-widest uppercase hover:bg-primary/20 transition-colors"
+              >
+                Set your origin to see prices →
+              </a>
+            </div>
+          )}
+          <p className="text-[11px] text-on-surface-variant/70 mt-3">
+            Wind data: 5-yr avg, ≥15 kts. Prices: single adult economy.
+          </p>
+        </section>
+      )}
+    </>
+  );
+}
+
+function MonthPanel({ spot }: MonthPanelProps) {
+  if (!spot.kiteableHoursByMonth) return null;
+  // Fallback while useSearchParams resolves: chart-only with current month
+  // highlight. Matches the Phase 1 behavior so the static prerender is stable.
+  const fallback = (
+    <section>
+      <div className="flex items-center gap-3 mb-4">
+        <span className="material-symbols-outlined text-primary">insights</span>
+        <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
+          Wind by Month
+        </h3>
+      </div>
+      <WindProfileChart
+        kiteableHoursByMonth={spot.kiteableHoursByMonth}
+        highlightMonthIdx={new Date().getMonth()}
+      />
+    </section>
+  );
+  return (
+    <Suspense fallback={fallback}>
+      <MonthPanelContent spot={spot} />
+    </Suspense>
+  );
+}
+
 // ---- SpotDetail main component ----------------------------------------------
 export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
   useEffect(() => {
@@ -896,6 +1099,13 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             </div>
             <ForecastTable hourly={hourly} sportMode={sportMode} />
           </section>
+
+          {/* Wind by Month chart + month-context "Best Windows" panel.
+              MonthPanel reads ?month= from URL: if present, the chart
+              highlights that month and a priced weekly-windows panel
+              renders below. Suspense-wrapped to preserve static prerender. */}
+          <MonthPanel spot={spot} />
+
 
           {/* Description + local notes */}
           {(spot.description || SPOT_LOCAL_NOTES[spot.id]) && (

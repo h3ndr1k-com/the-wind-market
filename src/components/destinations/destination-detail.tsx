@@ -17,7 +17,26 @@ import { getSpotImage } from "@/lib/spot-images";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { DirectionRecommender } from "@/components/destinations/direction-recommender";
-import { kiteableHoursPct } from "@/lib/scoring";
+import { WindProfileChart } from "@/components/spots/wind-profile-chart";
+import { DateOptimizer } from "@/components/deals/date-optimizer";
+import {
+  enumerateWeeklyWindowsForSpot,
+  kiteableHoursPct,
+} from "@/lib/scoring";
+import { useOriginAirport } from "@/hooks/useOriginAirport";
+import { useCurrency } from "@/hooks/useCurrency";
+
+const MONTH_NAMES_FULL = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+function shortDate(iso: string): string {
+  return new Date(iso + "T00:00:00").toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+}
 
 interface DestinationDetailProps {
   destination: Destination;
@@ -51,6 +70,24 @@ export function DestinationDetail({
   const returnStr = searchParams.get("return") ?? "";
   const originStr = searchParams.get("origin") ?? "";
 
+  // `?month=5` (0-indexed: 5 = June) opens the "Best Windows in [Month]"
+  // panel. Out-of-range or non-numeric values silently fall back to no
+  // panel — defensive because this param flows in from external links and
+  // we'd rather hide the section than crash on bad input.
+  const monthParam = searchParams.get("month");
+  const monthIdx = (() => {
+    if (monthParam == null) return null;
+    const n = Number(monthParam);
+    return Number.isInteger(n) && n >= 0 && n <= 11 ? n : null;
+  })();
+
+  const { origin: profileOrigin } = useOriginAirport();
+  const { currency } = useCurrency();
+  // URL origin wins (deep links carry intent); fall back to the user's
+  // configured home airport. Empty string means "no origin known" —
+  // the panel switches to its wind-only fallback in that case.
+  const effectiveOrigin = (originStr || profileOrigin || "").toUpperCase();
+
   const commercialAirport = representativeAirport(destination);
   const transferLine = transferSummary(destination);
   const flag = countryToFlag(destination.country);
@@ -66,6 +103,36 @@ export function DestinationDetail({
   const transferSpot = destination.spots.find((s) => s.transfer != null);
 
   const directionDataAvailable = hasAnyDirectionData(destination);
+
+  // Pick the spot whose climatology profile best represents this destination —
+  // highest annual sum of kiteable-hours/day. Falls back to the hero spot if
+  // no constituent has climatology data.
+  const seasonalitySpot = useMemo(() => {
+    const withProfile = destination.spots.filter(
+      (s) => s.kiteableHoursByMonth && s.kiteableHoursByMonth.length === 12,
+    );
+    if (withProfile.length === 0) return null;
+    return withProfile.reduce((best, s) => {
+      const sum = (arr?: number[]) => (arr ?? []).reduce((a, b) => a + b, 0);
+      return sum(s.kiteableHoursByMonth) > sum(best.kiteableHoursByMonth)
+        ? s
+        : best;
+    });
+  }, [destination.spots]);
+
+  // Wind-only fallback list for when month is selected but no origin is
+  // configured. Same enumerator as DateOptimizer so the windows line up
+  // when the user later sets their origin — no surprises.
+  const monthWindows = useMemo(() => {
+    if (monthIdx == null || !seasonalitySpot) return [];
+    return enumerateWeeklyWindowsForSpot(
+      seasonalitySpot,
+      180,
+      7,
+      1,
+      new Set([monthIdx]),
+    );
+  }, [seasonalitySpot, monthIdx]);
 
   // Per-spot direction-match summary for the next 14 days. Counts daytime
   // forecast hours where the spot's usableDirections include the wind's
@@ -256,6 +323,100 @@ export function DestinationDetail({
             })}
           </div>
         </section>
+
+        {/* Wind seasonality — 5-year climatology for the destination's strongest
+            spot. Gives users a year-round view alongside the 14-day forecast.
+            When `?month=X` is in the URL (from a homepage month-chip flow),
+            the chart highlights that month and the "Best Windows" panel
+            below it shows the priced weekly options for that month. */}
+        {seasonalitySpot?.kiteableHoursByMonth && (
+          <section className="px-6 md:px-12 max-w-6xl mx-auto w-full mt-10">
+            <h2 className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant mb-3">
+              {monthIdx != null
+                ? `When to go in ${MONTH_NAMES_FULL[monthIdx]}`
+                : "Wind seasonality"}
+            </h2>
+            <div className="bg-surface-container-low rounded-xl border-2 border-white/20 p-5">
+              <WindProfileChart
+                kiteableHoursByMonth={seasonalitySpot.kiteableHoursByMonth}
+                highlightMonthIdx={monthIdx ?? new Date().getMonth()}
+              />
+              {destination.spots.length > 1 && (
+                <p className="text-[11px] text-on-surface-variant/70 mt-3">
+                  Profile shown for{" "}
+                  <span className="font-semibold text-on-surface">
+                    {seasonalitySpot.name}
+                  </span>
+                  {" "}— the strongest constituent of this destination.
+                </p>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Best Windows in [Month] — opens when a month-context URL param is
+            present. With an origin, this is the full DateOptimizer (priced,
+            re-sorted by wind/dollar). Without an origin, a wind-only preview
+            with a CTA to set one. */}
+        {monthIdx != null && seasonalitySpot && monthWindows.length > 0 && (
+          <section className="px-6 md:px-12 max-w-6xl mx-auto w-full mt-6">
+            <div className="flex items-center gap-3 mb-3">
+              <span className="material-symbols-outlined text-primary">tune</span>
+              <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
+                Best Windows in {MONTH_NAMES_FULL[monthIdx]} · {seasonalitySpot.name}
+              </h3>
+            </div>
+            {effectiveOrigin ? (
+              <DateOptimizer
+                spot={seasonalitySpot}
+                tripLenDays={7}
+                origin={effectiveOrigin}
+                currency={currency}
+                allowedMonthIdx={monthIdx}
+              />
+            ) : (
+              <div className="flex flex-col gap-2">
+                {monthWindows.map((w) => (
+                  <div
+                    key={w.departISO}
+                    className="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-surface-container-low border border-outline-variant/20"
+                  >
+                    <div className="min-w-[120px]">
+                      <div className="text-sm font-bold text-on-surface tabular-nums">
+                        {shortDate(w.departISO)} – {shortDate(w.returnISO)}
+                      </div>
+                      <div className="text-[10px] uppercase tracking-widest text-on-surface-variant">
+                        {w.monthName}
+                      </div>
+                    </div>
+                    <div className="flex-1 flex items-center gap-2 min-w-[140px]">
+                      <div className="flex-1 h-1.5 bg-surface-container-high rounded-full overflow-hidden min-w-[40px]">
+                        <div
+                          className="h-full bg-primary rounded-full"
+                          style={{
+                            width: `${Math.max(3, Math.min(100, (w.hoursPerDay / 10) * 100))}%`,
+                          }}
+                        />
+                      </div>
+                      <span className="text-xs font-medium text-on-surface-variant tabular-nums whitespace-nowrap">
+                        {w.hoursPerDay.toFixed(1)}h/day
+                      </span>
+                    </div>
+                  </div>
+                ))}
+                <Link
+                  href="/profile"
+                  className="self-start mt-2 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary text-[11px] font-bold tracking-widest uppercase hover:bg-primary/20 transition-colors"
+                >
+                  Set your origin to see prices →
+                </Link>
+              </div>
+            )}
+            <p className="text-[11px] text-on-surface-variant/70 mt-3">
+              Wind data: 5-yr avg, ≥15 kts. Prices: single adult economy.
+            </p>
+          </section>
+        )}
 
         {/* Where to fly — small block linking to /flights with the destination's
             commercial airport pre-filled. Mirrors the spot detail page's
