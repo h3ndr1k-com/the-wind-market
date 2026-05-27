@@ -81,7 +81,7 @@ export function ProfileClient() {
               Your kite quiver, favorite spots, alerts, and home airport live with your account — accessible from any device by signing in with your email.
             </p>
             <a
-              href="/login"
+              href="/login?from=%2Fprofile"
               className="inline-flex items-center justify-center w-full bg-primary text-on-primary font-semibold rounded-full py-3 transition-opacity hover:opacity-90"
             >
               Sign in with email

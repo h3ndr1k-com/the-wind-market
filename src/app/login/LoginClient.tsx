@@ -6,7 +6,7 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 const SETSESSION_TIMEOUT_MS = 2000;
 
-export function LoginClient({ error }: { error?: string }) {
+export function LoginClient({ error, from }: { error?: string; from?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -42,7 +42,10 @@ export function LoginClient({ error }: { error?: string }) {
           new Promise<void>((resolve) => setTimeout(resolve, SETSESSION_TIMEOUT_MS)),
         ]);
       }
-      window.location.replace("/");
+      // Honor ?from=<path> when the middleware (or the profile icon / banner)
+      // deep-linked us here. Falls back to "/" when missing. The page-level
+      // server component already filtered `from` through safeInternalPath.
+      window.location.replace(from || "/");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong. Try again.");
     } finally {
@@ -132,7 +135,7 @@ export function LoginClient({ error }: { error?: string }) {
               No account yet?
             </p>
             <Link
-              href="/welcome"
+              href={from ? `/welcome?from=${encodeURIComponent(from)}` : "/welcome"}
               className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:text-primary/80 transition-colors"
             >
               Create an account

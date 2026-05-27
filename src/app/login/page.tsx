@@ -1,4 +1,5 @@
 import { LoginClient } from "./LoginClient";
+import { safeInternalPath } from "@/lib/safe-redirect";
 
 export const metadata = {
   title: "Sign in",
@@ -7,8 +8,8 @@ export const metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; from?: string }>;
 }) {
-  const { error } = await searchParams;
-  return <LoginClient error={error} />;
+  const { error, from } = await searchParams;
+  return <LoginClient error={error} from={safeInternalPath(from) ?? undefined} />;
 }

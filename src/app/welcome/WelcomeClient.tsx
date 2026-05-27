@@ -25,18 +25,18 @@ const SPORTS: { value: SportMode; label: string; emoji: string }[] = [
 // Everything else from CURRENCIES is appended below in alphabetical order.
 const TOP_CURRENCIES = ["USD", "EUR", "GBP", "CHF", "CAD", "AUD", "ZAR", "BRL", "MXN"];
 
-export function WelcomeClient() {
+export function WelcomeClient({ from }: { from?: string }) {
   const router = useRouter();
   const { setProfile } = useProfile();
   const { user, loading: authLoading } = useAuth();
   const { sportMode, setSportMode } = useSportMode();
 
   // Authed users have no business on /welcome — they already have an account.
-  // Bounce them to the home page (the default post-auth destination). Wait
-  // for authLoading to settle first to avoid a flash of the onboarding form.
+  // Bounce to their original destination (?from=) if present, otherwise the
+  // home page. Wait for authLoading to settle to avoid flashing the form.
   useEffect(() => {
-    if (!authLoading && user) router.replace("/");
-  }, [authLoading, user, router]);
+    if (!authLoading && user) router.replace(from || "/");
+  }, [authLoading, user, router, from]);
 
   const [airport, setAirport] = useState("");
   // null = user never touched the picker → store null in preferences so
@@ -147,7 +147,10 @@ export function WelcomeClient() {
           new Promise<void>((resolve) => setTimeout(resolve, SETSESSION_TIMEOUT_MS)),
         ]);
       }
-      window.location.replace("/");
+      // Honor ?from=<path> when login deep-linked us into signup. Falls back
+      // to "/" when missing. Path was already filtered through safeInternalPath
+      // at the server-page level.
+      window.location.replace(from || "/");
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : "Something went wrong. Try again." });
     } finally {

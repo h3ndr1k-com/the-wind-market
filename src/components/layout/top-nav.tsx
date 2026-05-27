@@ -195,9 +195,11 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         {/* Render the icon immediately — no skeleton flash. During the auth
             loading window we optimistically point at /profile (which itself
             shows a sign-in CTA when unauthenticated, so it's a safe default);
-            we only route to /login once we've confirmed there's no user. */}
+            we only route to /login once we've confirmed there's no user.
+            When sending to /login, carry ?from=/profile so the post-signin
+            redirect lands on /profile, not the homepage. */}
         <Link
-          href={(!authLoading && !user) ? "/login" : "/profile"}
+          href={(!authLoading && !user) ? "/login?from=%2Fprofile" : "/profile"}
           className={`inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
             activeTab === "profile"
               ? "text-primary"
