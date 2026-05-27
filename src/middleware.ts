@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-// Routes that never need authentication.
+// Routes that never need authentication. The apex `/` was removed: typing
+// thewindmarket.com in a fresh browser now redirects to /login so returning
+// users can sync their cross-device profile. Spot/location/deal detail pages
+// stay public for SEO and direct-share links.
 const PUBLIC_ROUTES = [
-  "/",
   "/spots",
   "/locations",
   "/community",

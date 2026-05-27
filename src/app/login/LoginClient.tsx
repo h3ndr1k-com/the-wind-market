@@ -164,6 +164,19 @@ export function LoginClient({ error }: { error?: string }) {
                   {loading ? "Sending…" : "Send code →"}
                 </button>
               </form>
+
+              <div className="mt-6 pt-6 border-t border-outline-variant/15 text-center">
+                <p className="text-xs text-on-surface-variant/60 mb-2">
+                  No account yet?
+                </p>
+                <Link
+                  href="/welcome"
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:text-primary/80 transition-colors"
+                >
+                  Create an account
+                  <span className="material-symbols-outlined text-base">arrow_forward</span>
+                </Link>
+              </div>
             </>
           ) : (
             <>

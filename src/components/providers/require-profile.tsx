@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { ProfileBanner } from "./profile-banner";
-import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 
 const EXEMPT_PREFIXES = [
   "/profile",   // user is already managing their profile here
@@ -49,7 +48,6 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
     <>
       {showBanner && <ProfileBanner />}
       {children}
-      {!exempt && <OnboardingFlow />}
     </>
   );
 }
