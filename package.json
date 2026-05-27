@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "npm run fix:icons --silent",
     "dev": "next dev --webpack",
     "prebuild": "if [ -z \"$VERCEL\" ]; then npm run check:icons; fi",
     "build": "next build",

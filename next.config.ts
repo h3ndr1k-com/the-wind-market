@@ -1,5 +1,34 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
+import { spawn } from "node:child_process";
+import { resolve } from "node:path";
+
+// Material Symbols guard. Whenever webpack finishes a compile in dev, fire
+// the icon-subset autofix script in the background. If a developer added a
+// `<span class="material-symbols-outlined">new_icon</span>` mid-session, the
+// script rewrites src/app/layout.tsx with the icon appended to the Google
+// Fonts URL; HMR then reloads the font and the glyph renders. Idempotent —
+// re-running with nothing missing is a no-op — and the `running` guard
+// prevents overlapping invocations. No new deps.
+function iconAutofixPlugin() {
+  let running = false;
+  return {
+    apply(compiler: { hooks: { done: { tap: (name: string, fn: () => void) => void } } }) {
+      compiler.hooks.done.tap("MaterialSymbolsAutofix", () => {
+        if (running) return;
+        running = true;
+        const proc = spawn(
+          process.execPath,
+          [resolve(__dirname, "scripts/check-icon-names.mjs"), "--fix"],
+          { stdio: ["ignore", "pipe", "pipe"], cwd: __dirname },
+        );
+        proc.on("close", () => {
+          running = false;
+        });
+      });
+    },
+  };
+}
 
 const nextConfig: NextConfig = {
   images: {
@@ -21,6 +50,13 @@ const nextConfig: NextConfig = {
         hostname: "lh3.googleusercontent.com",
       },
     ],
+  },
+  webpack(config, { dev, isServer }) {
+    if (dev && !isServer) {
+      config.plugins = config.plugins ?? [];
+      config.plugins.push(iconAutofixPlugin());
+    }
+    return config;
   },
 };
 
