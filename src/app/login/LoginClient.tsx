@@ -84,12 +84,23 @@ export function LoginClient({ error }: { error?: string }) {
       // Write the session into the browser client's own storage so getSession()
       // returns the user on every subsequent page mount. The server route already
       // set the HTTP cookies for middleware; this covers the client-side half.
+      //
+      // setSession() makes an opportunistic refresh-token round-trip to Supabase
+      // with no built-in timeout — when that endpoint stalls, the button hangs
+      // at "Verifying…" forever. The local-storage write inside setSession is
+      // synchronous, so we race against a 2s ceiling: the next page reads the
+      // session from storage whether the refresh resolved or not.
       if (body.access_token && body.refresh_token) {
         const supabase = createBrowserSupabaseClient();
-        await supabase.auth.setSession({
-          access_token: body.access_token,
-          refresh_token: body.refresh_token,
-        });
+        await Promise.race([
+          supabase.auth
+            .setSession({
+              access_token: body.access_token,
+              refresh_token: body.refresh_token,
+            })
+            .catch(() => undefined),
+          new Promise<void>((resolve) => setTimeout(resolve, 2000)),
+        ]);
       }
       window.location.replace("/profile");
       return;
