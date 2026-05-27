@@ -583,16 +583,16 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const poolSize = Math.max(visibleCount, PREFETCH_LIMIT);
 
     // Flex branch: spots are already ranked by their own peak month over
-    // FLEX_HORIZON_MONTHS. Use that order directly so each spot's wind +
-    // flight price will be computed at its own optimal time, not at a
-    // single locked window. Off-season tail (spots with no peak above
-    // MIN_CLIMATOLOGY_HOURS in the horizon) gets appended so paginating
-    // past in-season still walks the rest of the filter set.
+    // FLEX_HORIZON_MONTHS (and gated against each spot's bestMonths in
+    // scoring.ts, so only true peak-season picks make it through). The
+    // off-season tail that used to be appended here was dropped because
+    // (a) tail spots had no per-spot window → fell back to the global
+    // today+30 default, making every off-season card show the same date
+    // (the "all June 14–21" cluster); and (b) it surfaced winter-peak
+    // spots in summer searches (Lognitri in May), polluting the result
+    // list with picks that wouldn't actually be good trips.
     if (flexSpotMonths) {
-      const inSeason = flexSpotMonths.map((e) => e.spot);
-      const inSeasonIds = new Set(inSeason.map((s) => s.id));
-      const tail = filtered.filter((s) => !inSeasonIds.has(s.id));
-      return [...inSeason, ...tail].slice(0, poolSize);
+      return flexSpotMonths.map((e) => e.spot).slice(0, poolSize);
     }
 
     const month = tripWindow.start.getMonth() + 1;

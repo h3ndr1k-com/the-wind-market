@@ -542,6 +542,13 @@ export function enumerateMonthOptionsForSpot(
     // "Any" (no narrowing). Applied BEFORE the hours/plausibility gates
     // so disallowed months don't burn cycles on climatology lookups.
     if (allowedMonthIdxs && !allowedMonthIdxs.has(mIdx)) continue;
+    // Peak-season gate — only surface months that are in this spot's
+    // canonical bestMonths list. Without this, marginal off-season scores
+    // that scrape past minHoursPerDay would surface the spot during the
+    // wrong season (e.g. Cozumel-in-June at 3h/day when its real peak is
+    // March at 10h/day). bestMonths is 1-indexed; mIdx is 0-indexed.
+    // Empty bestMonths = data missing, fall back to legacy behavior.
+    if (spot.bestMonths.length > 0 && !spot.bestMonths.includes(mIdx + 1)) continue;
     const hours = hoursArr[mIdx] ?? 0;
     if (hours < minHoursPerDay) continue;
     // Same plausibility gate as findSpotsBestMonths — single-spot flex
@@ -603,6 +610,7 @@ export function enumerateWeeklyWindowsForSpot(
   maxDays: number,
   tripLenDays: number,
   minHoursPerDay: number = 1,
+  allowedMonthIdxs?: Set<number>,
 ): WeeklyWindow[] {
   const hoursArr = spot.kiteableHoursByMonth;
   if (!hoursArr) return [];
@@ -624,6 +632,9 @@ export function enumerateWeeklyWindowsForSpot(
     const depart = new Date(today);
     depart.setDate(depart.getDate() + daysAhead);
     const mIdx = depart.getMonth();
+    // Month-restricted mode: cheaper to filter before climatology / plausibility
+    // gates. Used by the destination page's "Best Windows in [Month]" panel.
+    if (allowedMonthIdxs && !allowedMonthIdxs.has(mIdx)) continue;
     const hours = hoursArr[mIdx] ?? 0;
     if (hours < minHoursPerDay) continue;
     if (!isPlausibleKiteableHours(hours, spot.lat, mIdx)) continue;
@@ -742,6 +753,13 @@ export function findSpotsBestMonths(
       // not in the set" (which would lose a spot whose peak is July when
       // the user picked January but who's still kiteable in January).
       if (allowedMonthIdxs && !allowedMonthIdxs.has(mIdx)) continue;
+      // Peak-season gate — drop months that aren't in this spot's canonical
+      // bestMonths. Without this, a winter-peak spot's marginal summer
+      // climatology score could scrape past minHoursPerDay and surface
+      // the spot in the wrong season (e.g. Cozumel-in-June at 3h/day even
+      // though its real peak is March at 10h/day). bestMonths is 1-indexed;
+      // mIdx is 0-indexed. Empty bestMonths = data missing → legacy passthrough.
+      if (spot.bestMonths.length > 0 && !spot.bestMonths.includes(mIdx + 1)) continue;
       const hours = hoursArr[mIdx] ?? 0;
       // Skip months whose climatology value is physically impossible at this
       // latitude (corrupted upstream data). Forces the spot to fall back to
