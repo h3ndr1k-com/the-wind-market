@@ -383,8 +383,23 @@ export function useProfile() {
       } catch {}
       try {
         const res = await fetch("/api/auth/me");
-        const { user: serverUser } = await res.json();
-        return (serverUser as User | null) ?? null;
+        const json = await res.json();
+        const serverUser = (json.user as User | null) ?? null;
+        // Identifying the user via the server cookie isn't enough — the browser
+        // supabase client needs the tokens too, or every `.from(...).upsert(...)`
+        // goes out anonymous and RLS WITH CHECK rejects the write. Replay the
+        // tokens into the client so subsequent DB calls carry the Authorization
+        // header. Best-effort: if setSession fails we still return the user so
+        // the UI doesn't get stuck, even though writes will fail until next login.
+        if (serverUser && json.access_token && json.refresh_token) {
+          try {
+            await supabase.auth.setSession({
+              access_token: json.access_token,
+              refresh_token: json.refresh_token,
+            });
+          } catch {}
+        }
+        return serverUser;
       } catch {
         return null;
       }
