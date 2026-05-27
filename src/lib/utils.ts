@@ -35,6 +35,23 @@ export function formatDate(date: Date): string {
   });
 }
 
+// 3-letter lowercase month abbreviations. Source of truth for the
+// `months=jan,feb,mar` URL param on /deals + the flex-mode chip strip in
+// search-window.tsx. Index = monthIdx (0=Jan..11=Dec) so direct array
+// lookup works both ways.
+export const MONTH_ABBREV = [
+  "jan", "feb", "mar", "apr", "may", "jun",
+  "jul", "aug", "sep", "oct", "nov", "dec",
+] as const;
+
+export function monthIdxToAbbrev(idx: number): string {
+  return MONTH_ABBREV[((idx % 12) + 12) % 12];
+}
+
+export function monthAbbrevToIdx(abbrev: string): number {
+  return MONTH_ABBREV.indexOf(abbrev.toLowerCase() as typeof MONTH_ABBREV[number]);
+}
+
 export function windQualityLabel(speedKts: number): string {
   if (speedKts < 8) return "Too light";
   if (speedKts < 12) return "Light";

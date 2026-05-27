@@ -20,7 +20,9 @@ import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData, useWindDataPrefetch } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
+import { useCurrency } from "@/hooks/useCurrency";
 import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlightPricesBatch";
+import { DateOptimizer } from "@/components/deals/date-optimizer";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { DestinationCard } from "@/components/destinations/destination-card";
@@ -29,6 +31,7 @@ import {
   representativeAirport,
 } from "@/lib/destinations";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
+import { monthAbbrevToIdx } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { LoadRipple } from "@/components/ui/load-ripple";
 import { useMinDuration } from "@/hooks/useMinDuration";
@@ -116,6 +119,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const { location } = useGeolocation();
   const { sportMode } = useSportMode();
   const { origin, setOrigin, clearOrigin } = useOriginAirport();
+  const { currency } = useCurrency();
   const { profile } = useProfile();
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
   // Paginate results: start at PAGINATION_STRIDE, "Load more" reveals the
@@ -148,6 +152,20 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // Destination scope: "spot" | "country" | "region" | "world" (default: world)
   const destType = searchParams.get("dest_type") || "world";
   const destValue = searchParams.get("dest") || "";
+
+  // Flex-mode month chip filter from the home-page search window. Empty/absent =
+  // "Any" (full FLEX_HORIZON_MONTHS window). Set form lets the scoring helpers
+  // skip disallowed months in their inner loop — preserves the "best month
+  // AMONG allowed set" semantic instead of "best month overall, then dropped".
+  const allowedMonthIdxs = useMemo(() => {
+    const raw = searchParams.get("months") || "";
+    if (!raw) return undefined;
+    const idxs = raw
+      .split(",")
+      .map((s) => monthAbbrevToIdx(s.trim()))
+      .filter((i) => i >= 0);
+    return idxs.length > 0 ? new Set(idxs) : undefined;
+  }, [searchParams]);
 
   // Default rideable threshold: URL param → quiver minimum → 15 kts fallback.
   // Quiver minimum = lowest wind any kite in the bag can fly in (large kites
@@ -499,8 +517,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
       FLEX_HORIZON_MONTHS,
       flexTripLen,
       1,
+      allowedMonthIdxs,
     );
-  }, [singleSpotForFlex, flexTripLen]);
+  }, [singleSpotForFlex, flexTripLen, allowedMonthIdxs]);
 
   // Per-spot best-month entries (sorted by peak hours/day, ties to closer
   // month). Empty in fixed mode — the rest of the file short-circuits on
@@ -512,8 +531,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
       FLEX_HORIZON_MONTHS,
       flexTripLen,
       MIN_CLIMATOLOGY_HOURS,
+      allowedMonthIdxs,
     );
-  }, [isFlexMode, filteredSpots, flexTripLen]);
+  }, [isFlexMode, filteredSpots, flexTripLen, allowedMonthIdxs]);
 
   // Map destinationId → its flex window. Built from the highest-ranked
   // spot per destination cluster (flexSpotMonths is pre-sorted by peak
@@ -1717,6 +1737,28 @@ function DealsClientInner({ spots }: DealsClientProps) {
           </div>
         )}
 
+        {/* Date Optimizer — single-spot flex only, requires a known origin.
+            Sits above the destination card grid so users see priced
+            weekly windows first, then can fall back to the broader card
+            view. Partner-requested: "Flex dates + one spot didn't work
+            — should be top 10 cheapest dates + best wind for SAME spot." */}
+        {isSingleSpotFlex && singleSpotForFlex && origin && !showLoader && (
+          <div className="px-6 md:px-12 max-w-6xl mx-auto w-full mb-6">
+            <div className="flex items-center gap-3 mb-3">
+              <span className="material-symbols-outlined text-primary">tune</span>
+              <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
+                Best Windows for {singleSpotForFlex.name}
+              </h3>
+            </div>
+            <DateOptimizer
+              spot={singleSpotForFlex}
+              tripLenDays={flexTripLen}
+              origin={origin}
+              currency={currency}
+            />
+          </div>
+        )}
+
         {/* Results — single column at every breakpoint. Two columns on
             wide screens forced the eye to ping-pong; one column reads
             top-to-bottom and gives each card more visual weight. */}
@@ -1917,7 +1959,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
               <p className="text-sm text-outline">
                 {destType === "region" && destValue
                   ? `No spots in ${destValue} yet — try a different region, or "Worldwide".`
-                  : "Try widening your destination, lowering the minimum wind speed or kite time %, raising the budget, or clearing water / skill requirements."}
+                  : allowedMonthIdxs
+                    ? "No kiteable months in your selected window — try adding months, picking \"Any\", or switching to Fixed dates."
+                    : "Try widening your destination, lowering the minimum wind speed or kite time %, raising the budget, or clearing water / skill requirements."}
               </p>
             </div>
           )}

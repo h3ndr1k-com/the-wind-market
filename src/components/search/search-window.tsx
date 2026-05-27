@@ -9,6 +9,17 @@ import {
   KiteSpot,
 } from "@/types";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
+import { monthIdxToAbbrev } from "@/lib/utils";
+
+// Flex-mode month chip strip horizon — keep in sync with FLEX_HORIZON_MONTHS
+// in /deals/DealsClient.tsx. They MUST match: the chip strip can only filter
+// to months the deals page actually scans, and showing a 7th chip would
+// surface options the deals page silently drops.
+const FLEX_MONTH_HORIZON = 6;
+const SHORT_MONTH_NAMES = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
 
 const REGIONS: Region[] = [
   "North America",
@@ -29,6 +40,7 @@ const DEFAULT_FILTERS: SearchFilters = {
   departDate: "",
   returnDate: "",
   tripLength: null,
+  flexMonths: [],
   waterFlat: false,
   waterWave: false,
   skillBeginner: false,
@@ -113,6 +125,14 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
       if (filters.returnDate) params.set("return", filters.returnDate);
     }
     if (filters.tripLength) params.set("trip_len", String(filters.tripLength));
+    // Only forward month chips when in flex mode AND user narrowed from "Any".
+    // Empty array = "Any" = omit param (preserves today's default behavior).
+    if (filters.dateMode === "flex" && filters.flexMonths.length > 0) {
+      const abbrevs = [...filters.flexMonths]
+        .sort((a, b) => a - b)
+        .map(monthIdxToAbbrev);
+      params.set("months", abbrevs.join(","));
+    }
     if (filters.minWindSpeed) params.set("min_wind", String(filters.minWindSpeed));
     if (filters.minRidingTimePct) params.set("min_ride", String(filters.minRidingTimePct));
 
@@ -260,7 +280,15 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                 </label>
                 <div className="flex gap-1">
                   <button
-                    onClick={() => update({ dateMode: "fixed" })}
+                    onClick={() =>
+                      update({
+                        dateMode: "fixed",
+                        // Clear flex-mode state so a later toggle back to Flex
+                        // surfaces a clean "Any" default, not stale chips lit
+                        // from an earlier session.
+                        flexMonths: [],
+                      })
+                    }
                     className={`px-3 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
                       filters.dateMode === "fixed"
                         ? "bg-primary text-on-primary"
@@ -327,25 +355,72 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                 </div>
               </>
             ) : (
-              <div className="md:col-span-2 flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
-                <span className="material-symbols-outlined text-tertiary text-xl">date_range</span>
-                <div className="flex-1">
-                  <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                    Trip Length (days)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={60}
-                    placeholder="e.g. 7"
-                    value={filters.tripLength ?? ""}
-                    onChange={(e) =>
-                      update({ tripLength: e.target.value ? Number(e.target.value) : null })
-                    }
-                    className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
-                  />
+              <>
+                {/* Month chips — pick 1+ of the next 6 months or "Any" */}
+                <div className="flex items-start gap-3 px-4 py-3 rounded-xl border border-white/20">
+                  <span className="material-symbols-outlined text-tertiary text-xl mt-0.5">calendar_month</span>
+                  <div className="flex-1 min-w-0">
+                    <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-1.5">
+                      Months I'm Free
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        onClick={() => update({ flexMonths: [] })}
+                        className={`px-3 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
+                          filters.flexMonths.length === 0
+                            ? "bg-primary text-on-primary"
+                            : "bg-surface-container text-on-surface/80 hover:text-on-surface"
+                        }`}
+                      >
+                        Any
+                      </button>
+                      {Array.from({ length: FLEX_MONTH_HORIZON }).map((_, i) => {
+                        const now = new Date();
+                        const mIdx = (now.getMonth() + i) % 12;
+                        const active = filters.flexMonths.includes(mIdx);
+                        return (
+                          <button
+                            key={`flex-month-${mIdx}`}
+                            onClick={() => {
+                              const next = active
+                                ? filters.flexMonths.filter((m) => m !== mIdx)
+                                : [...filters.flexMonths, mIdx];
+                              update({ flexMonths: next });
+                            }}
+                            className={`px-3 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
+                              active
+                                ? "bg-primary text-on-primary"
+                                : "bg-surface-container text-on-surface/80 hover:text-on-surface"
+                            }`}
+                          >
+                            {SHORT_MONTH_NAMES[mIdx]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </div>
+                {/* Trip length */}
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
+                  <span className="material-symbols-outlined text-tertiary text-xl">date_range</span>
+                  <div className="flex-1">
+                    <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
+                      Trip Length (days)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={60}
+                      placeholder="e.g. 7"
+                      value={filters.tripLength ?? ""}
+                      onChange={(e) =>
+                        update({ tripLength: e.target.value ? Number(e.target.value) : null })
+                      }
+                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
+                    />
+                  </div>
+                </div>
+              </>
             )}
           </div>
 

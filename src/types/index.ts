@@ -189,6 +189,11 @@ export interface SearchFilters {
   departDate: string;
   returnDate: string;
   tripLength: number | null; // days, for flex mode
+  // Flex-mode month filter. Empty = "Any" (search next FLEX_HORIZON_MONTHS).
+  // Non-empty = restrict flex search to these calendar months. 0-indexed
+  // (0=Jan..11=Dec) to match monthIdx used by findSpotsBestMonths /
+  // enumerateMonthOptionsForSpot in lib/scoring.ts.
+  flexMonths: number[];
 
   // Advanced — Kite
   waterFlat: boolean;

@@ -524,6 +524,7 @@ export function enumerateMonthOptionsForSpot(
   monthsAhead: number,
   tripLenDays: number,
   minHoursPerDay: number = 1,
+  allowedMonthIdxs?: Set<number>,
 ): SpotBestMonth[] {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -537,6 +538,10 @@ export function enumerateMonthOptionsForSpot(
   for (let offset = 0; offset < monthsAhead; offset++) {
     const mIdx = (currMonth + offset) % 12;
     const yr = currYear + Math.floor((currMonth + offset) / 12);
+    // Flex-mode month filter from the home-page chip strip. Undefined =
+    // "Any" (no narrowing). Applied BEFORE the hours/plausibility gates
+    // so disallowed months don't burn cycles on climatology lookups.
+    if (allowedMonthIdxs && !allowedMonthIdxs.has(mIdx)) continue;
     const hours = hoursArr[mIdx] ?? 0;
     if (hours < minHoursPerDay) continue;
     // Same plausibility gate as findSpotsBestMonths — single-spot flex
@@ -564,6 +569,80 @@ export function enumerateMonthOptionsForSpot(
   }
 
   return out;
+}
+
+// Hard ceiling that mirrors MAX_ADVANCE_DAYS in lib/flight-api.ts. Duplicated
+// here to keep scoring.ts dep-free; if the upstream ever bumps, update both.
+const FLIGHT_API_MAX_ADVANCE_DAYS = 180;
+
+export interface WeeklyWindow {
+  departISO: string;       // "2026-07-04"
+  returnISO: string;       // "2026-07-11"
+  monthIdx: number;        // 0-indexed (6 = July)
+  year: number;
+  hoursPerDay: number;     // climatology hours/day for departISO's month
+  monthName: string;       // "July"
+  daysAhead: number;       // days from today to depart
+}
+
+/**
+ * Walk forward week by week from the next Saturday, returning every
+ * candidate departure whose month-climatology clears `minHoursPerDay` and
+ * passes the daylight-plausibility gate.
+ *
+ * Why weekly instead of monthly: single-spot flex needs date granularity
+ * (which week of July is cheapest?), not just month granularity. The caller
+ * fetches a price per window and re-ranks by wind/dollar — see the
+ * DateOptimizer component.
+ *
+ * Bounded by the lower of `maxDays` and the flight API's 180-day horizon —
+ * no point surfacing windows we can't price.
+ */
+export function enumerateWeeklyWindowsForSpot(
+  spot: KiteSpot,
+  maxDays: number,
+  tripLenDays: number,
+  minHoursPerDay: number = 1,
+): WeeklyWindow[] {
+  const hoursArr = spot.kiteableHoursByMonth;
+  if (!hoursArr) return [];
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  // "Next Saturday after today" — if today is Saturday, jump 7 days out, not
+  // 0. Kiters book ahead; "this Saturday" is too close for a flight purchase.
+  const daysToNextSat = ((6 - today.getDay() + 6) % 7) + 1;
+  const effectiveHorizon = Math.min(maxDays, FLIGHT_API_MAX_ADVANCE_DAYS);
+
+  const out: WeeklyWindow[] = [];
+  for (
+    let daysAhead = daysToNextSat;
+    daysAhead <= effectiveHorizon;
+    daysAhead += 7
+  ) {
+    const depart = new Date(today);
+    depart.setDate(depart.getDate() + daysAhead);
+    const mIdx = depart.getMonth();
+    const hours = hoursArr[mIdx] ?? 0;
+    if (hours < minHoursPerDay) continue;
+    if (!isPlausibleKiteableHours(hours, spot.lat, mIdx)) continue;
+
+    const ret = new Date(depart);
+    ret.setDate(ret.getDate() + tripLenDays);
+
+    out.push({
+      departISO: depart.toISOString().slice(0, 10),
+      returnISO: ret.toISOString().slice(0, 10),
+      monthIdx: mIdx,
+      year: depart.getFullYear(),
+      hoursPerDay: hours,
+      monthName: MONTH_NAMES[mIdx],
+      daysAhead,
+    });
+  }
+
+  return out.sort((a, b) => b.hoursPerDay - a.hoursPerDay);
 }
 
 /**
@@ -638,6 +717,7 @@ export function findSpotsBestMonths(
   monthsAhead: number,
   tripLenDays: number,
   minHoursPerDay: number = 2,
+  allowedMonthIdxs?: Set<number>,
 ): SpotBestMonth[] {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -656,6 +736,12 @@ export function findSpotsBestMonths(
     for (let offset = 0; offset < monthsAhead; offset++) {
       const mIdx = (currMonth + offset) % 12;
       const yr = currYear + Math.floor((currMonth + offset) / 12);
+      // Flex-mode month filter. Undefined = "Any" (no narrowing). Applied
+      // before plausibility so a spot's best month is found AMONG the
+      // user's allowed months — not "best month overall, then dropped if
+      // not in the set" (which would lose a spot whose peak is July when
+      // the user picked January but who's still kiteable in January).
+      if (allowedMonthIdxs && !allowedMonthIdxs.has(mIdx)) continue;
       const hours = hoursArr[mIdx] ?? 0;
       // Skip months whose climatology value is physically impossible at this
       // latitude (corrupted upstream data). Forces the spot to fall back to
