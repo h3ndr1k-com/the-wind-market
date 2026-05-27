@@ -29,10 +29,15 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   const exempt = isExemptPath(pathname);
-  // Authenticated users never get the nag — they have a real profile page.
-  // For anon users: show once they've mounted and haven't completed onboarding.
+  // Show the banner when:
+  //   • anonymous user who hasn't completed onboarding (no completedAt)
+  //   • authenticated user who hasn't set a display name yet (just signed up)
   const hasCompleted = Boolean(profile.completedAt);
-  const showBanner = mounted && !authLoading && !user && !exempt && !hasCompleted;
+  const showBanner =
+    mounted &&
+    !authLoading &&
+    !exempt &&
+    ((!user && !hasCompleted) || (!!user && !profile.name));
 
   useEffect(() => {
     const root = document.documentElement;
