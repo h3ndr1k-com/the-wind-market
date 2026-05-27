@@ -32,10 +32,10 @@ export function WelcomeClient() {
   const { sportMode, setSportMode } = useSportMode();
 
   // Authed users have no business on /welcome — they already have an account.
-  // Bounce them to /profile so they can manage their existing data instead of
-  // re-entering it. Wait for authLoading to settle first to avoid a flash.
+  // Bounce them to the home page (the default post-auth destination). Wait
+  // for authLoading to settle first to avoid a flash of the onboarding form.
   useEffect(() => {
-    if (!authLoading && user) router.replace("/profile");
+    if (!authLoading && user) router.replace("/");
   }, [authLoading, user, router]);
 
   const [airport, setAirport] = useState("");

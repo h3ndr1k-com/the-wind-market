@@ -96,7 +96,7 @@ export function UpdatePasswordClient() {
       }
 
       setDone(true);
-      setTimeout(() => window.location.replace("/profile"), 800);
+      setTimeout(() => window.location.replace("/"), 800);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong. Try again.");
     } finally {
@@ -145,7 +145,7 @@ export function UpdatePasswordClient() {
                 Password updated
               </h1>
               <p className="text-sm text-on-surface-variant">
-                Taking you to your profile…
+                Taking you to the home page…
               </p>
             </>
           ) : (

@@ -3,7 +3,8 @@ import { createServerClient } from "@supabase/ssr";
 import { createServiceClient } from "@/lib/supabase/server";
 
 // Magic-link callback. User clicks the link in their email and lands here
-// with ?code=... — we exchange it for a session and redirect to /profile.
+// with ?code=... — we exchange it for a session and redirect to the home
+// page (/), the default post-auth destination.
 //
 // Critical: cookies must be set directly on the *redirect response* object
 // (via setAll closure), NOT via next/headers cookies(). Next.js does not
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=invalid-link`);
   }
 
-  const response = NextResponse.redirect(`${origin}/profile`);
+  const response = NextResponse.redirect(`${origin}/`);
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
