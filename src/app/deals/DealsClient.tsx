@@ -167,16 +167,25 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return idxs.length > 0 ? new Set(idxs) : undefined;
   }, [searchParams]);
 
-  // Default rideable threshold: URL param → quiver minimum → 15 kts fallback.
-  // Quiver minimum = lowest wind any kite in the bag can fly in (large kites
-  // ride lighter wind, so a 14m in the bag pulls the floor down to ~10 kts).
+  // Rideable threshold = the "what wind can I actually kite in?" floor used
+  // by the kiteable-hours % math. Derived from the user's quiver (lowest-wind
+  // kite they own) with a 15-kt fallback.
+  //
+  // NOTE: this used to also fall back through `minWind` (the URL param from
+  // the "Min Wind Speed" search filter), but that silently coupled two UI
+  // controls that look independent: Min Wind 20 + Min Riding 60% then meant
+  // "60% of hours at ≥20 kts" instead of "60% at typical rideable wind",
+  // making the combined filter unintentionally strict (Caribbean spots in
+  // June failed even though they're clearly kiteable). minWind is now used
+  // ONLY as a hard peak-wind floor in matchesFilters — kept separate from
+  // the riding-time threshold so each filter does exactly what its label says.
   const quiverMinWind = useMemo(() => {
     const kites = profile.gear.filter((g) => g.type === "kite");
     if (kites.length === 0) return null;
     const mins = kites.map((g) => KITE_MIN_WIND_KTS[g.size] ?? 15);
     return Math.min(...mins);
   }, [profile.gear]);
-  const rideableThreshold = minWind ?? quiverMinWind ?? 15;
+  const rideableThreshold = quiverMinWind ?? 15;
 
   // Display city for the page heading. Prefer the explicit ?city= param,
   // otherwise derive from the IATA code (YUL → "Montreal") so the hero
