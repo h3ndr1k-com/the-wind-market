@@ -192,25 +192,23 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           )}
         </div>
 
-        {/* Render the icon immediately — no skeleton flash. While auth is
-            resolving we optimistically point at /login (the safer default);
-            once we know the user is signed in, the href and emphasis update
-            in-place. This is what users expect: the icon never "disappears". */}
+        {/* Render the icon immediately — no skeleton flash. During the auth
+            loading window we optimistically point at /profile (which itself
+            shows a sign-in CTA when unauthenticated, so it's a safe default);
+            we only route to /login once we've confirmed there's no user. */}
         <Link
-          href={user ? "/profile" : "/login"}
+          href={(!authLoading && !user) ? "/login" : "/profile"}
           className={`inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
             activeTab === "profile"
               ? "text-primary"
               : "text-on-surface-variant hover:text-primary"
           }`}
           aria-label={
-            authLoading
-              ? "Account"
-              : user
-                ? hasAlert
-                  ? "Profile — alerts active"
-                  : "Profile"
-                : "Sign in"
+            (!authLoading && !user)
+              ? "Sign in"
+              : hasAlert
+                ? "Profile — alerts active"
+                : "Profile"
           }
         >
           <span className="material-symbols-outlined">account_circle</span>
