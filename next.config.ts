@@ -51,6 +51,11 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Empty Turbopack config silences Next 16's "you have a webpack config but
+  // no turbopack config" error during prod builds. We intentionally keep the
+  // webpack callback below — it only attaches the icon-autofix plugin in dev
+  // (gated by `dev && !isServer`) and is a no-op for the prod Turbopack build.
+  turbopack: {},
   webpack(config, { dev, isServer }) {
     if (dev && !isServer) {
       config.plugins = config.plugins ?? [];
