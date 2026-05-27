@@ -77,8 +77,19 @@ export async function middleware(request: NextRequest) {
 
   const inviteOnly = process.env.BETA_INVITE_ONLY === "true";
 
-  // Allow authenticated users everywhere.
-  if (user) return response;
+  // Allow authenticated users everywhere — except the auth entry pages.
+  // Letting them sit on /login or /welcome creates a confusing loop where
+  // they "sign in," land back on /login because the icon points there
+  // during the auth-loading window, then sign in again.
+  if (user) {
+    if (pathname === "/login" || pathname === "/welcome") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+    return response;
+  }
 
   // Unauthenticated: BETA_INVITE_ONLY=true locks down all routes,
   // otherwise only non-public routes require sign-in.
