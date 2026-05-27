@@ -36,6 +36,9 @@ const MAX_ORIGINS = 10;
 const TOP_SPOTS_PER_MONTH = 30;
 const HARD_ROUTE_CAP = 200;
 const REQUEST_DELAY_MS = 200;
+// Match the horizon cap in flight-api.ts — don't burn Duffel quota on dates
+// past airline inventory loading.
+const MAX_ADVANCE_DAYS = 180;
 // Phase 03.6 HIST-05: expand warm coverage from top-30 destinations to all
 // destinations × all beta-signup origins. Cap per-run at WARM_CACHE_ROUTE_CAP
 // (default 500). When the cap binds, rotate by least-recently-warmed so
@@ -368,6 +371,11 @@ async function handle(request: NextRequest): Promise<NextResponse> {
 
   for (let i = 0; i < plan.length; i++) {
     const route = plan[i];
+    // Skip routes beyond the 6-month horizon — airline inventory not loaded
+    // yet, so Duffel either errors or returns placeholder-high prices.
+    const daysOut =
+      (new Date(route.depart + "T12:00:00Z").getTime() - Date.now()) / 86_400_000;
+    if (daysOut > MAX_ADVANCE_DAYS) continue;
     try {
       const result = await fetchCheapestPrice(
         route.origin,

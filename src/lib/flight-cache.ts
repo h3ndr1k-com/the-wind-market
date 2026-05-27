@@ -23,8 +23,23 @@ export interface RouteKey {
   currency?: string;
 }
 
-const TTL_MS = 24 * 60 * 60 * 1000;
 const TABLE = "flight_price_cache";
+
+/**
+ * Returns the appropriate cache TTL for a flight price based on days until
+ * departure. Prices near departure move fast (yield management, last-minute
+ * demand) — short TTL keeps them accurate. Distant dates move slowly — long
+ * TTL avoids unnecessary Duffel API calls.
+ */
+export function cacheTtlMs(departDate: string): number {
+  const depart = new Date(departDate + "T12:00:00Z").getTime();
+  const daysOut = Math.max(0, (depart - Date.now()) / (1000 * 60 * 60 * 24));
+  if (daysOut <= 3)   return  2 * 60 * 60 * 1000; //   2h — last-minute, prices spike fast
+  if (daysOut <= 14)  return  4 * 60 * 60 * 1000; //   4h — 2 weeks out, active seat filling
+  if (daysOut <= 56)  return  8 * 60 * 60 * 1000; //   8h — sweet spot, refresh 3× per day
+  if (daysOut <= 120) return 24 * 60 * 60 * 1000; //  24h — 2–4 months, current behaviour
+  return                     48 * 60 * 60 * 1000; //  48h — 4–6 months, barely moves weekly
+}
 
 export function routeKey(r: RouteKey): string {
   return [
@@ -120,7 +135,7 @@ export async function setCachedPrice(
       return_date: r.returnDate ?? null,
       payload: price,
       fetched_at: new Date(now).toISOString(),
-      expires_at: new Date(now + TTL_MS).toISOString(),
+      expires_at: new Date(now + cacheTtlMs(r.depart)).toISOString(),
     };
     const { error } = await supabase
       .from(TABLE)

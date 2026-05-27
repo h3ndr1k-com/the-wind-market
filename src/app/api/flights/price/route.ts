@@ -168,6 +168,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       // Even with no price, surface a Skyscanner deep-link so the UI can
       // render "Find flights on Skyscanner →" instead of a dead "—".
       // Don't send a link on api_error (transient; better to hide and retry).
+      // reason may be: "no_results" | "too_far_out" | "no_source" | "api_error"
+      // All except api_error get a Skyscanner deep-link so the UI shows
+      // "Find flights on Skyscanner →" instead of a dead "—".
       const fallbackUrl =
         reason === "api_error"
           ? null

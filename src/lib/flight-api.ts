@@ -6,6 +6,7 @@ import { FlightPrice } from "@/types";
 import { fetchAmadeusCheapestOffer } from "@/lib/amadeus";
 import { convertAmount, decimalPlacesFor } from "@/lib/fx-rates";
 import { logFlightPrice } from "@/lib/flight-price-history";
+import { cacheTtlMs } from "@/lib/flight-cache";
 
 // --- Config ---
 const DUFFEL_BASE_URL = "https://api.duffel.com";
@@ -40,24 +41,24 @@ interface CachedEntry {
 }
 
 const FLIGHT_CACHE = new Map<string, CachedEntry>();
-// Successful price → 24h TTL. Kite-trip flights are planned weeks ahead and
-// the cheapest fare for a given route+date doesn't materially shift day to
-// day either. Bumped to 24h ahead of the private-beta launch — with Duffel
-// charging $0.005/excess search above the 1500:1 ratio, a 24h cache cuts
-// call volume ~4x vs the previous 6h and keeps the beta burn near $9/mo.
-const FLIGHT_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+// Null/error TTLs remain fixed — these don't depend on departure date.
 // Null result with reason="no_results" → 24h TTL. A niche airport like YGR
 // or HYA isn't going to spontaneously gain Google Flights inventory, and
 // "successful but empty" still costs an API call. Cache the nothing.
-const FLIGHT_CACHE_NULL_TTL = 24 * 60 * 60 * 1000; // 24 hours
+const FLIGHT_CACHE_NULL_TTL = 24 * 60 * 60 * 1000; // 24h — no inventory won't change
 // Null result with reason="api_error" → 5min TTL. Duffel 503s and similar
 // upstream failures are transient — caching them for 24h means a single
 // hiccup blanks the deals page for the rest of the day. 5min lets the
 // circuit breaker absorb a burst without trapping the user past recovery.
-const FLIGHT_CACHE_ERROR_TTL = 5 * 60 * 1000; // 5 minutes
+const FLIGHT_CACHE_ERROR_TTL = 5 * 60 * 1000; //  5m — transient; retry quickly
 
-function ttlFor(entry: CachedEntry): number {
-  if (entry.result !== null) return FLIGHT_CACHE_TTL;
+// Hard booking horizon — 6 months. Beyond this, airline inventory is
+// sparse and prices are placeholder-high. Return a Skyscanner deep-link
+// instead of a fabricated price that won't match what the user actually pays.
+const MAX_ADVANCE_DAYS = 180;
+
+function ttlFor(entry: CachedEntry, departDate: string): number {
+  if (entry.result !== null) return cacheTtlMs(departDate);
   if (entry.reason === "api_error") return FLIGHT_CACHE_ERROR_TTL;
   return FLIGHT_CACHE_NULL_TTL;
 }
@@ -187,8 +188,8 @@ export async function fetchCheapestPrice(
   const now = Date.now();
   const cached = FLIGHT_CACHE.get(cacheKey);
 
-  if (cached && now - cached.fetchedAt < ttlFor(cached)) {
-    const ttl = ttlFor(cached);
+  if (cached && now - cached.fetchedAt < ttlFor(cached, depart)) {
+    const ttl = ttlFor(cached, depart);
     const stale = now - cached.fetchedAt > ttl * 0.9;
     console.log(
       `[flight-api] cache_hit origin=${origin} dest=${destination} depart=${depart} age_min=${Math.round((now - cached.fetchedAt) / 60000)} ttl_h=${Math.round(ttl / 3600000)} ${cached.result === null ? "(empty)" : "(price)"}`
@@ -198,6 +199,20 @@ export async function fetchCheapestPrice(
       reason: cached.reason,
       cachedAt: new Date(cached.fetchedAt).toISOString(),
       stale,
+    };
+  }
+
+  // Horizon check — skip the API entirely for departures beyond 6 months.
+  // Airlines load inventory ~330 days ahead but prices this far out are
+  // unreliable; showing "from $X" for a Sept 2027 trip misleads the user.
+  const daysUntilDepart =
+    (new Date(depart + "T12:00:00Z").getTime() - now) / (1000 * 60 * 60 * 24);
+  if (daysUntilDepart > MAX_ADVANCE_DAYS) {
+    return {
+      price: null,
+      reason: "too_far_out",
+      cachedAt: new Date(now).toISOString(),
+      stale: false,
     };
   }
 
