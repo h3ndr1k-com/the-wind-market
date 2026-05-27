@@ -434,7 +434,10 @@ export function useProfile() {
         };
       }
 
-      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+      // INITIAL_SESSION already returned early above; SIGNED_IN is the only
+      // remaining authed-event we react to here (TOKEN_REFRESHED keeps the
+      // same user and doesn't need a profile reload).
+      if (event === "SIGNED_IN") {
         await loadAuthedProfile(user);
         cleanupRealtime = subscribeRealtime(user.id);
       }
