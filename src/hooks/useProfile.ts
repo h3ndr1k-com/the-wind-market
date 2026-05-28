@@ -193,16 +193,18 @@ export function useProfile() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const authedUserRef = useRef<User | null>(null);
 
-  // ─── Supabase write (debounced) ──────────────────────────────────────────
-  // CRITICAL: check the error on every upsert. RLS denials, expired sessions,
-  // and network failures all return `{ error }` instead of throwing — silent
-  // failures were the reason profiles weren't saving for the past few days.
+  // ─── Profile write (debounced) ──────────────────────────────────────────
+  // ARCHITECTURE NOTE: writes go through /api/profile/save, NOT directly
+  // through the singleton supabase client. Reason: the singleton's in-memory
+  // session state can be empty (browser cookie blind spots, race conditions,
+  // privacy-browser quirks) even when the HTTP cookies are valid. That means
+  // .from("profiles").upsert(...) calls go out anonymous, RLS rejects them,
+  // and we get silent failures. The route reads HTTP cookies, validates the
+  // user, and writes with service role — bulletproof regardless of what the
+  // browser client thinks its session is.
   const scheduleSave = useCallback((p: UserProfile, userId: string) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
-      // Upload avatar to Storage if it's still a data: URL. On success, swap
-      // the profile's avatarUrl to the https:// public URL so DB + state both
-      // hold a proper URL and the blob is no longer in localStorage.
       const profileToSave = { ...p };
       if (p.avatarUrl?.startsWith("data:")) {
         const httpsUrl = await uploadAvatarToStorage(userId, p.avatarUrl);
@@ -214,36 +216,50 @@ export function useProfile() {
         }
       }
 
-      const supabase = createBrowserSupabaseClient();
       const row = profileToRow(userId, profileToSave);
       if (!row.email && p.email) row.email = p.email;
-      const { error } = await supabase
-        .from("profiles")
-        .upsert(row, { onConflict: "user_id" });
-      if (error) {
-        console.error("[profile save] upsert failed:", error.message, error);
-        setNotice(`Save failed: ${error.message}. Try signing in again.`);
-        return;
+      try {
+        const res = await fetch("/api/profile/save", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(row),
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          console.error("[profile save] /api/profile/save failed:", res.status, errBody);
+          setNotice(`Save failed: ${errBody.error ?? `HTTP ${res.status}`}. Try signing in again.`);
+          return;
+        }
+        setSavedAt(Date.now());
+      } catch (err) {
+        console.error("[profile save] network error:", err);
+        setNotice("Save failed: network error. Check your connection.");
       }
-      setSavedAt(Date.now());
     }, DEBOUNCE_MS);
   }, []);
 
-  // ─── Load profile from Supabase + merge LS local-only fields ────────────
+  // ─── Load profile via server route + merge LS local-only fields ─────────
   const loadAuthedProfile = useCallback(
     async (user: User) => {
-      const supabase = createBrowserSupabaseClient();
       const ls = readLocalProfile();
 
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("user_id", user.id)
-        .limit(1)
-        .maybeSingle();
-
-      if (error) {
-        // Fall back to LS on Supabase error
+      // Server route validates auth via cookies and reads via service role —
+      // bypasses every browser-client-session-state failure mode.
+      let data: ProfileRow | null = null;
+      try {
+        const res = await fetch("/api/profile/load", { credentials: "include" });
+        if (!res.ok) {
+          console.error("[profile load] /api/profile/load failed:", res.status);
+          setProfileState(ls);
+          profileRef.current = ls;
+          setMounted(true);
+          return;
+        }
+        const json = await res.json();
+        data = (json.profile as ProfileRow | null) ?? null;
+      } catch (err) {
+        console.error("[profile load] network error:", err);
         setProfileState(ls);
         profileRef.current = ls;
         setMounted(true);
@@ -256,22 +272,27 @@ export function useProfile() {
         const row = profileToRow(user.id, profileToMigrate);
         row.email = user.email ?? "";
 
-        // CRITICAL: capture error. The earlier silent-drop pattern is how
-        // saves quietly failed for hours: RLS rejected the insert (auth.uid()
-        // was NULL because the singleton client had no in-memory session) and
-        // we kept rendering LS data, telling the user "saved to your account"
-        // while the profiles table stayed empty.
-        const { data: saved, error: insertError } = await supabase
-          .from("profiles")
-          .upsert(row, { onConflict: "user_id" })
-          .select()
-          .single();
-
-        if (insertError) {
-          console.error("[profile load] initial upsert failed:", insertError.message, insertError);
-          setNotice(`Couldn't save profile: ${insertError.message}. Try signing out and back in.`);
-          // Render LS data so the page isn't blank, but DO NOT clear LS — the
-          // server doesn't have this data yet.
+        let saved: ProfileRow | null = null;
+        try {
+          const res = await fetch("/api/profile/save", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(row),
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            console.error("[profile load] initial save failed:", res.status, errBody);
+            setNotice(`Couldn't save profile: ${errBody.error ?? `HTTP ${res.status}`}. Try signing out and back in.`);
+            setProfileState(profileToMigrate);
+            profileRef.current = profileToMigrate;
+            setMounted(true);
+            return;
+          }
+          const json = await res.json();
+          saved = (json.profile as ProfileRow | null) ?? null;
+        } catch (err) {
+          console.error("[profile load] initial save network error:", err);
           setProfileState(profileToMigrate);
           profileRef.current = profileToMigrate;
           setMounted(true);
@@ -279,7 +300,7 @@ export function useProfile() {
         }
 
         const loaded = saved
-          ? mergeLocalInto(rowToProfile(saved as ProfileRow), ls)
+          ? mergeLocalInto(rowToProfile(saved), ls)
           : profileToMigrate;
 
         if (hasLocalData(ls)) {
@@ -564,18 +585,26 @@ export function useProfile() {
             try { localStorage.removeItem(STORAGE_KEY + ":avatar"); } catch {}
           }
         }
-        const supabase = createBrowserSupabaseClient();
         const row = profileToRow(user.id, profileToSave);
         if (!row.email && profileToSave.email) row.email = profileToSave.email;
-        const { error } = await supabase
-          .from("profiles")
-          .upsert(row, { onConflict: "user_id" });
-        if (error) {
-          console.error("[profile saveNow] upsert failed:", error.message, error);
-          setNotice(`Save failed: ${error.message}. Try signing in again.`);
-          return;
+        try {
+          const res = await fetch("/api/profile/save", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(row),
+          });
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            console.error("[profile saveNow] /api/profile/save failed:", res.status, errBody);
+            setNotice(`Save failed: ${errBody.error ?? `HTTP ${res.status}`}. Try signing in again.`);
+            return;
+          }
+          setSavedAt(Date.now());
+        } catch (err) {
+          console.error("[profile saveNow] network error:", err);
+          setNotice("Save failed: network error. Check your connection.");
         }
-        setSavedAt(Date.now());
       })();
     } else {
       try {
