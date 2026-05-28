@@ -40,6 +40,19 @@ function isPublicRoute(pathname: string): boolean {
   );
 }
 
+// Routes a logged-out user MUST always reach to authenticate — even when
+// BETA_INVITE_ONLY locks down everything else. Without this carve-out,
+// invite-only mode redirects /login itself to /login (an infinite,
+// ever-nesting ?from= redirect loop) and 307s /api/auth/signin, making it
+// impossible to sign in at all.
+const AUTH_ENTRY_ROUTES = ["/login", "/welcome", "/auth", "/api/auth", "/gate"];
+
+function isAuthEntryRoute(pathname: string): boolean {
+  return AUTH_ENTRY_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(route + "/")
+  );
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -95,7 +108,15 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Unauthenticated: BETA_INVITE_ONLY=true locks down all routes,
+  // Auth-entry routes are ALWAYS reachable for logged-out users — this MUST
+  // come before the invite-only / requiresAuth check, or /login redirects to
+  // itself forever and signin is impossible. (Authed users were already
+  // handled above and bounced off /login + /welcome.)
+  if (isAuthEntryRoute(pathname)) {
+    return response;
+  }
+
+  // Unauthenticated: BETA_INVITE_ONLY=true locks down all remaining routes,
   // otherwise only non-public routes require sign-in.
   const requiresAuth = inviteOnly || !isPublicRoute(pathname);
   if (requiresAuth) {
