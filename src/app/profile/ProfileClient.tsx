@@ -16,6 +16,7 @@ import { COMPLETED_KEY } from "@/components/onboarding/onboarding-flow";
 import { UserProfile } from "@/types";
 
 const SAVED_INDICATOR_MS = 2500;
+const NOTICE_DISMISS_MS = 4000;
 
 export function ProfileClient() {
   // SOURCE OF TRUTH: useProfile is now the only place we resolve the user.
@@ -43,6 +44,14 @@ export function ProfileClient() {
     }
     return () => clearTimeout(t);
   }, [savedAt]);
+
+  // Auto-dismiss the toast after a few seconds so it doesn't linger. The X
+  // button still works for an early manual dismiss.
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => clearNotice(), NOTICE_DISMISS_MS);
+    return () => clearTimeout(t);
+  }, [notice, clearNotice]);
 
   const patch = (update: Partial<UserProfile>) =>
     setProfile((prev) => ({ ...prev, ...update }));
