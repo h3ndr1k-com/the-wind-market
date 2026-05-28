@@ -209,12 +209,23 @@ export function useProfile() {
   // and we get silent failures. The route reads HTTP cookies, validates the
   // user, and writes with service role — bulletproof regardless of what the
   // browser client thinks its session is.
-  const scheduleSave = useCallback((p: UserProfile, userId: string) => {
+  // SERVER-AUTHORITATIVE SAVE. Always POST to /api/profile/save. The route
+  // validates auth from the HTTP cookie (which the browser sends on every
+  // request, even in Brave/Arc where JS can't read it) and writes via service
+  // role. We do NOT gate on a client-side `authedUserRef` here — that ref
+  // depends on getSession/onAuthStateChange, which race per-component and were
+  // the reason saves silently went to localStorage while the user was signed
+  // in. Outcomes:
+  //   200 → saved to DB
+  //   401 → genuinely not signed in (anonymous onboarding) → keep in LS
+  //   other → surface a real error
+  const scheduleSave = useCallback((p: UserProfile) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
       const profileToSave = { ...p };
-      if (p.avatarUrl?.startsWith("data:")) {
-        const httpsUrl = await uploadAvatarToStorage(userId, p.avatarUrl);
+      const uid = authedUserRef.current?.id;
+      if (uid && p.avatarUrl?.startsWith("data:")) {
+        const httpsUrl = await uploadAvatarToStorage(uid, p.avatarUrl);
         if (!httpsUrl.startsWith("data:")) {
           profileToSave.avatarUrl = httpsUrl;
           setProfileState((prev) => ({ ...prev, avatarUrl: httpsUrl }));
@@ -223,7 +234,9 @@ export function useProfile() {
         }
       }
 
-      const row = profileToRow(userId, profileToSave);
+      // Server overwrites user_id + email from the authenticated cookie, so
+      // the value we pass here is irrelevant for authed users; "" is fine.
+      const row = profileToRow(uid ?? "", profileToSave);
       if (!row.email && p.email) row.email = p.email;
       try {
         const res = await fetch("/api/profile/save", {
@@ -232,14 +245,23 @@ export function useProfile() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(row),
         });
+        if (res.status === 401) {
+          // Not signed in server-side — anonymous user. Persist locally; this
+          // LS copy migrates to the DB on the next authenticated load.
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch {}
+          setSavedAt(Date.now());
+          return;
+        }
         if (!res.ok) {
           const errBody = await res.json().catch(() => ({}));
           console.error("[profile save] /api/profile/save failed:", res.status, errBody);
-          setNotice(`Save failed: ${errBody.error ?? `HTTP ${res.status}`}. Try signing in again.`);
+          setNotice(`Save failed: ${errBody.error ?? `HTTP ${res.status}`}. Try again.`);
           return;
         }
         setSavedAt(Date.now());
       } catch (err) {
+        // Network failure — keep an LS copy so edits aren't lost.
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch {}
         console.error("[profile save] network error:", err);
         setNotice("Save failed: network error. Check your connection.");
       }
@@ -327,7 +349,7 @@ export function useProfile() {
         // push them up now so every future sign-in on any device sees the
         // complete profile. Only fires once — next load the DB has the data.
         if (!dbRow.display_name && !dbRow.home_base && (ls.name || ls.homeBase)) {
-          scheduleSave(loaded, user.id);
+          scheduleSave(loaded);
         }
 
         if (hasLocalData(ls) && ls.completedAt) {
@@ -535,30 +557,29 @@ export function useProfile() {
         const next = typeof update === "function" ? update(prev) : update;
         profileRef.current = next;
 
-        const user = authedUserRef.current;
-        if (user) {
-          // Authed: all fields go to Supabase. If the avatar is a data: URL,
-          // also keep it in localStorage so it survives on this device.
+        // ALWAYS cache to localStorage synchronously. For anonymous users this
+        // is the primary store (and the migration source on signup); for authed
+        // users it's an offline cache + safety net. Avatar data URL is cached
+        // under a separate key because it's large and never sent to the DB.
+        try {
           if (next.avatarUrl?.startsWith("data:")) {
-            try { localStorage.setItem(STORAGE_KEY + ":avatar", next.avatarUrl); } catch {}
+            localStorage.setItem(STORAGE_KEY + ":avatar", next.avatarUrl);
           }
-          scheduleSave(next, user.id);
-          window.dispatchEvent(new Event(PROFILE_CHANGE_EVENT));
-        } else {
-          // Anonymous: full profile to LS
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-            setSavedAt(Date.now());
-            window.dispatchEvent(new Event(PROFILE_CHANGE_EVENT));
-          } catch (err) {
-            // Storage quota exceeded (common in Safari private mode)
-            setNotice(
-              err instanceof DOMException && err.name === "QuotaExceededError"
-                ? "Storage full — profile changes won't be saved. Try clearing browser data."
-                : "Couldn't save profile locally. Changes may be lost."
-            );
-          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch (err) {
+          setNotice(
+            err instanceof DOMException && err.name === "QuotaExceededError"
+              ? "Storage full — profile changes won't be saved. Try clearing browser data."
+              : "Couldn't cache profile locally."
+          );
         }
+
+        // ALWAYS attempt a server save. The route is cookie-authed: it persists
+        // to the DB for signed-in users (regardless of client session state)
+        // and 401s for anonymous users (scheduleSave then relies on the LS
+        // write above). No client-side auth gate — that was the save bug.
+        scheduleSave(next);
+        window.dispatchEvent(new Event(PROFILE_CHANGE_EVENT));
 
         return next;
       });
@@ -580,47 +601,48 @@ export function useProfile() {
 
   // ─── saveNow ─────────────────────────────────────────────────────────────
   const saveNow = useCallback(() => {
-    const user = authedUserRef.current;
-    if (user) {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      (async () => {
-        const profileToSave = { ...profileRef.current };
-        if (profileRef.current.avatarUrl?.startsWith("data:")) {
-          const httpsUrl = await uploadAvatarToStorage(user.id, profileRef.current.avatarUrl);
-          if (!httpsUrl.startsWith("data:")) {
-            profileToSave.avatarUrl = httpsUrl;
-            setProfileState((prev) => ({ ...prev, avatarUrl: httpsUrl }));
-            profileRef.current = { ...profileRef.current, avatarUrl: httpsUrl };
-            try { localStorage.removeItem(STORAGE_KEY + ":avatar"); } catch {}
-          }
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    (async () => {
+      const profileToSave = { ...profileRef.current };
+      // Always cache locally first so nothing is lost regardless of the result.
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profileToSave)); } catch {}
+
+      const uid = authedUserRef.current?.id;
+      if (uid && profileRef.current.avatarUrl?.startsWith("data:")) {
+        const httpsUrl = await uploadAvatarToStorage(uid, profileRef.current.avatarUrl);
+        if (!httpsUrl.startsWith("data:")) {
+          profileToSave.avatarUrl = httpsUrl;
+          setProfileState((prev) => ({ ...prev, avatarUrl: httpsUrl }));
+          profileRef.current = { ...profileRef.current, avatarUrl: httpsUrl };
+          try { localStorage.removeItem(STORAGE_KEY + ":avatar"); } catch {}
         }
-        const row = profileToRow(user.id, profileToSave);
-        if (!row.email && profileToSave.email) row.email = profileToSave.email;
-        try {
-          const res = await fetch("/api/profile/save", {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(row),
-          });
-          if (!res.ok) {
-            const errBody = await res.json().catch(() => ({}));
-            console.error("[profile saveNow] /api/profile/save failed:", res.status, errBody);
-            setNotice(`Save failed: ${errBody.error ?? `HTTP ${res.status}`}. Try signing in again.`);
-            return;
-          }
-          setSavedAt(Date.now());
-        } catch (err) {
-          console.error("[profile saveNow] network error:", err);
-          setNotice("Save failed: network error. Check your connection.");
-        }
-      })();
-    } else {
+      }
+      const row = profileToRow(uid ?? "", profileToSave);
+      if (!row.email && profileToSave.email) row.email = profileToSave.email;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(profileRef.current));
-      } catch {}
-      setSavedAt(Date.now());
-    }
+        const res = await fetch("/api/profile/save", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(row),
+        });
+        if (res.status === 401) {
+          // Anonymous — LS copy above is the store. Show saved (locally).
+          setSavedAt(Date.now());
+          return;
+        }
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          console.error("[profile saveNow] /api/profile/save failed:", res.status, errBody);
+          setNotice(`Save failed: ${errBody.error ?? `HTTP ${res.status}`}. Try again.`);
+          return;
+        }
+        setSavedAt(Date.now());
+      } catch (err) {
+        console.error("[profile saveNow] network error:", err);
+        setNotice("Save failed: network error. Check your connection.");
+      }
+    })();
   }, []);
 
   const clearNotice = useCallback(() => setNotice(null), []);
