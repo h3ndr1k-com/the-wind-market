@@ -188,6 +188,13 @@ export function useProfile() {
   const [mounted, setMounted] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // CRITICAL: also expose the authenticated user as state so consumers
+  // (ProfileClient, RequireProfile) can gate render on it WITHOUT going
+  // through useAuth — useAuth's onAuthStateChange races and stray events
+  // can flip user=null even after a successful signin. /api/profile/load
+  // is the deterministic source of truth: server reads HTTP cookies,
+  // service-role returns user.id. If that succeeded, the user IS authed.
+  const [user, setUser] = useState<User | null>(null);
 
   const profileRef = useRef<UserProfile>(DEFAULT_PROFILE);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -462,6 +469,7 @@ export function useProfile() {
       const user = await resolveInitialUser();
       if (!user) return; // SIGNED_OUT path handled by the onAuthStateChange listener below
       authedUserRef.current = user;
+      setUser(user);  // <-- expose as state so consumers can gate render
       await loadAuthedProfile(user);
       cleanupRealtime = subscribeRealtime(user.id);
     })();
@@ -475,6 +483,7 @@ export function useProfile() {
 
       const user = session?.user ?? null;
       authedUserRef.current = user;
+      setUser(user);  // <-- keep state in sync with ref
 
       if (event === "SIGNED_OUT" || !user) {
         // Abort any pending Supabase write
@@ -616,5 +625,5 @@ export function useProfile() {
 
   const clearNotice = useCallback(() => setNotice(null), []);
 
-  return { profile, setProfile, resetProfile, saveNow, mounted, savedAt, notice, clearNotice };
+  return { profile, setProfile, resetProfile, saveNow, mounted, savedAt, notice, clearNotice, user };
 }

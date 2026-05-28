@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ThemeSwitch } from "@/components/ui/theme-switch-button";
 import { useProfile } from "@/hooks/useProfile";
-import { useAuth } from "@/hooks/useAuth";
 import { GlobalSearchModal } from "@/components/search/global-search-modal";
 
 interface TopNavProps {
@@ -12,8 +11,12 @@ interface TopNavProps {
 }
 
 export function TopNav({ activeTab = "explore" }: TopNavProps) {
-  const { profile, setProfile, mounted } = useProfile();
-  const { user, loading: authLoading } = useAuth();
+  // Use useProfile.user (resolves via /api/profile/load — cookies + service
+  // role, deterministic) instead of useAuth.user (getSession + stray events,
+  // can flicker null and bounce the profile icon to /login).
+  // authLoading-equivalent gate: while !mounted, treat as resolving.
+  const { profile, setProfile, mounted, user } = useProfile();
+  const authLoading = !mounted;
   const [alertOpen, setAlertOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);

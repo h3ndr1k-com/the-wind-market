@@ -13,19 +13,19 @@ import { ProfilePreferences } from "@/components/profile/profile-preferences";
 import { ProfilePreviewCard } from "@/components/profile/profile-preview-card";
 import { useProfile } from "@/hooks/useProfile";
 import { COMPLETED_KEY } from "@/components/onboarding/onboarding-flow";
-import { useAuth } from "@/hooks/useAuth";
 import { UserProfile } from "@/types";
 
 const SAVED_INDICATOR_MS = 2500;
 
 export function ProfileClient() {
-  const { profile, setProfile, resetProfile, saveNow, mounted, savedAt, notice, clearNotice } = useProfile();
-  // authLoading: useAuth resolves the user via getSession (fast) then falls
-  // back to /api/auth/me (slow, ~HTTP roundtrip). During that resolution
-  // window, `user` is still null even when the cookies are valid. Treat
-  // it as "still resolving" so the sign-in card doesn't flash for an
-  // authed user and bounce them on click.
-  const { user, loading: authLoading } = useAuth();
+  // SOURCE OF TRUTH: useProfile is now the only place we resolve the user.
+  // It uses /api/profile/load which validates auth via cookies server-side
+  // and is independent of the browser supabase client's in-memory session
+  // state. useAuth's getSession + onAuthStateChange path is unreliable in
+  // Brave/Arc/incognito and stray events can flip user=null after a
+  // successful signin. With useProfile.user as the gate, once /api/profile/load
+  // succeeds the form renders; if it fails the user genuinely isn't authed.
+  const { profile, setProfile, resetProfile, saveNow, mounted, savedAt, notice, clearNotice, user } = useProfile();
   // Drive the "Saved" pill via state + a timer instead of `Date.now()` in
   // render. Pure-render lint rules forbid time-dependent computation here
   // because each render returns a different value, breaking determinism.
@@ -47,7 +47,7 @@ export function ProfileClient() {
   const patch = (update: Partial<UserProfile>) =>
     setProfile((prev) => ({ ...prev, ...update }));
 
-  if (!mounted || authLoading) {
+  if (!mounted) {
     return (
       <>
         <TopNav activeTab="profile" />

@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useProfile } from "@/hooks/useProfile";
-import { useAuth } from "@/hooks/useAuth";
 import { ProfileBanner } from "./profile-banner";
 
 const EXEMPT_PREFIXES = [
@@ -24,8 +23,10 @@ function isExemptPath(pathname: string | null): boolean {
 }
 
 export function RequireProfile({ children }: { children: React.ReactNode }) {
-  const { profile, mounted } = useProfile();
-  const { user, loading: authLoading } = useAuth();
+  // useProfile.user is the source of truth (resolves via /api/profile/load).
+  // mounted=true means resolution is complete (either user authed and profile
+  // loaded, or 3s timeout fired with no user — both definitive states).
+  const { profile, mounted, user } = useProfile();
   const pathname = usePathname();
 
   const exempt = isExemptPath(pathname);
@@ -35,7 +36,6 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
   const hasCompleted = Boolean(profile.completedAt);
   const showBanner =
     mounted &&
-    !authLoading &&
     !exempt &&
     ((!user && !hasCompleted) || (!!user && !profile.name));
 
