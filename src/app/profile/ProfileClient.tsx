@@ -20,7 +20,12 @@ const SAVED_INDICATOR_MS = 2500;
 
 export function ProfileClient() {
   const { profile, setProfile, resetProfile, saveNow, mounted, savedAt, notice, clearNotice } = useProfile();
-  const { user } = useAuth();
+  // authLoading: useAuth resolves the user via getSession (fast) then falls
+  // back to /api/auth/me (slow, ~HTTP roundtrip). During that resolution
+  // window, `user` is still null even when the cookies are valid. Treat
+  // it as "still resolving" so the sign-in card doesn't flash for an
+  // authed user and bounce them on click.
+  const { user, loading: authLoading } = useAuth();
   // Drive the "Saved" pill via state + a timer instead of `Date.now()` in
   // render. Pure-render lint rules forbid time-dependent computation here
   // because each render returns a different value, breaking determinism.
@@ -42,7 +47,7 @@ export function ProfileClient() {
   const patch = (update: Partial<UserProfile>) =>
     setProfile((prev) => ({ ...prev, ...update }));
 
-  if (!mounted) {
+  if (!mounted || authLoading) {
     return (
       <>
         <TopNav activeTab="profile" />
@@ -84,10 +89,10 @@ export function ProfileClient() {
               href="/login?from=%2Fprofile"
               className="inline-flex items-center justify-center w-full bg-primary text-on-primary font-semibold rounded-full py-3 transition-opacity hover:opacity-90"
             >
-              Sign in with email
+              Sign in
             </a>
             <p className="text-xs text-on-surface-variant/60 mt-4">
-              No password. We&apos;ll email you a 6-digit code.
+              Email and password — or <a href="/welcome" className="underline hover:text-on-surface-variant">create an account</a>.
             </p>
           </div>
         </main>
