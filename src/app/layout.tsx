@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SportModeProvider } from "@/components/providers/sport-mode-provider";
+import { ProfileProvider } from "@/hooks/useProfile";
 import { RequireProfile } from "@/components/providers/require-profile";
 import { SpotlightCursor } from "@/components/ui/spotlight-cursor";
 import { WindTipPanel } from "@/components/spots/wind-tip-panel";
@@ -129,9 +130,11 @@ export default function RootLayout({
       >
         <ThemeProvider>
           <SportModeProvider>
-            <SpotlightCursor />
-            <RequireProfile>{children}</RequireProfile>
-            <WindTipPanel />
+            <ProfileProvider>
+              <SpotlightCursor />
+              <RequireProfile>{children}</RequireProfile>
+              <WindTipPanel />
+            </ProfileProvider>
           </SportModeProvider>
         </ThemeProvider>
         <Analytics />

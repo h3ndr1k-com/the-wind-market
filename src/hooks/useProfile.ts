@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, createContext, useContext, createElement } from "react";
+import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { FavoriteSpot, UserProfile } from "@/types";
 import { KITE_LOCATIONS, KITE_SPOTS } from "@/lib/spots-data";
@@ -152,38 +153,18 @@ function mergeLocalInto(sbProfile: UserProfile, ls: UserProfile): UserProfile {
   return merged;
 }
 
-// Uploads a data: URL avatar to Supabase Storage and returns the public https://
-// URL. Falls back to the original dataUrl on any error so the UI is never broken.
-// Path = avatars/{userId}/avatar.{ext} — RLS enforces owner-only writes.
-async function uploadAvatarToStorage(userId: string, dataUrl: string): Promise<string> {
-  if (!dataUrl.startsWith("data:image/")) return dataUrl;
-  try {
-    const [header, b64] = dataUrl.split(",");
-    const mime = header.match(/data:(.*?);/)?.[1] ?? "image/jpeg";
-    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const blob = new Blob([bytes], { type: mime });
-    // Normalise ext: "image/jpeg"→"jpg", "image/png"→"png", strip any +suffix
-    const raw = mime.split("/")[1]?.replace(/[+;].*/, "") ?? "jpg";
-    const ext = raw === "jpeg" ? "jpg" : raw;
-    const path = `${userId}/avatar.${ext}`;
-    const supabase = createBrowserSupabaseClient();
-    const { error } = await supabase.storage
-      .from("avatars")
-      .upload(path, blob, { upsert: true, contentType: mime });
-    if (error) {
-      console.error("[avatar upload] failed:", error.message);
-      return dataUrl;
-    }
-    const { data: { publicUrl } } = supabase.storage.from("avatars").getPublicUrl(path);
-    // Append upload timestamp so re-uploads bust the CDN cache.
-    return `${publicUrl}?t=${Date.now()}`;
-  } catch (err) {
-    console.error("[avatar upload] exception:", err);
-    return dataUrl;
-  }
-}
+// Avatar uploads now happen SERVER-SIDE in /api/profile/save (service role),
+// not via the browser client — the client had no reliable session, so storage
+// uploads failed silently and avatars never persisted. The client just sends
+// the data: URL as `avatar_data_url` in the save body; the route uploads it.
 
-export function useProfile() {
+// Internal controller — holds ALL profile state + effects. Runs exactly once,
+// inside ProfileProvider. Every component reads the SAME instance via the
+// useProfile() context hook below, so there are no longer N independent
+// useProfile instances racing each other (the root cause of the auth-bounce,
+// the localStorage-only saves, and the post-login "only avatar shows" display
+// bug). One auth resolution, one load, one debounced save, one shared state.
+function useProfileController() {
   const [profile, setProfileState] = useState<UserProfile>(DEFAULT_PROFILE);
   const [mounted, setMounted] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -222,28 +203,24 @@ export function useProfile() {
   const scheduleSave = useCallback((p: UserProfile) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(async () => {
-      const profileToSave = { ...p };
+      // Avatar (possibly a data: URL) is uploaded SERVER-SIDE by the route via
+      // the service role — the old browser-client storage upload failed
+      // silently because the client had no session, which is why avatars never
+      // persisted. We just send the data URL; the route returns the public URL.
       const uid = authedUserRef.current?.id;
-      if (uid && p.avatarUrl?.startsWith("data:")) {
-        const httpsUrl = await uploadAvatarToStorage(uid, p.avatarUrl);
-        if (!httpsUrl.startsWith("data:")) {
-          profileToSave.avatarUrl = httpsUrl;
-          setProfileState((prev) => ({ ...prev, avatarUrl: httpsUrl }));
-          profileRef.current = { ...profileRef.current, avatarUrl: httpsUrl };
-          try { localStorage.removeItem(STORAGE_KEY + ":avatar"); } catch {}
-        }
-      }
-
-      // Server overwrites user_id + email from the authenticated cookie, so
-      // the value we pass here is irrelevant for authed users; "" is fine.
-      const row = profileToRow(uid ?? "", profileToSave);
+      const row = profileToRow(uid ?? "", p);
       if (!row.email && p.email) row.email = p.email;
+      // profileToRow drops data: URLs from avatar_url, so send the raw data URL
+      // alongside the row; the route uploads it via service role and sets the
+      // resulting https:// URL on the persisted row.
+      const body: Record<string, unknown> = { ...row };
+      if (p.avatarUrl?.startsWith("data:")) body.avatar_data_url = p.avatarUrl;
       try {
         const res = await fetch("/api/profile/save", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(row),
+          body: JSON.stringify(body),
         });
         if (res.status === 401) {
           // Not signed in server-side — anonymous user. Persist locally; this
@@ -252,13 +229,23 @@ export function useProfile() {
           setSavedAt(Date.now());
           return;
         }
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          console.error("[profile save] /api/profile/save failed:", res.status, errBody);
-          setNotice(`Save failed: ${errBody.error ?? `HTTP ${res.status}`}. Try again.`);
+        if (res.ok) {
+          // Server may have swapped a data: avatar for an https:// storage URL.
+          // Reflect that back into state + drop the bulky LS copy.
+          const saved = (await res.json().catch(() => ({}))).profile as ProfileRow | undefined;
+          const newAvatar = saved?.avatar_url;
+          if (newAvatar && !newAvatar.startsWith("data:") && newAvatar !== p.avatarUrl) {
+            setProfileState((prev) => ({ ...prev, avatarUrl: newAvatar }));
+            profileRef.current = { ...profileRef.current, avatarUrl: newAvatar };
+            try { localStorage.removeItem(STORAGE_KEY + ":avatar"); } catch {}
+          }
+          setSavedAt(Date.now());
           return;
         }
-        setSavedAt(Date.now());
+        // Non-OK, non-401 → real server error.
+        const errBody = await res.json().catch(() => ({}));
+        console.error("[profile save] /api/profile/save failed:", res.status, errBody);
+        setNotice(`Save failed: ${errBody.error ?? `HTTP ${res.status}`}. Try again.`);
       } catch (err) {
         // Network failure — keep an LS copy so edits aren't lost.
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch {}
@@ -363,7 +350,7 @@ export function useProfile() {
 
       setMounted(true);
     },
-    [scheduleSave] // eslint-disable-line react-hooks/exhaustive-deps
+    [scheduleSave]
   );
 
   // ─── Realtime cross-tab/device sync ─────────────────────────────────────
@@ -607,24 +594,18 @@ export function useProfile() {
       // Always cache locally first so nothing is lost regardless of the result.
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profileToSave)); } catch {}
 
+      // Avatar (data: URL) uploaded server-side via service role — see scheduleSave.
       const uid = authedUserRef.current?.id;
-      if (uid && profileRef.current.avatarUrl?.startsWith("data:")) {
-        const httpsUrl = await uploadAvatarToStorage(uid, profileRef.current.avatarUrl);
-        if (!httpsUrl.startsWith("data:")) {
-          profileToSave.avatarUrl = httpsUrl;
-          setProfileState((prev) => ({ ...prev, avatarUrl: httpsUrl }));
-          profileRef.current = { ...profileRef.current, avatarUrl: httpsUrl };
-          try { localStorage.removeItem(STORAGE_KEY + ":avatar"); } catch {}
-        }
-      }
       const row = profileToRow(uid ?? "", profileToSave);
       if (!row.email && profileToSave.email) row.email = profileToSave.email;
+      const body: Record<string, unknown> = { ...row };
+      if (profileToSave.avatarUrl?.startsWith("data:")) body.avatar_data_url = profileToSave.avatarUrl;
       try {
         const res = await fetch("/api/profile/save", {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(row),
+          body: JSON.stringify(body),
         });
         if (res.status === 401) {
           // Anonymous — LS copy above is the store. Show saved (locally).
@@ -632,16 +613,23 @@ export function useProfile() {
           setNotice("Saved on this device. Sign in to sync it to your account.");
           return;
         }
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          console.error("[profile saveNow] /api/profile/save failed:", res.status, errBody);
-          setNotice(`Save failed: ${errBody.error ?? `HTTP ${res.status}`}. Try again.`);
+        if (res.ok) {
+          const saved = (await res.json().catch(() => ({}))).profile as ProfileRow | undefined;
+          const newAvatar = saved?.avatar_url;
+          if (newAvatar && !newAvatar.startsWith("data:") && newAvatar !== profileToSave.avatarUrl) {
+            setProfileState((prev) => ({ ...prev, avatarUrl: newAvatar }));
+            profileRef.current = { ...profileRef.current, avatarUrl: newAvatar };
+            try { localStorage.removeItem(STORAGE_KEY + ":avatar"); } catch {}
+          }
+          // Explicit Save click → prominent confirmation toast. (Auto-save on
+          // edit stays quiet; it only updates savedAt for the subtle pill.)
+          setSavedAt(Date.now());
+          setNotice("Profile saved to your account.");
           return;
         }
-        // Explicit Save click → prominent confirmation toast. (Auto-save on
-        // edit stays quiet; it only updates savedAt for the subtle pill.)
-        setSavedAt(Date.now());
-        setNotice("Profile saved to your account.");
+        const errBody = await res.json().catch(() => ({}));
+        console.error("[profile saveNow] /api/profile/save failed:", res.status, errBody);
+        setNotice(`Save failed: ${errBody.error ?? `HTTP ${res.status}`}. Try again.`);
       } catch (err) {
         console.error("[profile saveNow] network error:", err);
         setNotice("Save failed: network error. Check your connection.");
@@ -652,4 +640,38 @@ export function useProfile() {
   const clearNotice = useCallback(() => setNotice(null), []);
 
   return { profile, setProfile, resetProfile, saveNow, mounted, savedAt, notice, clearNotice, user };
+}
+
+// ─── Shared context ───────────────────────────────────────────────────────
+type ProfileContextValue = ReturnType<typeof useProfileController>;
+
+const ProfileContext = createContext<ProfileContextValue | null>(null);
+
+// Single instance of the controller for the whole app. Wrap the app body in
+// this (see src/app/layout.tsx). Written with createElement so this file can
+// stay a .ts module (no JSX).
+export function ProfileProvider({ children }: { children: ReactNode }) {
+  const value = useProfileController();
+  return createElement(ProfileContext.Provider, { value }, children);
+}
+
+// Benign no-op fallback for the theoretical case of rendering outside the
+// provider. The provider wraps the entire app (src/app/layout.tsx), so every
+// real consumer gets the shared instance; this just prevents a crash and
+// avoids a conditional hook call.
+const FALLBACK_CONTEXT: ProfileContextValue = {
+  profile: DEFAULT_PROFILE,
+  setProfile: () => {},
+  resetProfile: () => {},
+  saveNow: () => {},
+  mounted: false,
+  savedAt: null,
+  notice: null,
+  clearNotice: () => {},
+  user: null,
+};
+
+// Public hook — reads the single shared instance from context.
+export function useProfile(): ProfileContextValue {
+  return useContext(ProfileContext) ?? FALLBACK_CONTEXT;
 }

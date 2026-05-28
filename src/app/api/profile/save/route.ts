@@ -45,14 +45,46 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  const service = createServiceClient();
+
+  // Avatar: the client sends a data: URL as `avatar_data_url` (profileToRow
+  // strips data: URLs from avatar_url). Upload it to Storage with the service
+  // role — the browser client couldn't, which is why avatars never persisted.
+  // On success we set avatar_url to the public URL; on failure we leave it out
+  // of the row so an existing avatar isn't wiped.
+  const avatarDataUrl = typeof body.avatar_data_url === "string" ? body.avatar_data_url : null;
+  delete body.avatar_data_url; // never a real column
+  let uploadedAvatarUrl: string | null = null;
+  if (avatarDataUrl && avatarDataUrl.startsWith("data:image/")) {
+    try {
+      const [header, b64] = avatarDataUrl.split(",");
+      const mime = header.match(/data:(.*?);/)?.[1] ?? "image/jpeg";
+      const raw = mime.split("/")[1]?.replace(/[+;].*/, "") ?? "jpg";
+      const ext = raw === "jpeg" ? "jpg" : raw;
+      const buffer = Buffer.from(b64, "base64");
+      const path = `${user.id}/avatar.${ext}`;
+      const { error: upErr } = await service.storage
+        .from("avatars")
+        .upload(path, buffer, { upsert: true, contentType: mime });
+      if (upErr) {
+        console.error(`[api/profile/save] avatar upload failed: ${upErr.message}`);
+      } else {
+        const { data: { publicUrl } } = service.storage.from("avatars").getPublicUrl(path);
+        uploadedAvatarUrl = `${publicUrl}?t=${Date.now()}`;
+      }
+    } catch (e) {
+      console.error(`[api/profile/save] avatar decode/upload exception: ${e instanceof Error ? e.message : "unknown"}`);
+    }
+  }
+
   // Force the row's identity columns to the authenticated user's values.
-  const row = {
+  const row: Record<string, unknown> = {
     ...body,
     user_id: user.id,
     email: user.email ?? (body.email as string | undefined) ?? "",
   };
+  if (uploadedAvatarUrl) row.avatar_url = uploadedAvatarUrl;
 
-  const service = createServiceClient();
   const { data, error } = await service
     .from("profiles")
     .upsert(row, { onConflict: "user_id" })
