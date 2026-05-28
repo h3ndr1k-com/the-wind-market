@@ -629,6 +629,7 @@ export function useProfile() {
         if (res.status === 401) {
           // Anonymous — LS copy above is the store. Show saved (locally).
           setSavedAt(Date.now());
+          setNotice("Saved on this device. Sign in to sync it to your account.");
           return;
         }
         if (!res.ok) {
@@ -637,7 +638,10 @@ export function useProfile() {
           setNotice(`Save failed: ${errBody.error ?? `HTTP ${res.status}`}. Try again.`);
           return;
         }
+        // Explicit Save click → prominent confirmation toast. (Auto-save on
+        // edit stays quiet; it only updates savedAt for the subtle pill.)
         setSavedAt(Date.now());
+        setNotice("Profile saved to your account.");
       } catch (err) {
         console.error("[profile saveNow] network error:", err);
         setNotice("Save failed: network error. Check your connection.");
