@@ -448,12 +448,9 @@ function useProfileController() {
               });
             } catch {}
           }
-          console.log(`[useProfile] resolved via getSession: user=${session.user.id}`);
           return session.user;
         }
-      } catch (err) {
-        console.warn("[useProfile] getSession threw:", err);
-      }
+      } catch {}
       try {
         const res = await fetch("/api/auth/me", { credentials: "include" });
         const json = await res.json();
@@ -466,10 +463,8 @@ function useProfileController() {
             });
           } catch {}
         }
-        console.log(`[useProfile] resolved via /api/auth/me: user=${serverUser?.id ?? "null"}`);
         return serverUser;
-      } catch (err) {
-        console.warn("[useProfile] /api/auth/me threw:", err);
+      } catch {
         return null;
       }
     }

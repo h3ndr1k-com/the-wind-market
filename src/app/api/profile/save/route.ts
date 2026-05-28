@@ -36,9 +36,6 @@ export async function POST(request: NextRequest) {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (!user || authError) {
-    console.log(
-      `[api/profile/save] not authenticated err=${authError?.message ?? "no user"}`,
-    );
     return NextResponse.json({ error: "not_authenticated" }, {
       status: 401,
       headers: { "Cache-Control": "private, no-store, must-revalidate", Vary: "Cookie" },
@@ -99,7 +96,6 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  console.log(`[api/profile/save] saved profile for user=${user.id}`);
   return NextResponse.json({ profile: data }, {
     headers: { "Cache-Control": "private, no-store, must-revalidate", Vary: "Cookie" },
   });

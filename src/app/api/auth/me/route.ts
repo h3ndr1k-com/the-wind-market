@@ -18,7 +18,6 @@ export const fetchCache = "force-no-store";
 export async function GET(request: NextRequest) {
   const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
   try {
-    const cookieNames = request.cookies.getAll().map((c) => c.name);
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -34,11 +33,8 @@ export async function GET(request: NextRequest) {
       },
     );
 
-    const { data: { user }, error } = await supabase.auth.getUser();
+    const { data: { user } } = await supabase.auth.getUser();
     const { data: { session } } = await supabase.auth.getSession();
-    console.log(
-      `[api/auth/me] cookies=[${cookieNames.join(",")}] user=${user?.id ?? "null"} email=${user?.email ?? "-"} hasSession=${!!session} err=${error?.message ?? "-"}`,
-    );
     const response = NextResponse.json(
       {
         user,

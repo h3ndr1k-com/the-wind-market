@@ -27,9 +27,6 @@ export async function GET(request: NextRequest) {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (!user || authError) {
-    console.log(
-      `[api/profile/load] not authenticated err=${authError?.message ?? "no user"}`,
-    );
     return NextResponse.json({ profile: null }, {
       status: 401,
       headers: { "Cache-Control": "private, no-store, must-revalidate", Vary: "Cookie" },
@@ -56,7 +53,6 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  console.log(`[api/profile/load] user=${user.id} profile=${data ? "exists" : "null"}`);
   return NextResponse.json({ profile: data }, {
     headers: { "Cache-Control": "private, no-store, must-revalidate", Vary: "Cookie" },
   });
