@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useProfile } from "@/hooks/useProfile";
-import { useAuth } from "@/hooks/useAuth";
 import { useSportMode, SportMode } from "@/components/providers/sport-mode-provider";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { CURRENCIES } from "@/lib/currencies";
@@ -27,16 +26,19 @@ const TOP_CURRENCIES = ["USD", "EUR", "GBP", "CHF", "CAD", "AUD", "ZAR", "BRL", 
 
 export function WelcomeClient({ from }: { from?: string }) {
   const router = useRouter();
-  const { setProfile } = useProfile();
-  const { user, loading: authLoading } = useAuth();
+  // useProfile is the single source of auth truth (resolves via /api/profile/
+  // load — cookies + service role). `mounted` flips true once that resolution
+  // completes, so !mounted is the "still resolving" gate that useAuth's
+  // `loading` used to provide. This lets us drop the separate useAuth hook.
+  const { setProfile, user, mounted } = useProfile();
   const { sportMode, setSportMode } = useSportMode();
 
   // Authed users have no business on /welcome — they already have an account.
   // Bounce to their original destination (?from=) if present, otherwise the
-  // home page. Wait for authLoading to settle to avoid flashing the form.
+  // home page. Wait for resolution (mounted) to settle to avoid flashing.
   useEffect(() => {
-    if (!authLoading && user) router.replace(from || "/");
-  }, [authLoading, user, router, from]);
+    if (mounted && user) router.replace(from || "/");
+  }, [mounted, user, router, from]);
 
   const [airport, setAirport] = useState("");
   // null = user never touched the picker → store null in preferences so
@@ -159,7 +161,7 @@ export function WelcomeClient({ from }: { from?: string }) {
   }
 
   // Avoid flashing the form to a user who's already signed in.
-  if (authLoading || user) return null;
+  if (!mounted || user) return null;
 
   return (
     <main className="min-h-screen flex items-center justify-center px-6 py-12 bg-background">
