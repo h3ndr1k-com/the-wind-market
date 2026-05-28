@@ -47,6 +47,11 @@ export function ProfileClient() {
   const patch = (update: Partial<UserProfile>) =>
     setProfile((prev) => ({ ...prev, ...update }));
 
+  // No sign-in card here anymore. Middleware is the auth gate for /profile —
+  // if this component renders at all, the server validated the auth cookie
+  // and let the request through. An unauthed user never reaches this code;
+  // they're redirected to /login?from=/profile by middleware before the page
+  // loads. The skeleton shows only while useProfile hydrates the form data.
   if (!mounted) {
     return (
       <>
@@ -60,40 +65,6 @@ export function ProfileClient() {
                 className="h-32 bg-surface-container/50 rounded-2xl animate-pulse"
               />
             ))}
-          </div>
-        </main>
-        <BottomNav />
-      </>
-    );
-  }
-
-  // Not signed in — show a focused sign-in CTA instead of an empty editable
-  // profile. Without this, an anon user landed on /profile and saw all the
-  // fields rendered but no indication they needed to sign in to persist them.
-  if (!user) {
-    return (
-      <>
-        <TopNav activeTab="profile" />
-        <main className="pt-24 pb-32 px-6 md:px-12 flex items-center justify-center min-h-[60vh]">
-          <div className="max-w-md w-full glass-card rounded-2xl p-8 text-center">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary/15 mb-4">
-              <span className="material-symbols-outlined text-primary text-3xl">account_circle</span>
-            </div>
-            <h1 className="text-2xl font-bold font-headline text-on-surface mb-2">
-              Sign in to see your profile
-            </h1>
-            <p className="text-sm text-on-surface-variant mb-6">
-              Your kite quiver, favorite spots, alerts, and home airport live with your account — accessible from any device by signing in with your email.
-            </p>
-            <a
-              href="/login?from=%2Fprofile"
-              className="inline-flex items-center justify-center w-full bg-primary text-on-primary font-semibold rounded-full py-3 transition-opacity hover:opacity-90"
-            >
-              Sign in
-            </a>
-            <p className="text-xs text-on-surface-variant/60 mt-4">
-              Email and password — or <a href="/welcome" className="underline hover:text-on-surface-variant">create an account</a>.
-            </p>
           </div>
         </main>
         <BottomNav />

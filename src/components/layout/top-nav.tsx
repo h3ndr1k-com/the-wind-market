@@ -11,12 +11,9 @@ interface TopNavProps {
 }
 
 export function TopNav({ activeTab = "explore" }: TopNavProps) {
-  // Use useProfile.user (resolves via /api/profile/load — cookies + service
-  // role, deterministic) instead of useAuth.user (getSession + stray events,
-  // can flicker null and bounce the profile icon to /login).
-  // authLoading-equivalent gate: while !mounted, treat as resolving.
+  // `user` is used only for the alert-dot decoration on the profile icon —
+  // NOT for the link target (that's always /profile; middleware gates it).
   const { profile, setProfile, mounted, user } = useProfile();
-  const authLoading = !mounted;
   const [alertOpen, setAlertOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -195,26 +192,21 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           )}
         </div>
 
-        {/* Render the icon immediately — no skeleton flash. During the auth
-            loading window we optimistically point at /profile (which itself
-            shows a sign-in CTA when unauthenticated, so it's a safe default);
-            we only route to /login once we've confirmed there's no user.
-            When sending to /login, carry ?from=/profile so the post-signin
-            redirect lands on /profile, not the homepage. */}
+        {/* ALWAYS link to /profile. Middleware reads the auth cookie (which
+            the browser sends on every request even when JS can't read it —
+            the Brave/Arc blind spot) and redirects unauthed users to
+            /login?from=/profile. No client-side auth check here: the link
+            target must never depend on getSession/onAuthStateChange, which
+            race and flip user=null after a valid signin, sending authed
+            users to /login → (middleware) → homepage. */}
         <Link
-          href={(!authLoading && !user) ? "/login?from=%2Fprofile" : "/profile"}
+          href="/profile"
           className={`inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
             activeTab === "profile"
               ? "text-primary"
               : "text-on-surface-variant hover:text-primary"
           }`}
-          aria-label={
-            (!authLoading && !user)
-              ? "Sign in"
-              : hasAlert
-                ? "Profile — alerts active"
-                : "Profile"
-          }
+          aria-label={hasAlert ? "Profile — alerts active" : "Profile"}
         >
           <span className="material-symbols-outlined">account_circle</span>
           {user && hasAlert && (

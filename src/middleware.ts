@@ -20,7 +20,11 @@ const PUBLIC_ROUTES = [
   "/auth",
   "/login",
   "/welcome",
-  "/profile", // page itself renders a sign-in CTA when unauthed (no middleware redirect)
+  // NOTE: /profile is deliberately NOT public. Middleware is the single auth
+  // gate for it — unauthed users get redirected to /login?from=/profile here,
+  // using the auth cookie the browser always sends (works in Brave/Arc/
+  // incognito where client-side getSession can't read it). This replaces the
+  // old client-side sign-in card, which raced and bounced authed users.
   "/gate",    // legacy — now redirects to /login, but exempt to avoid loops
   "/privacy",
   "/terms",
