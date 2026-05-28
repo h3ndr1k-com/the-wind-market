@@ -98,17 +98,22 @@ export function ProfileClient() {
                 cheap flights, and build a kite card other riders can find you by.
               </p>
             </div>
-            {user && (
-              <div className="flex flex-col items-end gap-1 shrink-0">
+            {/* Plain <a>, not next/link — Link would prefetch /auth/signout on
+                hover and silently log the user out. This page is middleware-
+                gated, so the button always shows (the user is always authed
+                here); the email appears once useProfile resolves it. */}
+            <div className="flex flex-col items-end gap-2 shrink-0">
+              {user?.email && (
                 <span className="text-xs text-on-surface-variant/60 truncate max-w-[180px]">{user.email}</span>
-                <a
-                  href="/auth/signout"
-                  className="text-xs text-on-surface-variant hover:text-primary transition-colors"
-                >
-                  Sign out
-                </a>
-              </div>
-            )}
+              )}
+              <a
+                href="/auth/signout"
+                className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant/40 px-4 py-2 text-sm font-semibold text-on-surface-variant hover:text-error hover:border-error/40 transition-colors"
+              >
+                <span className="material-symbols-outlined text-base">logout</span>
+                Log out
+              </a>
+            </div>
           </div>
         </div>
 
