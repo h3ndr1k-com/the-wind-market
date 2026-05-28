@@ -24,16 +24,44 @@ export function useAuth() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user) {
+          // See useProfile.resolveInitialUser for full rationale — re-apply
+          // setSession so the in-memory state is primed for the rest of the
+          // session. Without this, subsequent PostgREST calls on the same
+          // singleton would go out anonymous on some browsers/configs.
+          if (session.access_token && session.refresh_token) {
+            try {
+              await supabase.auth.setSession({
+                access_token: session.access_token,
+                refresh_token: session.refresh_token,
+              });
+            } catch {}
+          }
+          console.log(`[useAuth] resolved via getSession: user=${session.user.id}`);
           if (!cleanedUp) { setUser(session.user); setLoading(false); }
           return;
         }
-      } catch {}
+      } catch (err) {
+        console.warn("[useAuth] getSession threw:", err);
+      }
 
       try {
-        const res = await fetch("/api/auth/me");
-        const { user: serverUser } = await res.json();
+        const res = await fetch("/api/auth/me", { credentials: "include" });
+        const json = await res.json();
+        const serverUser = (json.user as User | null) ?? null;
+        // Replay tokens to the singleton so subsequent .from(...).upsert(...)
+        // calls have the access token — same pattern useProfile uses.
+        if (serverUser && json.access_token && json.refresh_token) {
+          try {
+            await supabase.auth.setSession({
+              access_token: json.access_token,
+              refresh_token: json.refresh_token,
+            });
+          } catch {}
+        }
+        console.log(`[useAuth] resolved via /api/auth/me: user=${serverUser?.id ?? "null"}`);
         if (!cleanedUp) { setUser(serverUser ?? null); setLoading(false); }
-      } catch {
+      } catch (err) {
+        console.warn("[useAuth] /api/auth/me threw:", err);
         if (!cleanedUp) { setUser(null); setLoading(false); }
       }
     }

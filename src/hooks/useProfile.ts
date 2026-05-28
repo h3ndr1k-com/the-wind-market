@@ -256,11 +256,27 @@ export function useProfile() {
         const row = profileToRow(user.id, profileToMigrate);
         row.email = user.email ?? "";
 
-        const { data: saved } = await supabase
+        // CRITICAL: capture error. The earlier silent-drop pattern is how
+        // saves quietly failed for hours: RLS rejected the insert (auth.uid()
+        // was NULL because the singleton client had no in-memory session) and
+        // we kept rendering LS data, telling the user "saved to your account"
+        // while the profiles table stayed empty.
+        const { data: saved, error: insertError } = await supabase
           .from("profiles")
           .upsert(row, { onConflict: "user_id" })
           .select()
           .single();
+
+        if (insertError) {
+          console.error("[profile load] initial upsert failed:", insertError.message, insertError);
+          setNotice(`Couldn't save profile: ${insertError.message}. Try signing out and back in.`);
+          // Render LS data so the page isn't blank, but DO NOT clear LS — the
+          // server doesn't have this data yet.
+          setProfileState(profileToMigrate);
+          profileRef.current = profileToMigrate;
+          setMounted(true);
+          return;
+        }
 
         const loaded = saved
           ? mergeLocalInto(rowToProfile(saved as ProfileRow), ls)
@@ -379,18 +395,32 @@ export function useProfile() {
     async function resolveInitialUser(): Promise<User | null> {
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user) return session.user;
-      } catch {}
+        if (session?.user) {
+          // CRITICAL: getSession() can return a valid session from storage
+          // without the in-memory state being fully primed for subsequent
+          // PostgREST calls. Explicitly re-apply setSession so the postgrest
+          // client's accessToken getter sees the token. Without this, the
+          // very next .from("profiles").upsert(...) goes out with no
+          // Authorization header → auth.uid() is NULL → RLS WITH CHECK
+          // silently rejects every write.
+          if (session.access_token && session.refresh_token) {
+            try {
+              await supabase.auth.setSession({
+                access_token: session.access_token,
+                refresh_token: session.refresh_token,
+              });
+            } catch {}
+          }
+          console.log(`[useProfile] resolved via getSession: user=${session.user.id}`);
+          return session.user;
+        }
+      } catch (err) {
+        console.warn("[useProfile] getSession threw:", err);
+      }
       try {
-        const res = await fetch("/api/auth/me");
+        const res = await fetch("/api/auth/me", { credentials: "include" });
         const json = await res.json();
         const serverUser = (json.user as User | null) ?? null;
-        // Identifying the user via the server cookie isn't enough — the browser
-        // supabase client needs the tokens too, or every `.from(...).upsert(...)`
-        // goes out anonymous and RLS WITH CHECK rejects the write. Replay the
-        // tokens into the client so subsequent DB calls carry the Authorization
-        // header. Best-effort: if setSession fails we still return the user so
-        // the UI doesn't get stuck, even though writes will fail until next login.
         if (serverUser && json.access_token && json.refresh_token) {
           try {
             await supabase.auth.setSession({
@@ -399,8 +429,10 @@ export function useProfile() {
             });
           } catch {}
         }
+        console.log(`[useProfile] resolved via /api/auth/me: user=${serverUser?.id ?? "null"}`);
         return serverUser;
-      } catch {
+      } catch (err) {
+        console.warn("[useProfile] /api/auth/me threw:", err);
         return null;
       }
     }
