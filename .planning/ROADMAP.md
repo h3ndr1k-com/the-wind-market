@@ -176,10 +176,11 @@ Magic-link auth + Supabase profile sync. Cross-device profile persistence before
 Parking lot for ideas that aren't ready for the active sequence. Numbered
 999.x so they sit outside the normal flow. Promote with `/gsd-review-backlog`.
 
-### Phase 999.1: Profile image upload (avatar) (BACKLOG)
+### Phase 999.1: Profile image upload (avatar) (SHIPPED)
 
 **Goal:** Let users upload a profile picture via Supabase Storage.
-**Requirements:** TBD
+**Status:** Done. Client crops to 256×256 JPEG@0.85; `/api/profile/save`
+uploads via service role to the `avatars` bucket with a 256KB server-side cap.
 
 ### Phase 999.2: Best Price sort by discount % (BACKLOG)
 
@@ -214,4 +215,14 @@ Parking lot for ideas that aren't ready for the active sequence. Numbered
 ### Phase 999.7: Mobile distribution investigation (BACKLOG)
 
 **Goal:** Evaluate PWA → Capacitor → React Native path once post-launch signal clarifies whether users want a native app. Decision criterion: >5% of regular users installing the web app as a home-screen PWA. Defer build until PMF signals demand.
+**Requirements:** TBD
+
+### Phase 999.8: Reduce middleware auth latency (BACKLOG)
+
+**Goal:** `src/middleware.ts` calls `supabase.auth.getUser()` on every matched request — a network round-trip to Supabase Auth per navigation/asset. Unavoidable while `BETA_INVITE_ONLY=true` (every route is gated). When the beta opens up, skip `getUser()` for clearly-public routes, or verify the JWT locally, to cut per-request latency. Performance, not correctness. (From 2026-05-28 code review.)
+**Requirements:** TBD
+
+### Phase 999.9: DRY the profile save path (BACKLOG)
+
+**Goal:** `useProfile.scheduleSave` and `saveNow` share ~40 lines of near-identical POST-to-`/api/profile/save` + 401/ok/error handling. Extract a shared `postProfileSave(body)` helper. Deliberately deferred — the save path was just stabilized after a multi-day bug; refactor only once it's been stable a while. (From 2026-05-28 code review.)
 **Requirements:** TBD
