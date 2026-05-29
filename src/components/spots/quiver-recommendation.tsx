@@ -387,18 +387,22 @@ export function QuiverRecommendation({
   );
 }
 
-// Fixed-width legend bar — each bracket gets equal real estate so the
-// row reads as a *colour key* the user decodes the kite bars below
-// against. The actual data view (per-kite riding time) lives in the
-// Quiver section, which is where bar widths reflect %. Keeping the top
-// bar static avoids two competing proportional charts in the same
-// section — the rider just needs "blue = 15–20 kts" anchored once.
+// Proportional stacked bar — each bracket's segment width = its share of the
+// period's daytime hours. A spot that blows 10–15 kts 60% of the time shows a
+// green segment filling 60% of the bar, with the remaining 40% split across
+// the other colors. This answers "what wind will actually blow" at a glance;
+// the per-kite Riding Time bars below answer the separate "which of my kites
+// covers it" question. The % is printed inside segments wide enough to hold
+// it; the legend underneath anchors every color→kts range regardless of width.
+const INLINE_LABEL_MIN_PCT = 9; // below this a segment is too thin for text
+
 function TotalRidingTimeBar({
   distribution,
 }: {
-  distribution: { bracket: { label: string; short: string; hex: string }; pct: number }[];
+  distribution: { bracket: { label: string; short: string; hex: string; fg: string }; pct: number }[];
 }) {
-  if (distribution.length === 0) {
+  const segments = distribution.filter((d) => d.pct > 0);
+  if (segments.length === 0) {
     return (
       <p className="text-sm text-on-surface-variant text-center py-4">
         No forecast data.
@@ -407,29 +411,46 @@ function TotalRidingTimeBar({
   }
 
   return (
-    <div className="flex w-full gap-[2px]">
-      {distribution.map((d) => (
-        <div
-          key={d.bracket.short}
-          className="flex-1 flex flex-col items-center"
-          title={`${d.bracket.label}: ${Math.round(d.pct)}%`}
-        >
-          <span className="text-xs md:text-sm font-bold text-on-surface mb-1.5 whitespace-nowrap">
-            {d.bracket.short}
-          </span>
+    <div>
+      <div className="flex w-full h-9 rounded-md overflow-hidden">
+        {segments.map((d) => (
           <div
-            className="w-full h-3 rounded-[2px]"
-            style={{ backgroundColor: d.bracket.hex }}
-          />
-          <span
-            className={`text-[11px] md:text-xs font-bold tabular-nums mt-1.5 ${
-              d.pct > 0 ? "text-on-surface" : "text-on-surface-variant/30"
-            }`}
+            key={d.bracket.short}
+            className="flex items-center justify-center min-w-0"
+            style={{ width: `${d.pct}%`, backgroundColor: d.bracket.hex, color: d.bracket.fg }}
+            title={`${d.bracket.label}: ${Math.round(d.pct)}%`}
           >
-            {Math.round(d.pct)}%
-          </span>
-        </div>
-      ))}
+            {d.pct >= INLINE_LABEL_MIN_PCT && (
+              <span className="text-xs font-bold tabular-nums px-1 truncate">
+                {Math.round(d.pct)}%
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Color key — all brackets, so the kts→color mapping stays readable
+          even when a segment is too thin to carry its own label. */}
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3">
+        {distribution.map((d) => (
+          <div key={d.bracket.short} className="flex items-center gap-1.5">
+            <span
+              className="w-3 h-3 rounded-[2px] shrink-0"
+              style={{ backgroundColor: d.bracket.hex }}
+            />
+            <span className="text-xs font-semibold text-on-surface whitespace-nowrap">
+              {d.bracket.short}
+            </span>
+            <span
+              className={`text-xs font-bold tabular-nums ${
+                d.pct > 0 ? "text-on-surface/80" : "text-on-surface-variant/30"
+              }`}
+            >
+              {Math.round(d.pct)}%
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
