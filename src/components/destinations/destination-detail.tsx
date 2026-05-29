@@ -339,6 +339,7 @@ export function DestinationDetail({
             <div className="bg-surface-container-low rounded-xl border-2 border-white/20 p-5">
               <WindProfileChart
                 kiteableHoursByMonth={seasonalitySpot.kiteableHoursByMonth}
+                meanWindKtsByMonth={seasonalitySpot.meanWindKtsByMonth}
                 highlightMonthIdx={monthIdx ?? new Date().getMonth()}
               />
               {destination.spots.length > 1 && (

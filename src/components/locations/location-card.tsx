@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { RankedLocation } from "@/types";
-import { degreesToCardinal, windQualityLabel, windQualityBg } from "@/lib/utils";
+import { degreesToCardinal } from "@/lib/utils";
+import { windQualityLabel, windChipStyle } from "@/lib/wind-color";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { WindIndicator } from "@/components/ui/wind-indicator";
@@ -46,7 +47,8 @@ export function LocationCard({ ranked, rank }: LocationCardProps) {
           </div>
           <div className="text-right">
             <span
-              className={`inline-block text-xs font-semibold rounded-full px-2.5 py-1 ${windQualityBg(avgWindSpeedKts)}`}
+              className="inline-block text-xs font-semibold rounded-full px-2.5 py-1"
+              style={windChipStyle(avgWindSpeedKts)}
             >
               {label}
             </span>

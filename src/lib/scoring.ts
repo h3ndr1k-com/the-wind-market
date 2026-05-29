@@ -745,6 +745,41 @@ export function isPlausibleKiteableHours(
   return hours <= cap * 0.95;
 }
 
+// Minimum avg kiteable hours/day for a spot to count as "in season" for a
+// month. The /deals flex gate (findSpotsBestMonths) and the home climatology
+// explorer both key off this, so a country surfaced in the explorer for a
+// month is guaranteed to have ≥1 spot that survives /deals — no "0
+// destinations" dead-end.
+export const MIN_CLIMATOLOGY_HOURS_PER_DAY = 2;
+
+// Single source of truth for "is this spot kiteable in this month per
+// climatology?" — mirrors the per-month gate inside findSpotsBestMonths so
+// the /deals flex pool and the home explorer surface the exact same set.
+// Three conditions, all required (monthZeroIndex = 0..11):
+//   1. Peak-season: the month is in the spot's curated bestMonths (when set).
+//      Drops winter-peak spots from a summer search even if their off-season
+//      climatology scrapes past the hours floor (e.g. Cape Verde in May).
+//   2. Threshold: avg kiteable hours/day ≥ minHoursPerDay.
+//   3. Plausibility: rejects corrupted climatology cells (hours > daylight).
+export function isClimatologyKiteable(
+  spot: KiteSpot,
+  monthZeroIndex: number,
+  minHoursPerDay: number = MIN_CLIMATOLOGY_HOURS_PER_DAY,
+): boolean {
+  if (
+    spot.bestMonths.length > 0 &&
+    !spot.bestMonths.includes(monthZeroIndex + 1)
+  ) {
+    return false;
+  }
+  const hours = spot.kiteableHoursByMonth?.[monthZeroIndex];
+  if (typeof hours !== "number") return false;
+  return (
+    hours >= minHoursPerDay &&
+    isPlausibleKiteableHours(hours, spot.lat, monthZeroIndex)
+  );
+}
+
 export function findSpotsBestMonths(
   spots: KiteSpot[],
   monthsAhead: number,
@@ -775,20 +810,13 @@ export function findSpotsBestMonths(
       // not in the set" (which would lose a spot whose peak is July when
       // the user picked January but who's still kiteable in January).
       if (allowedMonthIdxs && !allowedMonthIdxs.has(mIdx)) continue;
-      // Peak-season gate — drop months that aren't in this spot's canonical
-      // bestMonths. Without this, a winter-peak spot's marginal summer
-      // climatology score could scrape past minHoursPerDay and surface
-      // the spot in the wrong season (e.g. Cozumel-in-June at 3h/day even
-      // though its real peak is March at 10h/day). bestMonths is 1-indexed;
-      // mIdx is 0-indexed. Empty bestMonths = data missing → legacy passthrough.
-      if (spot.bestMonths.length > 0 && !spot.bestMonths.includes(mIdx + 1)) continue;
+      // Peak-season + threshold + plausibility, all via isClimatologyKiteable
+      // — the SAME gate the home explorer uses, so the explorer and this pool
+      // can never surface different sets (no "shown on home, 0 on /deals"
+      // dead-end). Drops off-season months (winter-peak spot in a summer
+      // search), sub-threshold months, and corrupted climatology cells.
+      if (!isClimatologyKiteable(spot, mIdx, minHoursPerDay)) continue;
       const hours = hoursArr[mIdx] ?? 0;
-      // Skip months whose climatology value is physically impossible at this
-      // latitude (corrupted upstream data). Forces the spot to fall back to
-      // its next-best PLAUSIBLE month instead of headlining bogus numbers —
-      // without this, Dutch summer spots picked their corrupted-10.49h peak
-      // and ranked #1 from European origins even though no real wind exists.
-      if (!isPlausibleKiteableHours(hours, spot.lat, mIdx)) continue;
       // Strictly-better OR equal-but-closer (lower offset wins).
       if (hours > bestScore || (hours === bestScore && offset < bestOffset)) {
         bestScore = hours;
@@ -797,7 +825,7 @@ export function findSpotsBestMonths(
         bestOffset = offset;
       }
     }
-    if (bestIdx === -1 || bestScore < minHoursPerDay) continue;
+    if (bestIdx === -1) continue;
 
     // First Saturday of the best month — a natural travel week that also
     // matches the warm-prices cron's cached window (was day 14, which matched

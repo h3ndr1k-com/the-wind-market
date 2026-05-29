@@ -16,11 +16,13 @@ html[data-profile-banner="true"] main {
   --font-body: "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, sans-serif;
 
-  /* Wind quality colors (shared across themes) - kept vivid for contrast */
-  --color-wind-light: #86868b;
-  --color-wind-good: #34c759;
-  --color-wind-strong: #ff9f0a;
-  --color-wind-extreme: #ff453a;
+  /* Wind quality colors — mirror the Windy.app ramp in src/lib/wind-color.ts
+     so token-driven accents (e.g. the live-activity pulse dot) match the
+     forecast/rose/quiver palette. Edit wind-color.ts and keep these in sync. */
+  --color-wind-light: #82CFE0;
+  --color-wind-good: #42C56C;
+  --color-wind-strong: #EF962B;
+  --color-wind-extreme: #E23B2E;
 
   /* === Default Theme (Dark Mode) === */
   /* Apple dark mode uses deep blacks and very subtle grays */
@@ -158,6 +160,19 @@ html[data-profile-banner="true"] main {
   --forecast-stripe-even: rgba(0, 30, 60, 0.5);
   --forecast-stripe-odd: rgba(0, 0, 0, 0.35);
   --forecast-gridline: rgba(255, 255, 255, 0.06);
+
+  /* Wind speed palette — Windy.app ramp, the single source for every wind
+     color (forecast grid, rose, distribution, quiver, chips, badges).
+     Consumed via var() in src/lib/wind-color.ts — edit both together.
+     DARK defaults: brighter/more luminous so solid fills pop against the
+     dark forecast surface. html.light overrides below go deeper + more
+     saturated so the same ramp pops on white. --wind-N = solid fill,
+     --wind-ink-N = saturated text for soft pill chips on this theme. */
+  --wind-1: #7FD3E8;  --wind-ink-1: #7FD3E8;  /* <10  cyan  */
+  --wind-2: #3FD06E;  --wind-ink-2: #5BD683;  /* 10-15 green */
+  --wind-3: #C2E024;  --wind-ink-3: #C8E441;  /* 15-20 lime  */
+  --wind-4: #FCA63C;  --wind-ink-4: #FCB45F;  /* 20-30 orange*/
+  --wind-5: #E22A18;  --wind-ink-5: #FF8C82;  /* 30+  red (deep enough that white cell text passes AA) */
 }
 
 /* === Light Theme === */
@@ -245,6 +260,15 @@ html.light {
   --forecast-stripe-even: rgba(255, 255, 255, 0.7);
   --forecast-stripe-odd: rgba(0, 0, 0, 0.06);
   --forecast-gridline: rgba(0, 0, 0, 0.08);
+
+  /* Wind palette — light overrides: deeper + more saturated so solid fills
+     pop against white (pale tints washed out). --wind-ink-N goes dark so
+     chip text stays legible on a light pill. */
+  --wind-1: #2C9FC9;  --wind-ink-1: #0C5C76;  /* <10  cyan  */
+  --wind-2: #16A841;  --wind-ink-2: #137A37;  /* 10-15 green */
+  --wind-3: #8AAE08;  --wind-ink-3: #586908;  /* 15-20 lime  */
+  --wind-4: #F07C0A;  --wind-ink-4: #A4560A;  /* 20-30 orange*/
+  --wind-5: #DD1A0E;  --wind-ink-5: #C21910;  /* 30+  red    */
 }
 
 /* Leaflet map — flip the dark CARTO tiles to a light-mode palette via CSS

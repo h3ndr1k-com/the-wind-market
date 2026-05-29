@@ -521,6 +521,84 @@ function selectPeriodHourly(
   return { periodHourly: filtered, periodLabel: label };
 }
 
+// True when the user has trip dates set and NONE of the trip falls inside
+// the live forecast horizon — i.e. every forecast widget below is showing
+// the next 14 days, which is NOT the trip. Used to gate the heads-up banner
+// so a quiet near-term forecast for a far-off trip doesn't read as "this
+// spot is dead" (the spot was ranked on its climatology for the trip month).
+// Guards against past dates: only future-of-forecast trips trigger it.
+function tripBeyondForecast(
+  hourly: HourlyWind[],
+  departStr: string | null,
+  returnStr: string | null,
+): boolean {
+  if (!departStr || hourly.length === 0) return false;
+  const startKey = departStr;
+  const endKey = returnStr ?? departStr;
+  const dates = hourly.map((h) => h.time.split("T")[0]);
+  const overlaps = dates.some((d) => d >= startKey && d <= endKey);
+  if (overlaps) return false;
+  const lastForecast = dates.reduce((a, b) => (b > a ? b : a), dates[0]);
+  return departStr > lastForecast;
+}
+
+// Heads-up banner shown above the forecast widgets when the chosen trip is
+// entirely beyond the 14-day forecast. Reads the URL itself (Suspense, like
+// QuiverForPeriod) so callers just pass `hourly`. Renders nothing when the
+// trip overlaps the forecast (the normal, in-window case).
+function ForecastWindowNoticeContent({ hourly }: { hourly: HourlyWind[] }) {
+  const searchParams = useSearchParams();
+  const departStr = searchParams.get("depart");
+  const returnStr = searchParams.get("return");
+  if (!tripBeyondForecast(hourly, departStr, returnStr)) return null;
+
+  const monthName =
+    MONTH_NAMES_FULL[new Date(departStr! + "T12:00:00").getMonth()];
+  const tripLabel =
+    returnStr && returnStr !== departStr
+      ? `${shortDate(departStr!)} – ${shortDate(returnStr)}`
+      : shortDate(departStr!);
+
+  return (
+    <div className="rounded-xl border-2 border-amber-500/40 bg-amber-500/10 p-4 flex items-start gap-3">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        className="w-5 h-5 text-amber-500 shrink-0 mt-0.5"
+        aria-hidden
+      >
+        <path
+          d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <div className="text-sm leading-relaxed">
+        <p className="font-bold text-on-surface">
+          Your trip ({tripLabel}) is beyond the 14-day forecast
+        </p>
+        <p className="text-on-surface-variant mt-0.5">
+          The wind, riding time, and rose below show the{" "}
+          <span className="font-semibold text-on-surface">next 14 days</span> —
+          not your trip dates. For what {monthName} is usually like here, see{" "}
+          <span className="font-semibold text-on-surface">Wind by Month</span>{" "}
+          further down.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ForecastWindowNotice({ hourly }: { hourly: HourlyWind[] }) {
+  return (
+    <Suspense fallback={null}>
+      <ForecastWindowNoticeContent hourly={hourly} />
+    </Suspense>
+  );
+}
+
 // ---- BestSeasonTile ---------------------------------------------------------
 // Tile in the spot-overview row showing three pieces of trip context:
 //   [ riding-time % for chosen period ]   [ chosen period ]   [ Best season ]
@@ -649,6 +727,7 @@ function MonthPanelContent({ spot }: MonthPanelProps) {
         </div>
         <WindProfileChart
           kiteableHoursByMonth={spot.kiteableHoursByMonth}
+          meanWindKtsByMonth={spot.meanWindKtsByMonth}
           highlightMonthIdx={monthIdx ?? new Date().getMonth()}
         />
       </section>
@@ -730,6 +809,7 @@ function MonthPanel({ spot }: MonthPanelProps) {
       </div>
       <WindProfileChart
         kiteableHoursByMonth={spot.kiteableHoursByMonth}
+        meanWindKtsByMonth={spot.meanWindKtsByMonth}
         highlightMonthIdx={new Date().getMonth()}
       />
     </section>
@@ -979,6 +1059,10 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
               Next 7 days · {minSpeed}-{maxSpeed} kts avg
             </span>
           </div>
+
+          {/* Heads-up when the chosen trip is beyond the 14-day forecast —
+              the widgets below show the next 14 days, not the trip. */}
+          <ForecastWindowNotice hourly={hourly} />
 
           {/* Score Breakdown */}
           <section className="grid md:grid-cols-2 gap-6">

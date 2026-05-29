@@ -1,6 +1,6 @@
 "use client";
 
-import { windQualityColor } from "@/lib/utils";
+import { windInkHex } from "@/lib/wind-color";
 
 interface WindIndicatorProps {
   directionDeg: number;
@@ -15,8 +15,6 @@ const SIZES = {
 };
 
 export function WindIndicator({ directionDeg, speedKts, size = "md" }: WindIndicatorProps) {
-  const colorClass = windQualityColor(speedKts);
-
   return (
     <div
       className={`${SIZES[size]} flex items-center justify-center`}
@@ -25,8 +23,8 @@ export function WindIndicator({ directionDeg, speedKts, size = "md" }: WindIndic
       <svg
         viewBox="0 0 24 24"
         fill="none"
-        className={`w-full h-full ${colorClass}`}
-        style={{ transform: `rotate(${directionDeg}deg)` }}
+        className="w-full h-full"
+        style={{ transform: `rotate(${directionDeg}deg)`, color: windInkHex(speedKts) }}
       >
         <path
           d="M12 2L6 14h12L12 2z"

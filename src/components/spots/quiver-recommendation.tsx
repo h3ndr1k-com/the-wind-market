@@ -396,7 +396,7 @@ export function QuiverRecommendation({
 function TotalRidingTimeBar({
   distribution,
 }: {
-  distribution: { bracket: { label: string; short: string; bgClass: string }; pct: number }[];
+  distribution: { bracket: { label: string; short: string; hex: string }; pct: number }[];
 }) {
   if (distribution.length === 0) {
     return (
@@ -417,7 +417,10 @@ function TotalRidingTimeBar({
           <span className="text-xs md:text-sm font-bold text-on-surface mb-1.5 whitespace-nowrap">
             {d.bracket.short}
           </span>
-          <div className={`w-full h-3 rounded-[2px] ${d.bracket.bgClass}`} />
+          <div
+            className="w-full h-3 rounded-[2px]"
+            style={{ backgroundColor: d.bracket.hex }}
+          />
           <span
             className={`text-[11px] md:text-xs font-bold tabular-nums mt-1.5 ${
               d.pct > 0 ? "text-on-surface" : "text-on-surface-variant/30"
@@ -441,7 +444,7 @@ function KiteCoverageRow({
   const { kite, pct } = coverage;
   // Color the kite by its OWN identity — the bracket of the wind range
   // this kite size is designed for. Locked per-size via bracketForKiteSizeM
-  // so a 10m kite reads purple here AND in the 14-day forecast badge,
+  // so a 10m kite reads orange here AND in the 14-day forecast badge,
   // never shifting with the hour's actual wind. Kept in sync with
   // forecast-table.tsx via wind-color.ts.
   const bracket = bracketForKiteSizeM(kite.sizeM, sport);
@@ -456,7 +459,7 @@ function KiteCoverageRow({
         {kite.sizeM}m
       </div>
       <div className="flex-1 min-w-0 flex items-center gap-3">
-        <div className={`h-6 ${bracket.bgClass}`} style={{ width: barWidth }} />
+        <div className="h-6" style={{ width: barWidth, backgroundColor: bracket.hex }} />
         <span className="text-sm font-bold text-on-surface tabular-nums shrink-0">
           {pct}%
         </span>

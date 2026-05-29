@@ -5,7 +5,12 @@ import { HourlyWind } from "@/types";
 import { recommendKiteSize } from "@/lib/scoring";
 import { SportMode } from "@/components/providers/sport-mode-provider";
 import { SPORT_CONFIG } from "@/lib/sport-config";
-import { bracketForKiteSize } from "@/lib/wind-color";
+import {
+  WIND_BRACKETS,
+  bracketForKiteSize,
+  windFillStyle,
+  windGustStyle,
+} from "@/lib/wind-color";
 
 // 3-hour intervals to display (matches Windy.app)
 const INTERVALS = [0, 3, 6, 9, 12, 15, 18, 21];
@@ -18,38 +23,15 @@ interface DayColumn {
   hours: (HourlyWind | null)[]; // one per interval
 }
 
-function getWindSpeedColor(kts: number): string {
-  if (kts < 10) return "rgba(100, 116, 139, 0.35)"; // slate
-  if (kts < 15) return "rgba(56, 189, 248, 0.7)"; // sky blue
-  if (kts < 20) return "rgba(6, 182, 212, 0.8)"; // cyan
-  if (kts < 25) return "rgba(245, 158, 11, 0.85)"; // amber
-  if (kts < 30) return "rgba(234, 88, 12, 0.9)"; // orange
-  return "rgba(220, 38, 38, 0.95)"; // red
-}
-
-function getWindSpeedTextColor(kts: number): string {
-  if (kts < 10) return "rgba(148, 163, 184, 0.9)";
-  return "#fff";
-}
-
-function getGustColor(kts: number): string {
-  if (kts < 10) return "rgba(100, 116, 139, 0.2)";
-  if (kts < 15) return "rgba(56, 189, 248, 0.45)";
-  if (kts < 20) return "rgba(6, 182, 212, 0.55)";
-  if (kts < 25) return "rgba(245, 158, 11, 0.55)";
-  if (kts < 30) return "rgba(234, 88, 12, 0.6)";
-  return "rgba(220, 38, 38, 0.65)";
-}
-
 // Badge bg + text color for a kite size string. Color is locked to the
 // kite's identity via bracketForKiteSize, so a "10m" badge always reads
-// the same color regardless of the hour's actual wind speed.
-// 10–15 (zinc-300) is the only bracket light enough to need dark text.
+// the same color regardless of the hour's actual wind speed. Each bracket
+// carries its own readable `fg` so the badge text stays legible on every
+// hue (dark ink on the light pale-blue/green/lime/orange, white on red).
 function getKiteSizeBadgeStyle(sizeStr: string): { bg: string; fg: string } {
   const bracket = bracketForKiteSize(sizeStr);
   if (!bracket) return { bg: "transparent", fg: "#fff" };
-  const isLight = bracket.minKts === 10 && bracket.maxKts === 15;
-  return { bg: bracket.hex, fg: isLight ? "#1f1f1f" : "#fff" };
+  return { bg: bracket.hex, fg: bracket.fg };
 }
 
 // CSS vars defined in globals.css. Dark mode uses pastels (readable on the
@@ -297,10 +279,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                       className={`px-0.5 py-1 text-center font-mono text-xs font-bold w-[44px] min-w-[44px] max-w-[44px] ${
                         "border-r border-b border-[color:var(--forecast-gridline)]"
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "ring-1 ring-primary/30" : ""}`}
-                      style={{
-                        backgroundColor: h ? getWindSpeedColor(kts) : "transparent",
-                        color: h ? getWindSpeedTextColor(kts) : "inherit",
-                      }}
+                      style={h ? windFillStyle(kts) : undefined}
                       onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                     >
                       {h ? Math.round(kts) : ""}
@@ -324,10 +303,7 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                       className={`px-0.5 py-1 text-center font-mono text-xs w-[44px] min-w-[44px] max-w-[44px] ${
                         "border-r border-b border-[color:var(--forecast-gridline)]"
                       } ${selectedCol === colId(dayIdx, hourIdx) ? "bg-primary/10" : (hourIdx % 2 === 0 ? "bg-[color:var(--forecast-stripe-even)]" : "bg-[color:var(--forecast-stripe-odd)]")}`}
-                      style={{
-                        backgroundColor: h ? getGustColor(kts) : "transparent",
-                        color: h ? getWindSpeedTextColor(kts) : "inherit",
-                      }}
+                      style={h ? windGustStyle(kts) : undefined}
                       onClick={() => setSelectedCol(selectedCol === colId(dayIdx, hourIdx) ? null : colId(dayIdx, hourIdx))}
                     >
                       {h ? Math.round(kts) : ""}
@@ -419,17 +395,10 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
       {/* Wind speed legend */}
       <div className="flex items-center gap-3 px-4 py-2 border-t border-[color:var(--forecast-divider)] overflow-x-auto no-scrollbar">
         <span className="text-[10px] text-on-surface font-semibold uppercase tracking-wider shrink-0">Wind scale</span>
-        {[
-          { label: "<10", bg: getWindSpeedColor(5) },
-          { label: "10-14", bg: getWindSpeedColor(12) },
-          { label: "15-19", bg: getWindSpeedColor(17) },
-          { label: "20-24", bg: getWindSpeedColor(22) },
-          { label: "25-29", bg: getWindSpeedColor(27) },
-          { label: "30+", bg: getWindSpeedColor(32) },
-        ].map(({ label, bg }) => (
-          <div key={label} className="flex items-center gap-1 shrink-0">
-            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: bg }} />
-            <span className="text-[10px] text-on-surface font-semibold font-mono">{label}</span>
+        {WIND_BRACKETS.map((b) => (
+          <div key={b.short} className="flex items-center gap-1 shrink-0">
+            <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: b.hex }} />
+            <span className="text-[10px] text-on-surface font-semibold font-mono">{b.short}</span>
           </div>
         ))}
         <span className="text-[10px] text-on-surface font-semibold ml-1 shrink-0">kts</span>

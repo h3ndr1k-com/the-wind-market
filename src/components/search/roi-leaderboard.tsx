@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { RankedSpot } from "@/types";
-import { degreesToCardinal, windQualityBg } from "@/lib/utils";
+import { degreesToCardinal } from "@/lib/utils";
+import { windChipStyle } from "@/lib/wind-color";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { SPORT_CONFIG } from "@/lib/sport-config";
 
@@ -49,7 +50,7 @@ export function RoiLeaderboard({ results }: RoiLeaderboardProps) {
               {top.map((ranked, i) => {
                 const minKts = SPORT_CONFIG[sportMode].minKts;
                 const kiteableHours = ranked.forecast.filter((h) => h.windSpeedKts >= minKts).length;
-                const badgeClass = windQualityBg(ranked.avgWindSpeedKts);
+                const badgeStyle = windChipStyle(ranked.avgWindSpeedKts);
                 return (
                   <tr
                     key={ranked.spot.id}
@@ -82,7 +83,10 @@ export function RoiLeaderboard({ results }: RoiLeaderboardProps) {
                       <span className="font-semibold text-on-surface">{kiteableHours}h</span>
                     </td>
                     <td className="px-2 sm:px-5 py-3 sm:py-4 text-center">
-                      <span className={`inline-block text-[10px] sm:text-xs font-semibold rounded-full px-2 sm:px-2.5 py-1 whitespace-nowrap ${badgeClass}`}>
+                      <span
+                        className="inline-block text-[10px] sm:text-xs font-semibold rounded-full px-2 sm:px-2.5 py-1 whitespace-nowrap"
+                        style={badgeStyle}
+                      >
                         {ranked.windScore}<span className="hidden sm:inline">/100</span>
                       </span>
                     </td>

@@ -6,7 +6,8 @@ import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
 import { scoreWind, groupForecastByDay } from "@/lib/scoring";
 import { Badge } from "@/components/ui/badge";
 import { WindIndicator } from "@/components/ui/wind-indicator";
-import { degreesToCardinal, windQualityLabel, windQualityBg } from "@/lib/utils";
+import { degreesToCardinal } from "@/lib/utils";
+import { windQualityLabel, windChipStyle } from "@/lib/wind-color";
 import { HotelBookingButtons } from "@/components/affiliate/hotel-booking-buttons";
 import { BottomNav } from "@/components/layout/bottom-nav";
 
@@ -29,7 +30,7 @@ function SpotMiniCard({ spot, forecast }: SpotMiniCardProps) {
     ? { avgSpeedKts: todayForecast.avgSpeedKts, dominantDirection: todayForecast.dominantDirection }
     : scoreWind(forecast.slice(0, 24), sportMode);
   const label = windQualityLabel(wind.avgSpeedKts);
-  const badgeClass = windQualityBg(wind.avgSpeedKts);
+  const badgeStyle = windChipStyle(wind.avgSpeedKts);
 
   return (
     <Link
@@ -41,7 +42,7 @@ function SpotMiniCard({ spot, forecast }: SpotMiniCardProps) {
           <h3 className="font-semibold text-on-surface">{spot.name}</h3>
           <p className="text-xs text-on-surface-variant mt-0.5 line-clamp-1">{spot.description}</p>
         </div>
-        <span className={`shrink-0 text-xs font-semibold rounded-full px-2 py-0.5 ${badgeClass}`}>
+        <span className="shrink-0 text-xs font-semibold rounded-full px-2 py-0.5" style={badgeStyle}>
           {label}
         </span>
       </div>

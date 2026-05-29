@@ -4,11 +4,12 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { KiteSpot, Region, WindSpeedUnit } from "@/types";
-import { rankSpotsByClimatology } from "@/lib/scoring";
+import { rankSpotsByClimatology, isClimatologyKiteable } from "@/lib/scoring";
 import { regionForCountry } from "@/lib/regions";
 import { getSpotImage } from "@/lib/spot-images";
 import { countryToFlag } from "@/lib/country-flag";
 import { formatWindSpeed } from "@/lib/units";
+import { windChipStyle, windFillStyle } from "@/lib/wind-color";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useProfile } from "@/hooks/useProfile";
 import { ClimatologyMap } from "@/components/home/climatology-map";
@@ -149,8 +150,13 @@ function SpotCard({ spot, month, index, windUnit }: SpotCardProps) {
         </div>
         {meanKt != null && (
           <div className="absolute bottom-3 right-3">
-            <div className="px-2.5 py-1 rounded-full bg-surface-container/80 backdrop-blur-sm text-xs font-bold text-on-surface">
-              {formatWindSpeed(meanKt, windUnit)}
+            <div
+              className="px-2.5 py-1 rounded-full backdrop-blur-sm text-xs font-bold shadow-sm"
+              style={windFillStyle(meanKt)}
+              title={`Average wind in ${MONTHS[month - 1]} (10-yr climatology)`}
+            >
+              {formatWindSpeed(meanKt, windUnit)}{" "}
+              <span className="font-medium opacity-75">avg</span>
             </div>
           </div>
         )}
@@ -203,9 +209,12 @@ interface CountryEntry {
  * skipped silently — they shouldn't drag a country's mean down.
  */
 function aggregateByCountry(spots: KiteSpot[], month: number): CountryEntry[] {
+  const idx = month - 1;
+
+  // Bucket ALL spots by country so eligibility is judged over the same spot
+  // set /deals filters on — not just the mean-wind-enriched subset.
   const buckets = new Map<string, KiteSpot[]>();
   for (const s of spots) {
-    if (!s.meanWindKtsByMonth) continue;
     const arr = buckets.get(s.country) ?? [];
     arr.push(s);
     buckets.set(s.country, arr);
@@ -213,19 +222,28 @@ function aggregateByCountry(spots: KiteSpot[], month: number): CountryEntry[] {
 
   const entries: CountryEntry[] = [];
   for (const [country, list] of buckets) {
-    const idx = month - 1;
-    const monthValues = list
-      .map((s) => s.meanWindKtsByMonth![idx])
-      .filter((v) => Number.isFinite(v));
-    if (monthValues.length === 0) continue;
+    // GATE (aligned with /deals): only surface a country if ≥1 of its spots
+    // is actually kiteable this month by the same climatology gate
+    // findSpotsBestMonths uses. Without this a country could rank here on
+    // mean wind yet get filtered to "0 destinations" on /deals — a dead-end.
+    if (!list.some((s) => isClimatologyKiteable(s, idx))) continue;
 
+    // The chip + ranking show mean daytime wind, which only the enriched
+    // subset carries. A country that's kiteable but has no mean-wind data is
+    // skipped (no number to display) — same mean-wind-only display as before.
+    const meanWindSpots = list.filter(
+      (s) => Number.isFinite(s.meanWindKtsByMonth?.[idx]),
+    );
+    if (meanWindSpots.length === 0) continue;
+
+    const monthValues = meanWindSpots.map((s) => s.meanWindKtsByMonth![idx]);
     const meanWindKtsForMonth =
       monthValues.reduce((a, b) => a + b, 0) / monthValues.length;
 
-    // Year-round mean per month, averaged across the country's spots.
+    // Year-round mean per month, averaged across the country's mean-wind spots.
     const monthlyMean: number[] = [];
     for (let m = 0; m < 12; m++) {
-      const vals = list
+      const vals = meanWindSpots
         .map((s) => s.meanWindKtsByMonth![m])
         .filter((v) => Number.isFinite(v));
       monthlyMean.push(vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0);
@@ -241,7 +259,7 @@ function aggregateByCountry(spots: KiteSpot[], month: number): CountryEntry[] {
     });
 
     // Pick the 3 windiest spots in this country for the chosen month.
-    const topSpotNames = [...list]
+    const topSpotNames = [...meanWindSpots]
       .sort(
         (a, b) =>
           (b.meanWindKtsByMonth?.[idx] ?? 0) - (a.meanWindKtsByMonth?.[idx] ?? 0),
@@ -252,7 +270,7 @@ function aggregateByCountry(spots: KiteSpot[], month: number): CountryEntry[] {
     entries.push({
       country,
       meanWindKtsForMonth,
-      spotCount: list.length,
+      spotCount: meanWindSpots.length,
       peakMonth,
       peakKt,
       topSpotNames,
@@ -275,11 +293,12 @@ function CountryCard({ entry, month, windUnit, index }: CountryCardProps) {
   return (
     <Link
       // /deals supports a country-scoped destination filter via dest_type +
-      // dest params (see DealsClient.tsx line ~114). Funnels users into the
-      // existing flow rather than a new route. `month` param is threaded
-      // through so downstream cards (and any /destinations/[id] direct
-      // links) can highlight the selected month.
-      href={`/deals?dest_type=country&dest=${encodeURIComponent(entry.country)}&month=${month - 1}`}
+      // dest params. We pass the selected month through `months` (the plural,
+      // abbrev-form param DealsClient actually reads → allowedMonthIdxs), so
+      // the deals page pins each destination's flex window to THIS month
+      // instead of auto-picking its own peak month. A bare `month=` index was
+      // silently ignored, which is why a May click landed on Cocos's August.
+      href={`/deals?dest_type=country&dest=${encodeURIComponent(entry.country)}&months=${MONTHS[month - 1].toLowerCase()}`}
       className="spotlight-hover glass-card rounded-2xl p-5 group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col gap-4"
     >
       <div className="flex items-start justify-between gap-3">
@@ -296,8 +315,16 @@ function CountryCard({ entry, month, windUnit, index }: CountryCardProps) {
             </div>
           </div>
         </div>
-        <div className="px-2.5 py-1 rounded-full bg-primary/10 border border-primary/40 text-primary text-xs font-bold whitespace-nowrap">
-          {formatWindSpeed(entry.meanWindKtsForMonth, windUnit)}
+        <div
+          className="px-2.5 py-1 rounded-full border text-xs font-bold whitespace-nowrap"
+          style={(() => {
+            const cs = windChipStyle(entry.meanWindKtsForMonth);
+            return { ...cs, borderColor: cs.color };
+          })()}
+          title={`Average wind in ${MONTHS[month - 1]} (10-yr climatology)`}
+        >
+          {formatWindSpeed(entry.meanWindKtsForMonth, windUnit)}{" "}
+          <span className="font-medium opacity-70">avg</span>
         </div>
       </div>
 

@@ -3,19 +3,12 @@
 import { HourlyWind } from "@/types";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { SPORT_CONFIG } from "@/lib/sport-config";
+import { windInkHex } from "@/lib/wind-color";
 
 interface WindBarProps {
   hourlyData: HourlyWind[];
   compact?: boolean;
   maxBars?: number;
-}
-
-function barColor(speedKts: number): string {
-  if (speedKts < 8) return "bg-surface-container-highest";
-  if (speedKts < 12) return "bg-sky-400";
-  if (speedKts < 20) return "bg-emerald-400";
-  if (speedKts < 30) return "bg-amber-400";
-  return "bg-red-400";
 }
 
 export function WindBar({ hourlyData, compact = false, maxBars = 24 }: WindBarProps) {
@@ -36,8 +29,8 @@ export function WindBar({ hourlyData, compact = false, maxBars = 24 }: WindBarPr
           return (
             <div
               key={i}
-              className={`flex-1 rounded-t-sm ${barColor(h.windSpeedKts)} min-w-[2px]`}
-              style={{ height: `${height}%` }}
+              className="flex-1 rounded-t-sm min-w-[2px]"
+              style={{ height: `${height}%`, backgroundColor: windInkHex(h.windSpeedKts) }}
               title={`${h.time.split("T")[1]?.slice(0, 5) || ""}: ${Math.round(h.windSpeedKts)} kts`}
             />
           );

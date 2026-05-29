@@ -12,6 +12,7 @@ import {
   findSpotsBestMonths,
   enumerateMonthOptionsForSpot,
   isPlausibleKiteableHours,
+  MIN_CLIMATOLOGY_HOURS_PER_DAY,
   type SpotBestMonth,
 } from "@/lib/scoring";
 import { regionForCountry } from "@/lib/regions";
@@ -85,7 +86,9 @@ const PAGINATION_STRIDE = 10;
 //   2 h/day = the kite minimum at this scale; should become per-sport in v2.0.
 // MIN_CLIMATOLOGY_KTS: fallback for the ~44 spots not yet enriched from the
 //   5-yr scrape (still carry only the legacy meanWindKtsByMonth value).
-const MIN_CLIMATOLOGY_HOURS = 2;  // hours/day
+// Shared with the home climatology explorer via scoring.ts so the two can't
+// drift — a country shown in the explorer for a month always clears this gate.
+const MIN_CLIMATOLOGY_HOURS = MIN_CLIMATOLOGY_HOURS_PER_DAY;  // hours/day
 const MIN_CLIMATOLOGY_KTS = 15;   // kts (legacy fallback)
 
 // Rank boost applied to deal-flagged destinations in the windValue sort.
@@ -166,6 +169,17 @@ function DealsClientInner({ spots }: DealsClientProps) {
       .filter((i) => i >= 0);
     return idxs.length > 0 ? new Set(idxs) : undefined;
   }, [searchParams]);
+
+  // Human label for the active month filter, e.g. "May" or "May, Jun". Null
+  // when no months are pinned (default "any" → the peak-month-per-destination
+  // copy applies instead).
+  const monthFilterLabel = useMemo(() => {
+    if (!allowedMonthIdxs) return null;
+    return [...allowedMonthIdxs]
+      .sort((a, b) => a - b)
+      .map((i) => new Date(2000, i, 1).toLocaleString("en-US", { month: "short" }))
+      .join(", ");
+  }, [allowedMonthIdxs]);
 
   // Rideable threshold = the "what wind can I actually kite in?" floor used
   // by the kiteable-hours % math. Derived from the user's quiver (lowest-wind
@@ -1381,7 +1395,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
                   : isSingleSpotFlex && singleSpotForFlex
                     ? `${sortedSingleSpotOptions.length} date options for ${singleSpotForFlex.name} · next ${FLEX_HORIZON_MONTHS} months`
                     : isFlexMode
-                      ? `${totalDestinationCount} destinations · each at its peak month in the next ${FLEX_HORIZON_MONTHS} months`
+                      ? monthFilterLabel
+                        ? `${totalDestinationCount} destinations · best wind in ${monthFilterLabel}`
+                        : `${totalDestinationCount} destinations · each at its peak month in the next ${FLEX_HORIZON_MONTHS} months`
                       : usingClimatology
                         ? `${totalDestinationCount} destinations ranked by 3-year historical wind`
                         : `${totalDestinationCount} destinations ranked by wind + value`}

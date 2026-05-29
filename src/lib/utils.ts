@@ -52,30 +52,6 @@ export function monthAbbrevToIdx(abbrev: string): number {
   return MONTH_ABBREV.indexOf(abbrev.toLowerCase() as typeof MONTH_ABBREV[number]);
 }
 
-export function windQualityLabel(speedKts: number): string {
-  if (speedKts < 8) return "Too light";
-  if (speedKts < 12) return "Light";
-  if (speedKts < 20) return "Good";
-  if (speedKts < 30) return "Strong";
-  return "Extreme";
-}
-
-export function windQualityColor(speedKts: number): string {
-  if (speedKts < 8) return "text-on-surface-variant";
-  if (speedKts < 12) return "text-sky-500";
-  if (speedKts < 20) return "text-emerald-500";
-  if (speedKts < 30) return "text-amber-500";
-  return "text-red-500";
-}
-
-export function windQualityBg(speedKts: number): string {
-  if (speedKts < 8) return "bg-surface-container text-on-surface-variant";
-  if (speedKts < 12) return "bg-sky-100 text-sky-700";
-  if (speedKts < 20) return "bg-emerald-100 text-emerald-700";
-  if (speedKts < 30) return "bg-amber-100 text-amber-700";
-  return "bg-red-100 text-red-700";
-}
-
 export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
