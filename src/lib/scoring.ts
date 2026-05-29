@@ -664,8 +664,16 @@ export function enumerateWeeklyWindowsForSpot(
  *
  * Returns one entry per spot whose peak month meets `minHoursPerDay`
  * (spots with no plausible season inside the horizon are dropped). The
- * `departISO`/`returnISO` are the mid-month trip window (day 14 → day
- * 14+tripLen) — used directly as the flight-price query depart/return.
+ * `departISO`/`returnISO` are a first-Saturday-of-month trip window
+ * (Sat → Sat+tripLen) — used directly as the flight-price query depart/return.
+ *
+ * Why first Saturday (not day 14): (a) it's a natural Sat→Sat travel week, and
+ * (b) it MATCHES the window the warm-prices cron pre-caches
+ * (`firstSaturdayOfMonth` in /api/cron/warm-prices), so the leaderboard hits
+ * the warmed L2 cache instead of missing it and cascading to live Duffel
+ * calls. The old day-14 matched no warmed window — every result also clustered
+ * on "14–21", which read as fake. First-Saturday varies the window per month
+ * (Jun 6–13, Jul 4–11, …) so the leaderboard spreads naturally.
  *
  * Tie-break on closer month: kiters book the next opportunity, not five
  * months out. Without this, a spot peaking at 9h in both June and
@@ -677,9 +685,23 @@ export interface SpotBestMonth {
   year: number;
   hoursPerDay: number;     // peak month score
   monthName: string;       // "June"
-  departISO: string;       // "2026-06-14"
-  returnISO: string;       // "2026-06-21"
+  departISO: string;       // first Saturday of the month, e.g. "2026-06-06"
+  returnISO: string;       // departISO + tripLenDays
   daysAhead: number;       // days from today to depart
+}
+
+// First Saturday of (year, monthIdx) that is on or after `today`. Mirrors the
+// warm-prices cron's `firstSaturdayOfMonth` for FUTURE months so the displayed
+// window lines up with the pre-warmed L2 cache. For the current month (where
+// the month's first Saturday may already be past) it walks forward by weeks so
+// we never surface a departure in the past.
+function firstSaturdayOnOrAfter(year: number, monthIdx: number, today: Date): Date {
+  const d = new Date(year, monthIdx, 1);
+  d.setHours(0, 0, 0, 0);
+  const offset = (6 - d.getDay() + 7) % 7; // 6 = Saturday
+  d.setDate(1 + offset);
+  while (d < today) d.setDate(d.getDate() + 7);
+  return d;
 }
 
 /**
@@ -777,7 +799,10 @@ export function findSpotsBestMonths(
     }
     if (bestIdx === -1 || bestScore < minHoursPerDay) continue;
 
-    const depart = new Date(bestYear, bestIdx, 14);
+    // First Saturday of the best month — a natural travel week that also
+    // matches the warm-prices cron's cached window (was day 14, which matched
+    // no warmed window and made every result cluster on "14–21").
+    const depart = firstSaturdayOnOrAfter(bestYear, bestIdx, today);
     const ret = new Date(depart);
     ret.setDate(ret.getDate() + tripLenDays);
     const daysAhead = Math.round(
