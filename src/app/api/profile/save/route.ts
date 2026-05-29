@@ -6,6 +6,14 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const fetchCache = "force-no-store";
 
+// Server-side backstop on avatar size. The client cropper already re-encodes
+// every avatar to a 256×256 JPEG (~20–40KB), so a legitimate upload is far
+// under this. This cap only blocks a crafted request that bypasses the cropper
+// and POSTs a large data: URL straight to this route — bounding how much we
+// base64-decode into memory. 256KB = ~6× the normal cropper output, still
+// comfortably under the avatars bucket's 512KB storage limit.
+const MAX_AVATAR_BYTES = 256 * 1024;
+
 // Upserts the authenticated user's profile. Same architecture as
 // /api/profile/load — cookies validate the user, service role does the write.
 //
@@ -55,6 +63,16 @@ export async function POST(request: NextRequest) {
   if (avatarDataUrl && avatarDataUrl.startsWith("data:image/")) {
     try {
       const [header, b64] = avatarDataUrl.split(",");
+      // Size check on the base64 string BEFORE decoding, so an oversized
+      // payload never gets buffered into memory. Decoded bytes ≈ b64 chars ×
+      // 3/4. Over the cap → skip the avatar (leaving the row's avatar_url
+      // unset so an existing avatar isn't wiped) but still save the rest of
+      // the profile.
+      const approxBytes = Math.floor((b64?.length ?? 0) * 0.75);
+      if (approxBytes > MAX_AVATAR_BYTES) {
+        console.error(`[api/profile/save] avatar rejected: ~${approxBytes}B > ${MAX_AVATAR_BYTES}B cap`);
+        throw new Error("avatar_too_large");
+      }
       const mime = header.match(/data:(.*?);/)?.[1] ?? "image/jpeg";
       const raw = mime.split("/")[1]?.replace(/[+;].*/, "") ?? "jpg";
       const ext = raw === "jpeg" ? "jpg" : raw;
