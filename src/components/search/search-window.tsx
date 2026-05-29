@@ -10,16 +10,8 @@ import {
 } from "@/types";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { monthIdxToAbbrev } from "@/lib/utils";
-
-// Flex-mode month chip strip horizon — keep in sync with FLEX_HORIZON_MONTHS
-// in /deals/DealsClient.tsx. They MUST match: the chip strip can only filter
-// to months the deals page actually scans, and showing a 7th chip would
-// surface options the deals page silently drops.
-const FLEX_MONTH_HORIZON = 6;
-const SHORT_MONTH_NAMES = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
+import { FlexDatePopover } from "@/components/search/flex-date-popover";
+import { format, parseISO } from "date-fns";
 
 const REGIONS: Region[] = [
   "North America",
@@ -69,6 +61,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
   const [mounted, setMounted] = useState(false);
   const [showKiteAdvanced, setShowKiteAdvanced] = useState(false);
   const [showFlightAdvanced, setShowFlightAdvanced] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
 
   // Restore persisted filters on mount (SSR-safe: only touches localStorage client-side)
   useEffect(() => {
@@ -159,6 +152,20 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
   const canSearch = filters.dateMode === "flex"
     ? !!filters.tripLength
     : !!filters.departDate && !!filters.returnDate;
+
+  // Single-line summary shown on the "When" trigger so the bar stays clean.
+  const dateSummary = useMemo(() => {
+    if (filters.dateMode === "flex") {
+      const tl = filters.tripLength ? `${filters.tripLength} days` : "set trip length";
+      if (filters.flexMonths.length === 0) return `Flexible · any month · ${tl}`;
+      const labels = [...filters.flexMonths].sort((a, b) => a - b).map(monthIdxToAbbrev);
+      return `Flexible · ${labels.join(", ")} · ${tl}`;
+    }
+    if (filters.departDate && filters.returnDate) {
+      return `${format(parseISO(filters.departDate), "d MMM")} → ${format(parseISO(filters.returnDate), "d MMM")}`;
+    }
+    return "Add dates";
+  }, [filters]);
 
   return (
     <div className="w-full">
@@ -269,160 +276,33 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             </div>
           </div>
 
-          {/* Row 2: When */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {/* Date mode toggle */}
-            <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
-              <span className="material-symbols-outlined text-tertiary text-xl">event</span>
-              <div className="flex-1">
-                <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-1">
-                  When
-                </label>
-                <div className="flex gap-1">
-                  <button
-                    onClick={() =>
-                      update({
-                        dateMode: "fixed",
-                        // Clear flex-mode state so a later toggle back to Flex
-                        // surfaces a clean "Any" default, not stale chips lit
-                        // from an earlier session.
-                        flexMonths: [],
-                      })
-                    }
-                    className={`px-3 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
-                      filters.dateMode === "fixed"
-                        ? "bg-primary text-on-primary"
-                        : "bg-surface-container text-on-surface/80 hover:text-on-surface"
-                    }`}
-                  >
-                    Fixed
-                  </button>
-                  <button
-                    onClick={() =>
-                      update({
-                        dateMode: "flex",
-                        // Clear any fixed-mode dates carried in state so the
-                        // user sees a clean flex search — and so a later
-                        // toggle back to Fixed doesn't surface stale dates
-                        // from a session several days old.
-                        departDate: "",
-                        returnDate: "",
-                      })
-                    }
-                    className={`px-3 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
-                      filters.dateMode === "flex"
-                        ? "bg-primary text-on-primary"
-                        : "bg-surface-container text-on-surface/80 hover:text-on-surface"
-                    }`}
-                  >
-                    Flex
-                  </button>
-                </div>
-              </div>
+          {/* Row 2: When — a single trigger that opens the Specific/Flexible
+              dates popover. Keeps the bar uncluttered; the popover holds the
+              calendar + 12-month grid. */}
+          <button
+            type="button"
+            onClick={() => setDateOpen(true)}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20 text-left hover:border-white/40 transition-colors"
+          >
+            <span className="material-symbols-outlined text-tertiary text-xl">event</span>
+            <div className="flex-1 min-w-0">
+              <span className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
+                When
+              </span>
+              <span className="text-sm font-medium text-on-surface truncate block">
+                {dateSummary}
+              </span>
             </div>
+            <span className="material-symbols-outlined text-on-surface-variant text-lg">expand_more</span>
+          </button>
 
-            {filters.dateMode === "fixed" ? (
-              <>
-                {/* Depart date */}
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
-                  <span className="material-symbols-outlined text-tertiary text-xl">calendar_today</span>
-                  <div className="flex-1">
-                    <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                      Departure
-                    </label>
-                    <input
-                      type="date"
-                      value={filters.departDate}
-                      onChange={(e) => update({ departDate: e.target.value })}
-                      className="bg-transparent w-full text-sm font-medium text-on-surface outline-none"
-                    />
-                  </div>
-                </div>
-                {/* Return date */}
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
-                  <span className="material-symbols-outlined text-tertiary text-xl">event_repeat</span>
-                  <div className="flex-1">
-                    <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                      Return
-                    </label>
-                    <input
-                      type="date"
-                      value={filters.returnDate}
-                      onChange={(e) => update({ returnDate: e.target.value })}
-                      className="bg-transparent w-full text-sm font-medium text-on-surface outline-none"
-                    />
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                {/* Month chips — pick 1+ of the next 6 months or "Any" */}
-                <div className="flex items-start gap-3 px-4 py-3 rounded-xl border border-white/20">
-                  <span className="material-symbols-outlined text-tertiary text-xl mt-0.5">calendar_month</span>
-                  <div className="flex-1 min-w-0">
-                    <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-1.5">
-                      Months I'm Free
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        onClick={() => update({ flexMonths: [] })}
-                        className={`px-3 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
-                          filters.flexMonths.length === 0
-                            ? "bg-primary text-on-primary"
-                            : "bg-surface-container text-on-surface/80 hover:text-on-surface"
-                        }`}
-                      >
-                        Any
-                      </button>
-                      {Array.from({ length: FLEX_MONTH_HORIZON }).map((_, i) => {
-                        const now = new Date();
-                        const mIdx = (now.getMonth() + i) % 12;
-                        const active = filters.flexMonths.includes(mIdx);
-                        return (
-                          <button
-                            key={`flex-month-${mIdx}`}
-                            onClick={() => {
-                              const next = active
-                                ? filters.flexMonths.filter((m) => m !== mIdx)
-                                : [...filters.flexMonths, mIdx];
-                              update({ flexMonths: next });
-                            }}
-                            className={`px-3 py-1 rounded-md text-xs font-bold uppercase transition-colors ${
-                              active
-                                ? "bg-primary text-on-primary"
-                                : "bg-surface-container text-on-surface/80 hover:text-on-surface"
-                            }`}
-                          >
-                            {SHORT_MONTH_NAMES[mIdx]}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-                {/* Trip length */}
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
-                  <span className="material-symbols-outlined text-tertiary text-xl">date_range</span>
-                  <div className="flex-1">
-                    <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                      Trip Length (days)
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={60}
-                      placeholder="e.g. 7"
-                      value={filters.tripLength ?? ""}
-                      onChange={(e) =>
-                        update({ tripLength: e.target.value ? Number(e.target.value) : null })
-                      }
-                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
-                    />
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
+          {dateOpen && (
+            <FlexDatePopover
+              filters={filters}
+              onChange={update}
+              onClose={() => setDateOpen(false)}
+            />
+          )}
 
         </div>
 
