@@ -190,6 +190,17 @@ export function SpotDealCard({
     return qs ? `/spots/${ranked.spot.id}?${qs}` : `/spots/${ranked.spot.id}`;
   })();
 
+  // Build /wind link for the focused wind page (14-day forecast + wind-by-month
+  // + stats) — the wind equivalent of the /flights "Check flight" page.
+  const windHref = (() => {
+    const params = new URLSearchParams();
+    params.set("spot", ranked.spot.id);
+    if (depart) params.set("depart", depart);
+    if (returnDate) params.set("return", returnDate);
+    if (origin) params.set("origin", origin);
+    return `/wind?${params.toString()}`;
+  })();
+
   return (
     <div className="bg-surface-container-low rounded-2xl border-2 border-white/35 hover:border-white/60 shadow-lg shadow-black/20 transition-all duration-300 overflow-hidden group">
       <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-80 group-hover:opacity-100 transition-opacity" />
@@ -283,7 +294,7 @@ export function SpotDealCard({
               tier (Math.ceil(pct/20) so 81%→5, 80%→4, 21%→2). Riding time
               is the headline metric here; raw kts are the detail line. */}
           <Link
-            href={spotHref}
+            href={windHref}
             className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windOnly"
                 ? "bg-primary/10 border-primary/80 shadow-md"

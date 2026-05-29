@@ -213,6 +213,17 @@ export function DestinationCard({
   })();
   const destinationHref = spotHref;
 
+  // Focused wind page (forecast + by-month) — the wind equivalent of the
+  // /flights "Check flight" page.
+  const windHref = (() => {
+    const params = new URLSearchParams();
+    params.set("spot", best.spot.id);
+    if (depart) params.set("depart", depart);
+    if (returnDate) params.set("return", returnDate);
+    if (origin) params.set("origin", origin);
+    return `/wind?${params.toString()}`;
+  })();
+
   // Skyscanner CTA fallback for when Duffel returns no inventory. Mirrors
   // buildSkyscannerUrl in flight-api.ts (server-side). Surfacing this on
   // the destination card means a card with no price isn't a dead "—" —
@@ -321,7 +332,7 @@ export function DestinationCard({
 
           {/* Zone 2 — WIND */}
           <Link
-            href={destinationHref}
+            href={windHref}
             className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windOnly"
                 ? "bg-primary/10 border-primary/80 shadow-md"
