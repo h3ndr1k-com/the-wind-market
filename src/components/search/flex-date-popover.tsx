@@ -1,21 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
 import { addDays, addMonths, format, parseISO, startOfMonth } from "date-fns";
 import { SearchFilters } from "@/types";
 
+// Theme react-day-picker through ITS OWN CSS variables instead of slapping
+// `!bg-primary` on the cell — the latter painted a square behind the
+// library's circular day button, producing the "circle inside a square" look.
+// Setting the accent vars lets rdp render one clean shape (filled primary
+// ends, translucent primary range bar).
+const RDP_THEME: CSSProperties = {
+  "--rdp-accent-color": "var(--color-primary)",
+  "--rdp-accent-background-color":
+    "color-mix(in srgb, var(--color-primary) 22%, transparent)",
+  "--rdp-today-color": "var(--color-primary)",
+} as CSSProperties;
+
 // Skyscanner-style date popover: a clean overlay with two tabs — Specific
 // dates (range calendar) and Flexible dates (12-month grid). Keeps the search
 // bar itself uncluttered; the bar shows only a summary and opens this.
 //
-// Booking horizon: flight pricing only works ~6 months out
-// (FLIGHT_API_MAX_ADVANCE_DAYS=180). The grid shows all 12 months for context
-// (so the year is legible, unlike the old wrapping 6-chip strip), but months
-// beyond the horizon are disabled with a "closer to date" hint and excluded
-// from selection — the /deals scan can't price them.
-const BOOKABLE_MONTHS = 6;
+// All 12 months are selectable. Wind comes from monthly climatology (an
+// estimate at any range) and flights past the ~6-month airline-inventory
+// horizon can't be priced live — those degrade to a Skyscanner deep-link.
+// We surface that honestly via the disclaimer rather than disabling months:
+// people rarely book a year out, but we leave the option open.
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -68,11 +79,7 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
   // ─── Flexible tab: 12-month grid ───────────────────────────────────────
   const months = Array.from({ length: 12 }, (_, i) => {
     const d = addMonths(startOfMonth(today), i);
-    return {
-      monthIdx: d.getMonth(),
-      year: d.getFullYear(),
-      bookable: i < BOOKABLE_MONTHS,
-    };
+    return { monthIdx: d.getMonth(), year: d.getFullYear() };
   });
 
   function toggleMonth(monthIdx: number) {
@@ -135,12 +142,8 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
                 onSelect={handleRangeSelect}
                 disabled={[{ before: today }, { after: maxDate }]}
                 numberOfMonths={1}
-                modifiersClassNames={{
-                  selected: "!bg-primary !text-on-primary",
-                  range_middle: "!bg-primary/25 !text-on-surface",
-                  today: "font-bold text-primary",
-                }}
-                className="text-on-surface text-sm [--rdp-accent-color:theme(colors.primary)]"
+                style={RDP_THEME}
+                className="text-on-surface text-sm"
               />
             </div>
           ) : (
@@ -150,28 +153,20 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
                   Months I&apos;m free — pick one or more
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {months.map(({ monthIdx, year, bookable }) => {
+                  {months.map(({ monthIdx, year }) => {
                     const active = filters.flexMonths.includes(monthIdx);
                     return (
                       <button
                         key={`${year}-${monthIdx}`}
-                        disabled={!bookable}
                         onClick={() => toggleMonth(monthIdx)}
                         className={`flex flex-col items-center justify-center rounded-xl border px-2 py-3 text-center transition-colors ${
-                          !bookable
-                            ? "border-white/5 bg-surface-container/20 opacity-50 cursor-not-allowed"
-                            : active
+                          active
                             ? "border-primary bg-primary/15 text-primary"
                             : "border-white/15 bg-surface-container/30 text-on-surface/80 hover:border-primary/50 hover:bg-primary/5"
                         }`}
                       >
                         <span className="text-[10px] text-on-surface-variant/70">{year}</span>
                         <span className="text-sm font-bold">{MONTH_NAMES[monthIdx]}</span>
-                        {!bookable && (
-                          <span className="text-[9px] text-on-surface-variant/50 mt-0.5 leading-tight">
-                            closer to date
-                          </span>
-                        )}
                       </button>
                     );
                   })}
@@ -201,9 +196,12 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
                 </div>
               </div>
 
-              <p className="text-[11px] text-on-surface-variant/60">
-                We&apos;ll find the best wind in your months, then the best-priced
-                flight window across them.
+              <p className="text-[11px] text-on-surface-variant/60 leading-relaxed">
+                Pick any month — even far out. Wind is a seasonal estimate from
+                years of climatology, and flight prices for distant months are
+                estimates too (airlines only price closer to departure). We&apos;ll
+                find the best wind in your months, then the best flight window we
+                can across them.
               </p>
             </div>
           )}

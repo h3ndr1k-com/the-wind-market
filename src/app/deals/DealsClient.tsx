@@ -496,7 +496,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // This is the change that lets top-10 results span different months
   // (Bonaire-Jul, Tarifa-Aug, Cape Town-Nov) instead of always showing
   // the same locked week.
-  const FLEX_HORIZON_MONTHS = 6;
+  //
+  // Horizon is conditional: when the user explicitly picks months (the
+  // popover now offers all 12), honor selections up to a full year out so a
+  // far month like next March isn't silently dropped — its flights show as
+  // estimates / Skyscanner deep-links past the ~6-month pricing horizon. With
+  // no months picked (default "any"), keep 6 months so the default leaderboard
+  // favors near-term, actually-priceable seasons.
+  const FLEX_HORIZON_MONTHS = allowedMonthIdxs ? 12 : 6;
   const isFlexMode = !departStr && !returnStr;
   // Single-spot flex: when the user picks ONE spot AND flex dates, we
   // flip the result list semantics. Instead of "best spots, each at
@@ -528,7 +535,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       1,
       allowedMonthIdxs,
     );
-  }, [singleSpotForFlex, flexTripLen, allowedMonthIdxs]);
+  }, [singleSpotForFlex, flexTripLen, allowedMonthIdxs, FLEX_HORIZON_MONTHS]);
 
   // Per-spot best-month entries (sorted by peak hours/day, ties to closer
   // month). Empty in fixed mode — the rest of the file short-circuits on
@@ -542,7 +549,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       MIN_CLIMATOLOGY_HOURS,
       allowedMonthIdxs,
     );
-  }, [isFlexMode, filteredSpots, flexTripLen, allowedMonthIdxs]);
+  }, [isFlexMode, filteredSpots, flexTripLen, allowedMonthIdxs, FLEX_HORIZON_MONTHS]);
 
   // Map destinationId → its flex window. Built from the highest-ranked
   // spot per destination cluster (flexSpotMonths is pre-sorted by peak
