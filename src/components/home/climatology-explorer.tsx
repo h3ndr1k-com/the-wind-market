@@ -292,13 +292,11 @@ interface CountryCardProps {
 function CountryCard({ entry, month, windUnit, index }: CountryCardProps) {
   return (
     <Link
-      // /deals supports a country-scoped destination filter via dest_type +
-      // dest params. We pass the selected month through `months` (the plural,
-      // abbrev-form param DealsClient actually reads → allowedMonthIdxs), so
-      // the deals page pins each destination's flex window to THIS month
-      // instead of auto-picking its own peak month. A bare `month=` index was
-      // silently ignored, which is why a May click landed on Cocos's August.
-      href={`/deals?dest_type=country&dest=${encodeURIComponent(entry.country)}&months=${MONTHS[month - 1].toLowerCase()}`}
+      // Open the spots listing for this country + month — pure wind/spot
+      // browsing, NOT the flights/deals search. /spots reads ?country & ?month
+      // (0-indexed) and renders every spot in the country ranked by this
+      // month's climatology.
+      href={`/spots?country=${encodeURIComponent(entry.country)}&month=${month - 1}`}
       className="spotlight-hover glass-card rounded-2xl p-5 group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col gap-4"
     >
       <div className="flex items-start justify-between gap-3">
