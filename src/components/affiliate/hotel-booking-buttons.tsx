@@ -1,6 +1,6 @@
 "use client";
 
-import { buildAgodaUrl, buildBookingUrl, buildHostelworldUrl } from "@/lib/affiliate-links";
+import { buildBookingUrl } from "@/lib/affiliate-links";
 
 interface HotelBookingButtonsProps {
   // Free-form search string the provider site will resolve to an area
@@ -22,8 +22,6 @@ export function HotelBookingButtons({
 }: HotelBookingButtonsProps) {
   const providers: Array<{ name: string; icon: string; href: string }> = [
     { name: "Booking.com", icon: "hotel", href: buildBookingUrl(searchQuery, departStr, returnStr) },
-    { name: "Agoda", icon: "apartment", href: buildAgodaUrl(searchQuery, departStr, returnStr) },
-    { name: "Hostelworld", icon: "groups", href: buildHostelworldUrl(searchQuery, departStr, returnStr) },
   ];
 
   return (
@@ -38,7 +36,7 @@ export function HotelBookingButtons({
             : "Pick your own dates"}
         </span>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 gap-2">
         {providers.map((p) => (
           <a
             key={p.name}

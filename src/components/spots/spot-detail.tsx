@@ -271,18 +271,6 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
               size="md"
             />
           </div>
-
-          {/* Where to stay — affiliate deep-link buttons. Hotels are
-              intentionally a passthrough (Phase 5 was scrapped); we just
-              hand the user off to their preferred booking site with the
-              destination + dates pre-filled. Trip dates are optional;
-              when missing, the search lands on the destination homepage
-              and the user picks their own dates. */}
-          <HotelBookingButtons
-            searchQuery={`${spot.closestCity || spot.name}, ${spot.country}`}
-            departStr={departStr}
-            returnStr={returnStr}
-          />
         </div>
       ) : (
         <a
@@ -299,6 +287,17 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
           </span>
         </a>
       )}
+
+      {/* Where to stay — Booking.com deep-link, shown at ALL times (with or
+          without an origin/flight price). Hotels are a passthrough: hand the
+          user to Booking.com with destination + dates pre-filled (dates
+          optional — without them the search lands on the destination and the
+          user picks their own). */}
+      <HotelBookingButtons
+        searchQuery={`${spot.closestCity || spot.name}, ${spot.country}`}
+        departStr={departStr}
+        returnStr={returnStr}
+      />
     </div>
   );
 }
@@ -320,6 +319,11 @@ function FlightsUIFallback({ spot }: { spot: KiteSpot }) {
           arrow_forward
         </span>
       </a>
+      {/* Booking.com shown during the Suspense fallback too, so the hotel
+          button never flashes out while the priced view resolves. */}
+      <HotelBookingButtons
+        searchQuery={`${spot.closestCity || spot.name}, ${spot.country}`}
+      />
     </div>
   );
 }
