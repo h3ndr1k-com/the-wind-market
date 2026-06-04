@@ -3,11 +3,13 @@
 import { useMemo, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { RankedSpot } from "@/types";
+import { RankedSpot, FlightPrice } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
 import { getSpotImage } from "@/lib/spot-images";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { StarRating } from "@/components/ui/star-rating";
+import { FlightPriceChip } from "@/components/ui/flight-price-chip";
+import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlightPricesBatch";
 import { directionVerdict } from "@/lib/direction";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 
@@ -15,6 +17,11 @@ interface TrendingSpotsProps {
   spots: RankedSpot[];
   loading: boolean;
   origin?: string;
+  // Nearest-airport guess from geolocation, used to price flights when the
+  // user hasn't explicitly set an origin. null when location is unavailable.
+  geoOrigin?: string | null;
+  depart?: string | null;
+  returnDate?: string | null;
 }
 
 // Only spots at or above this sustained wind threshold are eligible for the
@@ -125,27 +132,17 @@ function getSkillLabel(spot: RankedSpot): string {
 interface TrendingCardProps {
   ranked: RankedSpot;
   index: number;
+  // Blended wind×price Wind Value stars, computed by the parent (so the row
+  // sort and the badge agree). Wind-only when no price is available.
+  score: number;
+  // undefined = price still loading; null = no flight found; FlightPrice = found.
+  price?: FlightPrice | null;
+  // When false (no origin resolved), the card hides the price chip entirely.
+  pricingEnabled: boolean;
 }
 
-function TrendingCard({ ranked, index }: TrendingCardProps) {
-  // Home page is wind-first. Flight prices belong on /deals — fetching them
-  // here previously cost up to 20 parallel debounced requests on every land,
-  // hammering the rate limiter for data the card couldn't even highlight
-  // until both wind + price had resolved.
+function TrendingCard({ ranked, index, score, price, pricingEnabled }: TrendingCardProps) {
   const skillLabel = getSkillLabel(ranked);
-
-  // Canonical 1.0–5.0 Wind Value Score (same metric as deals page). With no
-  // flight cost on the home page, calculateWindValueScore falls back to wind
-  // quality alone — exactly what we want here.
-  const windValueScore = useMemo(
-    () =>
-      calculateWindValueScore({
-        avgWindKts: ranked.avgWindSpeedKts,
-        rideableHoursPct: kiteableHoursPct(ranked.forecast, 12),
-        kiteableDaysPct: ranked.kiteableDaysPct,
-      }),
-    [ranked.avgWindSpeedKts, ranked.forecast, ranked.kiteableDaysPct],
-  );
 
   // Average gust across the same forecast window as avgWindSpeedKts. We show
   // the avg, not the peak, so the number stays comparable to the sustained-
@@ -181,7 +178,7 @@ function TrendingCard({ ranked, index }: TrendingCardProps) {
         <div className="absolute top-3 right-3">
           <div className="px-2.5 py-1.5 rounded-full bg-surface-container/80 backdrop-blur-sm">
             <StarRating
-              score={windValueScore.stars}
+              score={score}
               size="xs"
               showNumeric
             />
@@ -219,6 +216,17 @@ function TrendingCard({ ranked, index }: TrendingCardProps) {
           </div>
         </div>
 
+        {pricingEnabled && (
+          <div className="mb-3">
+            <FlightPriceChip
+              status={price === undefined ? "loading" : price ? "price" : "unavailable"}
+              price={price ?? undefined}
+              size="sm"
+              noLink
+            />
+          </div>
+        )}
+
         <div className="flex items-center justify-between pt-4 border-t border-outline-variant/20">
           <div className="flex items-baseline gap-1">
             <span className="text-xl font-bold font-headline">
@@ -249,32 +257,78 @@ export function TrendingSpots({
   spots,
   loading,
   origin,
+  geoOrigin,
+  depart,
+  returnDate,
 }: TrendingSpotsProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Strong wind is the only filter on the home page. Flight-deal filtering
-  // is /deals territory; doing it here cost a per-card price fetch that
-  // dominated first-paint latency.
-  // Then rank by Wind Value Score (descending) so the row leads with the
-  // highest-scoring spots — same metric the card badge displays.
-  const qualified = useMemo(() => {
+  // Explicit origin wins; otherwise fall back to the geolocation guess so
+  // first-time visitors still get prices. pricingEnabled gates ALL flight
+  // work — no origin → no routes → zero API calls.
+  const priceOrigin = origin || geoOrigin || null;
+  const originIsGuess = !origin && !!geoOrigin;
+  const pricingEnabled = !!priceOrigin && !!depart;
+
+  // Candidate set: 15+ kt with a non-zero wind-quality score. Price-independent
+  // so the set stays stable while prices stream in — only the order + stars
+  // below react to price.
+  const eligible = useMemo(() => {
     return spots
       .filter((r) => r.avgWindSpeedKts >= MIN_TRENDING_WIND_KTS)
-      .map((r) => ({
-        ranked: r,
-        score: calculateWindValueScore({
+      // Wind-speed alone isn't enough — a spot can hit 15+ kts but still score
+      // 0★ from bad direction or low kiteable hours. Trending = good for a
+      // trip, so drop zero-star results entirely.
+      .filter(
+        (r) =>
+          calculateWindValueScore({
+            avgWindKts: r.avgWindSpeedKts,
+            rideableHoursPct: kiteableHoursPct(r.forecast, 12),
+            kiteableDaysPct: r.kiteableDaysPct,
+          }).stars > 0,
+      );
+  }, [spots]);
+
+  // Batch-price the candidate set: one L2 read → concurrency-capped fallback →
+  // 10-min SPA cache → background warm. This is the cost-safe path the old
+  // per-card useFlightPrice lacked (it fired ~20 parallel requests per land).
+  const routes = useMemo<PriceRoute[]>(() => {
+    if (!pricingEnabled) return [];
+    return eligible.map((r) => ({
+      origin: priceOrigin!,
+      destination: r.spot.nearestAirport,
+      depart: depart!,
+      returnDate: returnDate ?? undefined,
+    }));
+  }, [eligible, pricingEnabled, priceOrigin, depart, returnDate]);
+
+  const { prices } = useFlightPricesBatch(routes);
+
+  // Final ordering: fold the flight cost into the SAME wind-value formula used
+  // across the app — windy + cheap = 5★, less windy + cheap = 4★ — and sort by
+  // it. Re-orders as prices arrive (two-phase, like the wind data itself).
+  const ranked = useMemo(() => {
+    return eligible
+      .map((r) => {
+        const price = pricingEnabled
+          ? prices.get(
+              routeKey({
+                origin: priceOrigin!,
+                destination: r.spot.nearestAirport,
+                depart: depart!,
+              }),
+            )
+          : undefined;
+        const score = calculateWindValueScore({
           avgWindKts: r.avgWindSpeedKts,
           rideableHoursPct: kiteableHoursPct(r.forecast, 12),
           kiteableDaysPct: r.kiteableDaysPct,
-        }).stars,
-      }))
-      // Wind-speed alone isn't enough — a spot can hit 15+ kts but still
-      // score 0★ from bad direction or low kiteable hours. Trending = good
-      // for a trip, so drop zero-star results entirely.
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((x) => x.ranked);
-  }, [spots]);
+          estimatedFlightCost: price ? parseFloat(price.amount) : undefined,
+        }).stars;
+        return { ranked: r, price, score };
+      })
+      .sort((a, b) => b.score - a.score);
+  }, [eligible, prices, pricingEnabled, priceOrigin, depart]);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -301,9 +355,9 @@ export function TrendingSpots({
           </h2>
           <h3 className="text-3xl font-headline font-bold">Trending Spots</h3>
           <p className="text-sm text-on-surface-variant mt-1">
-            {origin
-              ? `15+ kt wind right now — flight deals on the deals page`
-              : "15+ kt wind right now"}
+            {priceOrigin
+              ? `15+ kt wind right now · flights from ${priceOrigin}${originIsGuess ? " (auto)" : ""}`
+              : "15+ kt wind right now · set your airport for flight prices"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -330,16 +384,19 @@ export function TrendingSpots({
           // Silent placeholder: no loader, just preserve the row height so
           // the page below doesn't jump when cards arrive (~2s).
           null
-        ) : qualified.length === 0 ? (
+        ) : ranked.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
             No spots at 15+ kts right now. Check back in a few hours.
           </div>
         ) : (
-          qualified.map((ranked, i) => (
+          ranked.map(({ ranked: r, price, score }, i) => (
             <TrendingCard
-              key={ranked.spot.id}
-              ranked={ranked}
+              key={r.spot.id}
+              ranked={r}
               index={i}
+              score={score}
+              price={price}
+              pricingEnabled={pricingEnabled}
             />
           ))
         )}

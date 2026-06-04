@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { KiteSpot, RankedSpot } from "@/types";
 import { rankSpotsForWindow, rankSpotsByClimatology } from "@/lib/scoring";
+import { findNearestAirport } from "@/lib/utils";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -14,7 +15,6 @@ import { Footer } from "@/components/layout/footer";
 import { HeroSection } from "@/components/home/hero-section";
 import { TrendingSpots } from "@/components/home/trending-spots";
 import { ClimatologyExplorer } from "@/components/home/climatology-explorer";
-import { RoiLeaderboard } from "@/components/home/roi-leaderboard";
 import { SilkBackground } from "@/components/ui/silk-background";
 import { PriceRegistryProvider } from "@/contexts/price-registry";
 
@@ -22,19 +22,32 @@ interface HomeClientProps {
   spots: KiteSpot[];
 }
 
-// TrendingSpots renders the top 20; RoiLeaderboard reuses the same array
-// and sorts it differently. 20 is enough for both — the leaderboard never
-// shows more than ~10 entries above the fold. Fetching 50 wasted ~1.2s on
-// cold cache (extra batches × 200ms throttle in /api/wind).
+// TrendingSpots renders the top 20. Fetching 50 wasted ~1.2s on cold cache
+// (extra batches × 200ms throttle in /api/wind), and 20 is plenty for a
+// horizontally-scrolled row.
 const TOP_N_LIVE = 20;
 
 export function HomeClient({ spots }: HomeClientProps) {
-  const { location } = useGeolocation();
+  const { location, requestLocation } = useGeolocation();
   const { sportMode } = useSportMode();
   const { origin, setOrigin } = useOriginAirport();
   const searchParams = useSearchParams();
   const departStr = searchParams.get("depart") ?? null;
   const returnStr = searchParams.get("return") ?? null;
+
+  // Geo-fallback origin: when the user hasn't set a departure airport, guess
+  // the nearest one from browser geolocation (already read for ranking) so
+  // Trending Spots can still price flights for first-time visitors. Prompt
+  // once on mount only when there's neither an explicit origin nor a cached
+  // location; denial leaves geoOrigin null → the "set your airport" nudge.
+  useEffect(() => {
+    if (!origin && !location) requestLocation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const geoOrigin = useMemo(
+    () => (location ? findNearestAirport(location.lat, location.lon).code : null),
+    [location],
+  );
 
   // When the user lands on the homepage without explicit dates, default to a
   // 7-day trip starting today+30. Mirrors DealsClient's FLEX_DEFAULT_*: Duffel
@@ -77,10 +90,10 @@ export function HomeClient({ spots }: HomeClientProps) {
     [climatologyRanked],
   );
 
-  const { forecasts, loading, error } = useWindData(topIds);
+  const { forecasts, error } = useWindData(topIds);
 
-  // RankedSpot[] only — RoiLeaderboard and TrendingSpots both expect the
-  // wind-wrapped shape. Empty until live forecasts arrive (skeleton renders).
+  // RankedSpot[] that TrendingSpots consumes (wind-wrapped shape).
+  // Empty until live forecasts arrive (skeleton renders).
   // Uses rankSpotsForWindow over a 14-day horizon (Open-Meteo's full window)
   // Two-phase ranked list:
   //   Phase 1 (instant): synthetic RankedSpots built from meanWindKtsByMonth
@@ -141,15 +154,11 @@ export function HomeClient({ spots }: HomeClientProps) {
           spots={trendingSpots}
           loading={false}
           origin={origin}
-        />
-        <ClimatologyExplorer spots={spots} />
-        <RoiLeaderboard
-          spots={rankedSpots}
-          loading={loading}
-          origin={origin}
+          geoOrigin={geoOrigin}
           depart={effectiveDepart}
           returnDate={effectiveReturn}
         />
+        <ClimatologyExplorer spots={spots} />
       </main>
 
       <Footer />
