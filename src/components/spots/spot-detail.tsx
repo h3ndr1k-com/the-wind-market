@@ -1033,11 +1033,11 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
           </section>
 
           {/* Been-here feedback prompt — gathers low-friction signal from
-              users who actually rode the spot. Wired to the same Tally form
-              that the footer's general feedback link uses; spot context isn't
-              passed through (yet) so feedback lands in the same bucket. */}
+              users who actually rode the spot. Dedicated Tally form (separate
+              from the footer's general feedback link); spot context isn't
+              passed through (yet) so all spots share this one form. */}
           <a
-            href="https://tally.so/r/2E1eze"
+            href="https://tally.so/r/RGjY84"
             target="_blank"
             rel="noopener noreferrer"
             className="group/feedback flex items-center justify-between gap-3 px-5 py-4 rounded-xl border border-outline-variant/40 bg-surface-container/60 hover:bg-surface-container hover:border-primary/40 transition-all"
