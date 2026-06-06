@@ -58,12 +58,14 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
     <>
     <nav className="fixed top-[var(--profile-banner-h,0px)] w-full z-[110] bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-4 sm:px-6 py-3 sm:py-4 transition-[top] duration-200">
       <Link href="/" className="flex items-center gap-2 min-w-0">
-        <span className="material-symbols-outlined text-primary">waves</span>
-        <span className="text-base sm:text-xl font-black text-primary tracking-wide uppercase font-headline truncate">
+        <span className="hidden sm:inline-block shrink-0">
+          <span className="material-symbols-outlined text-primary">waves</span>
+        </span>
+        <span className="text-sm sm:text-xl font-black text-primary tracking-wide uppercase font-headline truncate">
           <span className="hidden sm:inline">The Wind Market</span>
           <span className="sm:hidden">Wind Market</span>
         </span>
-        <span className="hidden sm:inline-block rounded-full bg-primary/15 text-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider leading-none">
+        <span className="inline-block shrink-0 rounded-full bg-primary/15 text-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider leading-none">
           Beta
         </span>
       </Link>
@@ -106,9 +108,9 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         <button
           onClick={() => setSearchOpen(true)}
           aria-label="Search"
-          className="inline-flex items-center justify-center w-11 h-11 rounded-full text-on-surface-variant hover:text-primary active:bg-surface-container-high transition-colors"
+          className="inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full text-on-surface-variant hover:text-primary active:bg-surface-container-high transition-colors"
         >
-          <span className="material-symbols-outlined">search</span>
+          <span className="material-symbols-outlined text-xl! sm:text-2xl!">search</span>
         </button>
 
         {/* Alert bell */}
@@ -117,11 +119,11 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
             onClick={() => setAlertOpen(!alertOpen)}
             aria-label={hasAlert ? "Alerts — active" : "Alerts"}
             aria-expanded={alertOpen}
-            className={`inline-flex items-center justify-center w-11 h-11 rounded-full active:bg-surface-container-high transition-colors relative ${
+            className={`inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full active:bg-surface-container-high transition-colors relative ${
               hasAlert ? "text-primary" : "text-on-surface-variant hover:text-primary"
             }`}
           >
-            <span className="material-symbols-outlined">
+            <span className="material-symbols-outlined text-xl! sm:text-2xl!">
               {hasAlert ? "notifications_active" : "notifications"}
             </span>
             {hasAlert && (
@@ -201,14 +203,14 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
             users to /login → (middleware) → homepage. */}
         <Link
           href="/profile"
-          className={`inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors relative ${
+          className={`inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full transition-colors relative ${
             activeTab === "profile"
               ? "text-primary"
               : "text-on-surface-variant hover:text-primary"
           }`}
           aria-label={hasAlert ? "Profile — alerts active" : "Profile"}
         >
-          <span className="material-symbols-outlined">account_circle</span>
+          <span className="material-symbols-outlined text-xl! sm:text-2xl!">account_circle</span>
           {user && hasAlert && (
             <span
               className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full ring-2 ring-surface-dim"

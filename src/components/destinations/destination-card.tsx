@@ -244,6 +244,21 @@ export function DestinationCard({
 
   const displayName = destinationLabel(ranked);
 
+  // When this card's trip window is past the live-forecast horizon, its wind
+  // rating comes from climatology (typical-for-that-month), not a live
+  // forecast. Surface the month so the result doesn't look like it disagrees
+  // with the spot page's "next 14 days" widgets. Mirrors the spot-detail tile.
+  const climatologyMonth = (() => {
+    if (!depart) return null;
+    const d = parseISO(depart);
+    if (!d) return null;
+    const horizon = new Date();
+    horizon.setDate(horizon.getDate() + 16);
+    return d > horizon
+      ? d.toLocaleDateString(undefined, { month: "short" })
+      : null;
+  })();
+
   return (
     <div className="bg-surface-container-low rounded-2xl border-2 border-white/35 hover:border-white/60 shadow-lg shadow-black/20 transition-all duration-300 overflow-hidden group">
       <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-80 group-hover:opacity-100 transition-opacity" />
@@ -270,6 +285,14 @@ export function DestinationCard({
                     <span className="w-1 h-1 bg-outline-variant rounded-full" />
                     <span className="text-[10px] uppercase font-bold text-on-surface-variant">
                       {constituentLabel}
+                    </span>
+                  </>
+                )}
+                {climatologyMonth && (
+                  <>
+                    <span className="w-1 h-1 bg-outline-variant rounded-full" />
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-tertiary/15 border border-tertiary/40 text-[9px] font-bold uppercase tracking-widest text-tertiary leading-none">
+                      Typical {climatologyMonth}
                     </span>
                   </>
                 )}

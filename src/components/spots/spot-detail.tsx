@@ -246,31 +246,18 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
             <TripLine spot={spot} />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 mt-2">
-            <a
-              href={
-                flightPrice?.deepLinkUrl ||
-                buildSkyscannerUrl(origin, spot.nearestAirport, departStr, returnStr)
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary text-on-primary font-bold text-sm uppercase tracking-wider hover:opacity-90 transition-opacity flex-1"
-            >
-              <span className="material-symbols-outlined text-sm">open_in_new</span>
-              Book Skyscanner
-            </a>
-            <SpotAlertButton
-              spotId={spot.id}
-              origin={origin}
-              destination={spot.nearestAirport}
-              departEarliest={alertDepart}
-              departLatest={alertReturn}
-              defaultPriceUsd={
-                flightPrice ? parseFloat(flightPrice.amount) : null
-              }
-              size="md"
-            />
-          </div>
+          <a
+            href={
+              flightPrice?.deepLinkUrl ||
+              buildSkyscannerUrl(origin, spot.nearestAirport, departStr, returnStr)
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary text-on-primary font-bold text-sm uppercase tracking-wider hover:opacity-90 transition-opacity"
+          >
+            <span className="material-symbols-outlined text-sm">open_in_new</span>
+            Book Skyscanner
+          </a>
         </div>
       ) : (
         <a
@@ -288,16 +275,32 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
         </a>
       )}
 
-      {/* Where to stay — Booking.com deep-link, shown at ALL times (with or
-          without an origin/flight price). Hotels are a passthrough: hand the
-          user to Booking.com with destination + dates pre-filled (dates
-          optional — without them the search lands on the destination and the
-          user picks their own). */}
+      {/* Where to stay — Booking.com deep-link, shown at ALL times. `compact`
+          tightens the spacing so the flight CTA above and this hotel CTA read
+          as one "book your trip" group rather than two separate sections. */}
       <HotelBookingButtons
         searchQuery={`${spot.closestCity || spot.name}, ${spot.country}`}
         departStr={departStr}
         returnStr={returnStr}
+        compact
       />
+
+      {/* Alert me — secondary, demoted below the booking CTAs so it doesn't
+          compete with "book it now". Only meaningful with an origin (alerts
+          watch a route's price). */}
+      {origin && (
+        <div className="mt-4 flex justify-center">
+          <SpotAlertButton
+            spotId={spot.id}
+            origin={origin}
+            destination={spot.nearestAirport}
+            departEarliest={alertDepart}
+            departLatest={alertReturn}
+            defaultPriceUsd={flightPrice ? parseFloat(flightPrice.amount) : null}
+            size="sm"
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -323,6 +326,7 @@ function FlightsUIFallback({ spot }: { spot: KiteSpot }) {
           button never flashes out while the priced view resolves. */}
       <HotelBookingButtons
         searchQuery={`${spot.closestCity || spot.name}, ${spot.country}`}
+        compact
       />
     </div>
   );
@@ -343,12 +347,14 @@ function FlightsUI({ spot, kiteableHours }: FlightsUIProps) {
 // 14-day forecast. Wrapped in Suspense because useSearchParams requires it
 // when the parent page uses generateStaticParams.
 interface WindValueForSpotProps {
+  spot: KiteSpot;
   days: DayForecast[];
   avgWindKts: number;
   rideableHoursPct: number;
 }
 
 function WindValueForSpotContent({
+  spot,
   days,
   avgWindKts,
   rideableHoursPct,
@@ -382,6 +388,43 @@ function WindValueForSpotContent({
       kiteableDaysPct: pct,
     };
   }, [days, avgWindKts, rideableHoursPct, minWindKts, estimatedFlightCost]);
+
+  // Climatology mode: when the chosen trip is entirely beyond the ~14-day live
+  // forecast, rate this spot on the TARGET MONTH's climatology. Otherwise the
+  // tile reports "0 of 14 days kiteable" for the next two weeks and flatly
+  // contradicts the rating that ranked the spot for, e.g., October — the exact
+  // confusion a beta tester hit.
+  const departStr = searchParams.get("depart");
+  const lastForecastDate = days.length ? days[days.length - 1].date : null;
+  const beyondForecast =
+    !!departStr && !!lastForecastDate && departStr > lastForecastDate;
+  const climMonthIdx =
+    beyondForecast && departStr
+      ? new Date(departStr + "T12:00:00").getMonth()
+      : null;
+  if (
+    climMonthIdx != null &&
+    spot.kiteableHoursByMonth &&
+    spot.kiteableHoursByMonth.length === 12
+  ) {
+    const hoursPerDay = spot.kiteableHoursByMonth[climMonthIdx];
+    const climRidePct = Math.min(100, (hoursPerDay / 10) * 100);
+    const climScore = calculateWindValueScore({
+      avgWindKts: spot.meanWindKtsByMonth?.[climMonthIdx] ?? avgWindKts,
+      rideableHoursPct: climRidePct,
+      estimatedFlightCost,
+      kiteableDaysPct: climRidePct,
+    });
+    return (
+      <div className="flex flex-col gap-2 h-full">
+        <WindValueBlock score={climScore} variant="full" showBreakdown={false} />
+        <p className="text-[10px] text-on-surface-variant leading-snug">
+          Typical for {MONTH_NAMES_FULL[climMonthIdx]} — {hoursPerDay.toFixed(1)}{" "}
+          kiteable hrs/day (5-yr avg). The live forecast only reaches ~14 days out.
+        </p>
+      </div>
+    );
+  }
 
   // Trigger the honest "not enough wind" message whenever the spot falls below
   // the 1-star floor — same threshold /deals uses to hide spots. Shows either
@@ -624,7 +667,14 @@ function BestSeasonTileContent({ spot, hourly }: BestSeasonTileProps) {
     [hourly, departStr, returnStr],
   );
 
-  const periodText = periodLabel ?? "Next 14 Days";
+  // Trip Date tile shows the user's ACTUAL chosen dates — even when they're
+  // beyond the forecast (climatology trips). selectPeriodHourly's label is
+  // forecast-slice-oriented ("Next 14 Days") and would mislabel, e.g., an Oct trip.
+  const periodText = departStr
+    ? returnStr && returnStr !== departStr
+      ? `${shortDate(departStr)} – ${shortDate(returnStr)}`
+      : shortDate(departStr)
+    : periodLabel ?? "Next 14 Days";
   const seasonText = getBestSeasonLabel(spot);
 
   // Returns a Fragment so Best Season + Trip Date become two sibling grid
@@ -1025,6 +1075,7 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
               {/* Wind Value — adjusted rating, uses kiteable-days curve when
                   min_wind is in the URL (searched-from-deals flow). */}
               <WindValueForSpot
+                spot={spot}
                 days={days}
                 avgWindKts={meanSpeed}
                 rideableHoursPct={ridingPct}

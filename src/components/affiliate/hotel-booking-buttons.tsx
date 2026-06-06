@@ -12,6 +12,9 @@ interface HotelBookingButtonsProps {
   returnStr?: string | null;
   // Section heading; defaults to "Where to stay".
   title?: string;
+  // Tightens the top spacing and drops the divider so this can sit directly
+  // under a flight CTA as part of one booking group (used on spot detail).
+  compact?: boolean;
 }
 
 export function HotelBookingButtons({
@@ -19,13 +22,14 @@ export function HotelBookingButtons({
   departStr = null,
   returnStr = null,
   title = "Where to stay",
+  compact = false,
 }: HotelBookingButtonsProps) {
   const providers: Array<{ name: string; icon: string; href: string }> = [
     { name: "Booking.com", icon: "hotel", href: buildBookingUrl(searchQuery, departStr, returnStr) },
   ];
 
   return (
-    <div className="mt-6 pt-6 border-t border-outline-variant/15">
+    <div className={compact ? "mt-3" : "mt-6 pt-6 border-t border-outline-variant/15"}>
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-headline text-lg font-bold uppercase tracking-widest text-on-surface-variant">
           {title}

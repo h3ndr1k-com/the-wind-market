@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
 import { addDays, addMonths, format, parseISO, startOfMonth } from "date-fns";
@@ -43,6 +44,13 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
     filters.dateMode === "flex" ? "flex" : "specific",
   );
   const cardRef = useRef<HTMLDivElement>(null);
+  // Portal target (document.body) only exists client-side. Gate render on mount
+  // so SSR and first hydration paint render nothing — no mismatch.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- canonical client-mount gate for createPortal.
+    setMounted(true);
+  }, []);
 
   // Close on backdrop click + Escape.
   useEffect(() => {
@@ -96,7 +104,9 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
     });
   }
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
       onMouseDown={(e) => {
@@ -110,26 +120,38 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
         aria-label="Choose dates"
         className="w-full sm:max-w-lg max-h-[88vh] overflow-y-auto bg-[#0c162a] border-2 border-white/20 rounded-t-2xl sm:rounded-2xl shadow-2xl"
       >
-        {/* Tabs */}
-        <div className="sticky top-0 bg-[#0c162a] px-5 pt-5 pb-3 border-b border-white/10">
-          <div className="inline-flex gap-1 p-1 rounded-xl bg-surface-container/40 border border-white/10">
-            {([
-              { id: "specific", label: "Specific dates" },
-              { id: "flex", label: "Flexible dates" },
-            ] as const).map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={`px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors ${
-                  tab === t.id
-                    ? "bg-primary text-on-primary"
-                    : "text-on-surface/70 hover:text-on-surface"
-                }`}
-                aria-pressed={tab === t.id}
-              >
-                {t.label}
-              </button>
-            ))}
+        {/* Header: mobile grab-handle + tabs + explicit close. The X is the
+            always-reachable dismiss control; the footer's Done button sits at
+            the screen bottom where it's easy to miss on a phone. */}
+        <div className="sticky top-0 z-10 bg-[#0c162a] px-5 pt-3 sm:pt-5 pb-3 border-b border-white/10">
+          <div className="sm:hidden mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="inline-flex gap-1 p-1 rounded-xl bg-surface-container/40 border border-white/10">
+              {([
+                { id: "specific", label: "Specific dates" },
+                { id: "flex", label: "Flexible dates" },
+              ] as const).map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors ${
+                    tab === t.id
+                      ? "bg-primary text-on-primary"
+                      : "text-on-surface/70 hover:text-on-surface"
+                  }`}
+                  aria-pressed={tab === t.id}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={onClose}
+              aria-label="Close"
+              className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-white/10 transition-colors"
+            >
+              <span className="material-symbols-outlined text-xl">close</span>
+            </button>
           </div>
         </div>
 
@@ -217,6 +239,7 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
