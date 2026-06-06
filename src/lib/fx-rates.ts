@@ -1,11 +1,12 @@
 // Foreign-exchange conversion for flight prices.
 //
-// Why this exists: Duffel honors the `currency` field in offer_requests as a
-// *preference*, not a guarantee. Many carriers' fares are denominated in fixed
-// currencies (e.g., British Airways prices in USD on transatlantic routes),
-// so Duffel returns USD even when we asked for CAD. This module converts the
-// returned amount into the user's preferred currency at display time so the
-// chip honors Profile > Preferences.
+// Why this exists: the L2 price cache is canonical — every row is stored in USD
+// so one row serves every reader regardless of their display currency (see
+// flight-cache.ts routeKey). This module converts that USD amount into the
+// user's preferred currency at the read boundary (the batch + price API routes).
+// It also covers the live-fetch case: Duffel honors the offer_requests
+// `currency` as a *preference*, not a guarantee, so even live prices may come
+// back in a fixed carrier currency that needs converting at display time.
 //
 // Source: api.frankfurter.app — ECB-published rates, free, no API key, no
 // rate limits worth worrying about for our volume. Rates update once per
@@ -16,6 +17,8 @@
 // Currencies outside this set (e.g., AED, SAR, MAD) return null and the
 // caller falls back to the Duffel-returned currency rather than fabricating
 // a rate.
+
+import type { FlightPrice } from "@/types";
 
 let cache: {
   rates: Record<string, number>; // amount of CURRENCY per 1 unit of base
@@ -99,4 +102,35 @@ const ZERO_DECIMAL_CURRENCIES = new Set([
 
 export function decimalPlacesFor(currency: string): number {
   return ZERO_DECIMAL_CURRENCIES.has(currency.toUpperCase()) ? 0 : 2;
+}
+
+// Convert a canonical (USD) cached FlightPrice into the user's display currency.
+// `amount` and `median90d` are converted with the same rate so the displayed
+// price and its "normally $X" reference stay consistent. On an FX miss (currency
+// outside Frankfurter coverage, or rates unavailable) the original price is
+// returned untouched — the chip then shows USD rather than a fabricated number.
+// All other fields (carrier, stops, isDeal, discountPct, deepLink…) pass through
+// unchanged; isDeal/discountPct are currency-agnostic (ratio + boolean).
+export async function convertFlightPrice(
+  price: FlightPrice,
+  target: string,
+): Promise<FlightPrice> {
+  const from = (price.currency || "USD").toUpperCase();
+  const to = target.toUpperCase();
+  if (from === to) return price;
+
+  const amt = parseFloat(price.amount);
+  if (!Number.isFinite(amt)) return price;
+
+  const converted = await convertAmount(amt, from, to);
+  if (converted === null || !Number.isFinite(converted)) return price;
+
+  const dp = decimalPlacesFor(to);
+  const next: FlightPrice = { ...price, amount: converted.toFixed(dp), currency: to };
+
+  if (price.median90d != null && Number.isFinite(price.median90d)) {
+    const m = await convertAmount(price.median90d, from, to);
+    if (m !== null && Number.isFinite(m)) next.median90d = Number(m.toFixed(dp));
+  }
+  return next;
 }

@@ -302,7 +302,7 @@ export function TrendingSpots({
     }));
   }, [eligible, pricingEnabled, priceOrigin, depart, returnDate]);
 
-  const { prices } = useFlightPricesBatch(routes);
+  const { prices, loading: pricesLoading } = useFlightPricesBatch(routes);
 
   // Final ordering: fold the flight cost into the SAME wind-value formula used
   // across the app — windy + cheap = 5★, less windy + cheap = 4★ — and sort by
@@ -329,6 +329,13 @@ export function TrendingSpots({
       })
       .sort((a, b) => b.score - a.score);
   }, [eligible, prices, pricingEnabled, priceOrigin, depart]);
+
+  // Hold the row on a skeleton until BOTH wind (the `loading` prop) and, when
+  // pricing is enabled, the flight prices have fully resolved. Because cards
+  // only mount after this clears, `ranked` is computed once with every price
+  // present — the row appears already in final value order, instead of
+  // re-sorting on each of ~20 incremental price ticks (the old "flicker").
+  const holdForData = loading || (pricingEnabled && pricesLoading);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -380,10 +387,16 @@ export function TrendingSpots({
         ref={scrollContainerRef}
         className="flex items-start overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4 min-h-[340px]"
       >
-        {loading ? (
-          // Silent placeholder: no loader, just preserve the row height so
-          // the page below doesn't jump when cards arrive (~2s).
-          null
+        {holdForData ? (
+          // Skeleton: card-shaped pulses while wind + prices resolve. The row
+          // then appears once, already sorted by value — no reshuffle. The
+          // container's min-h-[340px] keeps the page below from jumping.
+          [0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="min-w-[280px] md:min-w-[320px] h-[340px] glass-card rounded-2xl bg-surface-container/40 animate-pulse"
+            />
+          ))
         ) : ranked.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
             No spots at 15+ kts right now. Check back in a few hours.

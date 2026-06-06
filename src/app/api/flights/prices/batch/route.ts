@@ -17,6 +17,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCachedPricesBatch, type RouteKey } from "@/lib/flight-cache";
+import { convertFlightPrice } from "@/lib/fx-rates";
 import type { FlightPrice } from "@/types";
 
 const RouteSchema = z.object({
@@ -56,30 +57,34 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const { routes, currency } = parsed.data;
 
+  // Canonical cache lookup — rows are stored in USD; currency is NOT part of
+  // the key, so a EUR/GBP/CAD reader hits the same USD-warmed row.
   const cacheRoutes: RouteKey[] = routes.map((r) => ({
     origin: r.origin,
     destination: r.destination,
     depart: r.depart,
     returnDate: r.returnDate,
-    currency,
   }));
 
   const hits = await getCachedPricesBatch(cacheRoutes);
 
-  // Build response map keyed by the client's compact routeKey form.
-  // null means cache miss → client falls back to /api/flights/price.
-  const prices: Record<string, FlightPrice | null> = {};
-  for (const r of routes) {
-    const ckey = clientRouteKey(r);
-    const cacheKey = [
-      r.origin.toUpperCase(),
-      r.destination.toUpperCase(),
-      r.depart,
-      r.returnDate ?? "OW",
-      currency,
-    ].join("|");
-    prices[ckey] = hits.get(cacheKey) ?? null;
-  }
+  // Build the response keyed by the client's compact routeKey form, converting
+  // each cached USD price into the requested display currency at the boundary.
+  // null = miss → client falls back to the per-route /api/flights/price endpoint.
+  const entries = await Promise.all(
+    routes.map(async (r): Promise<[string, FlightPrice | null]> => {
+      const cacheKey = [
+        r.origin.toUpperCase(),
+        r.destination.toUpperCase(),
+        r.depart,
+        r.returnDate ?? "OW",
+      ].join("|");
+      const usd = hits.get(cacheKey);
+      const value = usd ? await convertFlightPrice(usd, currency) : null;
+      return [clientRouteKey(r), value];
+    }),
+  );
+  const prices: Record<string, FlightPrice | null> = Object.fromEntries(entries);
 
   return NextResponse.json({ prices, source: "l2" }, {
     headers: { "Cache-Control": "private, max-age=60" },

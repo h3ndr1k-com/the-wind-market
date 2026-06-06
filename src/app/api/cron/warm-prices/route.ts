@@ -261,6 +261,62 @@ function buildRoutePlan(
   return plan;
 }
 
+// Matches HomeClient's TOP_N_LIVE — the homepage prices exactly this many
+// climatology-ranked spots.
+const TOP_HOMEPAGE_SPOTS = 20;
+
+// The homepage (HomeClient) prices its top-20 climatology spots for the DEPART
+// month (today+30) over the X window only. Warm exactly those, across every
+// origin, FIRST — so when HARD_ROUTE_CAP binds it's the homepage routes that
+// claim the budget and all origins' homepages hit warm cache, instead of the
+// first ~3 origins eating the cap on broader /deals routes.
+function resolveHomepageDestinations(today: Date): KiteSpot[] {
+  const departMonth = addDays(today, 30).getUTCMonth() + 1;
+  const ranked = rankSpotsByClimatology(KITE_SPOTS, departMonth, "kite").slice(
+    0,
+    TOP_HOMEPAGE_SPOTS,
+  );
+  const seen = new Set<string>();
+  const out: KiteSpot[] = [];
+  for (const spot of ranked) {
+    const iata = spot.nearestAirport?.toUpperCase().trim();
+    if (!iata || seen.has(iata)) continue;
+    seen.add(iata);
+    out.push(spot);
+  }
+  return out;
+}
+
+function buildHomepagePlan(
+  origins: string[],
+  dests: KiteSpot[],
+  today: Date,
+): RoutePlan[] {
+  const depart = formatYmd(addDays(today, 30));
+  const returnDate = formatYmd(addDays(today, 37));
+  const plan: RoutePlan[] = [];
+  for (const origin of origins) {
+    for (const spot of dests) {
+      const destAirport = spot.nearestAirport.toUpperCase().trim();
+      if (destAirport === origin) continue;
+      plan.push({ origin, destination: destAirport, depart, returnDate });
+    }
+  }
+  return plan;
+}
+
+function dedupePlan(routes: RoutePlan[]): RoutePlan[] {
+  const seen = new Set<string>();
+  const out: RoutePlan[] = [];
+  for (const r of routes) {
+    const k = `${r.origin}|${r.destination}|${r.depart}|${r.returnDate}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(r);
+  }
+  return out;
+}
+
 // Phase 03.6 HIST-05: read recency of every candidate route from the L2
 // flight_price_cache and return them sorted least-recently-warmed first.
 // Routes with no cache entry sort first (epoch=0). When WARM_CACHE_ROUTE_CAP
@@ -361,8 +417,17 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     // column is our recency signal.
     fullPlan = await sortByLeastRecentlyWarmed(candidates);
   } else {
-    const destinations = resolveDestinations(today);
-    fullPlan = buildRoutePlan(origins, destinations, today);
+    // Homepage-critical routes FIRST (all origins × top-20 depart-month dests,
+    // X window), then the broader /deals plan. Dedupe keeps the earlier
+    // (homepage) copy, so the cap always covers every origin's homepage before
+    // spending budget on /deals breadth or peak-season Z windows.
+    const homepagePlan = buildHomepagePlan(
+      origins,
+      resolveHomepageDestinations(today),
+      today,
+    );
+    const broaderPlan = buildRoutePlan(origins, resolveDestinations(today), today);
+    fullPlan = dedupePlan([...homepagePlan, ...broaderPlan]);
   }
   const plan = fullPlan.slice(0, effectiveLimit);
 

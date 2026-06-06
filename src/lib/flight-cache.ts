@@ -17,9 +17,12 @@ export interface RouteKey {
   destination: string;
   depart: string;
   returnDate?: string;
-  // Currency MUST be part of the key — otherwise the first request for a route
-  // locks in its currency for every subsequent reader, even if they asked for
-  // a different one. Symptom on /deals: one card shows C$, the next shows $.
+  // IGNORED — kept only for caller compatibility. The cache is CANONICAL: every
+  // row is stored in USD and converted to the reader's display currency at the
+  // API boundary (convertFlightPrice). Keeping currency OUT of the key means one
+  // row serves every currency, so a EUR/GBP/CAD reader hits the USD-warmed row
+  // instead of missing and triggering a live Duffel fan-out (the pre-fix bug
+  // that made the warm cron a no-op for all non-USD users).
   currency?: string;
 }
 
@@ -36,18 +39,19 @@ export function cacheTtlMs(departDate: string): number {
   const daysOut = Math.max(0, (depart - Date.now()) / (1000 * 60 * 60 * 24));
   if (daysOut <= 3)   return  2 * 60 * 60 * 1000; //   2h — last-minute, prices spike fast
   if (daysOut <= 14)  return  4 * 60 * 60 * 1000; //   4h — 2 weeks out, active seat filling
-  if (daysOut <= 56)  return  8 * 60 * 60 * 1000; //   8h — sweet spot, refresh 3× per day
-  if (daysOut <= 120) return 24 * 60 * 60 * 1000; //  24h — 2–4 months, current behaviour
+  if (daysOut <= 56)  return 24 * 60 * 60 * 1000; //  24h — homepage window (today+30); one daily 04:00 warm covers the whole day so afternoon visitors stay on cache
+  if (daysOut <= 120) return 24 * 60 * 60 * 1000; //  24h — 2–4 months, barely moves daily
   return                     48 * 60 * 60 * 1000; //  48h — 4–6 months, barely moves weekly
 }
 
 export function routeKey(r: RouteKey): string {
+  // Canonical key — deliberately NO currency segment (see RouteKey.currency).
+  // Stored payloads are always USD; readers convert at the API boundary.
   return [
     r.origin.toUpperCase(),
     r.destination.toUpperCase(),
     r.depart,
     r.returnDate ?? "OW",
-    (r.currency ?? "EUR").toUpperCase(),
   ].join("|");
 }
 

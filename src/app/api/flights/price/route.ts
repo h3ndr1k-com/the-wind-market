@@ -9,6 +9,7 @@ import { z } from "zod";
 import { checkRateLimit } from "@/lib/flight-rate-limiter";
 import { fetchCheapestPrice } from "@/lib/flight-api";
 import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
+import { convertFlightPrice } from "@/lib/fx-rates";
 import { getRollingMedian, isDeal as isDealFn } from "@/lib/flight-price-history";
 
 // Server-side rolling-median lookup. Returns the deal-detection trio
@@ -117,12 +118,12 @@ export async function GET(request: Request): Promise<NextResponse> {
   //    cold starts so /deals shows prices instantly after the first
   //    user-of-day-per-route.
   try {
+    // Canonical cache key — no currency segment (rows are USD; convert below).
     const routeKeyInput = {
       origin,
       destination,
       depart,
       returnDate,
-      currency,
     };
 
     // L2 read-through (skipped naturally if L1 already hit upstream — we
@@ -130,20 +131,30 @@ export async function GET(request: Request): Promise<NextResponse> {
     // anyway, and on a warm instance L1 is still cheaper than the next call).
     const l2 = await getCachedPrice(routeKeyInput);
     if (l2) {
+      // l2 is canonical USD. Deal detection runs in USD (amount vs USD median);
+      // convertFlightPrice then converts amount + median90d together into the
+      // requested display currency (or leaves both USD on an FX miss).
       const deal = await dealInfoFor(origin, destination, parseFloat(l2.amount));
+      const display = await convertFlightPrice(
+        { ...l2, median90d: deal.median90d ?? undefined },
+        currency,
+      );
       return NextResponse.json(
         {
-          amount: l2.amount,
-          currency: l2.currency,
-          deepLinkUrl: l2.deepLinkUrl,
-          outboundStops: l2.outboundStops,
-          outboundDurationMin: l2.outboundDurationMin,
-          outboundDepartTime: l2.outboundDepartTime,
-          carrier: l2.carrier,
-          carrierIata: l2.carrierIata,
+          amount: display.amount,
+          currency: display.currency,
+          deepLinkUrl: display.deepLinkUrl,
+          outboundStops: display.outboundStops,
+          outboundDurationMin: display.outboundDurationMin,
+          outboundDepartTime: display.outboundDepartTime,
+          carrier: display.carrier,
+          carrierIata: display.carrierIata,
           cachedAt: new Date().toISOString(),
           stale: false,
-          ...deal,
+          median90d: display.median90d ?? null,
+          sampleCount: deal.sampleCount,
+          isDeal: deal.isDeal,
+          discountPct: deal.discountPct,
         },
         { status: 200 }
       );
@@ -155,11 +166,11 @@ export async function GET(request: Request): Promise<NextResponse> {
       depart,
       returnDate,
       adults,
-      currency
+      "USD" // fetch canonical USD; convert to the display `currency` below
     );
 
-    // L2 write-through. Fire-and-forget — never block the user response on
-    // a cache write. Only persist real prices (mocks and nulls stay L1-only).
+    // L2 write-through. Fire-and-forget — never block the user response on a
+    // cache write. Stores the canonical USD payload (mocks and nulls stay L1-only).
     if (price && reason !== "mock") {
       setCachedPrice(routeKeyInput, price).catch(() => {});
     }
@@ -195,19 +206,27 @@ export async function GET(request: Request): Promise<NextResponse> {
       reason === "mock"
         ? { median90d: null, sampleCount: 0, isDeal: false, discountPct: 0 }
         : await dealInfoFor(origin, destination, parseFloat(price.amount));
+    // price is canonical USD; convert amount + median90d into the display currency.
+    const display = await convertFlightPrice(
+      { ...price, median90d: deal.median90d ?? undefined },
+      currency,
+    );
     return NextResponse.json(
       {
-        amount: price.amount,
-        currency: price.currency,
-        deepLinkUrl: price.deepLinkUrl,
-        outboundStops: price.outboundStops,
-        outboundDurationMin: price.outboundDurationMin,
-        outboundDepartTime: price.outboundDepartTime,
-        carrier: price.carrier,
-        carrierIata: price.carrierIata,
+        amount: display.amount,
+        currency: display.currency,
+        deepLinkUrl: display.deepLinkUrl,
+        outboundStops: display.outboundStops,
+        outboundDurationMin: display.outboundDurationMin,
+        outboundDepartTime: display.outboundDepartTime,
+        carrier: display.carrier,
+        carrierIata: display.carrierIata,
         cachedAt,
         stale,
-        ...deal,
+        median90d: display.median90d ?? null,
+        sampleCount: deal.sampleCount,
+        isDeal: deal.isDeal,
+        discountPct: deal.discountPct,
         ...(reason === "mock" ? { reason: "mock" } : {}),
       },
       { status: 200 }
