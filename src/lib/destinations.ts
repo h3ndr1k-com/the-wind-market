@@ -259,6 +259,13 @@ export function destinationDisplayName(dest: Destination): string {
     }
     return dest.country;
   }
+  // Single-spot destination → title by the spot itself, not its nearest town.
+  // A kitesurfer searches for the spot ("Cayo Guillermo"), not the closest city
+  // ("Caibarién") — and several spots share a city, so the city alone makes
+  // distinct destinations look identical. Country stays in the subtitle row.
+  if (dest.spots.length === 1) {
+    return dest.spots[0].name.split(" (")[0].trim();
+  }
   const cityCounts = new Map<string, number>();
   for (const spot of dest.spots) {
     const city = spot.closestCity;
