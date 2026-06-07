@@ -1,18 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createServiceClient } from "@/lib/supabase/server";
 
-// Magic-link callback. User clicks the link in their email and lands here
-// with ?code=... — we exchange it for a session and redirect to the home
-// page (/), the default post-auth destination.
+// Magic-link / invite callback. User clicks the link in their email and lands
+// here with ?code=... — we exchange it for a session and redirect.
 //
-// Critical: cookies must be set directly on the *redirect response* object
-// (via setAll closure), NOT via next/headers cookies(). Next.js does not
-// reliably forward cookie mutations from next/headers onto a
-// NextResponse.redirect() — only NextResponse.next() gets them. The OTP
-// route (/api/auth/verify-otp) already does this correctly; we mirror that
-// pattern here so users who click the email link instead of typing the code
-// also end up with a persistent session that survives middleware.
+// Invited users (dashboard "Invite user") have `user.invited_at` set. We send
+// them to /auth/setup so they can set a password and preferences before hitting
+// the app. Everyone else (magic-link login, password-reset) goes to /.
+//
+// Cookie note: cookies are collected into `pendingCookies` and applied to the
+// final redirect response. We can't create the response before the exchange
+// because the destination depends on the user type.
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
@@ -21,7 +20,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=invalid-link`);
   }
 
-  const response = NextResponse.redirect(`${origin}/`);
+  const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -32,9 +31,7 @@ export async function GET(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
-          );
+          cookiesToSet.forEach((c) => pendingCookies.push(c));
         },
       },
     },
@@ -46,14 +43,38 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=invalid-link`);
   }
 
-  // Fire-and-forget activation stamp.
+  // Invited users land on /auth/setup to set a password + preferences.
+  // Returning users (magic-link re-auth, etc.) go straight to /.
+  const isInvite = !!data.user.invited_at;
+  const dest = isInvite
+    ? `/auth/setup?email=${encodeURIComponent(data.user.email)}`
+    : "/";
+
+  const response = NextResponse.redirect(`${origin}${dest}`);
+  pendingCookies.forEach(({ name, value, options }) =>
+    response.cookies.set(name, value, options),
+  );
+
+  // Auto-register invited users into beta_signups so the beta gate never
+  // blocks someone the admin explicitly invited from the Supabase dashboard.
+  // For users who signed up via the form (already in the table), this is a
+  // no-op thanks to the conflict handler.
   const admin = createServiceClient();
+  const emailLower = data.user.email.toLowerCase();
+  const activatedAt = new Date().toISOString();
   admin
     .from("beta_signups")
-    .update({ activated_at: new Date().toISOString() })
-    .ilike("email", data.user.email)
-    .is("activated_at", null)
-    .then(() => {});
+    .insert({ email: emailLower, activated_at: activatedAt })
+    .then(({ error: insertErr }) => {
+      if (insertErr) {
+        // Already in the table — just stamp the activation time.
+        admin
+          .from("beta_signups")
+          .update({ activated_at: activatedAt })
+          .ilike("email", data.user.email!)
+          .then(() => {});
+      }
+    });
 
   return response;
 }
