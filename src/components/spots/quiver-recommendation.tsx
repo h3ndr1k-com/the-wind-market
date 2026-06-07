@@ -25,6 +25,10 @@ interface QuiverRecommendationProps {
   // Human-readable label for the period (e.g. "May 5 – May 12",
   // "Next 14 Days"). Rendered in the section heading.
   periodLabel?: string;
+  // Noun used in the riding-time footer ("forecast" by default). When the
+  // input is a synthesized climatology day (trip beyond the live window),
+  // callers pass "typical" so the footer doesn't claim it's a forecast.
+  hoursNoun?: string;
 }
 
 // Reference sizing tables for a 70 kg rider. Linearly scales by weight/70 to
@@ -257,6 +261,7 @@ export function QuiverRecommendation({
   hourly,
   periodHourly,
   periodLabel,
+  hoursNoun = "forecast",
 }: QuiverRecommendationProps) {
   const { sportMode } = useSportMode();
   const { profile, mounted } = useProfile();
@@ -379,7 +384,7 @@ export function QuiverRecommendation({
           <p className="text-sm text-on-surface mt-5 font-medium">
             Based on {weightKg}kg rider
             {usingDefaultWeight ? " (default)" : ""}
-            {result ? ` · ${result.rideableHours} of ${result.daytimeHours} forecast hours rideable` : ""}
+            {result ? ` · ${result.rideableHours} of ${result.daytimeHours} ${hoursNoun} hours rideable` : ""}
           </p>
         )}
       </div>

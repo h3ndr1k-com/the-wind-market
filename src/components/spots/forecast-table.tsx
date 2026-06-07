@@ -84,9 +84,12 @@ function kiteSizeNumber(sizeStr: string): string {
 interface ForecastTableProps {
   hourly: HourlyWind[];
   sportMode?: SportMode;
+  // Drop the Temp + Rain rows. Used by the climatology estimate, which has no
+  // temperature/precip history to show — empty cells there read as broken.
+  hideEnvRows?: boolean;
 }
 
-export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps) {
+export function ForecastTable({ hourly, sportMode = "kite", hideEnvRows = false }: ForecastTableProps) {
   const [selectedCol, setSelectedCol] = useState<string | null>(null);
 
   const days = useMemo(() => {
@@ -313,7 +316,10 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
               )}
             </tr>
 
-            {/* Temperature row */}
+            {/* Temp + Rain rows — hidden for the climatology estimate, which
+                has no temperature/precip history to show. */}
+            {!hideEnvRows && (
+            <>
             <tr>
               <td className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap border-r border-b border-[color:var(--forecast-gridline)]">
                 Temp (°C)
@@ -365,6 +371,8 @@ export function ForecastTable({ hourly, sportMode = "kite" }: ForecastTableProps
                 })
               )}
             </tr>
+            </>
+            )}
 
             {/* Moon phase row — one per day, spans all intervals */}
             <tr>

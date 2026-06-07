@@ -8,7 +8,7 @@ import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
-import { useSportMode } from "@/components/providers/sport-mode-provider";
+import { useSportMode, type SportMode } from "@/components/providers/sport-mode-provider";
 import {
   calculateWindValueScore,
   enumerateWeeklyWindowsForSpot,
@@ -38,7 +38,7 @@ function shortDate(iso: string): string {
 }
 import { SportToggle } from "@/components/ui/sport-toggle";
 import { WindValueBlock } from "@/components/ui/wind-value-block";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useProfile } from "@/hooks/useProfile";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
@@ -484,7 +484,7 @@ function WindValueForSpot(props: WindValueForSpotProps) {
 // the Wind Distribution bar reflects the days the user is actually planning.
 // Wrapped in Suspense because useSearchParams requires it under
 // generateStaticParams.
-function QuiverForPeriodContent({ hourly }: { hourly: HourlyWind[] }) {
+function QuiverForPeriodContent({ hourly, spot }: { hourly: HourlyWind[]; spot: KiteSpot }) {
   const searchParams = useSearchParams();
   const departStr = searchParams.get("depart");
   const returnStr = searchParams.get("return");
@@ -493,6 +493,27 @@ function QuiverForPeriodContent({ hourly }: { hourly: HourlyWind[] }) {
     () => selectPeriodHourly(hourly, departStr, returnStr),
     [hourly, departStr, returnStr],
   );
+
+  // Trip beyond the live window: the period slice is empty, so the quiver and
+  // wind distribution would read zero for a spot that's actually reliably windy
+  // that month. Feed a synthesized climatology day for the target month instead
+  // so both reflect the typical conditions the spot was ranked on.
+  const climMonthIdx =
+    departStr && tripBeyondForecast(hourly, departStr, returnStr)
+      ? new Date(departStr + "T12:00:00").getMonth()
+      : null;
+  const climHourly =
+    climMonthIdx != null ? synthClimatologyDaytime(spot, climMonthIdx) : null;
+  if (climHourly && climMonthIdx != null) {
+    return (
+      <QuiverRecommendation
+        hourly={hourly}
+        periodHourly={climHourly}
+        periodLabel={`${MONTH_NAMES_FULL[climMonthIdx]} · typical`}
+        hoursNoun="typical"
+      />
+    );
+  }
 
   return (
     <QuiverRecommendation
@@ -503,10 +524,10 @@ function QuiverForPeriodContent({ hourly }: { hourly: HourlyWind[] }) {
   );
 }
 
-function QuiverForPeriod({ hourly }: { hourly: HourlyWind[] }) {
+function QuiverForPeriod({ hourly, spot }: { hourly: HourlyWind[]; spot: KiteSpot }) {
   return (
     <Suspense fallback={<QuiverRecommendation hourly={hourly} />}>
-      <QuiverForPeriodContent hourly={hourly} />
+      <QuiverForPeriodContent hourly={hourly} spot={spot} />
     </Suspense>
   );
 }
@@ -589,59 +610,208 @@ function tripBeyondForecast(
   return departStr > lastForecast;
 }
 
-// Heads-up banner shown above the forecast widgets when the chosen trip is
-// entirely beyond the 14-day forecast. Reads the URL itself (Suspense, like
-// QuiverForPeriod) so callers just pass `hourly`. Renders nothing when the
-// trip overlaps the forecast (the normal, in-window case).
-function ForecastWindowNoticeContent({ hourly }: { hourly: HourlyWind[] }) {
+// ---- Beyond-forecast climatology estimate -----------------------------------
+// 08:00–18:00 inclusive = 11 daytime hours; matches the daytime filters used by
+// QuiverRecommendation (buildKiteCoverage / distributeByBracket).
+const ESTIMATE_DAYTIME_HOURS = 11;
+
+// Representative planing wind for the kiteable hours when only kiteable-hours
+// climatology is known. meanWindKtsByMonth covers ~77 of 416 spots;
+// kiteableHoursByMonth covers all of them — so the estimate must work off the
+// latter, treating mean wind as a bonus when present. Kiteable hours are ≥15 kt
+// by definition, so this sits comfortably above that floor.
+const TYPICAL_KITEABLE_KTS = 18;
+
+// Synthesize a representative daytime forecast for a target month from the
+// spot's climatology, so the quiver + wind distribution reflect TYPICAL
+// conditions instead of the empty (zero) live-forecast slice a far-future trip
+// produces. Model: the month's kiteable hours (kiteableHoursByMonth) blow at
+// the month's mean wind — or TYPICAL_KITEABLE_KTS when the mean isn't logged —
+// and the remaining daytime hours sit at a sub-rideable light wind, so the
+// distribution reads honestly (e.g. "~70% windy") rather than a solid 100% bar.
+// Returns null only when the spot has neither climatology array.
+function synthClimatologyDaytime(spot: KiteSpot, monthIdx: number): HourlyWind[] | null {
+  const meanKts = spot.meanWindKtsByMonth?.[monthIdx];
+  const kiteableHrs = spot.kiteableHoursByMonth?.[monthIdx];
+  const haveMean = meanKts != null && Number.isFinite(meanKts);
+  const haveKiteable = kiteableHrs != null && Number.isFinite(kiteableHrs);
+  if (!haveMean && !haveKiteable) return null;
+
+  const windyCount = haveKiteable
+    ? Math.max(0, Math.min(ESTIMATE_DAYTIME_HOURS, Math.round(kiteableHrs!)))
+    : ESTIMATE_DAYTIME_HOURS;
+  // Wind during the kiteable hours: month mean where known, else a typical
+  // planing speed. When the spot logs kiteable hours, those hours are ≥15 kt by
+  // definition — floor the windy hours there so the synth stays consistent.
+  let windyKts = haveMean ? meanKts! : TYPICAL_KITEABLE_KTS;
+  if (windyCount > 0) windyKts = Math.max(windyKts, 15);
+  const LIGHT_KTS = 8;
+  const mm = String(monthIdx + 1).padStart(2, "0");
+  return Array.from({ length: ESTIMATE_DAYTIME_HOURS }, (_, i) => {
+    const kts = i < windyCount ? windyKts : LIGHT_KTS;
+    return {
+      time: `2000-${mm}-15T${String(8 + i).padStart(2, "0")}:00`,
+      windSpeedKts: kts,
+      windDirectionDeg: 0,
+      gustSpeedKts: Math.round(kts * 1.2),
+    };
+  });
+}
+
+// 3-hour intervals the forecast table renders, mirrored here so the estimate's
+// synthetic series lands in the same columns.
+const ESTIMATE_INTERVALS = [0, 3, 6, 9, 12, 15, 18, 21];
+// Sea-breeze diurnal shape (lighter mornings, mid-afternoon peak), averaging
+// ~1.0 so the estimate looks like a real forecast instead of a flat block.
+const ESTIMATE_DIURNAL = [0.8, 0.74, 0.82, 0.96, 1.12, 1.2, 1.06, 0.9];
+
+// 8-point compass → degrees, for turning a spot's usable wind directions into
+// a representative heading for the estimate's direction arrows.
+const COMPASS_DEG: Record<string, number> = {
+  N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315,
+};
+
+// Representative wind heading (degrees) for the estimate: circular mean of the
+// spot's usable wind directions, falling back to the shore normal, then E.
+function prevailingWindDeg(spotId: string): number {
+  const d = SPOT_DIRECTIONS[spotId];
+  if (!d) return 90;
+  let x = 0;
+  let y = 0;
+  for (const c of d.usableDirections) {
+    const deg = COMPASS_DEG[c];
+    if (deg == null) continue;
+    const r = (deg * Math.PI) / 180;
+    x += Math.cos(r);
+    y += Math.sin(r);
+  }
+  if (x === 0 && y === 0) return d.shoreNormalDeg ?? 90;
+  return (Math.round((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360;
+}
+
+// Representative monthly mean wind for the estimate: the logged mean where we
+// have it (~77 spots), otherwise inferred from kiteable-hours/day (all 416).
+function estimatedMeanKts(spot: KiteSpot, monthIdx: number): number | null {
+  const m = spot.meanWindKtsByMonth?.[monthIdx];
+  if (m != null && Number.isFinite(m)) return m;
+  const k = spot.kiteableHoursByMonth?.[monthIdx];
+  if (k != null && Number.isFinite(k)) return Math.round(10 + Math.min(11, Math.max(0, k)) * 0.9);
+  return null;
+}
+
+// Build a forecast-shaped series from monthly climatology so a beyond-window
+// trip renders in the SAME table as the live 14-day forecast — just flagged as
+// an estimate. Spans the trip dates (min 5 days for a readable graph, cap 14),
+// each day following the typical diurnal curve around the month's mean.
+function synthClimatologyForecast(
+  spot: KiteSpot,
+  monthIdx: number,
+  departStr: string,
+  returnStr: string | null,
+): HourlyWind[] {
+  const base = estimatedMeanKts(spot, monthIdx);
+  if (base == null) return [];
+  const prevailing = prevailingWindDeg(spot.id);
+  const start = new Date(departStr + "T12:00:00Z");
+  const end = returnStr ? new Date(returnStr + "T12:00:00Z") : start;
+  const tripDays = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+  const span = Math.min(14, Math.max(5, Number.isFinite(tripDays) ? tripDays : 7));
+  const out: HourlyWind[] = [];
+  const d = new Date(start);
+  for (let day = 0; day < span; day++) {
+    const date = d.toISOString().slice(0, 10);
+    for (let i = 0; i < ESTIMATE_INTERVALS.length; i++) {
+      const kts = Math.max(0, Math.round(base * ESTIMATE_DIURNAL[i]));
+      // Wind from the spot's prevailing heading, with a small deterministic
+      // wobble so the arrows look natural rather than perfectly uniform.
+      const dirDeg = (prevailing + Math.round(12 * Math.sin((day * 8 + i) * 1.3)) + 360) % 360;
+      out.push({
+        time: `${date}T${String(ESTIMATE_INTERVALS[i]).padStart(2, "0")}:00`,
+        windSpeedKts: kts,
+        windDirectionDeg: dirDeg,
+        gustSpeedKts: Math.round(kts * 1.25),
+      });
+    }
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return out;
+}
+
+// Live 14-Day Forecast table when the trip is in range (or no dates chosen).
+// When the trip is entirely beyond the live window, render the SAME table shape
+// from climatology — captioned as an estimate — so a far-future trip reads as a
+// forecast, not "0 wind". Suspense-wrapped (reads the date param); the fallback
+// is the live table (the common case) so the normal path never flashes.
+function ForecastOrEstimateContent({
+  spot,
+  hourly,
+  sportMode,
+  table,
+}: {
+  spot: KiteSpot;
+  hourly: HourlyWind[];
+  sportMode: SportMode;
+  table: ReactNode;
+}) {
   const searchParams = useSearchParams();
   const departStr = searchParams.get("depart");
   const returnStr = searchParams.get("return");
-  if (!tripBeyondForecast(hourly, departStr, returnStr)) return null;
-
-  const monthName =
-    MONTH_NAMES_FULL[new Date(departStr! + "T12:00:00").getMonth()];
-  const tripLabel =
-    returnStr && returnStr !== departStr
-      ? `${shortDate(departStr!)} – ${shortDate(returnStr)}`
-      : shortDate(departStr!);
-
+  if (!departStr || !tripBeyondForecast(hourly, departStr, returnStr)) return <>{table}</>;
+  const monthIdx = new Date(departStr + "T12:00:00").getMonth();
+  const estimate = synthClimatologyForecast(spot, monthIdx, departStr, returnStr);
+  if (estimate.length === 0) return <>{table}</>;
+  const avgKts = Math.round(
+    estimate.reduce((sum, h) => sum + h.windSpeedKts, 0) / estimate.length,
+  );
   return (
-    <div className="rounded-xl border-2 border-amber-500/40 bg-amber-500/10 p-4 flex items-start gap-3">
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        className="w-5 h-5 text-amber-500 shrink-0 mt-0.5"
-        aria-hidden
-      >
-        <path
-          d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <div className="text-sm leading-relaxed">
-        <p className="font-bold text-on-surface">
-          Your trip ({tripLabel}) is beyond the 14-day forecast
-        </p>
-        <p className="text-on-surface-variant mt-0.5">
-          The wind, riding time, and rose below show the{" "}
-          <span className="font-semibold text-on-surface">next 14 days</span> —
-          not your trip dates. For what {monthName} is usually like here, see{" "}
-          <span className="font-semibold text-on-surface">Wind by Month</span>{" "}
-          further down.
-        </p>
+    <section>
+      <div className="flex items-center gap-3 mb-2">
+        <span className="material-symbols-outlined text-primary">calendar_today</span>
+        <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
+          Estimated Forecast
+        </h3>
       </div>
-    </div>
+      <p className="text-sm text-on-surface-variant mb-4 leading-relaxed">
+        Your trip is beyond our 14-day forecast, so this is{" "}
+        <span className="font-semibold text-on-surface">{spot.name}</span>&apos;s estimated
+        wind history for{" "}
+        <span className="font-semibold text-on-surface">{MONTH_NAMES_FULL[monthIdx]}</span> —
+        averaging <span className="font-semibold text-on-surface">{avgKts} kts</span>. The live
+        daily forecast appears here once your trip is within ~14 days.
+      </p>
+      <ForecastTable hourly={estimate} sportMode={sportMode} hideEnvRows />
+    </section>
   );
 }
 
-function ForecastWindowNotice({ hourly }: { hourly: HourlyWind[] }) {
+function ForecastOrEstimate({
+  spot,
+  hourly,
+  sportMode,
+}: {
+  spot: KiteSpot;
+  hourly: HourlyWind[];
+  sportMode: SportMode;
+}) {
+  const table = (
+    <section>
+      <div className="flex items-center gap-3 mb-4">
+        <span className="material-symbols-outlined text-primary">calendar_today</span>
+        <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
+          14-Day Forecast
+        </h3>
+      </div>
+      <ForecastTable hourly={hourly} sportMode={sportMode} />
+    </section>
+  );
   return (
-    <Suspense fallback={null}>
-      <ForecastWindowNoticeContent hourly={hourly} />
+    <Suspense fallback={table}>
+      <ForecastOrEstimateContent
+        spot={spot}
+        hourly={hourly}
+        sportMode={sportMode}
+        table={table}
+      />
     </Suspense>
   );
 }
@@ -1115,16 +1285,12 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
             </span>
           </div>
 
-          {/* Heads-up when the chosen trip is beyond the 14-day forecast —
-              the widgets below show the next 14 days, not the trip. */}
-          <ForecastWindowNotice hourly={hourly} />
-
           {/* Score Breakdown */}
           <section className="grid md:grid-cols-2 gap-6">
             {/* Riding Time & Quiver & Wind Rose */}
             <div className="bg-surface-container p-4 sm:p-6 md:p-8 rounded-xl border-2 border-white/20 shadow-sm md:col-span-2 grid md:grid-cols-5 gap-6 sm:gap-8 items-center">
               <div className="flex flex-col h-full justify-between md:col-span-3">
-                <QuiverForPeriod hourly={hourly} />
+                <QuiverForPeriod hourly={hourly} spot={spot} />
 
                 <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-outline-variant/20">
                   <FlightsUI spot={spot} kiteableHours={kiteableHours} />
@@ -1226,18 +1392,11 @@ export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
 
           {/* Flights section and CTA are now inline within the Quiver card */}
 
-          {/* 14-Day Forecast — Windy-style table */}
-          <section>
-            <div className="flex items-center gap-3 mb-4">
-              <span className="material-symbols-outlined text-primary">
-                calendar_today
-              </span>
-              <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
-                14-Day Forecast
-              </h3>
-            </div>
-            <ForecastTable hourly={hourly} sportMode={sportMode} />
-          </section>
+          {/* 14-Day Forecast table when the trip is in range, or a climatology
+              "Expected Conditions" estimate card when it's beyond the live
+              window — far-future trips have no live data, so the table would
+              read empty/zero for a spot that's actually reliably windy then. */}
+          <ForecastOrEstimate spot={spot} hourly={hourly} sportMode={sportMode} />
 
           {/* Wind by Month chart + month-context "Best Windows" panel.
               MonthPanel reads ?month= from URL: if present, the chart
