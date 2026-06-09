@@ -267,7 +267,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
           className="w-full h-14 bg-gradient-to-r from-primary to-primary-container rounded-xl flex items-center justify-center gap-3 shadow-sm hover:shadow-md active:scale-[0.98] transition-all group"
         >
           <span className="font-headline font-bold text-on-primary uppercase tracking-tighter">
-            Search Flights
+            Book Flights
           </span>
           <span className="material-symbols-outlined text-on-primary group-hover:translate-x-1 transition-transform">
             arrow_forward
@@ -316,7 +316,7 @@ function FlightsUIFallback({ spot }: { spot: KiteSpot }) {
         className="w-full h-14 bg-gradient-to-r from-primary to-primary-container rounded-xl flex items-center justify-center gap-3 shadow-sm hover:shadow-md active:scale-[0.98] transition-all group"
       >
         <span className="font-headline font-bold text-on-primary uppercase tracking-tighter">
-          Search Flights
+          Book Flights
         </span>
         <span className="material-symbols-outlined text-on-primary group-hover:translate-x-1 transition-transform">
           arrow_forward

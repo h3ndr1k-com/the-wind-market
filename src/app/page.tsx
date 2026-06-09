@@ -9,10 +9,20 @@ import { HomeClient } from "./HomeClient";
 function HomeSkeleton() {
   return (
     <main className="pt-24 pb-32">
-      <div className="px-6 md:px-12 mb-12">
-        <div className="h-12 w-72 bg-surface-container/50 rounded-2xl animate-pulse mb-3" />
-        <div className="h-5 w-96 bg-surface-container/40 rounded animate-pulse" />
-      </div>
+      {/* Static tagline — rendered in the server HTML so it's present and
+          identical on every viewport before hydration. No skeleton pulse, so
+          the headline never "pops in" when HomeClient takes over. */}
+      <section className="px-4 sm:px-6 md:px-12 mb-12 sm:mb-20">
+        <div className="w-full max-w-[1400px] mx-auto">
+          <div className="max-w-4xl">
+            <h1 className="text-4xl sm:text-5xl md:text-7xl font-headline font-bold tracking-tighter leading-[0.95] sm:leading-[0.9] text-on-surface">
+              The best{" "}
+              <span className="text-tertiary">wind</span> for your{" "}
+              <span className="text-primary italic">money</span>
+            </h1>
+          </div>
+        </div>
+      </section>
       <div className="px-6 md:px-12 mb-24">
         <div className="h-3 w-32 bg-surface-container/40 rounded animate-pulse mb-2" />
         <div className="h-8 w-48 bg-surface-container/50 rounded animate-pulse mb-6" />

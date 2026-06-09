@@ -14,15 +14,11 @@ export function HeroSection({ spots = [], origin, onOriginChange }: HeroSectionP
     <section className="px-4 sm:px-6 md:px-12 mb-12 sm:mb-20 relative">
       <div className="w-full max-w-[1400px] mx-auto relative z-10">
         <div className="max-w-4xl mb-6 sm:mb-10">
-          <h1 className="text-4xl sm:text-5xl md:text-7xl font-headline font-bold tracking-tighter mb-4 sm:mb-6 leading-[0.95] sm:leading-[0.9] text-on-surface">
+          <h1 className="text-4xl sm:text-5xl md:text-7xl font-headline font-bold tracking-tighter leading-[0.95] sm:leading-[0.9] text-on-surface">
             The best{" "}
             <span className="text-tertiary">wind</span> for your{" "}
             <span className="text-primary italic">money</span>
           </h1>
-
-          <p className="text-base sm:text-lg text-on-surface/90 max-w-xl leading-relaxed">
-            We mix wind forecast plus flight costs so you can ride more.
-          </p>
         </div>
 
         <SearchWindow spots={spots} origin={origin} onOriginChange={onOriginChange} />

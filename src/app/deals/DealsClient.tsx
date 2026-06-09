@@ -1389,7 +1389,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 </p>
               ) : null}
 
-              <p className="text-[10px] uppercase tracking-widest font-bold text-outline mb-7">
+              <p className="text-[10px] uppercase tracking-widest font-bold text-on-surface mb-7">
                 {loading
                   ? "Loading…"
                   : isSingleSpotFlex && singleSpotForFlex
@@ -1431,7 +1431,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     </button>
                   )}
                 </div>
-                <p className="text-[10px] text-outline mt-2">
+                <p className="text-[10px] text-on-surface mt-2">
                   Overrides your profile airport — useful when you&apos;re traveling.
                 </p>
               </div>

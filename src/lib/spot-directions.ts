@@ -37,8 +37,6 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   // spot on water side of coastline; flipped normal
   "arillas-beach-corfu": { shoreNormalDeg: 248, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
   "aruba-fishermans-huts": { shoreNormalDeg: 108, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
-  // spot on water side of coastline; flipped normal
-  "arugam-bay": { shoreNormalDeg: 126, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   "arugam-point": { shoreNormalDeg: 320, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   "asylah": { shoreNormalDeg: 245, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
   // spot on water side of coastline; flipped normal
@@ -345,7 +343,6 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "kampot": { shoreNormalDeg: 316, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
   "kanaha-maui": { shoreNormalDeg: 173, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
   // spot on water side of coastline; flipped normal
-  "kappalady-kalpitya": { shoreNormalDeg: 268, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 1141886858; used inland water polygon fallback
   "kettle-falls-wa": { shoreNormalDeg: 24, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "low" },
   // spot on water side of coastline; flipped normal

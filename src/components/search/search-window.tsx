@@ -59,8 +59,8 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
   const router = useRouter();
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
   const [mounted, setMounted] = useState(false);
-  const [showKiteAdvanced, setShowKiteAdvanced] = useState(false);
-  const [showFlightAdvanced, setShowFlightAdvanced] = useState(false);
+  const [showDest, setShowDest] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
 
   // Restore persisted filters on mount (SSR-safe: only touches localStorage client-side)
@@ -167,122 +167,100 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
     return "Add dates";
   }, [filters]);
 
+  // Active-filter counts surfaced on the Kite/Flight segments so a collapsed
+  // bar still tells you whether filters are applied ("Any" vs "N active").
+  const kiteCount =
+    (filters.waterFlat ? 1 : 0) +
+    (filters.waterWave ? 1 : 0) +
+    (filters.skillBeginner ? 1 : 0) +
+    (filters.skillIntermediate ? 1 : 0) +
+    (filters.skillAdvanced ? 1 : 0) +
+    (filters.minWindSpeed != null ? 1 : 0) +
+    (filters.minRidingTimePct != null ? 1 : 0);
+  const flightCount =
+    (filters.maxStops != null ? 1 : 0) +
+    (filters.maxDurationHrs ? 1 : 0) +
+    (filters.maxPriceUsd ? 1 : 0) +
+    (filters.preferredAirlines.length > 0 ? 1 : 0) +
+    (filters.maxTripLength ? 1 : 0);
+  const optionsCount = kiteCount + flightCount;
+
+  // Short destination label for the Destination segment summary.
+  const destSummary = useMemo(() => {
+    if (filters.destinationType === "world") return "Worldwide";
+    if (!filters.destinationValue) {
+      return filters.destinationType === "region"
+        ? "Any region"
+        : filters.destinationType === "country"
+          ? "Any country"
+          : "Any spot";
+    }
+    if (filters.destinationType === "spot") {
+      return spotNames.find((s) => s.id === filters.destinationValue)?.name ?? "Spot";
+    }
+    return filters.destinationValue;
+  }, [filters.destinationType, filters.destinationValue, spotNames]);
+
   return (
     <div className="w-full">
       {/* Solid dark blue, NOT a glass card — unified single surface so the
           inner fields (which now have no background, just borders) sit on
           one consistent color rather than nested translucent layers. */}
-      <div className="rounded-2xl overflow-hidden border-2 border-white/20 bg-[#0c162a]">
-        {/* ─── BASIC ─── */}
-        <div className="p-5 md:p-6 space-y-4">
-          <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-primary mb-4">
-            Search
-          </h3>
-
-          {/* Row 1: Departure + Destination */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {/* Departure — IATA airport via autocomplete. Writes through to
-                `origin` (useOriginAirport), the same source the /deals page
-                reads. Editable downstream: the user can clear and re-type
-                on /deals to fly from a different city. */}
-            <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
-              <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
-              <div className="flex-1 min-w-0">
-                <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                  Departure
-                </label>
-                <AirportAutocomplete
-                  value={origin}
-                  onChange={onOriginChange}
-                  placeholder="City or airport"
-                  className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Destination */}
-            <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
-              <span className="material-symbols-outlined text-tertiary text-xl">pin_drop</span>
-              <div className="flex-1">
-                <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                  Destination
-                </label>
-                <div className="flex gap-2 items-center">
-                  <select
-                    value={filters.destinationType}
-                    onChange={(e) =>
-                      update({
-                        destinationType: e.target.value as DestinationType,
-                        destinationValue: "",
-                      })
-                    }
-                    className="bg-transparent text-xs font-bold text-primary uppercase border border-primary/30 rounded-md px-2 py-1 outline-none cursor-pointer"
-                  >
-                    <option value="world">World</option>
-                    <option value="region">Region</option>
-                    <option value="country">Country</option>
-                    <option value="spot">Spot</option>
-                  </select>
-
-                  {filters.destinationType === "region" && (
-                    <select
-                      value={filters.destinationValue}
-                      onChange={(e) => update({ destinationValue: e.target.value })}
-                      className="bg-transparent flex-1 text-sm font-medium text-on-surface outline-none"
-                    >
-                      <option value="">All regions</option>
-                      {REGIONS.map((r) => (
-                        <option key={r} value={r}>{r}</option>
-                      ))}
-                    </select>
-                  )}
-
-                  {filters.destinationType === "country" && (
-                    <select
-                      value={filters.destinationValue}
-                      onChange={(e) => update({ destinationValue: e.target.value })}
-                      className="bg-transparent flex-1 text-sm font-medium text-on-surface outline-none"
-                    >
-                      <option value="">All countries</option>
-                      {countries.map((c) => (
-                        <option key={c} value={c}>{c}</option>
-                      ))}
-                    </select>
-                  )}
-
-                  {filters.destinationType === "spot" && (
-                    <select
-                      value={filters.destinationValue}
-                      onChange={(e) => update({ destinationValue: e.target.value })}
-                      // truncate clips long spot names ("Atlantis Bonaire —
-                      // Bonaire") so the native browser chevron stays visible
-                      // at the right edge — matches the Region/Country selects.
-                      className="bg-transparent flex-1 min-w-0 text-sm font-medium text-on-surface outline-none truncate"
-                    >
-                      <option value="">Any spot</option>
-                      {spotNames.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} — {s.country}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-
-                  {filters.destinationType === "world" && (
-                    <span className="text-sm text-on-surface-variant">Worldwide</span>
-                  )}
-                </div>
-              </div>
+      <div className="rounded-2xl border-2 border-white/60 bg-[#0c162a]">
+        {/* ─── PRIMARY SEARCH — one continuous bar: a single row on desktop,
+            stacked segments on mobile. Vertical dividers between fields on
+            desktop become horizontal dividers when stacked. The Find Deals
+            CTA lives inside the bar (inset on desktop, full-width on mobile)
+            so the whole thing reads as one search bar, not many rows. */}
+        <div className="flex flex-col lg:flex-row lg:items-stretch">
+          {/* Departure — IATA airport via autocomplete. Writes through to
+              `origin` (useOriginAirport), the same source the /deals page
+              reads. Editable downstream: the user can clear and re-type
+              on /deals to fly from a different city. */}
+          <div className="flex items-center gap-3 px-4 py-3 lg:py-4 flex-[1.6] min-w-0 border-b-2 lg:border-b-0 lg:border-r-2 border-white/40">
+            <span className="material-symbols-outlined text-tertiary text-xl">flight_takeoff</span>
+            <div className="flex-1 min-w-0">
+              <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
+                Departure
+              </label>
+              <AirportAutocomplete
+                value={origin}
+                onChange={onOriginChange}
+                placeholder="City or airport"
+                className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
+              />
             </div>
           </div>
 
-          {/* Row 2: When — a single trigger that opens the Specific/Flexible
-              dates popover. Keeps the bar uncluttered; the popover holds the
-              calendar + 12-month grid. */}
+          {/* Destination — opens the destination panel below the bar. */}
+          <button
+            type="button"
+            onClick={() => setShowDest((v) => !v)}
+            className="flex items-center gap-3 px-4 py-3 lg:py-4 flex-1 min-w-0 text-left border-b-2 lg:border-b-0 lg:border-r-2 border-white/40 hover:bg-white/5 transition-colors"
+          >
+            <span className="material-symbols-outlined text-tertiary text-xl">pin_drop</span>
+            <div className="flex-1 min-w-0">
+              <span className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
+                Destination
+              </span>
+              <span className="text-sm font-medium text-on-surface truncate block">
+                {destSummary}
+              </span>
+            </div>
+            <span
+              className={`material-symbols-outlined text-on-surface-variant text-lg transition-transform ${
+                showDest ? "rotate-180" : ""
+              }`}
+            >
+              expand_more
+            </span>
+          </button>
+
+          {/* When — opens the specific / flexible dates popover directly. */}
           <button
             type="button"
             onClick={() => setDateOpen(true)}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20 text-left hover:border-white/40 transition-colors"
+            className="flex items-center gap-3 px-4 py-3 lg:py-4 flex-1 min-w-0 text-left border-b-2 lg:border-b-0 lg:border-r-2 border-white/40 hover:bg-white/5 transition-colors"
           >
             <span className="material-symbols-outlined text-tertiary text-xl">event</span>
             <div className="flex-1 min-w-0">
@@ -296,43 +274,141 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             <span className="material-symbols-outlined text-on-surface-variant text-lg">expand_more</span>
           </button>
 
-          {dateOpen && (
-            <FlexDatePopover
-              filters={filters}
-              onChange={update}
-              onClose={() => setDateOpen(false)}
-            />
-          )}
-
-        </div>
-
-        {/* ─── ADVANCED — KITE ─── */}
-        <div className="border-t border-outline-variant/15">
+          {/* Options — kite + flight filters behind one settings wheel.
+              Narrower than the other fields to free width for Departure. */}
           <button
-            onClick={() => setShowKiteAdvanced(!showKiteAdvanced)}
-            className="w-full flex items-center justify-between px-5 md:px-6 py-3 hover:bg-surface-container-low/30 transition-colors"
+            type="button"
+            onClick={() => setShowOptions((v) => !v)}
+            className="flex items-center gap-3 px-4 py-3 lg:py-4 flex-[0.7] min-w-0 text-left border-b-2 lg:border-b-0 lg:border-r-2 border-white/40 hover:bg-white/5 transition-colors"
           >
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-lg">kitesurfing</span>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
-                Kite Options
+            <span className="material-symbols-outlined text-tertiary text-xl">settings</span>
+            <div className="flex-1 min-w-0">
+              <span className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
+                Options
+              </span>
+              <span className="text-sm font-medium text-on-surface truncate block">
+                {optionsCount ? `${optionsCount} active` : "Any"}
               </span>
             </div>
             <span
               className={`material-symbols-outlined text-on-surface-variant text-lg transition-transform ${
-                showKiteAdvanced ? "rotate-180" : ""
+                showOptions ? "rotate-180" : ""
               }`}
             >
               expand_more
             </span>
           </button>
 
-          <div
-            className={`overflow-hidden transition-all duration-300 ${
-              showKiteAdvanced ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
-            }`}
+          {/* Find Deals — inline blue block at the right end of the bar
+              (full-height on desktop, full-width on mobile), Skyscanner-style. */}
+          <button
+            type="button"
+            onClick={handleSearch}
+            disabled={!canSearch}
+            className="shrink-0 flex items-center justify-center gap-2 px-8 py-4 lg:py-0 bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed rounded-br-[14px] rounded-bl-[14px] lg:rounded-bl-none lg:rounded-tr-[14px]"
           >
-            <div className="px-5 md:px-6 pb-5 space-y-4">
+            <span className="material-symbols-outlined">search</span>
+            <span>Find Deals</span>
+          </button>
+        </div>
+
+        {dateOpen && (
+          <FlexDatePopover
+            filters={filters}
+            onChange={update}
+            onClose={() => setDateOpen(false)}
+          />
+        )}
+
+        {/* Destination panel — type + value selectors. */}
+        <div
+          className={`overflow-hidden transition-all duration-300 ${
+            showDest ? "max-h-[200px] opacity-100" : "max-h-0 opacity-0"
+          }`}
+        >
+          <div className="px-5 md:px-6 py-5 border-t-2 border-white/40">
+            <div>
+              <span className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-2">
+                Destination
+              </span>
+              <div className="flex gap-2 items-center px-4 py-3 rounded-xl border-2 border-white/40 md:max-w-md">
+                <span className="material-symbols-outlined text-tertiary text-xl">pin_drop</span>
+                <select
+                  value={filters.destinationType}
+                  onChange={(e) =>
+                    update({
+                      destinationType: e.target.value as DestinationType,
+                      destinationValue: "",
+                    })
+                  }
+                  className="bg-transparent text-xs font-bold text-primary uppercase border border-primary/30 rounded-md px-2 py-1 outline-none cursor-pointer"
+                >
+                  <option value="world">World</option>
+                  <option value="region">Region</option>
+                  <option value="country">Country</option>
+                  <option value="spot">Spot</option>
+                </select>
+                {filters.destinationType === "region" && (
+                  <select
+                    value={filters.destinationValue}
+                    onChange={(e) => update({ destinationValue: e.target.value })}
+                    className="bg-transparent flex-1 min-w-0 text-sm font-medium text-on-surface outline-none"
+                  >
+                    <option value="">All regions</option>
+                    {REGIONS.map((r) => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
+                )}
+                {filters.destinationType === "country" && (
+                  <select
+                    value={filters.destinationValue}
+                    onChange={(e) => update({ destinationValue: e.target.value })}
+                    className="bg-transparent flex-1 min-w-0 text-sm font-medium text-on-surface outline-none"
+                  >
+                    <option value="">All countries</option>
+                    {countries.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                )}
+                {filters.destinationType === "spot" && (
+                  <select
+                    value={filters.destinationValue}
+                    onChange={(e) => update({ destinationValue: e.target.value })}
+                    className="bg-transparent flex-1 min-w-0 text-sm font-medium text-on-surface outline-none truncate"
+                  >
+                    <option value="">Any spot</option>
+                    {spotNames.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} — {s.country}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {filters.destinationType === "world" && (
+                  <span className="text-sm text-on-surface-variant">Worldwide</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Options panel — kite + flight filters behind one settings wheel. */}
+        <div
+          className={`overflow-hidden transition-all duration-300 ${
+            showOptions ? "max-h-[1200px] opacity-100" : "max-h-0 opacity-0"
+          }`}
+        >
+          <div className="px-5 md:px-6 py-5 border-t-2 border-white/40 space-y-6">
+            {/* Kite */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary text-lg">kitesurfing</span>
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
+                  Kite
+                </span>
+              </div>
               {/* Water + Skill */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Water conditions */}
@@ -343,20 +419,20 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                   <div className="flex gap-2">
                     <button
                       onClick={() => update({ waterFlat: !filters.waterFlat })}
-                      className={`px-4 py-2 rounded-lg text-xs font-bold uppercase border transition-colors ${
+                      className={`px-4 py-2 rounded-lg text-xs font-bold uppercase border-2 transition-colors ${
                         filters.waterFlat
                           ? "bg-primary/20 border-primary text-primary"
-                          : "bg-surface-container border-outline-variant/30 text-on-surface/80 hover:text-on-surface"
+                          : "bg-surface-container border-outline-variant/50 text-on-surface/80 hover:text-on-surface"
                       }`}
                     >
                       Flat
                     </button>
                     <button
                       onClick={() => update({ waterWave: !filters.waterWave })}
-                      className={`px-4 py-2 rounded-lg text-xs font-bold uppercase border transition-colors ${
+                      className={`px-4 py-2 rounded-lg text-xs font-bold uppercase border-2 transition-colors ${
                         filters.waterWave
                           ? "bg-primary/20 border-primary text-primary"
-                          : "bg-surface-container border-outline-variant/30 text-on-surface/80 hover:text-on-surface"
+                          : "bg-surface-container border-outline-variant/50 text-on-surface/80 hover:text-on-surface"
                       }`}
                     >
                       Wave
@@ -376,10 +452,10 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                         <button
                           key={level}
                           onClick={() => update({ [key]: !filters[key] })}
-                          className={`px-3 py-2 rounded-lg text-xs font-bold uppercase border transition-colors ${
+                          className={`px-3 py-2 rounded-lg text-xs font-bold uppercase border-2 transition-colors ${
                             filters[key]
                               ? "bg-primary/20 border-primary text-primary"
-                              : "bg-surface-container border-outline-variant/30 text-on-surface/80 hover:text-on-surface"
+                              : "bg-surface-container border-outline-variant/50 text-on-surface/80 hover:text-on-surface"
                           }`}
                         >
                           {level}
@@ -392,7 +468,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
 
               {/* Min wind + Min riding */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-white/40">
                   <span className="material-symbols-outlined text-tertiary text-xl">air</span>
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
@@ -411,7 +487,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                     />
                   </div>
                 </div>
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-white/40">
                   <span className="material-symbols-outlined text-tertiary text-xl">speed</span>
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
@@ -434,39 +510,17 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* ─── ADVANCED — FLIGHT ─── */}
-        <div className="border-t border-outline-variant/15">
-          <button
-            onClick={() => setShowFlightAdvanced(!showFlightAdvanced)}
-            className="w-full flex items-center justify-between px-5 md:px-6 py-3 hover:bg-surface-container-low/30 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-lg">flight</span>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
-                Flight Options
-              </span>
-            </div>
-            <span
-              className={`material-symbols-outlined text-on-surface-variant text-lg transition-transform ${
-                showFlightAdvanced ? "rotate-180" : ""
-              }`}
-            >
-              expand_more
-            </span>
-          </button>
-
-          <div
-            className={`overflow-hidden transition-all duration-300 ${
-              showFlightAdvanced ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
-            }`}
-          >
-            <div className="px-5 md:px-6 pb-5 space-y-3">
+            {/* Flight */}
+            <div className="space-y-3 pt-5 border-t border-white/10">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary text-lg">flight</span>
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
+                  Flight
+                </span>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {/* Stops */}
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-white/40">
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
                       Max Stops
@@ -487,7 +541,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                 </div>
 
                 {/* Max Duration */}
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-white/40">
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
                       Max Duration (hrs)
@@ -509,7 +563,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                 </div>
 
                 {/* Max Price */}
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-white/40">
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
                       Max Price (USD)
@@ -531,7 +585,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {/* Airlines */}
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-white/40">
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
                       Preferred Airlines
@@ -554,7 +608,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                 </div>
 
                 {/* Max trip length */}
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/20">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-white/40">
                   <div className="flex-1">
                     <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
                       Max Trip Length (days)
@@ -577,19 +631,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
               </div>
             </div>
           </div>
-        </div>
 
-        {/* ─── SEARCH BUTTON ─── */}
-        <div className="p-5 md:p-6 border-t border-outline-variant/15 flex justify-center">
-          <button
-            onClick={handleSearch}
-            disabled={!canSearch}
-            className="bg-primary hover:bg-primary/90 text-on-primary font-bold px-10 py-4 rounded-xl transition-all flex items-center justify-center gap-3 disabled:opacity-40 disabled:cursor-not-allowed text-sm uppercase tracking-wider"
-          >
-            <span className="material-symbols-outlined">search</span>
-            <span>Find Deals</span>
-            <span className="material-symbols-outlined text-sm">payments</span>
-          </button>
         </div>
       </div>
     </div>

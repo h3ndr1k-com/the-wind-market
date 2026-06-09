@@ -47,7 +47,7 @@ export function HotelBookingButtons({
             href={p.href}
             target="_blank"
             rel="noopener noreferrer sponsored"
-            className="group/hotel inline-flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 px-2 md:px-4 py-3 rounded-xl bg-tertiary/15 text-tertiary border border-tertiary/25 font-bold text-[11px] md:text-sm uppercase tracking-tight md:tracking-wider text-center transition-all hover:bg-primary hover:text-on-primary hover:border-primary hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+            className="group/hotel inline-flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 px-2 md:px-4 py-3 rounded-xl bg-tertiary text-on-tertiary border border-tertiary font-bold text-[11px] md:text-sm uppercase tracking-tight md:tracking-wider text-center transition-all hover:brightness-125 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
           >
             <span className="material-symbols-outlined text-lg md:text-base">{p.icon}</span>
             <span className="leading-tight">{p.name}</span>

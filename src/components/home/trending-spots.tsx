@@ -12,6 +12,7 @@ import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlightPricesBatch";
 import { directionVerdict } from "@/lib/direction";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
+import { LoadRipple } from "@/components/ui/load-ripple";
 
 interface TrendingSpotsProps {
   spots: RankedSpot[];
@@ -444,15 +445,13 @@ export function TrendingSpots({
         className="flex items-start overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4 min-h-[340px]"
       >
         {holdForData ? (
-          // Skeleton: card-shaped pulses while wind + prices resolve. The row
-          // then appears once, already sorted by value — no reshuffle. The
-          // container's min-h-[340px] keeps the page below from jumping.
-          [0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="min-w-[280px] md:min-w-[320px] h-[340px] glass-card rounded-2xl bg-surface-container/40 animate-pulse"
-            />
-          ))
+          // Live loader while wind + prices resolve. The row then appears once,
+          // already sorted by value — no reshuffle. The wrapper spans the full
+          // width and holds min-h-[340px] so the loader centers and the page
+          // below doesn't jump when cards swap in.
+          <div className="w-full min-h-[340px] flex items-center justify-center">
+            <LoadRipple size={140} message="Finding live wind…" />
+          </div>
         ) : ranked.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
             No spots at 15+ kts right now. Check back in a few hours.

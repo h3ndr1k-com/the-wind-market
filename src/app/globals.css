@@ -129,6 +129,17 @@ html[data-profile-banner="true"] main {
     }
   }
 
+  /* Gentle levitation for the loader — the whole cyclone bobs in place so the
+     wait reads as "working on it, just a moment" rather than frozen. */
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
 }
 
 /* Wind rose ink palette — kept OUTSIDE the @theme block so Tailwind v4's
@@ -398,6 +409,9 @@ html.light .border-white\/20 {
 }
 html.light .border-white\/40 {
   border-color: rgba(0, 0, 0, 0.30);
+}
+html.light .border-white\/60 {
+  border-color: rgba(0, 0, 0, 0.42);
 }
 html.light .bg-\[\#0c162a\] {
   background-color: #ffffff;

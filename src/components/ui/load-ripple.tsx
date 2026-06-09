@@ -21,7 +21,7 @@ export const LoadRipple: React.FC<LoadRippleProps> = ({
       aria-label={message || "Loading"}
     >
       <div
-        className="relative aspect-square"
+        className="relative aspect-square animate-[float_3s_ease-in-out_infinite]"
         style={{ width: size, height: size }}
       >
         <span className="absolute inset-0 rounded-full border border-primary/25 animate-[tornado_2.4s_infinite_ease-in-out] bg-gradient-to-tr from-primary/15 to-primary/5 backdrop-blur-sm z-[94]" />
