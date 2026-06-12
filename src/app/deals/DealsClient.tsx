@@ -16,7 +16,6 @@ import {
   type SpotBestMonth,
 } from "@/lib/scoring";
 import { regionForCountry } from "@/lib/regions";
-import { curatedSpots } from "@/lib/curated-spots";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData, useWindDataPrefetch } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -480,8 +479,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // more button stays clickable through every spot in the filter set, not
   // just the first PREFETCH_LIMIT-worth.
   const filteredSpots = useMemo(() => {
-    const curated = curatedSpots(spots);
-    return curated.filter((spot) => {
+    return spots.filter((spot) => {
       if (destType === "spot" && destValue && spot.id !== destValue) return false;
       if (
         destType === "country" &&
