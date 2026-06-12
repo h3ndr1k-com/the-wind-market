@@ -54,6 +54,17 @@ function isAuthEntryRoute(pathname: string): boolean {
   );
 }
 
+// Machine-to-machine endpoints that authenticate themselves via CRON_SECRET.
+// Vercel Cron requests carry no session cookie, so the invite-only lockdown
+// below would 307 them to /login and the jobs would silently never run.
+const SERVICE_ROUTES = ["/api/cron", "/api/alerts/check"];
+
+function isServiceRoute(pathname: string): boolean {
+  return SERVICE_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(route + "/")
+  );
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -113,7 +124,7 @@ export async function middleware(request: NextRequest) {
   // come before the invite-only / requiresAuth check, or /login redirects to
   // itself forever and signin is impossible. (Authed users were already
   // handled above and bounced off /login + /welcome.)
-  if (isAuthEntryRoute(pathname)) {
+  if (isAuthEntryRoute(pathname) || isServiceRoute(pathname)) {
     return response;
   }
 
