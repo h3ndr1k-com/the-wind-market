@@ -55,26 +55,26 @@ export async function GET(request: NextRequest) {
     response.cookies.set(name, value, options),
   );
 
-  // Auto-register invited users into beta_signups so the beta gate never
-  // blocks someone the admin explicitly invited from the Supabase dashboard.
-  // For users who signed up via the form (already in the table), this is a
-  // no-op thanks to the conflict handler.
+  // Auto-register into beta_signups and stamp first activation. Must be
+  // awaited: on Vercel the function freezes after the response is returned,
+  // so a fire-and-forget insert silently never runs. Duplicate (already on
+  // the list, e.g. enrolled by the on_auth_user_invited trigger) falls
+  // through to the update.
   const admin = createServiceClient();
   const emailLower = data.user.email.toLowerCase();
   const activatedAt = new Date().toISOString();
-  admin
+  const { error: insertErr } = await admin
     .from("beta_signups")
-    .insert({ email: emailLower, activated_at: activatedAt })
-    .then(({ error: insertErr }) => {
-      if (insertErr) {
-        // Already in the table — just stamp the activation time.
-        admin
-          .from("beta_signups")
-          .update({ activated_at: activatedAt })
-          .ilike("email", data.user.email!)
-          .then(() => {});
-      }
-    });
+    .insert({ email: emailLower, activated_at: activatedAt });
+  if (insertErr) {
+    const { error: updateErr } = await admin
+      .from("beta_signups")
+      .update({ activated_at: activatedAt })
+      .ilike("email", emailLower);
+    if (updateErr) {
+      console.error("beta_signups activation stamp failed:", updateErr.message);
+    }
+  }
 
   return response;
 }

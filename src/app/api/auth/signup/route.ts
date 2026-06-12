@@ -27,7 +27,8 @@ export async function POST(request: NextRequest) {
   }
 
   // 1) Beta gate. If BETA_INVITE_ONLY=true and the email isn't on beta_signups,
-  //    reject before we create anything. Mirrors invite-check/route.ts logic.
+  //    reject before we create anything. Dashboard-invited users are enrolled
+  //    into beta_signups by the on_auth_user_invited DB trigger.
   if (process.env.BETA_INVITE_ONLY === "true") {
     const admin = createServiceClient();
     const { data: invited } = await admin
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error: exists
-          ? "An account with this email already exists. Try signing in instead."
+          ? "An account with this email already exists. Sign in instead — or if you got an invite email, use the link in it to set your password."
           : createError.message,
       },
       { status: exists ? 409 : 400 },
