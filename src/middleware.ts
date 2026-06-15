@@ -68,6 +68,24 @@ function isServiceRoute(pathname: string): boolean {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Supabase invite/magic-link emails land on the project's Site URL with
+  // ?code=<auth_code> appended (Supabase verifies the token server-side and
+  // 302s here with the exchange code). If that arrives anywhere other than
+  // /auth/callback, forward it — otherwise the unauthed branch below bounces
+  // the user to /login and they describe it as "sent to a sign-in page".
+  // Excludes /api/* so route handlers that legitimately accept a ?code= query
+  // param aren't hijacked. As of 2026-06-15, only /auth/callback consumes it.
+  const authCode = request.nextUrl.searchParams.get("code");
+  if (
+    authCode &&
+    pathname !== "/auth/callback" &&
+    !pathname.startsWith("/api/")
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    return NextResponse.redirect(url);
+  }
+
   // Build a mutable response so the session-refresh setAll handler can
   // rewrite cookies. Must be reassigned inside setAll per @supabase/ssr docs.
   let response = NextResponse.next({ request });

@@ -27,17 +27,40 @@ export async function POST(request: NextRequest) {
   }
 
   // 1) Beta gate. If BETA_INVITE_ONLY=true and the email isn't on beta_signups,
-  //    reject before we create anything. Dashboard-invited users are enrolled
-  //    into beta_signups by the on_auth_user_invited DB trigger.
+  //    reject before we create anything. Dashboard-invited users are normally
+  //    enrolled into beta_signups by the on_auth_user_invited DB trigger
+  //    (migration 010). Fallback: if beta_signups misses someone (trigger
+  //    silently failed, user invited before migration 010 was applied, etc.),
+  //    page through auth.users and allow through if they have invited_at set.
+  //    That way a legitimately-invited user is never stuck behind the gate.
   if (process.env.BETA_INVITE_ONLY === "true") {
     const admin = createServiceClient();
-    const { data: invited } = await admin
+    const lower = email.trim().toLowerCase();
+
+    const { data: betaRow } = await admin
       .from("beta_signups")
       .select("id")
-      .ilike("email", email.trim())
+      .ilike("email", lower)
       .limit(1)
       .maybeSingle();
-    if (!invited) {
+
+    let allowed = !!betaRow;
+
+    if (!allowed) {
+      // Fallback — admin.auth.admin.listUsers has no email filter, so page
+      // through. perPage=1000 keeps this O(1) for any reasonable beta size.
+      const { data: page, error: listErr } = await admin.auth.admin.listUsers({
+        page: 1,
+        perPage: 1000,
+      });
+      if (!listErr) {
+        allowed = page.users.some(
+          (u) => u.email?.toLowerCase() === lower && !!u.invited_at,
+        );
+      }
+    }
+
+    if (!allowed) {
       return NextResponse.json(
         { error: "You're not on the beta list yet. Request access at thewindmarket.com." },
         { status: 403 },
