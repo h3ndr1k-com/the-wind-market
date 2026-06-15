@@ -6,6 +6,7 @@ import { ProfileProvider } from "@/hooks/useProfile";
 import { RequireProfile } from "@/components/providers/require-profile";
 import { SpotlightCursor } from "@/components/ui/spotlight-cursor";
 import { WindTipPanel } from "@/components/spots/wind-tip-panel";
+import { AuthHashRedirect } from "@/components/auth/auth-hash-redirect";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -128,6 +129,7 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased text-on-surface selection:bg-primary/30`}
       >
+        <AuthHashRedirect />
         <ThemeProvider>
           <SportModeProvider>
             <ProfileProvider>
