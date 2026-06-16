@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { useProfile } from "@/hooks/useProfile";
@@ -22,8 +22,6 @@ export function SetupClient({ email }: { email?: string }) {
   const { setProfile } = useProfile();
   const { sportMode, setSportMode } = useSportMode();
 
-  const [ready, setReady] = useState(false);
-  const [hasSession, setHasSession] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [airport, setAirport] = useState("");
@@ -31,34 +29,14 @@ export function SetupClient({ email }: { email?: string }) {
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState(false);
 
-  // Verify the session from /auth/confirm's cookies is readable in the browser.
-  // Previously this waited on useProfile.mounted, but that flag depends on a
-  // /api/profile/load round-trip that for a brand-new invited user can stall
-  // (no row exists yet, then an immediate POST to /api/profile/save races the
-  // RLS-by-cookie path). When the dependency chain hung, the spinner showed
-  // forever with no console error. The browser supabase client is a singleton
-  // and reads cookies synchronously, so there's nothing to wait on here.
-  useEffect(() => {
-    let cancelled = false;
-    const supabase = createBrowserSupabaseClient();
-    supabase.auth
-      .getSession()
-      .then(({ data: { session } }) => {
-        if (cancelled) return;
-        setHasSession(!!session);
-        setReady(true);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        // Treat any unexpected failure as "no session" — the user sees the
-        // "Invite link expired" copy instead of a spinner trapped forever.
-        setHasSession(false);
-        setReady(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // No pre-flight session check. Previously this page gated render on
+  // supabase.auth.getSession() resolving, but in some browsers (notably Brave
+  // with shields up, but also Arc and Safari in private mode) that promise
+  // doesn't reliably resolve — the spinner showed forever with no console
+  // error, and users couldn't reach the password form at all. The session
+  // check has moved into handleSubmit where supabase.auth.getUser() runs as
+  // part of the submit flow; if there's no session, updateUser surfaces a
+  // clear error instead of trapping the user behind a spinner.
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -81,7 +59,9 @@ export function SetupClient({ email }: { email?: string }) {
       const { data: { user } } = await supabase.auth.getUser();
       const userEmail = user?.email ?? email;
       if (!userEmail) {
-        setFormError("Session expired — ask for a new invite link.");
+        setFormError(
+          "Your invite session expired. Click the link in the email again, or reset your password at /auth/reset-password.",
+        );
         return;
       }
 
@@ -141,37 +121,6 @@ export function SetupClient({ email }: { email?: string }) {
     } finally {
       setLoading(false);
     }
-  }
-
-  if (!ready) {
-    return (
-      <main className="min-h-screen flex items-center justify-center">
-        <div className="h-6 w-6 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-      </main>
-    );
-  }
-
-  if (!hasSession) {
-    return (
-      <main className="min-h-screen flex flex-col items-center justify-center px-4 py-16">
-        <div className="w-full max-w-sm">
-          <Link href="/" className="flex items-center gap-2 mb-10 justify-center">
-            <span className="material-symbols-outlined text-primary text-3xl">waves</span>
-            <span className="text-xl font-black text-primary tracking-wide uppercase font-headline">
-              The Wind Market
-            </span>
-          </Link>
-          <div className="glass-card rounded-2xl p-8">
-            <h1 className="text-2xl font-bold font-headline text-on-surface mb-2">
-              Invite link expired
-            </h1>
-            <p className="text-sm text-on-surface-variant mb-6">
-              This link has expired or already been used. Ask the team for a new invite.
-            </p>
-          </div>
-        </div>
-      </main>
-    );
   }
 
   if (done) {
