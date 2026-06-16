@@ -140,12 +140,11 @@ export function SetupClient({ email }: { email?: string }) {
       }
 
       setDone(true);
-      // Land on /profile so the user finishes the rest of their setup (name,
-      // skill, notifications, gear) instead of bouncing to the homepage and
-      // seeing the "Complete your profile" banner prompt them to navigate
-      // here themselves. /auth/setup intentionally collects the minimum
-      // (password + sport + airport); /profile is the comprehensive form.
-      setTimeout(() => window.location.replace("/profile"), 800);
+      // Land on the homepage — they're now officially signed in with the
+      // password they chose. The profile banner will gently prompt them to
+      // fill in the rest (name, gear) whenever they want; we don't force them
+      // onto /profile right after onboarding.
+      setTimeout(() => window.location.replace("/"), 800);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong. Try again.");
     } finally {
