@@ -19,7 +19,7 @@ const SPORTS: { value: SportMode; label: string; emoji: string }[] = [
 // auth.users row (created by the invite) but no password. This page lets them
 // set a password and quick preferences before hitting the app.
 export function SetupClient({ email }: { email?: string }) {
-  const { setProfile, mounted } = useProfile();
+  const { setProfile } = useProfile();
   const { sportMode, setSportMode } = useSportMode();
 
   const [ready, setReady] = useState(false);
@@ -31,17 +31,34 @@ export function SetupClient({ email }: { email?: string }) {
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState(false);
 
-  // Verify the session from the callback cookies is readable in the browser.
-  // @supabase/ssr's createBrowserClient reads from cookies, so this should
-  // succeed immediately after the server-side callback redirect.
+  // Verify the session from /auth/confirm's cookies is readable in the browser.
+  // Previously this waited on useProfile.mounted, but that flag depends on a
+  // /api/profile/load round-trip that for a brand-new invited user can stall
+  // (no row exists yet, then an immediate POST to /api/profile/save races the
+  // RLS-by-cookie path). When the dependency chain hung, the spinner showed
+  // forever with no console error. The browser supabase client is a singleton
+  // and reads cookies synchronously, so there's nothing to wait on here.
   useEffect(() => {
-    if (!mounted) return;
+    let cancelled = false;
     const supabase = createBrowserSupabaseClient();
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setHasSession(!!session);
-      setReady(true);
-    });
-  }, [mounted]);
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (cancelled) return;
+        setHasSession(!!session);
+        setReady(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        // Treat any unexpected failure as "no session" — the user sees the
+        // "Invite link expired" copy instead of a spinner trapped forever.
+        setHasSession(false);
+        setReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
