@@ -11,8 +11,18 @@ export const metadata: Metadata = {
 export default async function WelcomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string }>;
+  searchParams: Promise<{ from?: string; email?: string }>;
 }) {
-  const { from } = await searchParams;
-  return <WelcomeClient from={safeInternalPath(from) ?? undefined} />;
+  const { from, email } = await searchParams;
+  // email param is passed from /auth/confirm when an invitee lands here so we
+  // can pre-fill the field (their email is already in auth.users — no point
+  // letting them type a different one).
+  const safeEmail =
+    typeof email === "string" && email.includes("@") ? email : undefined;
+  return (
+    <WelcomeClient
+      from={safeInternalPath(from) ?? undefined}
+      initialEmail={safeEmail}
+    />
+  );
 }

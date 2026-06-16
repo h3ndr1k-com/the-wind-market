@@ -57,12 +57,16 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=invalid-link`);
   }
 
-  // Invited users default to /auth/setup so they land on a password form,
-  // overriding `next` if the template forgot to set it. Other types honour
-  // whatever the template asked for.
+  // Invited users always land on /welcome — the existing onboarding flow
+  // (sport, home city, budget, password) that anonymous signups also use.
+  // Pre-fill the email param so the form renders it read-only. This overrides
+  // any `next` the template might have specified for type=invite: regardless
+  // of whether the template currently points at /auth/setup, /welcome, or
+  // anywhere else, invitees go through the unified onboarding flow.
+  // Other types (recovery, magic, email_change) honour `next` as before.
   const dest =
-    type === "invite" && next === "/"
-      ? `/auth/setup?email=${encodeURIComponent(data.user.email)}`
+    type === "invite"
+      ? `/welcome?email=${encodeURIComponent(data.user.email)}`
       : next;
 
   const response = NextResponse.redirect(`${origin}${dest}`);

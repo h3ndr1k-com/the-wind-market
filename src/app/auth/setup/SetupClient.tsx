@@ -55,20 +55,50 @@ export function SetupClient({ email }: { email?: string }) {
     try {
       const supabase = createBrowserSupabaseClient();
 
-      // Grab the email from the live session in case the URL param is stale.
-      const { data: { user } } = await supabase.auth.getUser();
-      const userEmail = user?.email ?? email;
-      if (!userEmail) {
-        setFormError(
-          "Your invite session expired. Click the link in the email again, or reset your password at /auth/reset-password.",
-        );
+      // Set the password server-side via /api/auth/set-password. This route
+      // reads the user from the HTTP session cookie (always reliable) and
+      // calls admin.auth.admin.updateUserById, bypassing the browser SDK
+      // entirely. supabase.auth.updateUser({password}) hangs forever in
+      // Brave (shields up), Arc, and Safari private mode — the button stuck
+      // at "Setting up…", password never persisted, user locked out.
+      const setPwRes = await fetch("/api/auth/set-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ password }),
+      });
+      if (!setPwRes.ok) {
+        const errBody = await setPwRes.json().catch(() => ({}));
+        if (setPwRes.status === 401) {
+          setFormError(
+            "Your invite session expired. Click the link in the email again, or reset your password at /auth/reset-password.",
+          );
+        } else {
+          setFormError(errBody.error ?? "Couldn't set your password. Try again.");
+        }
         return;
       }
 
-      // Set the password on their account.
-      const { error: updateErr } = await supabase.auth.updateUser({ password });
-      if (updateErr) {
-        setFormError(updateErr.message);
+      // Resolve the user's email — needed for the refresh signin below and
+      // the localStorage profile mirror. Try the URL param first since it's
+      // the cheapest read; fall back to /api/auth/me which uses the same
+      // server-side cookie auth as set-password (so it works in Brave too).
+      let userEmail = email;
+      if (!userEmail) {
+        try {
+          const meRes = await fetch("/api/auth/me", { credentials: "include" });
+          if (meRes.ok) {
+            const meBody = await meRes.json();
+            userEmail = meBody.user?.email ?? undefined;
+          }
+        } catch {}
+      }
+      if (!userEmail) {
+        // Password was set successfully but we can't refresh the cookies
+        // without the email. Forward to /login so the user can sign in with
+        // the password they just set.
+        setDone(true);
+        setTimeout(() => window.location.replace("/login"), 800);
         return;
       }
 
