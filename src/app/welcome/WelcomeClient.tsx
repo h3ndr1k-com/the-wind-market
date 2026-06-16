@@ -132,18 +132,34 @@ export function WelcomeClient({
       const supabase = createBrowserSupabaseClient();
 
       if (isInvitee) {
-        // Invitee path: auth.users row already exists, just set the password
-        // on it. Then run /api/auth/signin so HTTP cookies refresh and
-        // middleware sees the session on the next navigation.
-        const { error: updateErr } = await supabase.auth.updateUser({ password });
-        if (updateErr) {
-          setErrors({
-            form:
-              updateErr.message +
-              " — your invite session may have expired. Click the link in the email again or reset your password at /auth/reset-password.",
-          });
+        // Invitee path: auth.users row already exists. Set the password via
+        // /api/auth/set-password — a server-side endpoint that reads the
+        // session from the HTTP cookie and uses the service-role admin client
+        // to update encrypted_password. We deliberately DO NOT call
+        // supabase.auth.updateUser() here: that path hangs in Brave (shields
+        // up), Arc, and Safari private mode because the browser SDK can't
+        // reliably read its session state. The HTTP cookie is always
+        // readable server-side, so this route works regardless of browser.
+        const setPwRes = await fetch("/api/auth/set-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ password }),
+        });
+        if (!setPwRes.ok) {
+          const errBody = await setPwRes.json().catch(() => ({}));
+          if (setPwRes.status === 401) {
+            setErrors({
+              form: "Your invite session expired. Click the link in the email again, or reset your password at /auth/reset-password.",
+            });
+          } else {
+            setErrors({ form: errBody.error ?? "Couldn't set your password. Try again." });
+          }
           return;
         }
+        // Refresh the session so middleware sees the new password's signed
+        // tokens on the next navigation. Failure here isn't fatal — the
+        // password is already set, the user can sign in normally afterwards.
         const signinRes = await fetch("/api/auth/signin", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
