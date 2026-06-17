@@ -51,11 +51,13 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  // Empty Turbopack config silences Next 16's "you have a webpack config but
-  // no turbopack config" error during prod builds. We intentionally keep the
-  // webpack callback below — it only attaches the icon-autofix plugin in dev
-  // (gated by `dev && !isServer`) and is a no-op for the prod Turbopack build.
-  turbopack: {},
+  // `root` pins the workspace to this app dir. Without it Next infers the
+  // root from the nearest lockfile and, with a stray package-lock.json in the
+  // home directory above, wrongly picked /Users/h3ndr1k — a non-deterministic
+  // build warning. The empty-but-present config also silences Next 16's
+  // "webpack config but no turbopack config" error; the webpack callback below
+  // only attaches the dev-only icon-autofix plugin and is a no-op under Turbopack.
+  turbopack: { root: __dirname },
   webpack(config, { dev, isServer }) {
     if (dev && !isServer) {
       config.plugins = config.plugins ?? [];

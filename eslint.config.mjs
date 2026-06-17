@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated / scratch / tooling dirs — linting these produced noise that
+    // drowned out real findings (nested worktrees under .claude, build temp).
+    "**/.next/**",
+    ".tmp/**",
+    ".claude/**",
   ]),
 ]);
 

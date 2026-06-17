@@ -863,6 +863,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
         origin,
         destination: representativeAirport(c.destination),
         depart: w.depart,
+        returnDate: w.returnDate,
       });
       const fp = liftedPrices.get(k);
       if (!fp) continue;
@@ -1095,6 +1096,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
         origin,
         destination: singleSpotForFlex.nearestAirport,
         depart: opt.departISO,
+        returnDate: opt.returnISO,
       });
       const v = liftedPrices.get(k);
       if (!v) return null;
@@ -1204,6 +1206,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
             origin,
             destination: singleSpotForFlex.nearestAirport,
             depart: opt.departISO,
+            returnDate: opt.returnISO,
           }),
         ),
       );
@@ -1211,12 +1214,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const visible = sortedDestinations.slice(0, REVEAL_AFTER);
     if (visible.length === 0) return false;
     return visible.every((r) => {
-      const { depart } = windowForDestination(r.destination.id);
+      const { depart, returnDate } = windowForDestination(r.destination.id);
       return liftedPrices.has(
         routeKey({
           origin,
           destination: representativeAirport(r.destination),
           depart,
+          returnDate,
         }),
       );
     });
@@ -1810,6 +1814,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                       origin,
                       destination: singleSpotForFlex.nearestAirport,
                       depart: opt.departISO,
+                      returnDate: opt.returnISO,
                     })
                   : null;
                 const injected = k && liftedPrices.has(k)
@@ -1851,6 +1856,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                       origin,
                       destination: representativeAirport(ranked.destination),
                       depart: w.depart,
+                      returnDate: w.returnDate,
                     })
                   : null;
                 const injected = k && liftedPrices.has(k)

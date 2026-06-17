@@ -34,9 +34,24 @@ const BodySchema = z.object({
 });
 
 // Mirrors the client-side routeKey() in useFlightPricesBatch.ts so the
-// client can look up each result without re-deriving the mapping.
-function clientRouteKey(r: { origin: string; destination: string; depart: string }): string {
-  return `${r.origin.toUpperCase()}:${r.destination.toUpperCase()}:${r.depart}`;
+// client can look up each result without re-deriving the mapping. Must stay
+// byte-for-byte identical (field order, separators, defaults).
+function clientRouteKey(r: {
+  origin: string;
+  destination: string;
+  depart: string;
+  returnDate?: string;
+  adults?: number;
+  currency?: string;
+}): string {
+  return [
+    r.origin.toUpperCase(),
+    r.destination.toUpperCase(),
+    r.depart,
+    r.returnDate ?? "",
+    r.adults ?? 1,
+    (r.currency ?? "").toUpperCase(),
+  ].join(":");
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAlert, listAlertsForEmail } from "@/lib/alerts";
 import { checkAlertRateLimit } from "@/lib/alerts-rate-limiter";
+import { createAlertToken, verifyAlertToken } from "@/lib/alert-token";
 
 // POST /api/alerts  → create an alert
 // GET  /api/alerts?email=foo@bar.com → list active alerts for that email
@@ -58,7 +59,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   try {
     const alert = await createAlert(parsed.data);
-    return NextResponse.json({ alert }, { status: 201 });
+    // Per-email bearer token so the client can later list/delete its own
+    // alerts without exposing every email's alerts to anyone (IDOR fix).
+    const token = createAlertToken(parsed.data.email);
+    return NextResponse.json({ alert, token }, { status: 201 });
   } catch (err) {
     console.error("Create alert failed:", err instanceof Error ? err.message : err);
     return NextResponse.json(
@@ -70,6 +74,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
 const ListQuerySchema = z.object({
   email: z.string().email().max(320),
+  token: z.string().min(1).max(128),
 });
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -82,6 +87,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       { error: "invalid_query", issues: parsed.error.issues },
       { status: 400 }
     );
+  }
+
+  // Ownership: the token must be the HMAC of this email. Without it, anyone
+  // could list any email's alerts (private travel intent + thresholds).
+  if (!verifyAlertToken(parsed.data.email, parsed.data.token)) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
   try {

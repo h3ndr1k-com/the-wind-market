@@ -354,6 +354,7 @@ export function TrendingSpots({
                 origin: priceOrigin!,
                 destination: r.spot.nearestAirport,
                 depart: depart!,
+                returnDate: returnDate ?? undefined,
               }),
             )
           : undefined;

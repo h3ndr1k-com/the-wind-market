@@ -20,6 +20,7 @@ import { rankSpotsByClimatology } from "@/lib/scoring";
 import { fetchCheapestPrice } from "@/lib/flight-api";
 import { setCachedPrice, type RouteKey } from "@/lib/flight-cache";
 import { createServiceClient } from "@/lib/supabase/server";
+import { checkWarmRateLimit } from "@/lib/warm-rate-limiter";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -63,6 +64,20 @@ async function isAlreadyWarm(origin: string): Promise<boolean> {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  // Per-IP cap on distinct-origin warms — each warm fans out to ~20 paid
+  // Duffel lookups, so this blunts quota-burning abuse the 23h check can't.
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    request.headers.get("x-real-ip") ??
+    "unknown";
+  const rate = checkWarmRateLimit(ip);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited", retryAfter: rate.retryAfter },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfter ?? 3600) } },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

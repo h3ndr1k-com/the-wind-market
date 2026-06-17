@@ -12,6 +12,9 @@ export function AlertsClient() {
   const [alerts, setAlerts] = useState<UserAlert[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // True when we have an email but no manage-token in this browser — listing
+  // requires the per-email token minted at alert-creation time (IDOR fix).
+  const [noToken, setNoToken] = useState(false);
 
   const email = profile?.email?.trim().toLowerCase() ?? "";
 
@@ -21,13 +24,22 @@ export function AlertsClient() {
       setAlerts([]);
       return;
     }
+    const token = localStorage.getItem(`alertToken:${email}`);
+    if (!token) {
+      // No token on this device → can't authorize a list. Common when the
+      // user set their email but created alerts elsewhere.
+      setNoToken(true);
+      setAlerts([]);
+      return;
+    }
+    setNoToken(false);
     let cancelled = false;
     setLoading(true);
     setError(null);
     (async () => {
       try {
         const res = await fetch(
-          `/api/alerts?email=${encodeURIComponent(email)}`
+          `/api/alerts?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`
         );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = (await res.json()) as { alerts: UserAlert[] };
@@ -46,9 +58,11 @@ export function AlertsClient() {
 
   async function deleteAlert(id: string) {
     if (!email) return;
+    const token = localStorage.getItem(`alertToken:${email}`);
+    if (!token) return;
     try {
       const res = await fetch(
-        `/api/alerts/${id}?email=${encodeURIComponent(email)}`,
+        `/api/alerts/${id}?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`,
         { method: "DELETE" }
       );
       if (res.ok) {
@@ -103,7 +117,23 @@ export function AlertsClient() {
             </div>
           )}
 
-          {email && loading && (
+          {email && noToken && (
+            <div className="rounded-2xl bg-surface-container p-8 border border-outline-variant/20 max-w-xl">
+              <p className="text-on-surface mb-1 font-semibold">
+                Manage your alerts from the device you created them on.
+              </p>
+              <p className="text-sm text-on-surface-variant">
+                For your privacy, alerts are tied to a key stored in your
+                browser. Create an alert from any{" "}
+                <Link href="/deals" className="text-primary underline">
+                  spot
+                </Link>{" "}
+                on this device and it&rsquo;ll appear here.
+              </p>
+            </div>
+          )}
+
+          {email && !noToken && loading && (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
                 <div
@@ -120,7 +150,7 @@ export function AlertsClient() {
             </div>
           )}
 
-          {email && !loading && alerts && alerts.length === 0 && (
+          {email && !noToken && !loading && alerts && alerts.length === 0 && (
             <div className="rounded-2xl bg-surface-container p-8 border border-outline-variant/20 max-w-xl">
               <p className="text-on-surface mb-1 font-semibold">
                 No active alerts yet.

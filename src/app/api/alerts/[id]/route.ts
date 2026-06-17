@@ -1,12 +1,16 @@
-// DELETE /api/alerts/[id]?email=foo@bar.com → deactivate an alert.
-// Email must match the stored row's email (soft auth until real auth lands).
+// DELETE /api/alerts/[id]?email=foo@bar.com&token=... → deactivate an alert.
+// Requires a valid per-email token (HMAC) so a known alert id + email can't be
+// used by a third party to deactivate someone else's alert. Email is also
+// matched against the stored row at the DB layer in deactivateAlert.
 
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { deactivateAlert } from "@/lib/alerts";
+import { verifyAlertToken } from "@/lib/alert-token";
 
 const QuerySchema = z.object({
   email: z.string().email().max(320),
+  token: z.string().min(1).max(128),
 });
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,6 +33,10 @@ export async function DELETE(
       { error: "invalid_query", issues: parsed.error.issues },
       { status: 400 }
     );
+  }
+
+  if (!verifyAlertToken(parsed.data.email, parsed.data.token)) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
   try {

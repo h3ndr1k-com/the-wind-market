@@ -189,6 +189,35 @@ export function getForecastCacheAgeMin(spots: KiteSpot[]): number | null {
   return Math.floor((Date.now() - cached.timestamp) / 60000);
 }
 
+// Cache-only read: L1 (in-memory) then L2 (Supabase wind_forecast_cache).
+// NEVER fans out to Open-Meteo. Misses are simply absent from the returned
+// map. Used during SSG/ISR render where a live fan-out across hundreds of
+// spots would hammer Open-Meteo into 429s; the warm-wind cron keeps L2 hot,
+// and the client `useWindData` hook fills any cold gap after hydration.
+export async function fetchCachedWindForecasts(
+  spots: KiteSpot[]
+): Promise<Map<string, HourlyWind[]>> {
+  const cacheKey = spots.map((s) => s.id).sort().join(",");
+  const cached = CACHE.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    return cached.data;
+  }
+
+  const results = new Map<string, HourlyWind[]>();
+  try {
+    const l2Hits = await getCachedWindForecasts(spots.map((s) => s.id));
+    for (const [spotId, hourly] of l2Hits) {
+      results.set(spotId, hourly);
+    }
+  } catch {
+    // wind-cache already logs; treat as full miss (empty map).
+  }
+
+  // Seed L1 so repeat renders on the same warm instance skip the L2 round-trip.
+  CACHE.set(cacheKey, { data: results, timestamp: Date.now() });
+  return results;
+}
+
 export async function fetchAllWindForecasts(
   spots: KiteSpot[]
 ): Promise<Map<string, HourlyWind[]>> {

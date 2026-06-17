@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { checkAuthRateLimit } from "@/lib/auth-rate-limiter";
 
 // POST { email, password } → { ok: true, access_token, refresh_token } + Set-Cookie.
 //
@@ -13,6 +14,18 @@ export async function POST(request: NextRequest) {
   };
   if (!email || !password) {
     return NextResponse.json({ error: "missing_params" }, { status: 400 });
+  }
+
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    request.headers.get("x-real-ip") ??
+    "unknown";
+  const rate = checkAuthRateLimit(ip, email);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfter ?? 900) } },
+    );
   }
 
   const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
