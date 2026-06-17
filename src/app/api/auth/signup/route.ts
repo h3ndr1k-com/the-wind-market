@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createServiceClient } from "@/lib/supabase/server";
+import { checkAuthRateLimit } from "@/lib/auth-rate-limiter";
 
 // POST { email, password } → { ok: true, access_token, refresh_token } + Set-Cookie.
 //
@@ -23,6 +24,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Password must be at least 8 characters." },
       { status: 400 },
+    );
+  }
+
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    request.headers.get("x-real-ip") ??
+    "unknown";
+  const rate = checkAuthRateLimit(ip, email);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfter ?? 900) } },
     );
   }
 

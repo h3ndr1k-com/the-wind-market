@@ -10,7 +10,10 @@ import { useEffect, useRef, useState } from "react";
  */
 export function useMinDuration(active: boolean, minMs = 800): boolean {
   const [show, setShow] = useState(active);
-  const startedAt = useRef<number | null>(active ? performance.now() : null);
+  // Start null and stamp the clock in the effect, never during render —
+  // calling performance.now() in the render body is non-deterministic and the
+  // effect below already initializes it on the first active render.
+  const startedAt = useRef<number | null>(null);
 
   useEffect(() => {
     if (active) {

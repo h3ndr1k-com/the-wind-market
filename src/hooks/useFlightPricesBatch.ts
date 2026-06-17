@@ -13,8 +13,22 @@ export interface PriceRoute {
   currency?: string;
 }
 
-export function routeKey(r: Pick<PriceRoute, "origin" | "destination" | "depart">): string {
-  return `${r.origin.toUpperCase()}:${r.destination.toUpperCase()}:${r.depart}`;
+// Result-map key. Includes returnDate + adults (+ currency when set) so two
+// routes that share origin/destination/depart but differ on the trip window
+// or passenger count don't collide and overwrite each other's price. Mirrors
+// clientRouteKey() in /api/flights/prices/batch — keep the two in sync.
+export function routeKey(
+  r: Pick<PriceRoute, "origin" | "destination" | "depart"> &
+    Partial<Pick<PriceRoute, "returnDate" | "adults" | "currency">>,
+): string {
+  return [
+    r.origin.toUpperCase(),
+    r.destination.toUpperCase(),
+    r.depart,
+    r.returnDate ?? "",
+    r.adults ?? 1,
+    (r.currency ?? "").toUpperCase(),
+  ].join(":");
 }
 
 // Origins for which a background warm has already been triggered this session.

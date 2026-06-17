@@ -80,10 +80,11 @@ export async function POST(request: Request): Promise<Response> {
     if (!spot) {
       return Response.json({ error: "spot_not_found" }, { status: 404 });
     }
-    const allSpots = await getAllSpots();
-    const forecasts = await fetchAllWindForecasts(allSpots);
+    // Only this spot's forecast is used — fetch for [spot], not the full
+    // catalog. On a cache miss the old code fanned out to every spot.
+    const forecasts = await fetchAllWindForecasts([spot]);
     const hourly = forecasts.get(spot.id) ?? [];
-    const cacheAgeMin = getForecastCacheAgeMin(allSpots);
+    const cacheAgeMin = getForecastCacheAgeMin([spot]);
     systemPrompt = buildSystemPrompt(buildSpotContext(spot, hourly), { cacheAgeMin });
   } else {
     const allSpots = await getAllSpots();

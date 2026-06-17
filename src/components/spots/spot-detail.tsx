@@ -41,6 +41,7 @@ import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useProfile } from "@/hooks/useProfile";
+import { useWindData } from "@/hooks/useWindData";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { SpotAlertButton } from "@/components/ui/spot-alert-button";
@@ -1046,10 +1047,21 @@ function MonthPanel({ spot }: MonthPanelProps) {
 }
 
 // ---- SpotDetail main component ----------------------------------------------
-export function SpotDetail({ spot, hourly, location }: SpotDetailProps) {
+export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailProps) {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  // Pages render from the prewarmed wind cache only (no live fetch at SSG/ISR
+  // time). On a cold-cache render `serverHourly` is empty — hydrate it
+  // client-side via /api/wind so a stale-cache page still fills in.
+  const { forecasts: clientForecasts } = useWindData(
+    serverHourly.length === 0 ? [spot.id] : [],
+  );
+  const hourly = useMemo(
+    () => (serverHourly.length > 0 ? serverHourly : clientForecasts?.get(spot.id) ?? []),
+    [serverHourly, clientForecasts, spot.id],
+  );
 
   const { sportMode } = useSportMode();
   const { profile, setProfile, mounted: profileMounted } = useProfile();
