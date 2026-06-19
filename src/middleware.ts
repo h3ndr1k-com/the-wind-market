@@ -41,11 +41,10 @@ function isPublicRoute(pathname: string): boolean {
   );
 }
 
-// Routes a logged-out user MUST always reach to authenticate — even when
-// BETA_INVITE_ONLY locks down everything else. Without this carve-out,
-// invite-only mode redirects /login itself to /login (an infinite,
-// ever-nesting ?from= redirect loop) and 307s /api/auth/signin, making it
-// impossible to sign in at all.
+// Routes a logged-out user MUST always reach to authenticate. Without this
+// carve-out, redirecting unauthed users to /login would also redirect /login
+// itself (an infinite, ever-nesting ?from= redirect loop) and 307 the
+// /api/auth/* endpoints, making it impossible to sign in at all.
 const AUTH_ENTRY_ROUTES = ["/login", "/welcome", "/auth", "/api/auth", "/gate"];
 
 function isAuthEntryRoute(pathname: string): boolean {
@@ -122,8 +121,6 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const inviteOnly = process.env.BETA_INVITE_ONLY === "true";
-
   // Allow authenticated users everywhere — except the auth entry pages.
   // Letting them sit on /login or /welcome creates a confusing loop where
   // they "sign in," land back on /login because the icon points there
@@ -146,9 +143,10 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Unauthenticated: BETA_INVITE_ONLY=true locks down all remaining routes,
-  // otherwise only non-public routes require sign-in.
-  const requiresAuth = inviteOnly || !isPublicRoute(pathname);
+  // Unauthenticated: only non-public routes require sign-in. Public content
+  // (spots, locations, deals, wind) stays open; /profile and other gated
+  // routes redirect to /login.
+  const requiresAuth = !isPublicRoute(pathname);
   if (requiresAuth) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
