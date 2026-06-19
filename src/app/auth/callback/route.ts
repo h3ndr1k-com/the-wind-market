@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { createServiceClient } from "@/lib/supabase/server";
 
 // Magic-link / invite callback. User clicks the link in their email and lands
 // here with ?code=... — we exchange it for a session and redirect.
@@ -54,27 +53,6 @@ export async function GET(request: NextRequest) {
   pendingCookies.forEach(({ name, value, options }) =>
     response.cookies.set(name, value, options),
   );
-
-  // Auto-register into beta_signups and stamp first activation. Must be
-  // awaited: on Vercel the function freezes after the response is returned,
-  // so a fire-and-forget insert silently never runs. Duplicate (already on
-  // the list, e.g. enrolled by the on_auth_user_invited trigger) falls
-  // through to the update.
-  const admin = createServiceClient();
-  const emailLower = data.user.email.toLowerCase();
-  const activatedAt = new Date().toISOString();
-  const { error: insertErr } = await admin
-    .from("beta_signups")
-    .insert({ email: emailLower, activated_at: activatedAt });
-  if (insertErr) {
-    const { error: updateErr } = await admin
-      .from("beta_signups")
-      .update({ activated_at: activatedAt })
-      .ilike("email", emailLower);
-    if (updateErr) {
-      console.error("beta_signups activation stamp failed:", updateErr.message);
-    }
-  }
 
   return response;
 }

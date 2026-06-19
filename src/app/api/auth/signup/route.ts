@@ -39,26 +39,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 1) Beta gate. If BETA_INVITE_ONLY=true and the email isn't on beta_signups,
-  //    reject before we create anything. Dashboard-invited users are enrolled
-  //    into beta_signups by the on_auth_user_invited DB trigger.
-  if (process.env.BETA_INVITE_ONLY === "true") {
-    const admin = createServiceClient();
-    const { data: invited } = await admin
-      .from("beta_signups")
-      .select("id")
-      .ilike("email", email.trim())
-      .limit(1)
-      .maybeSingle();
-    if (!invited) {
-      return NextResponse.json(
-        { error: "You're not on the beta list yet. Request access at thewindmarket.com." },
-        { status: 403 },
-      );
-    }
-  }
-
-  // 2) Create the auth user with email pre-confirmed. admin.createUser bypasses
+  // 1) Create the auth user with email pre-confirmed. admin.createUser bypasses
   //    the "Confirm email" toggle entirely — they're signed in on the first try.
   const admin = createServiceClient();
   const { error: createError } = await admin.auth.admin.createUser({
@@ -83,7 +64,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 3) Sign in to get a session. Same pendingCookies pattern as verify-otp so
+  // 2) Sign in to get a session. Same pendingCookies pattern as verify-otp so
   //    middleware sees the auth cookies on the very next request.
   const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
   const supabase = createServerClient(
