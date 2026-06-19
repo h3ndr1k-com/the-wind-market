@@ -81,6 +81,21 @@ function firstSaturdayOfMonth(year: number, monthIndex: number): Date {
   return d;
 }
 
+// Every Saturday inside (year, monthIndex), on or after `today`, within the
+// flight horizon. Mirrors scoring.ts `saturdayWindowsInMonth` so the leaderboard
+// reads (which pick the cheapest of these weeks) hit the warmed L2 entries
+// instead of cascading to live Duffel. Returns first-Saturday first.
+function saturdaysOfMonth(year: number, monthIndex: number, today: Date): Date[] {
+  const out: Date[] = [];
+  const d = firstSaturdayOfMonth(year, monthIndex);
+  while (d.getUTCMonth() === monthIndex) {
+    const daysOut = (d.getTime() - today.getTime()) / 86_400_000;
+    if (d >= today && daysOut <= MAX_ADVANCE_DAYS) out.push(new Date(d));
+    d.setUTCDate(d.getUTCDate() + 7);
+  }
+  return out;
+}
+
 // Identify the spot's peak month from climatology arrays. Prefers
 // kiteableHoursByMonth (5-yr scrape, more discriminating signal) and falls back
 // to meanWindKtsByMonth. Returns null when neither field is present, in which
@@ -127,19 +142,21 @@ function tripWindowsForSpot(
     returnDate: formatYmd(addDays(today, 37)),
   });
 
-  // Z — peak-season window.
+  // Z — peak-season windows. Warm EVERY Saturday of the peak month (not just
+  // the first) so the /deals flex grid, which now prices all of them and shows
+  // the cheapest/best-ROI week, reads warm L2 for whichever week it picks.
   const peak = peakMonthForSpot(spot);
   const currentMonth = today.getUTCMonth() + 1;
   if (peak && peak !== currentMonth) {
     // Pick the next future occurrence of the peak month (this year or next).
     let year = today.getUTCFullYear();
     if (peak <= currentMonth) year += 1;
-    const depart = firstSaturdayOfMonth(year, peak - 1);
-    const ret = addDays(depart, 7);
-    windows.push({
-      depart: formatYmd(depart),
-      returnDate: formatYmd(ret),
-    });
+    for (const depart of saturdaysOfMonth(year, peak - 1, today)) {
+      windows.push({
+        depart: formatYmd(depart),
+        returnDate: formatYmd(addDays(depart, 7)),
+      });
+    }
   }
 
   return windows;

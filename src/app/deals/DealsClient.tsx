@@ -11,6 +11,7 @@ import {
   kiteableHoursPct,
   findSpotsBestMonths,
   enumerateMonthOptionsForSpot,
+  saturdayWindowsInMonth,
   isPlausibleKiteableHours,
   MIN_CLIMATOLOGY_HOURS_PER_DAY,
   type SpotBestMonth,
@@ -591,20 +592,49 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return m;
   }, [flexSpotMonths]);
 
-  // Resolver: per-destination dates in flex, global fallback in fixed.
-  // EVERY consumer of "what depart/return to use for this destination"
-  // must go through here — otherwise the priceRoutes batch and the card
-  // lookup diverge, the routeKey mismatches, and the card silently
-  // double-fetches under a stale key. (Took an evening to track that
-  // exact failure mode the first time around.)
-  const windowForDestination = useCallback(
-    (destId: string): { depart: string; returnDate: string } => {
-      const w = flexWindowByDestination.get(destId);
-      if (w) return { depart: w.depart, returnDate: w.returnDate };
-      return { depart: effectiveDepart, returnDate: effectiveReturn };
-    },
-    [flexWindowByDestination, effectiveDepart, effectiveReturn],
-  );
+  // Per-destination CANDIDATE weeks: every Saturday inside the cluster's peak
+  // month (typically 4-5), not just the first. The leaderboard prices all of
+  // them and displays the best-ROI week (see bestWindowByDestination below) so
+  // dates vary per destination instead of all clustering on first-Saturday.
+  // hoursPerDay is the peak-MONTH climatology, identical across that month's
+  // weeks — so ROI ranking within a destination collapses to cheapest flight,
+  // exactly the "better deal" intent. departISO[0] equals flexWindowByDestination's
+  // first-Saturday, which the warm-prices cron pre-caches → instant fallback.
+  const candidateWindowsByDestination = useMemo(() => {
+    const m = new Map<
+      string,
+      Array<{ depart: string; returnDate: string; hoursPerDay: number }>
+    >();
+    if (!flexSpotMonths) return m;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    for (const entry of flexSpotMonths) {
+      const destId = entry.spot.destinationId ?? entry.spot.id;
+      if (m.has(destId)) continue;
+      const weeks = saturdayWindowsInMonth(
+        entry.year,
+        entry.monthIdx,
+        flexTripLen,
+        today,
+      );
+      const windows =
+        weeks.length > 0
+          ? weeks.map((w) => ({
+              depart: w.departISO,
+              returnDate: w.returnISO,
+              hoursPerDay: entry.hoursPerDay,
+            }))
+          : [
+              {
+                depart: entry.departISO,
+                returnDate: entry.returnISO,
+                hoursPerDay: entry.hoursPerDay,
+              },
+            ];
+      m.set(destId, windows);
+    }
+    return m;
+  }, [flexSpotMonths, flexTripLen]);
 
   const liveCandidates = useMemo(() => {
     const filtered = filteredSpots;
@@ -830,6 +860,74 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // 429s. State + effect breaks the sortedSpots ↔ liftedPrices TDZ cycle.
   const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
   const { prices: liftedPrices, loading: pricesLoading } = useFlightPricesBatch(priceRoutes);
+
+  // destinationId → representative (commercial-hub) IATA. Built once from the
+  // pre-filter spot set so the routeKey lookups below resolve even before the
+  // sort/filter pipeline runs.
+  const airportByDestination = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const c of aggregateSpotsByDestination(activeSpots)) {
+      m.set(c.destination.id, representativeAirport(c.destination));
+    }
+    return m;
+  }, [activeSpots]);
+
+  // The deal pick: among a destination's candidate weeks, choose the one with
+  // the best wind-hours-per-dollar (ROI). Within a single peak month every
+  // week shares the same climatology hours, so this resolves to the cheapest
+  // flight — which is the "base it on the better flight deal" behavior. Falls
+  // back to the canonical first-Saturday window (flexWindowByDestination) until
+  // that destination has at least one priced candidate, so cards never render
+  // dateless while the batch streams in.
+  const bestWindowByDestination = useMemo(() => {
+    const m = new Map<string, { depart: string; returnDate: string }>();
+    if (!origin) return m;
+    for (const [destId, candidates] of candidateWindowsByDestination) {
+      const airport = airportByDestination.get(destId);
+      if (!airport) continue;
+      let bestRoi = -Infinity;
+      let best: { depart: string; returnDate: string } | null = null;
+      for (const c of candidates) {
+        const fp = liftedPrices.get(
+          routeKey({
+            origin,
+            destination: airport,
+            depart: c.depart,
+            returnDate: c.returnDate,
+          }),
+        );
+        const amount = fp ? parseFloat(fp.amount) : NaN;
+        if (!Number.isFinite(amount) || amount <= 0) continue;
+        const roi = c.hoursPerDay / amount;
+        if (roi > bestRoi) {
+          bestRoi = roi;
+          best = { depart: c.depart, returnDate: c.returnDate };
+        }
+      }
+      if (best) m.set(destId, best);
+    }
+    return m;
+  }, [candidateWindowsByDestination, airportByDestination, liftedPrices, origin]);
+
+  // Resolver: per-destination dates in flex, global fallback in fixed.
+  // EVERY consumer of "what depart/return to use for this destination"
+  // must go through here — otherwise the priceRoutes batch and the card
+  // lookup diverge, the routeKey mismatches, and the card silently
+  // double-fetches under a stale key. (Took an evening to track that
+  // exact failure mode the first time around.)
+  //   1. best-ROI priced candidate week (once prices land),
+  //   2. canonical first-Saturday window (warm-cached fallback),
+  //   3. global trip window (fixed-date mode / bare URL).
+  const windowForDestination = useCallback(
+    (destId: string): { depart: string; returnDate: string } => {
+      const best = bestWindowByDestination.get(destId);
+      if (best) return best;
+      const w = flexWindowByDestination.get(destId);
+      if (w) return { depart: w.depart, returnDate: w.returnDate };
+      return { depart: effectiveDepart, returnDate: effectiveReturn };
+    },
+    [bestWindowByDestination, flexWindowByDestination, effectiveDepart, effectiveReturn],
+  );
 
   // PriceRegistry subscription: per-card useFlightPrice calls (in DestinationCard)
   // broadcast their resolved prices here, giving the parent visibility into
@@ -1305,16 +1403,36 @@ function DealsClientInner({ spots }: DealsClientProps) {
       const BATCH_FLOOR = 30;
       next = sortedDestinations
         .slice(0, Math.max(visibleCount, BATCH_FLOOR))
-        .map((r) => {
-          const w = windowForDestination(r.destination.id);
-          return {
-            origin,
-            destination: representativeAirport(r.destination),
-            depart: w.depart,
-            returnDate: w.returnDate,
-          };
+        .flatMap((r) => {
+          const destination = representativeAirport(r.destination);
+          // Flex mode: fan out every candidate week so the batch prices them
+          // all and bestWindowByDestination can pick the cheapest/best-ROI.
+          // The candidate set is price-INDEPENDENT (peak-month Saturdays), so
+          // the route list stays stable as prices stream in — no refetch loop.
+          // Fixed mode (no candidates): the single global trip window.
+          const candidates = candidateWindowsByDestination.get(r.destination.id);
+          if (candidates && candidates.length > 0) {
+            return candidates.map((c) => ({
+              origin,
+              destination,
+              depart: c.depart,
+              returnDate: c.returnDate,
+            }));
+          }
+          return [
+            {
+              origin,
+              destination,
+              depart: effectiveDepart,
+              returnDate: effectiveReturn,
+            },
+          ];
         })
-        .sort((a, b) => a.destination.localeCompare(b.destination));
+        .sort(
+          (a, b) =>
+            a.destination.localeCompare(b.destination) ||
+            a.depart.localeCompare(b.depart),
+        );
     }
 
     setPriceRoutes((prev) => {
@@ -1336,7 +1454,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
   }, [
     sortedDestinations,
     origin,
-    windowForDestination,
+    candidateWindowsByDestination,
+    effectiveDepart,
+    effectiveReturn,
     visibleCount,
     isSingleSpotFlex,
     singleSpotForFlex,
