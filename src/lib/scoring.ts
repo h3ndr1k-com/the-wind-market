@@ -656,6 +656,58 @@ export function enumerateWeeklyWindowsForSpot(
   return out.sort((a, b) => b.hoursPerDay - a.hoursPerDay);
 }
 
+export interface MonthWeekWindow {
+  departISO: string; // Saturday, e.g. "2026-07-04"
+  returnISO: string; // departISO + tripLenDays
+  daysAhead: number; // days from today to depart
+}
+
+/**
+ * Every Saturday-start trip window inside one calendar month, on or after
+ * today and inside the flight-pricing horizon. Used by flex-mode /deals to
+ * give each destination several candidate weeks within its peak month —
+ * the leaderboard prices all of them and displays the cheapest (best ROI)
+ * instead of always pinning to the first Saturday.
+ *
+ * Element 0 is always the first qualifying Saturday — identical to
+ * `firstSaturdayOnOrAfter`, so it lines up with the warm-prices cron's
+ * pre-cached window and serves as the instant fallback before live prices
+ * resolve. Construction mirrors `firstSaturdayOnOrAfter` (local-time
+ * `new Date(year, monthIdx, …)`) so the ISO strings match byte-for-byte and
+ * the L2 cache key never drifts.
+ */
+export function saturdayWindowsInMonth(
+  year: number,
+  monthIdx: number,
+  tripLenDays: number,
+  today: Date = new Date(),
+): MonthWeekWindow[] {
+  const base = new Date(today);
+  base.setHours(0, 0, 0, 0);
+
+  const d = new Date(year, monthIdx, 1);
+  d.setHours(0, 0, 0, 0);
+  const offset = (6 - d.getDay() + 7) % 7; // first Saturday
+  d.setDate(1 + offset);
+
+  const out: MonthWeekWindow[] = [];
+  for (; d.getMonth() === monthIdx; d.setDate(d.getDate() + 7)) {
+    if (d < base) continue; // never surface a departure in the past
+    const daysAhead = Math.round(
+      (d.getTime() - base.getTime()) / (1000 * 60 * 60 * 24),
+    );
+    if (daysAhead > FLIGHT_API_MAX_ADVANCE_DAYS) break;
+    const ret = new Date(d);
+    ret.setDate(ret.getDate() + tripLenDays);
+    out.push({
+      departISO: d.toISOString().slice(0, 10),
+      returnISO: ret.toISOString().slice(0, 10),
+      daysAhead,
+    });
+  }
+  return out;
+}
+
 /**
  * Per-spot "best month" within a forward-looking horizon. For flex search:
  * instead of pinning every spot to the same week, scan each spot's
