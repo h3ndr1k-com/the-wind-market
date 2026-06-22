@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import type { FlightPrice, KiteSpot } from "@/types";
 import {
-  calculateRoiScore,
-  calculateWindValueScore,
+  calculateWindDealScore,
   kiteableHoursPct,
 } from "@/lib/scoring";
 import { degreesToCardinal } from "@/lib/utils";
@@ -157,20 +156,17 @@ export function DestinationCard({
   // aren't degraded — only round at the rendering site.
   const ridePctDisplay = ridePct.toFixed(1);
 
-  const roiScore = calculateRoiScore({
-    ridingTimePct: ridePct,
+  // Honest wind-deal rating shown on the card. Same function the /deals sort
+  // ranks on (sortValue), so the displayed star and the list position stay in
+  // sync. Wind-only when price hasn't loaded; a below-typical price is folded
+  // into the displayed star via discountPct.
+  const windDealScore = calculateWindDealScore({
+    ridePct,
     flightCost: price ? parseFloat(price.amount) : null,
+    discountPct: price?.discountPct ?? 0,
   });
-  const windOnlyScore = calculateWindValueScore({
-    avgWindKts: best.avgWindSpeedKts,
-    rideableHoursPct: ridePct,
-    kiteableDaysPct: best.kiteableDaysPct,
-  });
-  const hasPrice = roiScore.raw != null;
-  const windValueScore = hasPrice
-    ? roiScore
-    : { raw: null as number | null, stars: windOnlyScore.stars };
-  const isEpic = windValueScore.stars >= 4.5;
+  const windValueStars = windDealScore.displayStars;
+  const isEpic = windValueStars >= 4.5;
 
   if (maxPriceUsd != null && origin) {
     if (unavailable) return null;
@@ -231,10 +227,17 @@ export function DestinationCard({
   // exact origin/destination/dates they asked about. Without this, the
   // /deals card was the one consumer of the unavailable-price contract
   // that never wired the CTA, while spot-detail and roi-leaderboard did.
-  const skyscannerHref = origin && depart
+  // Once we know the origin, always offer a Skyscanner link — even with no
+  // trip dates. /deals has no date picker, so depart is only ever set when the
+  // user arrived via search; without this, a dateless visitor (incl. a
+  // geolocated origin) saw a dead "—" and no way to book. Dates refine the URL
+  // when present; otherwise we link the bare origin→destination route.
+  const skyscannerHref = origin
     ? (() => {
+        const route = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${commercialAirport.toLowerCase()}`;
+        if (!depart) return `${route}/`;
         const fmt = (d: string) => d.slice(2).replace(/-/g, ""); // "2026-06-01" → "260601"
-        const base = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${commercialAirport.toLowerCase()}/${fmt(depart)}`;
+        const base = `${route}/${fmt(depart)}`;
         return returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
       })()
     : null;
@@ -325,12 +328,12 @@ export function DestinationCard({
                   Wind Value
                 </span>
                 <div className="sm:mb-1">
-                  <StarRating score={windValueScore.stars} size="md" />
+                  <StarRating score={windValueStars} size="md" />
                 </div>
               </div>
               <div className="flex items-baseline gap-1 shrink-0">
                 <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
-                  {windValueScore.stars.toFixed(1)}
+                  {windValueStars.toFixed(1)}
                 </span>
                 <span className="hidden sm:inline text-[10px] text-on-surface-variant">
                   / 5

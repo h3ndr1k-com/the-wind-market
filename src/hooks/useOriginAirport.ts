@@ -2,11 +2,18 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useGeolocation } from "./useGeolocation";
+import { findNearestAirport, haversineDistance } from "@/lib/utils";
 
 const STORAGE_KEY = "kite_origin_airport";
 const LEGACY_CLEARED_KEY = "kite_origin_airport_cleared";
+const GEO_ATTEMPTED_KEY = "kite_geo_origin_attempted";
 const PARAM_KEY = "origin";
 const IATA_RE = /^[A-Z]{2,3}$/;
+// Don't auto-pick an airport that's absurdly far from the user — the hub list
+// is sparse, so a user in a gap could otherwise be assigned a hub 1000s of km
+// away. Beyond this, leave origin empty so they choose manually.
+const GEO_MAX_KM = 1500;
 
 function readLocalStorage(): string {
   if (typeof window === "undefined") return "";
@@ -35,6 +42,7 @@ export function useOriginAirport(): {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const { location, requestLocation } = useGeolocation();
   const [mounted, setMounted] = useState(false);
   const [origin, setOriginState] = useState("");
 
@@ -52,12 +60,38 @@ export function useOriginAirport(): {
         localStorage.setItem(STORAGE_KEY, urlParam);
       } catch {}
     } else {
-      setOriginState(readLocalStorage());
+      const stored = readLocalStorage();
+      setOriginState(stored);
+      // No airport anywhere → try geolocation as the fallback. Once per session
+      // (the flag survives a denial so we don't re-prompt on every navigation).
+      if (!stored) {
+        let attempted = false;
+        try {
+          attempted = sessionStorage.getItem(GEO_ATTEMPTED_KEY) === "1";
+          if (!attempted) sessionStorage.setItem(GEO_ATTEMPTED_KEY, "1");
+        } catch {}
+        if (!attempted) requestLocation();
+      }
     }
 
     setMounted(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Geolocation resolved and we still have no origin → derive the nearest hub
+  // and adopt it (persisted so it sticks across pages and survives reloads).
+  // Guarded by GEO_MAX_KM so a user in a coverage gap isn't handed a far hub.
+  useEffect(() => {
+    if (!mounted || origin || !location) return;
+    const airport = findNearestAirport(location.lat, location.lon);
+    const dist = haversineDistance(location.lat, location.lon, airport.lat, airport.lon);
+    if (dist <= GEO_MAX_KM && IATA_RE.test(airport.code)) {
+      setOriginState(airport.code);
+      try {
+        localStorage.setItem(STORAGE_KEY, airport.code);
+      } catch {}
+    }
+  }, [mounted, origin, location]);
 
   const setOrigin = useCallback(
     (iata: string) => {
