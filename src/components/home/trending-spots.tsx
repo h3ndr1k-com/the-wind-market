@@ -159,9 +159,13 @@ interface TrendingCardProps {
   flightSearchUrl?: string | null;
   // When false (no origin resolved), the card hides the price chip entirely.
   pricingEnabled: boolean;
+  // Other spots in the same destination cluster (e.g. Boca Grandi alongside
+  // Fisherman's Hut for Aruba). Listed on the card so one card covers the
+  // whole place instead of one card per spot.
+  siblings: string[];
 }
 
-function TrendingCard({ ranked, index, score, price, flightSearchUrl, pricingEnabled }: TrendingCardProps) {
+function TrendingCard({ ranked, index, score, price, flightSearchUrl, pricingEnabled, siblings }: TrendingCardProps) {
   const skillLabel = getSkillLabel(ranked);
 
   // Average gust across the same forecast window as avgWindSpeedKts. We show
@@ -228,6 +232,11 @@ function TrendingCard({ ranked, index, score, price, flightSearchUrl, pricingEna
           <h4 className="text-2xl font-headline font-bold tracking-tight line-clamp-2 min-h-[4rem]">
             {ranked.spot.name}
           </h4>
+          {siblings.length > 0 && (
+            <div className="text-[11px] text-primary font-medium mt-1">
+              + {siblings.length === 1 ? siblings[0] : `${siblings.length} more spots`}
+            </div>
+          )}
           <div className="text-[10px] text-on-surface-variant uppercase tracking-widest mt-1">
             Water:{" "}
             {ranked.spot.conditions
@@ -346,7 +355,7 @@ export function TrendingSpots({
   // across the app — windy + cheap = 5★, less windy + cheap = 4★ — and sort by
   // it. Re-orders as prices arrive (two-phase, like the wind data itself).
   const ranked = useMemo(() => {
-    return eligible
+    const scored = eligible
       .map((r) => {
         const price = pricingEnabled
           ? prices.get(
@@ -386,6 +395,26 @@ export function TrendingSpots({
         if (aPriced !== bPriced) return bPriced - aPriced;
         return b.score - a.score;
       });
+
+    // Collapse to one card per destination cluster (destinationId — the same
+    // grouping /deals uses, e.g. Aruba's Fisherman's Hut + Boca Grandi). The
+    // best-scoring spot is the headline; the rest of the cluster ride along as
+    // `siblings` so the row shows one Aruba card listing both spots instead of
+    // two near-identical cards (same country, same flight). Falls back to
+    // spot.id when a spot has no cluster, so unclustered spots stay distinct.
+    const byDest = new Map<string, number>();
+    const out: Array<(typeof scored)[number] & { siblings: string[] }> = [];
+    for (const e of scored) {
+      const key = e.ranked.spot.destinationId ?? e.ranked.spot.id;
+      const at = byDest.get(key);
+      if (at === undefined) {
+        byDest.set(key, out.length);
+        out.push({ ...e, siblings: [] });
+      } else {
+        out[at].siblings.push(e.ranked.spot.name);
+      }
+    }
+    return out;
   }, [eligible, prices, pricingEnabled, priceOrigin, depart, returnDate]);
 
   // Hold the row on a skeleton until BOTH wind (the `loading` prop) and, when
@@ -458,15 +487,16 @@ export function TrendingSpots({
             No spots at 15+ kts right now. Check back in a few hours.
           </div>
         ) : (
-          ranked.map(({ ranked: r, price, score, flightSearchUrl }, i) => (
+          ranked.map(({ ranked: r, price, score, flightSearchUrl, siblings }, i) => (
             <TrendingCard
-              key={r.spot.id}
+              key={r.spot.destinationId ?? r.spot.id}
               ranked={r}
               index={i}
               score={score}
               price={price}
               flightSearchUrl={flightSearchUrl}
               pricingEnabled={pricingEnabled}
+              siblings={siblings}
             />
           ))
         )}
