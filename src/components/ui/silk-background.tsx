@@ -25,6 +25,14 @@ export function SilkBackground({
     const parent = canvas.parentElement;
     if (!parent) return;
 
+    // Per-pixel noise recomputed every frame is a heavy main-thread loop. Skip
+    // the animation loop for users who asked for reduced motion (and on devices
+    // that honor it) — render a single static frame instead. Accessibility win
+    // and a battery/jank win on low-end mobile.
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
     let time = 0;
     const speed = 0.02;
     const scale = 2;
@@ -118,7 +126,7 @@ export function SilkBackground({
       ctx.fillRect(0, 0, w, h);
 
       time += 1;
-      rafRef.current = requestAnimationFrame(animate);
+      if (!reducedMotion) rafRef.current = requestAnimationFrame(animate);
     };
 
     animate();

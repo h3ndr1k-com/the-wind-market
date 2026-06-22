@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { getLocationBySlug, getSpotsByLocationSlug } from "@/lib/locations-data-helpers";
 import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { LocationDetail } from "@/components/locations/location-detail";
+import { JsonLd } from "@/components/seo/json-ld";
+import { locationSchema } from "@/lib/seo";
 
 // Render on-demand (ISR); forecasts read from the prewarmed cache only.
 // See spots/[id]/page.tsx for rationale (build-time Open-Meteo 429 storm).
@@ -45,10 +47,13 @@ export default async function LocationPage({
   const forecasts = await fetchCachedWindForecasts(spots);
 
   return (
-    <LocationDetail
-      location={location}
-      spots={spots}
-      forecasts={Object.fromEntries(forecasts)}
-    />
+    <>
+      <JsonLd data={locationSchema(location)} />
+      <LocationDetail
+        location={location}
+        spots={spots}
+        forecasts={Object.fromEntries(forecasts)}
+      />
+    </>
   );
 }
