@@ -1,2042 +1,1872 @@
 {
   "aceh": {
-    "url": "/images/spots/aceh.jpg",
     "source": "notion-cover",
-    "title": "aceh"
+    "title": "aceh",
+    "url": "/images/spots/aceh.jpg"
   },
   "adicora": {
-    "url": "/images/spots/adicora.jpg",
     "source": "notion-cover",
-    "title": "adicora"
+    "title": "adicora",
+    "url": "/images/spots/adicora.jpg"
   },
   "akrogen": {
-    "url": "/images/spots/akrogen.jpg",
     "source": "notion-cover",
-    "title": "akrogen"
+    "title": "akrogen",
+    "url": "/images/spots/akrogen.jpg"
   },
   "akyarlar": {
-    "url": "/images/spots/akyarlar.jpg",
     "source": "notion-cover",
-    "title": "akyarlar"
+    "title": "akyarlar",
+    "url": "/images/spots/akyarlar.jpg"
   },
   "al-wakrah": {
-    "url": "/images/spots/al-wakrah.jpg",
-    "source": "notion-cover",
-    "title": "al-wakrah"
+    "source": "wikimedia",
+    "title": "Al Wakrah, Qatar",
+    "url": "/images/spots/al-wakrah.jpg"
   },
   "alacati": {
-    "url": "/images/spots/alacati.jpg",
     "source": "notion-cover",
-    "title": "alacati"
+    "title": "alacati",
+    "url": "/images/spots/alacati.jpg"
   },
   "ambergris-caye": {
-    "url": "/images/spots/ambergris-caye.jpg",
     "source": "notion-cover",
-    "title": "ambergris-caye"
+    "title": "ambergris-caye",
+    "url": "/images/spots/ambergris-caye.jpg"
   },
   "amwaj-yatch-club": {
-    "url": "/images/spots/amwaj-yatch-club.jpg",
     "source": "notion-cover",
-    "title": "amwaj-yatch-club"
+    "title": "amwaj-yatch-club",
+    "url": "/images/spots/amwaj-yatch-club.jpg"
   },
   "anakao": {
-    "url": "/images/spots/anakao.jpg",
     "source": "notion-cover",
-    "title": "anakao"
+    "title": "anakao",
+    "url": "/images/spots/anakao.jpg"
   },
   "antigua": {
-    "url": "/images/spots/antigua.jpg",
     "source": "notion-cover",
-    "title": "antigua"
+    "title": "antigua",
+    "url": "/images/spots/antigua.jpg"
   },
   "antofagasta-la-riconada": {
-    "url": "/images/spots/antofagasta-la-riconada.jpg",
     "source": "notion-cover",
-    "title": "antofagasta-la-riconada"
+    "title": "antofagasta-la-riconada",
+    "url": "/images/spots/antofagasta-la-riconada.jpg"
   },
   "apani-punta-pene": {
-    "url": "/images/spots/apani-punta-pene.jpg",
     "source": "notion-cover",
-    "title": "apani-punta-pene"
+    "title": "apani-punta-pene",
+    "url": "/images/spots/apani-punta-pene.jpg"
   },
   "aqtau-kust": {
-    "url": "/images/spots/aqtau-kust.jpg",
     "source": "notion-cover",
-    "title": "aqtau-kust"
+    "title": "aqtau-kust",
+    "url": "/images/spots/aqtau-kust.jpg"
   },
   "araneb-island": {
-    "url": "/images/spots/araneb-island.jpg",
     "source": "notion-cover",
-    "title": "araneb-island"
+    "title": "araneb-island",
+    "url": "/images/spots/araneb-island.jpg"
   },
   "arillas-beach-corfu": {
-    "url": "/images/spots/arillas-beach-corfu.jpg",
     "source": "notion-cover",
-    "title": "arillas-beach-corfu"
+    "title": "arillas-beach-corfu",
+    "url": "/images/spots/arillas-beach-corfu.jpg"
   },
   "arugam-point": {
-    "url": "/images/spots/arugam-point.jpg",
     "source": "notion-cover",
-    "title": "arugam-point"
-  },
-  "asylah": {
-    "url": "/images/spots/asylah.jpg",
-    "source": "notion-cover",
-    "title": "asylah"
-  },
-  "athaiba": {
-    "url": "/images/spots/athaiba.jpg",
-    "source": "notion-cover",
-    "title": "athaiba"
+    "title": "arugam-point",
+    "url": "/images/spots/arugam-point.jpg"
   },
   "atlantis": {
-    "url": "/images/spots/atlantis.jpg",
     "source": "notion-image-property",
-    "title": "atlantis"
+    "title": "atlantis",
+    "url": "/images/spots/atlantis.jpg"
   },
   "auckland-glendowie-sandspit": {
-    "url": "/images/spots/auckland-glendowie-sandspit.jpg",
     "source": "notion-cover",
-    "title": "auckland-glendowie-sandspit"
+    "title": "auckland-glendowie-sandspit",
+    "url": "/images/spots/auckland-glendowie-sandspit.webp"
   },
   "bac-binh": {
-    "url": "/images/spots/bac-binh.jpg",
     "source": "notion-cover",
-    "title": "bac-binh"
+    "title": "bac-binh",
+    "url": "/images/spots/bac-binh.jpg"
   },
   "bagasbas-beach": {
-    "url": "/images/spots/bagasbas-beach.jpg",
     "source": "notion-cover",
-    "title": "bagasbas-beach"
+    "title": "bagasbas-beach",
+    "url": "/images/spots/bagasbas-beach.jpg"
   },
   "bahia-inglesa": {
-    "url": "/images/spots/bahia-inglesa.jpg",
     "source": "notion-cover",
-    "title": "bahia-inglesa"
+    "title": "bahia-inglesa",
+    "url": "/images/spots/bahia-inglesa.jpg"
   },
   "bahia-salinas": {
-    "url": "/images/spots/bahia-salinas.jpg",
     "source": "notion-cover",
-    "title": "bahia-salinas"
+    "title": "bahia-salinas",
+    "url": "/images/spots/bahia-salinas.jpg"
   },
   "bali-sanur": {
-    "url": "/images/spots/bali-sanur.jpg",
     "source": "notion-cover",
-    "title": "bali-sanur"
+    "title": "bali-sanur",
+    "url": "/images/spots/bali-sanur.jpg"
   },
   "bamfield-bc": {
-    "url": "/images/spots/bamfield-bc.jpg",
     "source": "notion-cover",
-    "title": "bamfield-bc"
-  },
-  "barcelona": {
-    "url": "/images/spots/barcelona.jpg",
-    "source": "notion-cover",
-    "title": "barcelona"
+    "title": "bamfield-bc",
+    "url": "/images/spots/bamfield-bc.jpg"
   },
   "barkers-beach": {
-    "url": "/images/spots/barkers-beach.jpg",
     "source": "notion-cover",
-    "title": "barkers-beach"
+    "title": "barkers-beach",
+    "url": "/images/spots/barkers-beach.jpg"
   },
   "barra-da-tijuca-rio-de-janeiro": {
-    "url": "/images/spots/barra-da-tijuca-rio-de-janeiro.jpg",
     "source": "notion-cover",
-    "title": "barra-da-tijuca-rio-de-janeiro"
+    "title": "barra-da-tijuca-rio-de-janeiro",
+    "url": "/images/spots/barra-da-tijuca-rio-de-janeiro.jpg"
   },
   "bassin-d-arcachon": {
-    "url": "/images/spots/bassin-d-arcachon.jpg",
     "source": "notion-cover",
-    "title": "bassin-d-arcachon"
+    "title": "bassin-d-arcachon",
+    "url": "/images/spots/bassin-d-arcachon.png"
   },
   "bassin-de-chambly-qc": {
-    "url": "/images/spots/bassin-de-chambly-qc.jpg",
     "source": "notion-cover",
-    "title": "bassin-de-chambly-qc"
+    "title": "bassin-de-chambly-qc",
+    "url": "/images/spots/bassin-de-chambly-qc.jpg"
   },
   "bat-galim": {
-    "url": "/images/spots/bat-galim.jpg",
     "source": "notion-cover",
-    "title": "bat-galim"
+    "title": "bat-galim",
+    "url": "/images/spots/bat-galim.jpg"
   },
   "batroun": {
-    "url": "/images/spots/batroun.jpg",
     "source": "notion-image-property",
-    "title": "batroun"
+    "title": "batroun",
+    "url": "/images/spots/batroun.jpg"
   },
   "bazaruto": {
-    "url": "/images/spots/bazaruto.jpg",
     "source": "notion-cover",
-    "title": "bazaruto"
+    "title": "bazaruto",
+    "url": "/images/spots/bazaruto.jpg"
   },
   "beit-yanay": {
-    "url": "/images/spots/beit-yanay.jpg",
     "source": "notion-cover",
-    "title": "beit-yanay"
-  },
-  "beit-yannai": {
-    "url": "/images/spots/beit-yannai.jpg",
-    "source": "notion-cover",
-    "title": "beit-yannai"
+    "title": "beit-yanay",
+    "url": "/images/spots/beit-yanay.jpg"
   },
   "bentota-beach": {
-    "url": "/images/spots/bentota-beach.jpg",
     "source": "notion-cover",
-    "title": "bentota-beach"
+    "title": "bentota-beach",
+    "url": "/images/spots/bentota-beach.jpg"
   },
   "bequia": {
-    "url": "/images/spots/bequia.jpg",
     "source": "notion-cover",
-    "title": "bequia"
+    "title": "bequia",
+    "url": "/images/spots/bequia.jpg"
   },
   "biarritz": {
-    "url": "/images/spots/biarritz.jpg",
     "source": "notion-cover",
-    "title": "biarritz"
-  },
-  "binhai": {
-    "url": "/images/spots/binhai.jpg",
-    "source": "notion-cover",
-    "title": "binhai"
+    "title": "biarritz",
+    "url": "/images/spots/biarritz.jpg"
   },
   "bitez": {
-    "url": "/images/spots/bitez.jpg",
     "source": "notion-cover",
-    "title": "bitez"
+    "title": "bitez",
+    "url": "/images/spots/bitez.jpg"
   },
   "boca-grandi": {
-    "url": "/images/spots/boca-grandi.jpg",
     "source": "notion-cover",
-    "title": "boca-grandi"
+    "title": "boca-grandi",
+    "url": "/images/spots/boca-grandi.png"
   },
   "bodufinolhu": {
-    "url": "/images/spots/bodufinolhu.jpg",
     "source": "notion-cover",
-    "title": "bodufinolhu"
+    "title": "bodufinolhu",
+    "url": "/images/spots/bodufinolhu.jpg"
   },
   "boracay-bulabog-beach": {
-    "url": "/images/spots/boracay-bulabog-beach.jpg",
     "source": "notion-cover",
-    "title": "boracay-bulabog-beach"
+    "title": "boracay-bulabog-beach",
+    "url": "/images/spots/boracay-bulabog-beach.jpg"
   },
   "boracay-puka-beach": {
-    "url": "/images/spots/boracay-puka-beach.jpg",
     "source": "notion-cover",
-    "title": "boracay-puka-beach"
+    "title": "boracay-puka-beach",
+    "url": "/images/spots/boracay-puka-beach.jpg"
   },
   "boracay-tambisaan-beach-crocodile": {
-    "url": "/images/spots/boracay-tambisaan-beach-crocodile.jpg",
     "source": "notion-cover",
-    "title": "boracay-tambisaan-beach-crocodile"
-  },
-  "boracay-white-beach-willys-rock": {
-    "url": "/images/spots/boracay-white-beach-willys-rock.jpg",
-    "source": "notion-cover",
-    "title": "boracay-white-beach-willys-rock"
+    "title": "boracay-tambisaan-beach-crocodile",
+    "url": "/images/spots/boracay-tambisaan-beach-crocodile.jpg"
   },
   "boulogne-sur-mer": {
-    "url": "/images/spots/boulogne-sur-mer.jpg",
     "source": "notion-cover",
-    "title": "boulogne-sur-mer"
+    "title": "boulogne-sur-mer",
+    "url": "/images/spots/boulogne-sur-mer.jpg"
   },
   "brac-bol": {
-    "url": "/images/spots/brac-bol.jpg",
     "source": "notion-cover",
-    "title": "brac-bol"
+    "title": "brac-bol",
+    "url": "/images/spots/brac-bol.jpg"
   },
   "brisbane-brighton-kitebeach": {
-    "url": "/images/spots/brisbane-brighton-kitebeach.jpg",
     "source": "notion-cover",
-    "title": "brisbane-brighton-kitebeach"
+    "title": "brisbane-brighton-kitebeach",
+    "url": "/images/spots/brisbane-brighton-kitebeach.jpg"
   },
   "british-virgin-islands": {
-    "url": "/images/spots/british-virgin-islands.jpg",
     "source": "notion-cover",
-    "title": "british-virgin-islands"
+    "title": "british-virgin-islands",
+    "url": "/images/spots/british-virgin-islands.jpg"
   },
   "bucerias": {
-    "url": "/images/spots/bucerias.jpg",
     "source": "notion-cover",
-    "title": "bucerias"
+    "title": "bucerias",
+    "url": "/images/spots/bucerias.png"
   },
   "buzios": {
-    "url": "/images/spots/buzios.jpg",
     "source": "notion-cover",
-    "title": "buzios"
+    "title": "buzios",
+    "url": "/images/spots/buzios.jpg"
   },
   "byron-bay-belongil": {
-    "url": "/images/spots/byron-bay-belongil.jpg",
     "source": "notion-cover",
-    "title": "byron-bay-belongil"
+    "title": "byron-bay-belongil",
+    "url": "/images/spots/byron-bay-belongil.png"
   },
   "cabarete": {
-    "url": "/images/spots/cabarete.jpg",
     "source": "notion-cover",
-    "title": "cabarete"
+    "title": "cabarete",
+    "url": "/images/spots/cabarete.jpg"
   },
   "camber-sands": {
-    "url": "/images/spots/camber-sands.jpg",
     "source": "notion-cover",
-    "title": "camber-sands"
+    "title": "camber-sands",
+    "url": "/images/spots/camber-sands.jpg"
   },
   "campeche-florianopolis": {
-    "url": "/images/spots/campeche-florianopolis.jpg",
     "source": "notion-cover",
-    "title": "campeche-florianopolis"
+    "title": "campeche-florianopolis",
+    "url": "/images/spots/campeche-florianopolis.jpg"
   },
   "canary-islands-fuerteventura-rene-egli-school-and-coralejo": {
-    "url": "/images/spots/canary-islands-fuerteventura-rene-egli-school-and-coralejo.jpg",
     "source": "notion-cover",
-    "title": "canary-islands-fuerteventura-rene-egli-school-and-coralejo"
+    "title": "canary-islands-fuerteventura-rene-egli-school-and-coralejo",
+    "url": "/images/spots/canary-islands-fuerteventura-rene-egli-school-and-coralejo.jpg"
   },
   "canary-islands-gran-canaria-vargas": {
-    "url": "/images/spots/canary-islands-gran-canaria-vargas.jpg",
     "source": "notion-cover",
-    "title": "canary-islands-gran-canaria-vargas"
+    "title": "canary-islands-gran-canaria-vargas",
+    "url": "/images/spots/canary-islands-gran-canaria-vargas.jpg"
   },
   "cancun": {
-    "url": "/images/spots/cancun.jpg",
     "source": "notion-cover",
-    "title": "cancun"
+    "title": "cancun",
+    "url": "/images/spots/cancun.jpg"
   },
   "cap-chevalier": {
-    "url": "/images/spots/cap-chevalier.jpg",
     "source": "notion-cover",
-    "title": "cap-chevalier"
+    "title": "cap-chevalier",
+    "url": "/images/spots/cap-chevalier.jpg"
   },
   "cape-cod": {
-    "url": "/images/spots/cape-cod.jpg",
     "source": "notion-cover",
-    "title": "cape-cod"
+    "title": "cape-cod",
+    "url": "/images/spots/cape-cod.jpg"
   },
   "cape-hatteras": {
-    "url": "/images/spots/cape-hatteras.jpg",
     "source": "notion-cover",
-    "title": "cape-hatteras"
+    "title": "cape-hatteras",
+    "url": "/images/spots/cape-hatteras.jpg"
   },
   "cape-town": {
-    "url": "https://lh3.googleusercontent.com/p/AF1QipM1r-0HHBdXCQLYP9GgJR6IzMpzYCyfW9P_NOpO=w1920-h1080-k-no",
     "source": "google_maps",
-    "title": "Cape Town, South Africa"
+    "title": "Cape Town, South Africa",
+    "url": "https://lh3.googleusercontent.com/p/AF1QipM1r-0HHBdXCQLYP9GgJR6IzMpzYCyfW9P_NOpO=w1920-h1080-k-no"
   },
   "cape-verde-boa-vista": {
-    "url": "/images/spots/cape-verde-boa-vista.jpg",
     "source": "notion-cover",
-    "title": "cape-verde-boa-vista"
+    "title": "cape-verde-boa-vista",
+    "url": "/images/spots/cape-verde-boa-vista.jpg"
   },
   "cape-verde-sao-vicente": {
-    "url": "/images/spots/cape-verde-sao-vicente.jpg",
     "source": "notion-cover",
-    "title": "cape-verde-sao-vicente"
+    "title": "cape-verde-sao-vicente",
+    "url": "/images/spots/cape-verde-sao-vicente.jpg"
   },
   "capo-miseno": {
-    "url": "/images/spots/capo-miseno.jpg",
     "source": "notion-cover",
-    "title": "capo-miseno"
+    "title": "capo-miseno",
+    "url": "/images/spots/capo-miseno.jpg"
   },
   "carilo": {
-    "url": "/images/spots/carilo.jpg",
     "source": "notion-cover",
-    "title": "carilo"
+    "title": "carilo",
+    "url": "/images/spots/carilo.jpg"
   },
   "carnasa-island": {
-    "url": "/images/spots/carnasa-island.jpg",
     "source": "notion-cover",
-    "title": "carnasa-island"
+    "title": "carnasa-island",
+    "url": "/images/spots/carnasa-island.jpg"
   },
   "cattle-point-bc": {
-    "url": "/images/spots/cattle-point-bc.jpg",
     "source": "notion-cover",
-    "title": "cattle-point-bc"
+    "title": "cattle-point-bc",
+    "url": "/images/spots/cattle-point-bc.webp"
   },
   "cayo-guillermo": {
-    "url": "/images/spots/cayo-guillermo.jpg",
     "source": "notion-cover",
-    "title": "cayo-guillermo"
+    "title": "cayo-guillermo",
+    "url": "/images/spots/cayo-guillermo.jpg"
   },
   "cayo-santa-lucia": {
-    "url": "/images/spots/cayo-santa-lucia.jpg",
     "source": "notion-cover",
-    "title": "cayo-santa-lucia"
+    "title": "cayo-santa-lucia",
+    "url": "/images/spots/cayo-santa-lucia.jpg"
   },
   "cayo-santa-maria": {
-    "url": "/images/spots/cayo-santa-maria.jpg",
-    "source": "notion-cover",
-    "title": "cayo-santa-maria"
+    "source": "wikimedia",
+    "title": "Cayo Santa María",
+    "url": "/images/spots/cayo-santa-maria.jpg"
   },
   "cebu-philippines": {
-    "url": "/images/spots/cebu-philippines.jpg",
     "source": "notion-cover",
-    "title": "cebu-philippines"
+    "title": "cebu-philippines",
+    "url": "/images/spots/cebu-philippines.jpg"
   },
   "cesarea": {
-    "url": "/images/spots/cesarea.jpg",
     "source": "notion-cover",
-    "title": "cesarea"
+    "title": "cesarea",
+    "url": "/images/spots/cesarea.jpg"
   },
   "cesme": {
-    "url": "/images/spots/cesme.jpg",
     "source": "notion-cover",
-    "title": "cesme"
+    "title": "cesme",
+    "url": "/images/spots/cesme.jpg"
   },
   "chaguaramas-trinidad": {
-    "url": "/images/spots/chaguaramas-trinidad.jpg",
     "source": "notion-cover",
-    "title": "chaguaramas-trinidad"
+    "title": "chaguaramas-trinidad",
+    "url": "/images/spots/chaguaramas-trinidad.jpg"
   },
   "che-shale": {
-    "url": "/images/spots/che-shale.jpg",
     "source": "notion-cover",
-    "title": "che-shale"
+    "title": "che-shale",
+    "url": "/images/spots/che-shale.jpg"
   },
   "cherating": {
-    "url": "/images/spots/cherating.jpg",
     "source": "notion-cover",
-    "title": "cherating"
+    "title": "cherating",
+    "url": "/images/spots/cherating.jpg"
   },
   "cheung-sha-beach": {
-    "url": "/images/spots/cheung-sha-beach.jpg",
     "source": "notion-cover",
-    "title": "cheung-sha-beach"
+    "title": "cheung-sha-beach",
+    "url": "/images/spots/cheung-sha-beach.gif"
   },
   "chicago": {
-    "url": "/images/spots/chicago.jpg",
     "source": "notion-cover",
-    "title": "chicago"
+    "title": "chicago",
+    "url": "/images/spots/chicago.jpg"
   },
   "chin-sui": {
-    "url": "/images/spots/chin-sui.jpg",
     "source": "notion-cover",
-    "title": "chin-sui"
+    "title": "chin-sui",
+    "url": "/images/spots/chin-sui.jpg"
   },
   "christchurch-kairaki-beach": {
-    "url": "/images/spots/christchurch-kairaki-beach.jpg",
     "source": "notion-cover",
-    "title": "christchurch-kairaki-beach"
+    "title": "christchurch-kairaki-beach",
+    "url": "/images/spots/christchurch-kairaki-beach.png"
   },
   "clover-point-bc": {
-    "url": "/images/spots/clover-point-bc.jpg",
     "source": "notion-cover",
-    "title": "clover-point-bc"
+    "title": "clover-point-bc",
+    "url": "/images/spots/clover-point-bc.jpg"
   },
   "cocoa-beach-fl": {
-    "url": "/images/spots/cocoa-beach-fl.jpg",
     "source": "notion-cover",
-    "title": "cocoa-beach-fl"
+    "title": "cocoa-beach-fl",
+    "url": "/images/spots/cocoa-beach-fl.jpg"
   },
   "cocos-keeling": {
-    "url": "/images/spots/cocos-keeling.jpg",
     "source": "notion-cover",
-    "title": "cocos-keeling"
+    "title": "cocos-keeling",
+    "url": "/images/spots/cocos-keeling.jpg"
   },
   "coetivy": {
-    "url": "/images/spots/coetivy.jpg",
     "source": "notion-cover",
-    "title": "coetivy"
+    "title": "coetivy",
+    "url": "/images/spots/coetivy.png"
   },
   "colonel": {
-    "url": "/images/spots/colonel.jpg",
     "source": "notion-cover",
-    "title": "colonel"
+    "title": "colonel",
+    "url": "/images/spots/colonel.jpg"
   },
   "colonial-del-sacramento": {
-    "url": "/images/spots/colonial-del-sacramento.jpg",
     "source": "notion-cover",
-    "title": "colonial-del-sacramento"
+    "title": "colonial-del-sacramento",
+    "url": "/images/spots/colonial-del-sacramento.webp"
   },
   "comodoro-rivadavia-rada-tilly": {
-    "url": "/images/spots/comodoro-rivadavia-rada-tilly.jpg",
     "source": "notion-cover",
-    "title": "comodoro-rivadavia-rada-tilly"
+    "title": "comodoro-rivadavia-rada-tilly",
+    "url": "/images/spots/comodoro-rivadavia-rada-tilly.jpg"
   },
   "constanta-romania": {
-    "url": "/images/spots/constanta-romania.jpg",
     "source": "notion-cover",
-    "title": "constanta-romania"
+    "title": "constanta-romania",
+    "url": "/images/spots/constanta-romania.png"
   },
   "cordova-bay-bc": {
-    "url": "/images/spots/cordova-bay-bc.jpg",
     "source": "notion-cover",
-    "title": "cordova-bay-bc"
+    "title": "cordova-bay-bc",
+    "url": "/images/spots/cordova-bay-bc.jpg"
   },
   "corsica-porto-pollo": {
-    "url": "/images/spots/corsica-porto-pollo.jpg",
     "source": "notion-cover",
-    "title": "corsica-porto-pollo"
+    "title": "corsica-porto-pollo",
+    "url": "/images/spots/corsica-porto-pollo.jpg"
   },
   "cove-bay": {
-    "url": "/images/spots/cove-bay.jpg",
     "source": "notion-cover",
-    "title": "cove-bay"
+    "title": "cove-bay",
+    "url": "/images/spots/cove-bay.jpg"
   },
   "cozumel": {
-    "url": "/images/spots/cozumel.jpg",
     "source": "notion-cover",
-    "title": "cozumel"
+    "title": "cozumel",
+    "url": "/images/spots/cozumel.jpg"
   },
   "crocodile-rock": {
-    "url": "/images/spots/crocodile-rock.jpg",
     "source": "notion-cover",
-    "title": "crocodile-rock"
+    "title": "crocodile-rock",
+    "url": "/images/spots/crocodile-rock.jpg"
   },
   "cumbuco-ceara": {
-    "url": "/images/spots/cumbuco-ceara.jpg",
     "source": "notion-cover",
-    "title": "cumbuco-ceara"
+    "title": "cumbuco-ceara",
+    "url": "/images/spots/cumbuco-ceara.webp"
   },
   "curacao": {
-    "url": "/images/spots/curacao.jpg",
     "source": "notion-cover",
-    "title": "curacao"
+    "title": "curacao",
+    "url": "/images/spots/curacao.jpg"
   },
   "dadepo-beach": {
-    "url": "/images/spots/dadepo-beach.jpg",
     "source": "notion-cover",
-    "title": "dadepo-beach"
+    "title": "dadepo-beach",
+    "url": "/images/spots/dadepo-beach.jpg"
   },
   "dahab": {
-    "url": "/images/spots/dahab.jpg",
     "source": "notion-cover",
-    "title": "dahab"
+    "title": "dahab",
+    "url": "/images/spots/dahab.jpg"
   },
   "dakar-senegal": {
-    "url": "/images/spots/dakar-senegal.jpg",
     "source": "notion-cover",
-    "title": "dakar-senegal"
+    "title": "dakar-senegal",
+    "url": "/images/spots/dakar-senegal.png"
   },
   "dansui-river": {
-    "url": "/images/spots/dansui-river.jpg",
     "source": "notion-cover",
-    "title": "dansui-river"
+    "title": "dansui-river",
+    "url": "/images/spots/dansui-river.webp"
   },
   "de-panne": {
-    "url": "/images/spots/de-panne.jpg",
     "source": "notion-cover",
-    "title": "de-panne"
-  },
-  "diamond-beach": {
-    "url": "/images/spots/diamond-beach.jpg",
-    "source": "notion-cover",
-    "title": "diamond-beach"
+    "title": "de-panne",
+    "url": "/images/spots/de-panne.jpg"
   },
   "didim": {
-    "url": "/images/spots/didim.jpg",
     "source": "notion-cover",
-    "title": "didim"
+    "title": "didim",
+    "url": "/images/spots/didim.jpg"
   },
   "dollymount": {
-    "url": "/images/spots/dollymount.jpg",
     "source": "notion-cover",
-    "title": "dollymount"
+    "title": "dollymount",
+    "url": "/images/spots/dollymount.jpg"
   },
   "dominica": {
-    "url": "/images/spots/dominica.jpg",
     "source": "notion-cover",
-    "title": "dominica"
+    "title": "dominica",
+    "url": "/images/spots/dominica.jpg"
   },
   "dunkerke": {
-    "url": "/images/spots/dunkerke.jpg",
     "source": "notion-cover",
-    "title": "dunkerke"
+    "title": "dunkerke",
+    "url": "/images/spots/dunkerke.jpg"
   },
   "durban": {
-    "url": "/images/spots/durban.jpg",
     "source": "notion-cover",
-    "title": "durban"
+    "title": "durban",
+    "url": "/images/spots/durban.jpg"
   },
   "durrat": {
-    "url": "/images/spots/durrat.jpg",
     "source": "notion-cover",
-    "title": "durrat"
+    "title": "durrat",
+    "url": "/images/spots/durrat.jpg"
   },
   "eilat-kite-beach": {
-    "url": "/images/spots/eilat-kite-beach.jpg",
     "source": "notion-cover",
-    "title": "eilat-kite-beach"
+    "title": "eilat-kite-beach",
+    "url": "/images/spots/eilat-kite-beach.jpg"
   },
   "eilat-naval-center": {
-    "url": "/images/spots/eilat-naval-center.jpg",
     "source": "notion-cover",
-    "title": "eilat-naval-center"
+    "title": "eilat-naval-center",
+    "url": "/images/spots/eilat-naval-center.jpg"
   },
   "el-cuyo-yucatan": {
-    "url": "/images/spots/el-cuyo-yucatan.jpg",
     "source": "notion-cover",
-    "title": "el-cuyo-yucatan"
+    "title": "el-cuyo-yucatan",
+    "url": "/images/spots/el-cuyo-yucatan.jpg"
   },
   "el-medano-tenerife": {
-    "url": "/images/spots/el-medano-tenerife.jpg",
     "source": "notion-cover",
-    "title": "el-medano-tenerife"
+    "title": "el-medano-tenerife",
+    "url": "/images/spots/el-medano-tenerife.jpg"
   },
   "el-nuro-cabo-blanco": {
-    "url": "/images/spots/el-nuro-cabo-blanco.jpg",
     "source": "notion-cover",
-    "title": "el-nuro-cabo-blanco"
+    "title": "el-nuro-cabo-blanco",
+    "url": "/images/spots/el-nuro-cabo-blanco.jpg"
   },
   "el-palo-malaga": {
-    "url": "/images/spots/el-palo-malaga.jpg",
     "source": "notion-cover",
-    "title": "el-palo-malaga"
+    "title": "el-palo-malaga",
+    "url": "/images/spots/el-palo-malaga.jpg"
   },
   "el-yaque": {
-    "url": "/images/spots/el-yaque.jpg",
     "source": "notion-cover",
-    "title": "el-yaque"
+    "title": "el-yaque",
+    "url": "/images/spots/el-yaque.jpg"
   },
   "elafonisi-crete": {
-    "url": "/images/spots/elafonisi-crete.jpg",
     "source": "notion-cover",
-    "title": "elafonisi-crete"
+    "title": "elafonisi-crete",
+    "url": "/images/spots/elafonisi-crete.webp"
   },
   "eleuthera": {
-    "url": "/images/spots/eleuthera.jpg",
     "source": "notion-cover",
-    "title": "eleuthera"
+    "title": "eleuthera",
+    "url": "/images/spots/eleuthera.jpg"
   },
   "eliat": {
-    "url": "/images/spots/eliat.jpg",
     "source": "notion-cover",
-    "title": "eliat"
+    "title": "eliat",
+    "url": "/images/spots/eliat.jpg"
   },
   "elk-lake-bc": {
-    "url": "/images/spots/elk-lake-bc.jpg",
     "source": "notion-cover",
-    "title": "elk-lake-bc"
+    "title": "elk-lake-bc",
+    "url": "/images/spots/elk-lake-bc.jpg"
   },
   "esposende": {
-    "url": "/images/spots/esposende.jpg",
     "source": "notion-cover",
-    "title": "esposende"
-  },
-  "esquimalt-lagoon-bc": {
-    "url": "/images/spots/esquimalt-lagoon-bc.jpg",
-    "source": "notion-cover",
-    "title": "esquimalt-lagoon-bc"
+    "title": "esposende",
+    "url": "/images/spots/esposende.jpg"
   },
   "essaouira-morocco": {
-    "url": "/images/spots/essaouira-morocco.jpg",
     "source": "notion-cover",
-    "title": "essaouira-morocco"
+    "title": "essaouira-morocco",
+    "url": "/images/spots/essaouira-morocco.jpg"
   },
   "estoril": {
-    "url": "/images/spots/estoril.jpg",
     "source": "notion-cover",
-    "title": "estoril"
+    "title": "estoril",
+    "url": "/images/spots/estoril.jpg"
   },
   "exuma": {
-    "url": "/images/spots/exuma.jpg",
     "source": "notion-cover",
-    "title": "exuma"
+    "title": "exuma",
+    "url": "/images/spots/exuma.jpg"
   },
   "faro": {
-    "url": "/images/spots/faro.jpg",
     "source": "notion-cover",
-    "title": "faro"
+    "title": "faro",
+    "url": "/images/spots/faro.jpg"
   },
   "fehmarn": {
-    "url": "/images/spots/fehmarn.jpg",
     "source": "notion-cover",
-    "title": "fehmarn"
+    "title": "fehmarn",
+    "url": "/images/spots/fehmarn.jpg"
   },
   "fener-bodrum": {
-    "url": "/images/spots/fener-bodrum.jpg",
     "source": "notion-cover",
-    "title": "fener-bodrum"
+    "title": "fener-bodrum",
+    "url": "/images/spots/fener-bodrum.jpg"
   },
   "fiji-mamanuca": {
-    "url": "/images/spots/fiji-mamanuca.jpg",
     "source": "notion-cover",
-    "title": "fiji-mamanuca"
+    "title": "fiji-mamanuca",
+    "url": "/images/spots/fiji-mamanuca.jpg"
   },
   "fisherman-s-hut": {
-    "url": "/images/spots/fisherman-s-hut.jpg",
     "source": "notion-cover",
-    "title": "fisherman-s-hut"
-  },
-  "fishermens-bay": {
-    "url": "/images/spots/fishermens-bay.jpg",
-    "source": "notion-cover",
-    "title": "fishermens-bay"
+    "title": "fisherman-s-hut",
+    "url": "/images/spots/fisherman-s-hut.jpg"
   },
   "fort-lauderdale-fl": {
-    "url": "/images/spots/fort-lauderdale-fl.jpg",
     "source": "notion-cover",
-    "title": "fort-lauderdale-fl"
+    "title": "fort-lauderdale-fl",
+    "url": "/images/spots/fort-lauderdale-fl.jpg"
   },
   "french-polynesia-tahiti": {
-    "url": "/images/spots/french-polynesia-tahiti.jpg",
     "source": "notion-cover",
-    "title": "french-polynesia-tahiti"
-  },
-  "genova": {
-    "url": "/images/spots/genova.jpg",
-    "source": "notion-cover",
-    "title": "genova"
+    "title": "french-polynesia-tahiti",
+    "url": "/images/spots/french-polynesia-tahiti.jpg"
   },
   "gizzeria-calabria": {
-    "url": "/images/spots/gizzeria-calabria.jpg",
     "source": "notion-cover",
-    "title": "gizzeria-calabria"
+    "title": "gizzeria-calabria",
+    "url": "/images/spots/gizzeria-calabria.jpg"
   },
   "goa": {
-    "url": "/images/spots/goa.jpg",
     "source": "notion-cover",
-    "title": "goa"
+    "title": "goa",
+    "url": "/images/spots/goa.jpg"
   },
   "gokceada-eshelek": {
-    "url": "/images/spots/gokceada-eshelek.jpg",
     "source": "notion-cover",
-    "title": "gokceada-eshelek"
+    "title": "gokceada-eshelek",
+    "url": "/images/spots/gokceada-eshelek.jpg"
   },
   "gokova-akyaka": {
-    "url": "/images/spots/gokova-akyaka.jpg",
     "source": "notion-cover",
-    "title": "gokova-akyaka"
+    "title": "gokova-akyaka",
+    "url": "/images/spots/gokova-akyaka.jpg"
   },
   "golfe-du-lion": {
-    "url": "/images/spots/golfe-du-lion.jpg",
     "source": "notion-cover",
-    "title": "golfe-du-lion"
-  },
-  "gordon-beach-bc": {
-    "url": "/images/spots/gordon-beach-bc.jpg",
-    "source": "notion-cover",
-    "title": "gordon-beach-bc"
+    "title": "golfe-du-lion",
+    "url": "/images/spots/golfe-du-lion.webp"
   },
   "gott-bay-tiree-island": {
-    "url": "/images/spots/gott-bay-tiree-island.jpg",
     "source": "notion-cover",
-    "title": "gott-bay-tiree-island"
+    "title": "gott-bay-tiree-island",
+    "url": "/images/spots/gott-bay-tiree-island.jpg"
   },
   "grace-bay": {
-    "url": "/images/spots/grace-bay.jpg",
     "source": "notion-cover",
-    "title": "grace-bay"
+    "title": "grace-bay",
+    "url": "/images/spots/grace-bay.jpg"
   },
   "grado-pinieta": {
-    "url": "/images/spots/grado-pinieta.jpg",
     "source": "notion-cover",
-    "title": "grado-pinieta"
+    "title": "grado-pinieta",
+    "url": "/images/spots/grado-pinieta.jpg"
   },
   "grand-cayman": {
-    "url": "/images/spots/grand-cayman.jpg",
     "source": "notion-cover",
-    "title": "grand-cayman"
+    "title": "grand-cayman",
+    "url": "/images/spots/grand-cayman.jpg"
   },
   "grenada": {
-    "url": "/images/spots/grenada.jpg",
     "source": "notion-cover",
-    "title": "grenada"
+    "title": "grenada",
+    "url": "/images/spots/grenada.png"
   },
   "guincho": {
-    "url": "/images/spots/guincho.jpg",
     "source": "notion-cover",
-    "title": "guincho"
+    "title": "guincho",
+    "url": "/images/spots/guincho.jpg"
   },
   "habo-ljung": {
-    "url": "/images/spots/habo-ljung.jpg",
     "source": "notion-cover",
-    "title": "habo-ljung"
+    "title": "habo-ljung",
+    "url": "/images/spots/habo-ljung.jpg"
   },
   "halifax": {
-    "url": "/images/spots/halifax.jpg",
     "source": "notion-cover",
-    "title": "halifax"
+    "title": "halifax",
+    "url": "/images/spots/halifax.jpg"
   },
   "hel": {
-    "url": "/images/spots/hel.jpg",
     "source": "notion-cover",
-    "title": "hel"
+    "title": "hel",
+    "url": "/images/spots/hel.jpg"
   },
   "henne-strand": {
-    "url": "/images/spots/henne-strand.jpg",
     "source": "notion-cover",
-    "title": "henne-strand"
+    "title": "henne-strand",
+    "url": "/images/spots/henne-strand.jpg"
   },
   "hokkaido-japan": {
-    "url": "/images/spots/hokkaido-japan.jpg",
     "source": "notion-cover",
-    "title": "hokkaido-japan"
+    "title": "hokkaido-japan",
+    "url": "/images/spots/hokkaido-japan.jpg"
   },
   "holguin": {
-    "url": "/images/spots/holguin.jpg",
-    "source": "notion-cover",
-    "title": "holguin"
+    "source": "wikimedia",
+    "title": "Guardalavaca",
+    "url": "/images/spots/holguin.jpg"
   },
   "hom-ron-beach": {
-    "url": "/images/spots/hom-ron-beach.jpg",
     "source": "notion-cover",
-    "title": "hom-ron-beach"
+    "title": "hom-ron-beach",
+    "url": "/images/spots/hom-ron-beach.jpg"
   },
   "hood-river-gorge-or": {
-    "url": "/images/spots/hood-river-gorge-or.jpg",
     "source": "notion-cover",
-    "title": "hood-river-gorge-or"
+    "title": "hood-river-gorge-or",
+    "url": "/images/spots/hood-river-gorge-or.png"
   },
   "hoorn": {
-    "url": "/images/spots/hoorn.jpg",
     "source": "notion-cover",
-    "title": "hoorn"
+    "title": "hoorn",
+    "url": "/images/spots/hoorn.jpg"
   },
   "hua-hin": {
-    "url": "/images/spots/hua-hin.jpg",
     "source": "notion-cover",
-    "title": "hua-hin"
+    "title": "hua-hin",
+    "url": "/images/spots/hua-hin.jpg"
   },
   "hurghada": {
-    "url": "/images/spots/hurghada.jpg",
     "source": "notion-cover",
-    "title": "hurghada"
+    "title": "hurghada",
+    "url": "/images/spots/hurghada.jpg"
   },
   "hvide-sande": {
-    "url": "/images/spots/hvide-sande.jpg",
     "source": "notion-cover",
-    "title": "hvide-sande"
+    "title": "hvide-sande",
+    "url": "/images/spots/hvide-sande.webp"
   },
   "ijmuiden-and-wijk-aan-zee": {
-    "url": "/images/spots/ijmuiden-and-wijk-aan-zee.jpg",
     "source": "notion-cover",
-    "title": "ijmuiden-and-wijk-aan-zee"
+    "title": "ijmuiden-and-wijk-aan-zee",
+    "url": "/images/spots/ijmuiden-and-wijk-aan-zee.png"
   },
   "iles-de-boucherville-qc": {
-    "url": "/images/spots/iles-de-boucherville-qc.jpg",
     "source": "notion-cover",
-    "title": "iles-de-boucherville-qc"
+    "title": "iles-de-boucherville-qc",
+    "url": "/images/spots/iles-de-boucherville-qc.jpg"
   },
   "iles-de-la-madeleine": {
-    "url": "/images/spots/iles-de-la-madeleine.jpg",
     "source": "notion-cover",
-    "title": "iles-de-la-madeleine"
+    "title": "iles-de-la-madeleine",
+    "url": "/images/spots/iles-de-la-madeleine.jpg"
   },
   "isla-blanca-cancun": {
-    "url": "/images/spots/isla-blanca-cancun.jpg",
     "source": "notion-cover",
-    "title": "isla-blanca-cancun"
+    "title": "isla-blanca-cancun",
+    "url": "/images/spots/isla-blanca-cancun.jpg"
   },
   "isla-de-ometepe": {
-    "url": "/images/spots/isla-de-ometepe.jpg",
     "source": "notion-cover",
-    "title": "isla-de-ometepe"
+    "title": "isla-de-ometepe",
+    "url": "/images/spots/isla-de-ometepe.jpg"
   },
   "islamorada-fl": {
-    "url": "/images/spots/islamorada-fl.jpg",
     "source": "notion-cover",
-    "title": "islamorada-fl"
+    "title": "islamorada-fl",
+    "url": "/images/spots/islamorada-fl.jpg"
   },
   "island-view-beach-bc": {
-    "url": "/images/spots/island-view-beach-bc.jpg",
     "source": "notion-cover",
-    "title": "island-view-beach-bc"
+    "title": "island-view-beach-bc",
+    "url": "/images/spots/island-view-beach-bc.jpg"
   },
   "isole-dello-stagnone": {
-    "url": "/images/spots/isole-dello-stagnone.jpg",
     "source": "notion-cover",
-    "title": "isole-dello-stagnone"
+    "title": "isole-dello-stagnone",
+    "url": "/images/spots/isole-dello-stagnone.jpg"
   },
   "jbeil": {
-    "url": "/images/spots/jbeil.jpg",
     "source": "notion-cover",
-    "title": "jbeil"
+    "title": "jbeil",
+    "url": "/images/spots/jbeil.png"
   },
   "jebel-ali-beach": {
-    "url": "/images/spots/jebel-ali-beach.jpg",
     "source": "notion-cover",
-    "title": "jebel-ali-beach"
+    "title": "jebel-ali-beach",
+    "url": "/images/spots/jebel-ali-beach.jpg"
   },
   "jeju-south-korea": {
-    "url": "/images/spots/jeju-south-korea.jpg",
     "source": "notion-cover",
-    "title": "jeju-south-korea"
+    "title": "jeju-south-korea",
+    "url": "/images/spots/jeju-south-korea.jpg"
   },
   "jericoacoara": {
-    "url": "/images/spots/jericoacoara.jpg",
     "source": "notion-cover",
-    "title": "jericoacoara"
-  },
-  "jhunan-chunan": {
-    "url": "/images/spots/jhunan-chunan.jpg",
-    "source": "notion-cover",
-    "title": "jhunan-chunan"
+    "title": "jericoacoara",
+    "url": "/images/spots/jericoacoara.jpg"
   },
   "jinha-beach": {
-    "url": "/images/spots/jinha-beach.jpg",
     "source": "notion-cover",
-    "title": "jinha-beach"
+    "title": "jinha-beach",
+    "url": "/images/spots/jinha-beach.jpg"
   },
   "jinsan": {
-    "url": "/images/spots/jinsan.jpg",
     "source": "notion-cover",
-    "title": "jinsan"
+    "title": "jinsan",
+    "url": "/images/spots/jinsan.jpg"
   },
   "jiyeh": {
-    "url": "/images/spots/jiyeh.jpg",
     "source": "notion-cover",
-    "title": "jiyeh"
+    "title": "jiyeh",
+    "url": "/images/spots/jiyeh.jpg"
   },
   "jupiter-fl": {
-    "url": "/images/spots/jupiter-fl.jpg",
     "source": "notion-cover",
-    "title": "jupiter-fl"
+    "title": "jupiter-fl",
+    "url": "/images/spots/jupiter-fl.jpg"
   },
   "kalpitiya-lagoon": {
-    "url": "/images/spots/kalpitiya-lagoon.jpg",
     "source": "notion-cover",
-    "title": "kalpitiya-lagoon"
+    "title": "kalpitiya-lagoon",
+    "url": "/images/spots/kalpitiya-lagoon.jpg"
   },
   "kampot": {
-    "url": "/images/spots/kampot.jpg",
     "source": "notion-cover",
-    "title": "kampot"
+    "title": "kampot",
+    "url": "/images/spots/kampot.webp"
   },
   "kettle-falls-wa": {
-    "url": "/images/spots/kettle-falls-wa.jpg",
     "source": "notion-cover",
-    "title": "kettle-falls-wa"
+    "title": "kettle-falls-wa",
+    "url": "/images/spots/kettle-falls-wa.jpg"
   },
   "kho-pha-ngan-thong-sala-beach": {
-    "url": "/images/spots/kho-pha-ngan-thong-sala-beach.jpg",
     "source": "notion-cover",
-    "title": "kho-pha-ngan-thong-sala-beach"
+    "title": "kho-pha-ngan-thong-sala-beach",
+    "url": "/images/spots/kho-pha-ngan-thong-sala-beach.jpg"
   },
   "kingfisher": {
-    "url": "/images/spots/kingfisher.jpg",
     "source": "notion-cover",
-    "title": "kingfisher"
+    "title": "kingfisher",
+    "url": "/images/spots/kingfisher.webp"
   },
   "klitmoller": {
-    "url": "/images/spots/klitmoller.jpg",
     "source": "notion-cover",
-    "title": "klitmoller"
+    "title": "klitmoller",
+    "url": "/images/spots/klitmoller.jpg"
   },
   "koh-samui-chaweng-beach": {
-    "url": "/images/spots/koh-samui-chaweng-beach.jpg",
     "source": "notion-cover",
-    "title": "koh-samui-chaweng-beach"
+    "title": "koh-samui-chaweng-beach",
+    "url": "/images/spots/koh-samui-chaweng-beach.jpg"
   },
   "koh-samui-lamai-beach": {
-    "url": "/images/spots/koh-samui-lamai-beach.jpg",
     "source": "notion-cover",
-    "title": "koh-samui-lamai-beach"
+    "title": "koh-samui-lamai-beach",
+    "url": "/images/spots/koh-samui-lamai-beach.jpg"
   },
   "koh-samui-samui-orchid-kitebeach": {
-    "url": "/images/spots/koh-samui-samui-orchid-kitebeach.jpg",
-    "source": "notion-cover",
-    "title": "koh-samui-samui-orchid-kitebeach"
-  },
-  "kootenay-lake-bc": {
-    "url": "/images/spots/kootenay-lake-bc.jpg",
-    "source": "notion-cover",
-    "title": "kootenay-lake-bc"
+    "source": "wikimedia",
+    "title": "Ko Samui, Thailand",
+    "url": "/images/spots/koh-samui-samui-orchid-kitebeach.jpg"
   },
   "kos-greece": {
-    "url": "/images/spots/kos-greece.jpg",
     "source": "notion-cover",
-    "title": "kos-greece"
+    "title": "kos-greece",
+    "url": "/images/spots/kos-greece.jpg"
   },
   "kremasti": {
-    "url": "/images/spots/kremasti.jpg",
     "source": "notion-cover",
-    "title": "kremasti"
+    "title": "kremasti",
+    "url": "/images/spots/kremasti.png"
   },
   "kuatan-pantai-pelindong": {
-    "url": "/images/spots/kuatan-pantai-pelindong.jpg",
     "source": "notion-cover",
-    "title": "kuatan-pantai-pelindong"
+    "title": "kuatan-pantai-pelindong",
+    "url": "/images/spots/kuatan-pantai-pelindong.jpg"
   },
   "kuredo": {
-    "url": "/images/spots/kuredo.jpg",
     "source": "notion-cover",
-    "title": "kuredo"
-  },
-  "kyushu-fukuoka-japan": {
-    "url": "/images/spots/kyushu-fukuoka-japan.jpg",
-    "source": "notion-cover",
-    "title": "kyushu-fukuoka-japan"
+    "title": "kuredo",
+    "url": "/images/spots/kuredo.jpg"
   },
   "la-baie-saguenay": {
-    "url": "/images/spots/la-baie-saguenay.jpg",
     "source": "notion-cover",
-    "title": "la-baie-saguenay"
+    "title": "la-baie-saguenay",
+    "url": "/images/spots/la-baie-saguenay.jpg"
   },
   "la-havana": {
-    "url": "/images/spots/la-havana.jpg",
     "source": "notion-cover",
-    "title": "la-havana"
+    "title": "la-havana",
+    "url": "/images/spots/la-havana.jpg"
   },
   "la-malagueta-malaga": {
-    "url": "/images/spots/la-malagueta-malaga.jpg",
     "source": "notion-cover",
-    "title": "la-malagueta-malaga"
+    "title": "la-malagueta-malaga",
+    "url": "/images/spots/la-malagueta-malaga.jpg"
   },
   "la-palmyre": {
-    "url": "/images/spots/la-palmyre.jpg",
     "source": "notion-cover",
-    "title": "la-palmyre"
+    "title": "la-palmyre",
+    "url": "/images/spots/la-palmyre.jpg"
   },
   "la-ventana": {
-    "url": "/images/spots/la-ventana.jpg",
     "source": "notion-cover",
-    "title": "la-ventana"
+    "title": "la-ventana",
+    "url": "/images/spots/la-ventana.jpg"
   },
   "ladies-mile": {
-    "url": "/images/spots/ladies-mile.jpg",
     "source": "notion-cover",
-    "title": "ladies-mile"
+    "title": "ladies-mile",
+    "url": "/images/spots/ladies-mile.jpg"
   },
   "laguna-garzon": {
-    "url": "/images/spots/laguna-garzon.jpg",
     "source": "notion-cover",
-    "title": "laguna-garzon"
+    "title": "laguna-garzon",
+    "url": "/images/spots/laguna-garzon.jpg"
   },
   "lahinch": {
-    "url": "/images/spots/lahinch.jpg",
     "source": "notion-cover",
-    "title": "lahinch"
+    "title": "lahinch",
+    "url": "/images/spots/lahinch.jpg"
   },
   "lake-of-two-mountains-qc": {
-    "url": "/images/spots/lake-of-two-mountains-qc.jpg",
     "source": "notion-cover",
-    "title": "lake-of-two-mountains-qc"
+    "title": "lake-of-two-mountains-qc",
+    "url": "/images/spots/lake-of-two-mountains-qc.jpg"
   },
   "langebaan": {
-    "url": "/images/spots/langebaan.jpg",
     "source": "notion-cover",
-    "title": "langebaan"
+    "title": "langebaan",
+    "url": "/images/spots/langebaan.jpg"
   },
   "lanzarote": {
-    "url": "/images/spots/lanzarote.jpg",
     "source": "notion-cover",
-    "title": "lanzarote"
+    "title": "lanzarote",
+    "url": "/images/spots/lanzarote.jpg"
   },
   "le-cemara": {
-    "url": "/images/spots/le-cemara.jpg",
     "source": "notion-cover",
-    "title": "le-cemara"
+    "title": "le-cemara",
+    "url": "/images/spots/le-cemara.jpg"
   },
   "le-morne": {
-    "url": "/images/spots/le-morne.jpg",
     "source": "notion-cover",
-    "title": "le-morne"
+    "title": "le-morne",
+    "url": "/images/spots/le-morne.jpg"
   },
   "leba": {
-    "url": "/images/spots/leba.jpg",
     "source": "notion-cover",
-    "title": "leba"
+    "title": "leba",
+    "url": "/images/spots/leba.jpg"
   },
   "lefkada-vassiliki-greece": {
-    "url": "/images/spots/lefkada-vassiliki-greece.jpg",
     "source": "notion-cover",
-    "title": "lefkada-vassiliki-greece"
+    "title": "lefkada-vassiliki-greece",
+    "url": "/images/spots/lefkada-vassiliki-greece.png"
   },
   "liepaja-latvia": {
-    "url": "/images/spots/liepaja-latvia.jpg",
     "source": "notion-cover",
-    "title": "liepaja-latvia"
+    "title": "liepaja-latvia",
+    "url": "/images/spots/liepaja-latvia.jpg"
   },
   "lisbon": {
-    "url": "/images/spots/lisbon.jpg",
     "source": "notion-cover",
-    "title": "lisbon"
+    "title": "lisbon",
+    "url": "/images/spots/lisbon.jpg"
   },
   "littlehampton-beach": {
-    "url": "/images/spots/littlehampton-beach.jpg",
     "source": "notion-cover",
-    "title": "littlehampton-beach"
+    "title": "littlehampton-beach",
+    "url": "/images/spots/littlehampton-beach.png"
   },
   "lombok-indonesia": {
-    "url": "/images/spots/lombok-indonesia.jpg",
     "source": "notion-cover",
-    "title": "lombok-indonesia"
+    "title": "lombok-indonesia",
+    "url": "/images/spots/lombok-indonesia.jpg"
   },
   "long-beach-bc": {
-    "url": "/images/spots/long-beach-bc.jpg",
-    "source": "notion-cover",
-    "title": "long-beach-bc"
+    "source": "wikimedia",
+    "title": "geo:49.07152,-125.7527",
+    "url": "/images/spots/long-beach-bc.jpg"
   },
   "longniddry": {
-    "url": "/images/spots/longniddry.jpg",
     "source": "notion-cover",
-    "title": "longniddry"
+    "title": "longniddry",
+    "url": "/images/spots/longniddry.jpg"
   },
   "los-angeles": {
-    "url": "/images/spots/los-angeles.jpg",
     "source": "notion-cover",
-    "title": "los-angeles"
+    "title": "los-angeles",
+    "url": "/images/spots/los-angeles.jpg"
   },
   "luderitz-namibia": {
-    "url": "/images/spots/luderitz-namibia.jpg",
     "source": "notion-cover",
-    "title": "luderitz-namibia"
-  },
-  "magong-longmen-beach": {
-    "url": "/images/spots/magong-longmen-beach.jpg",
-    "source": "notion-cover",
-    "title": "magong-longmen-beach"
+    "title": "luderitz-namibia",
+    "url": "/images/spots/luderitz-namibia.jpg"
   },
   "malcesine-garda": {
-    "url": "/images/spots/malcesine-garda.jpg",
     "source": "notion-cover",
-    "title": "malcesine-garda"
+    "title": "malcesine-garda",
+    "url": "/images/spots/malcesine-garda.jpg"
   },
   "malibu": {
-    "url": "/images/spots/malibu.jpg",
     "source": "notion-cover",
-    "title": "malibu"
+    "title": "malibu",
+    "url": "/images/spots/malibu.jpg"
   },
   "mancora": {
-    "url": "/images/spots/mancora.jpg",
     "source": "notion-cover",
-    "title": "mancora"
-  },
-  "mar-del-plata-pinamar": {
-    "url": "/images/spots/mar-del-plata-pinamar.jpg",
-    "source": "notion-cover",
-    "title": "mar-del-plata-pinamar"
+    "title": "mancora",
+    "url": "/images/spots/mancora.jpg"
   },
   "margarita": {
-    "url": "/images/spots/margarita.jpg",
     "source": "notion-cover",
-    "title": "margarita"
+    "title": "margarita",
+    "url": "/images/spots/margarita.webp"
   },
   "marina-julia": {
-    "url": "/images/spots/marina-julia.jpg",
     "source": "notion-cover",
-    "title": "marina-julia"
+    "title": "marina-julia",
+    "url": "/images/spots/marina-julia.jpg"
   },
   "marseille": {
-    "url": "/images/spots/marseille.jpg",
     "source": "notion-cover",
-    "title": "marseille"
+    "title": "marseille",
+    "url": "/images/spots/marseille.jpg"
   },
   "masirah-island-gazebo": {
-    "url": "/images/spots/masirah-island-gazebo.jpg",
     "source": "notion-cover",
-    "title": "masirah-island-gazebo"
+    "title": "masirah-island-gazebo",
+    "url": "/images/spots/masirah-island-gazebo.jpg"
   },
   "masirah-island-ras-jazirat": {
-    "url": "/images/spots/masirah-island-ras-jazirat.jpg",
     "source": "notion-cover",
-    "title": "masirah-island-ras-jazirat"
+    "title": "masirah-island-ras-jazirat",
+    "url": "/images/spots/masirah-island-ras-jazirat.jpg"
   },
   "masirah-island-sur-masirah": {
-    "url": "/images/spots/masirah-island-sur-masirah.jpg",
     "source": "notion-cover",
-    "title": "masirah-island-sur-masirah"
+    "title": "masirah-island-sur-masirah",
+    "url": "/images/spots/masirah-island-sur-masirah.jpg"
   },
   "matanzas": {
-    "url": "/images/spots/matanzas.jpg",
     "source": "notion-cover",
-    "title": "matanzas"
+    "title": "matanzas",
+    "url": "/images/spots/matanzas.jpg"
   },
   "maui": {
-    "url": "/images/spots/maui.jpg",
     "source": "notion-cover",
-    "title": "maui"
-  },
-  "mc-donald-s-beach": {
-    "url": "/images/spots/mc-donald-s-beach.jpg",
-    "source": "notion-cover",
-    "title": "mc-donald-s-beach"
+    "title": "maui",
+    "url": "/images/spots/maui.jpg"
   },
   "mead-s-bay": {
-    "url": "/images/spots/mead-s-bay.jpg",
     "source": "notion-cover",
-    "title": "mead-s-bay"
+    "title": "mead-s-bay",
+    "url": "/images/spots/mead-s-bay.jpg"
   },
   "medemblik": {
-    "url": "/images/spots/medemblik.jpg",
     "source": "notion-cover",
-    "title": "medemblik"
+    "title": "medemblik",
+    "url": "/images/spots/medemblik.jpg"
   },
   "meeru-island": {
-    "url": "/images/spots/meeru-island.jpg",
     "source": "notion-cover",
-    "title": "meeru-island"
+    "title": "meeru-island",
+    "url": "/images/spots/meeru-island.png"
   },
   "melbourne-st-kilda-marina": {
-    "url": "/images/spots/melbourne-st-kilda-marina.jpg",
     "source": "notion-cover",
-    "title": "melbourne-st-kilda-marina"
+    "title": "melbourne-st-kilda-marina",
+    "url": "/images/spots/melbourne-st-kilda-marina.jpg"
   },
   "metabetchouan-lac-croix": {
-    "url": "/images/spots/metabetchouan-lac-croix.jpg",
     "source": "notion-cover",
-    "title": "metabetchouan-lac-croix"
+    "title": "metabetchouan-lac-croix",
+    "url": "/images/spots/metabetchouan-lac-croix.png"
   },
   "miami": {
-    "url": "/images/spots/miami.jpg",
     "source": "notion-cover",
-    "title": "miami"
+    "title": "miami",
+    "url": "/images/spots/miami.jpg"
   },
   "mikonos": {
-    "url": "/images/spots/mikonos.jpg",
     "source": "notion-cover",
-    "title": "mikonos"
+    "title": "mikonos",
+    "url": "/images/spots/mikonos.jpg"
   },
   "monnickendam": {
-    "url": "/images/spots/monnickendam.jpg",
     "source": "notion-cover",
-    "title": "monnickendam"
+    "title": "monnickendam",
+    "url": "/images/spots/monnickendam.jpg"
   },
   "montevideo-playa-la-estacada": {
-    "url": "/images/spots/montevideo-playa-la-estacada.jpg",
     "source": "notion-cover",
-    "title": "montevideo-playa-la-estacada"
+    "title": "montevideo-playa-la-estacada",
+    "url": "/images/spots/montevideo-playa-la-estacada.jpg"
   },
   "mosque": {
-    "url": "/images/spots/mosque.jpg",
     "source": "notion-cover",
-    "title": "mosque"
+    "title": "mosque",
+    "url": "/images/spots/mosque.jpg"
   },
   "mui-ne-bay": {
-    "url": "/images/spots/mui-ne-bay.jpg",
     "source": "notion-cover",
-    "title": "mui-ne-bay"
+    "title": "mui-ne-bay",
+    "url": "/images/spots/mui-ne-bay.jpg"
   },
   "mui-ne-beach": {
-    "url": "/images/spots/mui-ne-beach.jpg",
     "source": "notion-cover",
-    "title": "mui-ne-beach"
-  },
-  "muiderberg": {
-    "url": "/images/spots/muiderberg.jpg",
-    "source": "notion-cover",
-    "title": "muiderberg"
+    "title": "mui-ne-beach",
+    "url": "/images/spots/mui-ne-beach.jpg"
   },
   "muizenberg": {
-    "url": "/images/spots/muizenberg.jpg",
     "source": "notion-cover",
-    "title": "muizenberg"
+    "title": "muizenberg",
+    "url": "/images/spots/muizenberg.jpg"
   },
   "najomtien-blue-lagoon": {
-    "url": "/images/spots/najomtien-blue-lagoon.jpg",
     "source": "notion-cover",
-    "title": "najomtien-blue-lagoon"
+    "title": "najomtien-blue-lagoon",
+    "url": "/images/spots/najomtien-blue-lagoon.jpg"
   },
   "nassau": {
-    "url": "/images/spots/nassau.jpg",
     "source": "notion-cover",
-    "title": "nassau"
+    "title": "nassau",
+    "url": "/images/spots/nassau.jpg"
   },
   "naxos-glyfada": {
-    "url": "/images/spots/naxos-glyfada.jpg",
     "source": "notion-cover",
-    "title": "naxos-glyfada"
+    "title": "naxos-glyfada",
+    "url": "/images/spots/naxos-glyfada.jpg"
   },
   "negombo-pearl": {
-    "url": "/images/spots/negombo-pearl.jpg",
     "source": "notion-cover",
-    "title": "negombo-pearl"
+    "title": "negombo-pearl",
+    "url": "/images/spots/negombo-pearl.jpg"
   },
   "newe-yam-beach": {
-    "url": "/images/spots/newe-yam-beach.jpg",
     "source": "notion-cover",
-    "title": "newe-yam-beach"
-  },
-  "nimpkish-lake-bc": {
-    "url": "/images/spots/nimpkish-lake-bc.jpg",
-    "source": "notion-cover",
-    "title": "nimpkish-lake-bc"
+    "title": "newe-yam-beach",
+    "url": "/images/spots/newe-yam-beach.jpg"
   },
   "nitinat-lake-bc": {
-    "url": "/images/spots/nitinat-lake-bc.jpg",
     "source": "notion-cover",
-    "title": "nitinat-lake-bc"
+    "title": "nitinat-lake-bc",
+    "url": "/images/spots/nitinat-lake-bc.jpg"
   },
   "noordwijk": {
-    "url": "/images/spots/noordwijk.jpg",
     "source": "notion-cover",
-    "title": "noordwijk"
+    "title": "noordwijk",
+    "url": "/images/spots/noordwijk.jpg"
   },
   "nootka-island": {
-    "url": "/images/spots/nootka-island.jpg",
     "source": "notion-cover",
-    "title": "nootka-island"
+    "title": "nootka-island",
+    "url": "/images/spots/nootka-island.jpg"
   },
   "nordemey": {
-    "url": "/images/spots/nordemey.jpg",
-    "source": "notion-cover",
-    "title": "nordemey"
+    "source": "wikimedia",
+    "title": "Norderney",
+    "url": "/images/spots/nordemey.jpg"
   },
   "north-frigate-bay": {
-    "url": "/images/spots/north-frigate-bay.jpg",
     "source": "notion-cover",
-    "title": "north-frigate-bay"
+    "title": "north-frigate-bay",
+    "url": "/images/spots/north-frigate-bay.png"
   },
   "northwest-jobos": {
-    "url": "/images/spots/northwest-jobos.jpg",
     "source": "notion-cover",
-    "title": "northwest-jobos"
+    "title": "northwest-jobos",
+    "url": "/images/spots/northwest-jobos.jpg"
   },
   "nyali": {
-    "url": "/images/spots/nyali.jpg",
     "source": "notion-cover",
-    "title": "nyali"
+    "title": "nyali",
+    "url": "/images/spots/nyali.jpg"
   },
   "oahu-hawaii": {
-    "url": "/images/spots/oahu-hawaii.jpg",
     "source": "notion-cover",
-    "title": "oahu-hawaii"
+    "title": "oahu-hawaii",
+    "url": "/images/spots/oahu-hawaii.jpg"
   },
   "okinawa-nashiro-beach": {
-    "url": "/images/spots/okinawa-nashiro-beach.jpg",
-    "source": "notion-cover",
-    "title": "okinawa-nashiro-beach"
+    "source": "wikimedia",
+    "title": "geo:26.0996,127.6588",
+    "url": "/images/spots/okinawa-nashiro-beach.jpg"
   },
   "okinawa-tori-beach": {
-    "url": "/images/spots/okinawa-tori-beach.jpg",
     "source": "notion-cover",
-    "title": "okinawa-tori-beach"
+    "title": "okinawa-tori-beach",
+    "url": "/images/spots/okinawa-tori-beach.jpg"
   },
   "olhuveli-island": {
-    "url": "/images/spots/olhuveli-island.jpg",
     "source": "notion-cover",
-    "title": "olhuveli-island"
+    "title": "olhuveli-island",
+    "url": "/images/spots/olhuveli-island.jpg"
   },
   "orient-bay": {
-    "url": "/images/spots/orient-bay.jpg",
     "source": "notion-cover",
-    "title": "orient-bay"
+    "title": "orient-bay",
+    "url": "/images/spots/orient-bay.jpg"
   },
   "pacasmayo": {
-    "url": "/images/spots/pacasmayo.jpg",
     "source": "notion-cover",
-    "title": "pacasmayo"
+    "title": "pacasmayo",
+    "url": "/images/spots/pacasmayo.jpg"
   },
   "palanga-lithuania": {
-    "url": "/images/spots/palanga-lithuania.jpg",
     "source": "notion-cover",
-    "title": "palanga-lithuania"
+    "title": "palanga-lithuania",
+    "url": "/images/spots/palanga-lithuania.jpg"
   },
   "palawan-philippines": {
-    "url": "/images/spots/palawan-philippines.jpg",
     "source": "notion-cover",
-    "title": "palawan-philippines"
+    "title": "palawan-philippines",
+    "url": "/images/spots/palawan-philippines.jpg"
   },
   "palm-islands": {
-    "url": "/images/spots/palm-islands.jpg",
     "source": "notion-cover",
-    "title": "palm-islands"
+    "title": "palm-islands",
+    "url": "/images/spots/palm-islands.jpg"
   },
   "pantai-balok-beach": {
-    "url": "/images/spots/pantai-balok-beach.jpg",
     "source": "notion-cover",
-    "title": "pantai-balok-beach"
+    "title": "pantai-balok-beach",
+    "url": "/images/spots/pantai-balok-beach.jpg"
   },
   "paracuru": {
-    "url": "/images/spots/paracuru.jpg",
     "source": "notion-cover",
-    "title": "paracuru"
+    "title": "paracuru",
+    "url": "/images/spots/paracuru.jpg"
   },
   "parc-national-oka": {
-    "url": "/images/spots/parc-national-oka.jpg",
     "source": "notion-cover",
-    "title": "parc-national-oka"
+    "title": "parc-national-oka",
+    "url": "/images/spots/parc-national-oka.jpg"
   },
   "parnu-estonia": {
-    "url": "/images/spots/parnu-estonia.jpg",
     "source": "notion-cover",
-    "title": "parnu-estonia"
+    "title": "parnu-estonia",
+    "url": "/images/spots/parnu-estonia.jpg"
   },
   "paros": {
-    "url": "/images/spots/paros.jpg",
     "source": "notion-cover",
-    "title": "paros"
-  },
-  "pedasi-playa-aerenal": {
-    "url": "/images/spots/pedasi-playa-aerenal.jpg",
-    "source": "notion-cover",
-    "title": "pedasi-playa-aerenal"
+    "title": "paros",
+    "url": "/images/spots/paros.jpg"
   },
   "peljesac": {
-    "url": "/images/spots/peljesac.jpg",
     "source": "notion-cover",
-    "title": "peljesac"
+    "title": "peljesac",
+    "url": "/images/spots/peljesac.jpg"
   },
   "penhors": {
-    "url": "/images/spots/penhors.jpg",
     "source": "notion-cover",
-    "title": "penhors"
+    "title": "penhors",
+    "url": "/images/spots/penhors.webp"
   },
   "peniche": {
-    "url": "/images/spots/peniche.jpg",
     "source": "notion-cover",
-    "title": "peniche"
+    "title": "peniche",
+    "url": "/images/spots/peniche.jpg"
   },
   "perth-pelican-point": {
-    "url": "/images/spots/perth-pelican-point.jpg",
     "source": "notion-cover",
-    "title": "perth-pelican-point"
+    "title": "perth-pelican-point",
+    "url": "/images/spots/perth-pelican-point.jpg"
   },
   "pervolia-larnaca": {
-    "url": "/images/spots/pervolia-larnaca.jpg",
     "source": "notion-cover",
-    "title": "pervolia-larnaca"
-  },
-  "phu-quy-island-lagoon": {
-    "url": "/images/spots/phu-quy-island-lagoon.jpg",
-    "source": "notion-cover",
-    "title": "phu-quy-island-lagoon"
-  },
-  "phu-quy-island-skate-park": {
-    "url": "/images/spots/phu-quy-island-skate-park.jpg",
-    "source": "notion-cover",
-    "title": "phu-quy-island-skate-park"
+    "title": "pervolia-larnaca",
+    "url": "/images/spots/pervolia-larnaca.jpg"
   },
   "phuket-bang-tao-beach": {
-    "url": "/images/spots/phuket-bang-tao-beach.jpg",
     "source": "notion-cover",
-    "title": "phuket-bang-tao-beach"
+    "title": "phuket-bang-tao-beach",
+    "url": "/images/spots/phuket-bang-tao-beach.jpg"
   },
   "pierre-and-friends": {
-    "url": "/images/spots/pierre-and-friends.jpg",
     "source": "notion-cover",
-    "title": "pierre-and-friends"
+    "title": "pierre-and-friends",
+    "url": "/images/spots/pierre-and-friends.jpg"
   },
   "pigeon-point-tobaggo": {
-    "url": "/images/spots/pigeon-point-tobaggo.jpg",
     "source": "notion-cover",
-    "title": "pigeon-point-tobaggo"
+    "title": "pigeon-point-tobaggo",
+    "url": "/images/spots/pigeon-point-tobaggo.jpg"
   },
   "pipers-lagoon-bc": {
-    "url": "/images/spots/pipers-lagoon-bc.jpg",
     "source": "notion-cover",
-    "title": "pipers-lagoon-bc"
+    "title": "pipers-lagoon-bc",
+    "url": "/images/spots/pipers-lagoon-bc.jpg"
   },
   "pirangi-natal": {
-    "url": "/images/spots/pirangi-natal.jpg",
     "source": "notion-cover",
-    "title": "pirangi-natal"
+    "title": "pirangi-natal",
+    "url": "/images/spots/pirangi-natal.jpg"
   },
   "pirlanta": {
-    "url": "/images/spots/pirlanta.jpg",
     "source": "notion-cover",
-    "title": "pirlanta"
+    "title": "pirlanta",
+    "url": "/images/spots/pirlanta.jpg"
   },
   "pirlanta-beach": {
-    "url": "/images/spots/pirlanta-beach.jpg",
     "source": "notion-cover",
-    "title": "pirlanta-beach"
+    "title": "pirlanta-beach",
+    "url": "/images/spots/pirlanta-beach.jpg"
   },
   "plage-des-cantons": {
-    "url": "/images/spots/plage-des-cantons.jpg",
     "source": "notion-cover",
-    "title": "plage-des-cantons"
+    "title": "plage-des-cantons",
+    "url": "/images/spots/plage-des-cantons.jpg"
   },
   "playas-el-palo-malaga": {
-    "url": "/images/spots/playas-el-palo-malaga.jpg",
     "source": "notion-cover",
-    "title": "playas-el-palo-malaga"
-  },
-  "poleg": {
-    "url": "/images/spots/poleg.jpg",
-    "source": "notion-cover",
-    "title": "poleg"
+    "title": "playas-el-palo-malaga",
+    "url": "/images/spots/playas-el-palo-malaga.jpg"
   },
   "popoyo": {
-    "url": "/images/spots/popoyo.jpg",
     "source": "notion-cover",
-    "title": "popoyo"
+    "title": "popoyo",
+    "url": "/images/spots/popoyo.jpg"
   },
   "port-alberni": {
-    "url": "/images/spots/port-alberni.jpg",
     "source": "notion-cover",
-    "title": "port-alberni"
+    "title": "port-alberni",
+    "url": "/images/spots/port-alberni.jpg"
   },
   "portugal-bay-karaitivu": {
-    "url": "/images/spots/portugal-bay-karaitivu.jpg",
     "source": "notion-cover",
-    "title": "portugal-bay-karaitivu"
+    "title": "portugal-bay-karaitivu",
+    "url": "/images/spots/portugal-bay-karaitivu.jpg"
   },
   "pottuvil-point": {
-    "url": "/images/spots/pottuvil-point.jpg",
     "source": "notion-cover",
-    "title": "pottuvil-point"
-  },
-  "power-plant-beach": {
-    "url": "/images/spots/power-plant-beach.jpg",
-    "source": "notion-cover",
-    "title": "power-plant-beach"
+    "title": "pottuvil-point",
+    "url": "/images/spots/pottuvil-point.jpg"
   },
   "progreso": {
-    "url": "/images/spots/progreso.jpg",
     "source": "notion-cover",
-    "title": "progreso"
+    "title": "progreso",
+    "url": "/images/spots/progreso.jpg"
   },
   "providenciales": {
-    "url": "/images/spots/providenciales.jpg",
     "source": "notion-cover",
-    "title": "providenciales"
+    "title": "providenciales",
+    "url": "/images/spots/providenciales.jpg"
   },
   "puerto-madryn": {
-    "url": "/images/spots/puerto-madryn.jpg",
     "source": "notion-cover",
-    "title": "puerto-madryn"
+    "title": "puerto-madryn",
+    "url": "/images/spots/puerto-madryn.jpg"
   },
   "puerto-velas": {
-    "url": "/images/spots/puerto-velas.jpg",
     "source": "notion-cover",
-    "title": "puerto-velas"
+    "title": "puerto-velas",
+    "url": "/images/spots/puerto-velas.jpg"
   },
   "puerto-velero-santa-veronica": {
-    "url": "/images/spots/puerto-velero-santa-veronica.jpg",
     "source": "notion-cover",
-    "title": "puerto-velero-santa-veronica"
+    "title": "puerto-velero-santa-veronica",
+    "url": "/images/spots/puerto-velero-santa-veronica.jpg"
   },
   "pui-o-beach": {
-    "url": "/images/spots/pui-o-beach.jpg",
     "source": "notion-cover",
-    "title": "pui-o-beach"
+    "title": "pui-o-beach",
+    "url": "/images/spots/pui-o-beach.jpg"
   },
   "punta-del-este": {
-    "url": "/images/spots/punta-del-este.jpg",
     "source": "notion-cover",
-    "title": "punta-del-este"
+    "title": "punta-del-este",
+    "url": "/images/spots/punta-del-este.jpg"
   },
   "punta-san-carlos": {
-    "url": "/images/spots/punta-san-carlos.jpg",
     "source": "notion-cover",
-    "title": "punta-san-carlos"
+    "title": "punta-san-carlos",
+    "url": "/images/spots/punta-san-carlos.jpg"
   },
   "rabigh": {
-    "url": "/images/spots/rabigh.jpg",
     "source": "notion-cover",
-    "title": "rabigh"
+    "title": "rabigh",
+    "url": "/images/spots/rabigh.jpg"
   },
   "rak": {
-    "url": "/images/spots/rak.jpg",
     "source": "notion-cover",
-    "title": "rak"
+    "title": "rak",
+    "url": "/images/spots/rak.png"
   },
   "ras-al-hadd-lagoon": {
-    "url": "/images/spots/ras-al-hadd-lagoon.jpg",
     "source": "notion-cover",
-    "title": "ras-al-hadd-lagoon"
+    "title": "ras-al-hadd-lagoon",
+    "url": "/images/spots/ras-al-hadd-lagoon.jpg"
   },
   "ras-el-chekka": {
-    "url": "/images/spots/ras-el-chekka.jpg",
     "source": "notion-cover",
-    "title": "ras-el-chekka"
+    "title": "ras-el-chekka",
+    "url": "/images/spots/ras-el-chekka.jpg"
   },
   "ras-el-jebel": {
-    "url": "/images/spots/ras-el-jebel.jpg",
     "source": "notion-cover",
-    "title": "ras-el-jebel"
+    "title": "ras-el-jebel",
+    "url": "/images/spots/ras-el-jebel.jpg"
   },
   "ras-sudr": {
-    "url": "/images/spots/ras-sudr.jpg",
     "source": "notion-cover",
-    "title": "ras-sudr"
+    "title": "ras-sudr",
+    "url": "/images/spots/ras-sudr.jpg"
   },
   "remeileh": {
-    "url": "/images/spots/remeileh.jpg",
     "source": "notion-cover",
-    "title": "remeileh"
+    "title": "remeileh",
+    "url": "/images/spots/remeileh.jpg"
   },
   "rhodes": {
-    "url": "/images/spots/rhodes.jpg",
     "source": "notion-cover",
-    "title": "rhodes"
+    "title": "rhodes",
+    "url": "/images/spots/rhodes.jpg"
   },
   "ria-de-alvor": {
-    "url": "/images/spots/ria-de-alvor.jpg",
     "source": "notion-cover",
-    "title": "ria-de-alvor"
+    "title": "ria-de-alvor",
+    "url": "/images/spots/ria-de-alvor.jpg"
   },
   "rio-grande": {
-    "url": "/images/spots/rio-grande.jpg",
     "source": "notion-cover",
-    "title": "rio-grande"
+    "title": "rio-grande",
+    "url": "/images/spots/rio-grande.jpg"
   },
   "roatan": {
-    "url": "/images/spots/roatan.jpg",
     "source": "notion-cover",
-    "title": "roatan"
+    "title": "roatan",
+    "url": "/images/spots/roatan.jpg"
   },
   "romo": {
-    "url": "/images/spots/romo.jpg",
     "source": "notion-image-property",
-    "title": "romo"
+    "title": "romo",
+    "url": "/images/spots/romo.jpg"
   },
   "rosses-point": {
-    "url": "/images/spots/rosses-point.jpg",
     "source": "notion-cover",
-    "title": "rosses-point"
+    "title": "rosses-point",
+    "url": "/images/spots/rosses-point.jpg"
   },
   "sabunike-nin": {
-    "url": "/images/spots/sabunike-nin.jpg",
-    "source": "notion-cover",
-    "title": "sabunike-nin"
+    "source": "wikimedia",
+    "title": "geo:44.25,15.182",
+    "url": "/images/spots/sabunike-nin.jpg"
   },
   "safaga": {
-    "url": "/images/spots/safaga.jpg",
     "source": "notion-cover",
-    "title": "safaga"
+    "title": "safaga",
+    "url": "/images/spots/safaga.jpg"
   },
   "saint-andrews": {
-    "url": "/images/spots/saint-andrews.jpg",
     "source": "notion-cover",
-    "title": "saint-andrews"
+    "title": "saint-andrews",
+    "url": "/images/spots/saint-andrews.jpg"
   },
   "saint-raphael-beach": {
-    "url": "/images/spots/saint-raphael-beach.jpg",
     "source": "notion-cover",
-    "title": "saint-raphael-beach"
-  },
-  "sainte-anne-des-plaines": {
-    "url": "/images/spots/sainte-anne-des-plaines.jpg",
-    "source": "notion-cover",
-    "title": "sainte-anne-des-plaines"
+    "title": "saint-raphael-beach",
+    "url": "/images/spots/saint-raphael-beach.jpg"
   },
   "sajuwan": {
-    "url": "/images/spots/sajuwan.jpg",
     "source": "notion-cover",
-    "title": "sajuwan"
+    "title": "sajuwan",
+    "url": "/images/spots/sajuwan.jpg"
   },
   "sal": {
-    "url": "/images/spots/sal.jpg",
-    "source": "notion-cover",
-    "title": "sal"
+    "source": "wikimedia",
+    "title": "geo:16.591,-22.905",
+    "url": "/images/spots/sal.jpg"
   },
   "salinas": {
-    "url": "/images/spots/salinas.jpg",
-    "source": "notion-cover",
-    "title": "salinas"
+    "source": "wikimedia",
+    "title": "geo:-2.1796,-80.964",
+    "url": "/images/spots/salinas.jpg"
   },
   "san-andres-co": {
-    "url": "/images/spots/san-andres-co.jpg",
     "source": "notion-cover",
-    "title": "san-andres-co"
+    "title": "san-andres-co",
+    "url": "/images/spots/san-andres-co.png"
   },
   "san-andres-pe": {
-    "url": "/images/spots/san-andres-pe.jpg",
     "source": "notion-image-property",
-    "title": "san-andres-pe"
-  },
-  "san-antonio-oeste-las-grutas-rio-negro": {
-    "url": "/images/spots/san-antonio-oeste-las-grutas-rio-negro.jpg",
-    "source": "notion-cover",
-    "title": "san-antonio-oeste-las-grutas-rio-negro"
+    "title": "san-andres-pe",
+    "url": "/images/spots/san-andres-pe.png"
   },
   "san-blas": {
-    "url": "/images/spots/san-blas.jpg",
     "source": "notion-cover",
-    "title": "san-blas"
+    "title": "san-blas",
+    "url": "/images/spots/san-blas.jpg"
   },
   "san-clemente-del-tuyu": {
-    "url": "/images/spots/san-clemente-del-tuyu.jpg",
     "source": "notion-cover",
-    "title": "san-clemente-del-tuyu"
+    "title": "san-clemente-del-tuyu",
+    "url": "/images/spots/san-clemente-del-tuyu.jpg"
   },
   "san-francisco-ocean-beach": {
-    "url": "/images/spots/san-francisco-ocean-beach.jpg",
     "source": "notion-cover",
-    "title": "san-francisco-ocean-beach"
+    "title": "san-francisco-ocean-beach",
+    "url": "/images/spots/san-francisco-ocean-beach.jpg"
   },
   "san-juan-punta-las-marias": {
-    "url": "/images/spots/san-juan-punta-las-marias.jpg",
     "source": "notion-cover",
-    "title": "san-juan-punta-las-marias"
+    "title": "san-juan-punta-las-marias",
+    "url": "/images/spots/san-juan-punta-las-marias.jpg"
   },
   "san-pere-pescador": {
-    "url": "/images/spots/san-pere-pescador.jpg",
     "source": "notion-cover",
-    "title": "san-pere-pescador"
+    "title": "san-pere-pescador",
+    "url": "/images/spots/san-pere-pescador.jpg"
   },
   "san-teodoro-la-cinta": {
-    "url": "/images/spots/san-teodoro-la-cinta.jpg",
     "source": "notion-cover",
-    "title": "san-teodoro-la-cinta"
+    "title": "san-teodoro-la-cinta",
+    "url": "/images/spots/san-teodoro-la-cinta.jpg"
   },
   "sandbanks": {
-    "url": "/images/spots/sandbanks.jpg",
     "source": "notion-cover",
-    "title": "sandbanks"
+    "title": "sandbanks",
+    "url": "/images/spots/sandbanks.jpg"
   },
   "sandy-beach": {
-    "url": "/images/spots/sandy-beach.jpg",
     "source": "notion-cover",
-    "title": "sandy-beach"
+    "title": "sandy-beach",
+    "url": "/images/spots/sandy-beach.jpg"
   },
   "santa-cruz-tenerife": {
-    "url": "/images/spots/santa-cruz-tenerife.jpg",
     "source": "notion-cover",
-    "title": "santa-cruz-tenerife"
+    "title": "santa-cruz-tenerife",
+    "url": "/images/spots/santa-cruz-tenerife.jpg"
   },
   "santa-marianita": {
-    "url": "/images/spots/santa-marianita.jpg",
     "source": "notion-cover",
-    "title": "santa-marianita"
+    "title": "santa-marianita",
+    "url": "/images/spots/santa-marianita.jpg"
   },
   "santa-marinella": {
-    "url": "/images/spots/santa-marinella.jpg",
     "source": "notion-cover",
-    "title": "santa-marinella"
+    "title": "santa-marinella",
+    "url": "/images/spots/santa-marinella.jpg"
   },
   "sardinia-porto-botte": {
-    "url": "/images/spots/sardinia-porto-botte.jpg",
     "source": "notion-cover",
-    "title": "sardinia-porto-botte"
+    "title": "sardinia-porto-botte",
+    "url": "/images/spots/sardinia-porto-botte.jpg"
   },
   "sardinia-porto-pollo": {
-    "url": "/images/spots/sardinia-porto-pollo.jpg",
     "source": "notion-cover",
-    "title": "sardinia-porto-pollo"
-  },
-  "sarenal-mallorca": {
-    "url": "/images/spots/sarenal-mallorca.jpg",
-    "source": "notion-cover",
-    "title": "sarenal-mallorca"
+    "title": "sardinia-porto-pollo",
+    "url": "/images/spots/sardinia-porto-pollo.jpg"
   },
   "savannes-bay": {
-    "url": "/images/spots/savannes-bay.jpg",
     "source": "notion-cover",
-    "title": "savannes-bay"
+    "title": "savannes-bay",
+    "url": "/images/spots/savannes-bay.jpg"
   },
   "scheveningen": {
-    "url": "/images/spots/scheveningen.jpg",
     "source": "notion-cover",
-    "title": "scheveningen"
+    "title": "scheveningen",
+    "url": "/images/spots/scheveningen.jpg"
   },
   "seco-island": {
-    "url": "/images/spots/seco-island.jpg",
     "source": "notion-cover",
-    "title": "seco-island"
-  },
-  "shaiba": {
-    "url": "/images/spots/shaiba.jpg",
-    "source": "notion-cover",
-    "title": "shaiba"
+    "title": "seco-island",
+    "url": "/images/spots/seco-island.jpg"
   },
   "sharm-el-sheikh": {
-    "url": "/images/spots/sharm-el-sheikh.jpg",
     "source": "notion-cover",
-    "title": "sharm-el-sheikh"
+    "title": "sharm-el-sheikh",
+    "url": "/images/spots/sharm-el-sheikh.jpg"
   },
   "shippagan": {
-    "url": "/images/spots/shippagan.jpg",
     "source": "notion-cover",
-    "title": "shippagan"
+    "title": "shippagan",
+    "url": "/images/spots/shippagan.jpg"
   },
   "siargao-philippines": {
-    "url": "/images/spots/siargao-philippines.jpg",
     "source": "notion-cover",
-    "title": "siargao-philippines"
+    "title": "siargao-philippines",
+    "url": "/images/spots/siargao-philippines.jpg"
   },
   "sicily-marsala": {
-    "url": "/images/spots/sicily-marsala.jpg",
     "source": "notion-cover",
-    "title": "sicily-marsala"
+    "title": "sicily-marsala",
+    "url": "/images/spots/sicily-marsala.jpg"
   },
   "sicily-mondello": {
-    "url": "/images/spots/sicily-mondello.jpg",
     "source": "notion-cover",
-    "title": "sicily-mondello"
-  },
-  "sicily-portopalo": {
-    "url": "/images/spots/sicily-portopalo.jpg",
-    "source": "notion-cover",
-    "title": "sicily-portopalo"
+    "title": "sicily-mondello",
+    "url": "/images/spots/sicily-mondello.png"
   },
   "sicily-puzziteddu": {
-    "url": "/images/spots/sicily-puzziteddu.jpg",
     "source": "notion-cover",
-    "title": "sicily-puzziteddu"
+    "title": "sicily-puzziteddu",
+    "url": "/images/spots/sicily-puzziteddu.jpg"
   },
   "silver-rock-beach": {
-    "url": "/images/spots/silver-rock-beach.jpg",
     "source": "notion-cover",
-    "title": "silver-rock-beach"
+    "title": "silver-rock-beach",
+    "url": "/images/spots/silver-rock-beach.jpg"
   },
   "silver-sands-beach-club": {
-    "url": "/images/spots/silver-sands-beach-club.jpg",
     "source": "notion-image-property",
-    "title": "silver-sands-beach-club"
+    "title": "silver-sands-beach-club",
+    "url": "/images/spots/silver-sands-beach-club.jpg"
   },
   "sisal-yucatan": {
-    "url": "/images/spots/sisal-yucatan.jpg",
     "source": "notion-cover",
-    "title": "sisal-yucatan"
-  },
-  "skerries": {
-    "url": "/images/spots/skerries.jpg",
-    "source": "notion-cover",
-    "title": "skerries"
+    "title": "sisal-yucatan",
+    "url": "/images/spots/sisal-yucatan.jpg"
   },
   "socotra-island": {
-    "url": "/images/spots/socotra-island.jpg",
     "source": "notion-cover",
-    "title": "socotra-island"
+    "title": "socotra-island",
+    "url": "/images/spots/socotra-island.jpg"
   },
   "sour-south": {
-    "url": "/images/spots/sour-south.jpg",
     "source": "notion-cover",
-    "title": "sour-south"
+    "title": "sour-south",
+    "url": "/images/spots/sour-south.jpg"
   },
   "south-coast-la-parguera": {
-    "url": "/images/spots/south-coast-la-parguera.jpg",
     "source": "notion-cover",
-    "title": "south-coast-la-parguera"
+    "title": "south-coast-la-parguera",
+    "url": "/images/spots/south-coast-la-parguera.jpg"
   },
   "south-corniche": {
-    "url": "/images/spots/south-corniche.jpg",
-    "source": "notion-cover",
-    "title": "south-corniche"
+    "source": "wikimedia",
+    "title": "Jeddah, Saudi Arabia",
+    "url": "/images/spots/south-corniche.jpg"
   },
   "south-padre-tx": {
-    "url": "/images/spots/south-padre-tx.jpg",
     "source": "notion-cover",
-    "title": "south-padre-tx"
+    "title": "south-padre-tx",
+    "url": "/images/spots/south-padre-tx.jpg"
   },
   "sozopol-bulgaria": {
-    "url": "/images/spots/sozopol-bulgaria.jpg",
     "source": "notion-cover",
-    "title": "sozopol-bulgaria"
+    "title": "sozopol-bulgaria",
+    "url": "/images/spots/sozopol-bulgaria.jpg"
   },
   "squamish": {
-    "url": "/images/spots/squamish.jpg",
     "source": "notion-cover",
-    "title": "squamish"
+    "title": "squamish",
+    "url": "/images/spots/squamish.jpg"
   },
   "st-croix": {
-    "url": "/images/spots/st-croix.jpg",
     "source": "notion-cover",
-    "title": "st-croix"
+    "title": "st-croix",
+    "url": "/images/spots/st-croix.jpg"
   },
   "st-francois": {
-    "url": "/images/spots/st-francois.jpg",
     "source": "notion-cover",
-    "title": "st-francois"
+    "title": "st-francois",
+    "url": "/images/spots/st-francois.jpg"
   },
   "st-peter-ordings": {
-    "url": "/images/spots/st-peter-ordings.jpg",
     "source": "notion-cover",
-    "title": "st-peter-ordings"
+    "title": "st-peter-ordings",
+    "url": "/images/spots/st-peter-ordings.png"
   },
   "st-timothy-beach-qc": {
-    "url": "/images/spots/st-timothy-beach-qc.jpg",
     "source": "notion-cover",
-    "title": "st-timothy-beach-qc"
+    "title": "st-timothy-beach-qc",
+    "url": "/images/spots/st-timothy-beach-qc.webp"
   },
   "st-vincent": {
-    "url": "/images/spots/st-vincent.jpg",
     "source": "notion-cover",
-    "title": "st-vincent"
+    "title": "st-vincent",
+    "url": "/images/spots/st-vincent.jpg"
   },
   "stavanger": {
-    "url": "/images/spots/stavanger.jpg",
     "source": "notion-cover",
-    "title": "stavanger"
-  },
-  "stavoren": {
-    "url": "/images/spots/stavoren.jpg",
-    "source": "notion-cover",
-    "title": "stavoren"
+    "title": "stavanger",
+    "url": "/images/spots/stavanger.jpg"
   },
   "ste-anne": {
-    "url": "/images/spots/ste-anne.jpg",
     "source": "notion-cover",
-    "title": "ste-anne"
+    "title": "ste-anne",
+    "url": "/images/spots/ste-anne.jpg"
   },
   "stella-maris-salvador-de-bahia": {
-    "url": "/images/spots/stella-maris-salvador-de-bahia.jpg",
     "source": "notion-cover",
-    "title": "stella-maris-salvador-de-bahia"
+    "title": "stella-maris-salvador-de-bahia",
+    "url": "/images/spots/stella-maris-salvador-de-bahia.jpg"
   },
   "sun-island": {
-    "url": "/images/spots/sun-island.jpg",
     "source": "notion-cover",
-    "title": "sun-island"
+    "title": "sun-island",
+    "url": "/images/spots/sun-island.jpg"
   },
   "sunset-beach-fl": {
-    "url": "/images/spots/sunset-beach-fl.jpg",
     "source": "notion-cover",
-    "title": "sunset-beach-fl"
+    "title": "sunset-beach-fl",
+    "url": "/images/spots/sunset-beach-fl.png"
   },
   "swinoujscie": {
-    "url": "/images/spots/swinoujscie.jpg",
     "source": "notion-cover",
-    "title": "swinoujscie"
+    "title": "swinoujscie",
+    "url": "/images/spots/swinoujscie.jpg"
   },
   "sydney-dolls-point": {
-    "url": "/images/spots/sydney-dolls-point.jpg",
     "source": "notion-cover",
-    "title": "sydney-dolls-point"
+    "title": "sydney-dolls-point",
+    "url": "/images/spots/sydney-dolls-point.jpg"
   },
   "sydney-long-reef-beach": {
-    "url": "/images/spots/sydney-long-reef-beach.jpg",
     "source": "notion-cover",
-    "title": "sydney-long-reef-beach"
+    "title": "sydney-long-reef-beach",
+    "url": "/images/spots/sydney-long-reef-beach.jpg"
   },
   "sylt": {
-    "url": "/images/spots/sylt.jpg",
     "source": "notion-cover",
-    "title": "sylt"
-  },
-  "taiba-ceara": {
-    "url": "/images/spots/taiba-ceara.jpg",
-    "source": "notion-cover",
-    "title": "taiba-ceara"
+    "title": "sylt",
+    "url": "/images/spots/sylt.jpg"
   },
   "tam-tam": {
-    "url": "/images/spots/tam-tam.jpg",
     "source": "notion-cover",
-    "title": "tam-tam"
+    "title": "tam-tam",
+    "url": "/images/spots/tam-tam.jpg"
   },
   "tarifa": {
-    "url": "/images/spots/tarifa.jpg",
     "source": "notion-cover",
-    "title": "tarifa"
+    "title": "tarifa",
+    "url": "/images/spots/tarifa.jpg"
   },
   "tel-aviv": {
-    "url": "/images/spots/tel-aviv.jpg",
     "source": "notion-cover",
-    "title": "tel-aviv"
+    "title": "tel-aviv",
+    "url": "/images/spots/tel-aviv.jpg"
   },
   "tenerife": {
-    "url": "/images/spots/tenerife.jpg",
     "source": "notion-cover",
-    "title": "tenerife"
+    "title": "tenerife",
+    "url": "/images/spots/tenerife.jpg"
   },
   "the-secret-beach": {
-    "url": "/images/spots/the-secret-beach.jpg",
     "source": "notion-cover",
-    "title": "the-secret-beach"
+    "title": "the-secret-beach",
+    "url": "/images/spots/the-secret-beach.jpg"
   },
   "tripoli-canaria": {
-    "url": "/images/spots/tripoli-canaria.jpg",
     "source": "notion-cover",
-    "title": "tripoli-canaria"
+    "title": "tripoli-canaria",
+    "url": "/images/spots/tripoli-canaria.jpg"
   },
   "tulum-pueblo": {
-    "url": "/images/spots/tulum-pueblo.jpg",
     "source": "notion-cover",
-    "title": "tulum-pueblo"
+    "title": "tulum-pueblo",
+    "url": "/images/spots/tulum-pueblo.jpg"
   },
   "ulcinj-montenegro": {
-    "url": "/images/spots/ulcinj-montenegro.jpg",
     "source": "notion-cover",
-    "title": "ulcinj-montenegro"
+    "title": "ulcinj-montenegro",
+    "url": "/images/spots/ulcinj-montenegro.jpg"
   },
   "umdloti-beach": {
-    "url": "/images/spots/umdloti-beach.jpg",
     "source": "notion-cover",
-    "title": "umdloti-beach"
+    "title": "umdloti-beach",
+    "url": "/images/spots/umdloti-beach.jpg"
   },
   "union-island": {
-    "url": "/images/spots/union-island.jpg",
     "source": "notion-cover",
-    "title": "union-island"
+    "title": "union-island",
+    "url": "/images/spots/union-island.jpg"
   },
   "vancouver-island": {
-    "url": "/images/spots/vancouver-island.jpg",
     "source": "notion-cover",
-    "title": "vancouver-island"
+    "title": "vancouver-island",
+    "url": "/images/spots/vancouver-island.jpg"
   },
   "varadero": {
-    "url": "/images/spots/varadero.jpg",
     "source": "notion-cover",
-    "title": "varadero"
+    "title": "varadero",
+    "url": "/images/spots/varadero.jpg"
   },
   "venise-en-quebec": {
-    "url": "/images/spots/venise-en-quebec.jpg",
     "source": "notion-cover",
-    "title": "venise-en-quebec"
+    "title": "venise-en-quebec",
+    "url": "/images/spots/venise-en-quebec.jpg"
   },
   "vilu-reef": {
-    "url": "/images/spots/vilu-reef.jpg",
     "source": "notion-cover",
-    "title": "vilu-reef"
+    "title": "vilu-reef",
+    "url": "/images/spots/vilu-reef.jpg"
   },
   "virginia-beach": {
-    "url": "/images/spots/virginia-beach.jpg",
     "source": "notion-cover",
-    "title": "virginia-beach"
+    "title": "virginia-beach",
+    "url": "/images/spots/virginia-beach.jpg"
   },
   "vung-tau": {
-    "url": "/images/spots/vung-tau.jpg",
     "source": "notion-cover",
-    "title": "vung-tau"
-  },
-  "wadi-lahami": {
-    "url": "/images/spots/wadi-lahami.jpg",
-    "source": "notion-cover",
-    "title": "wadi-lahami"
+    "title": "vung-tau",
+    "url": "/images/spots/vung-tau.jpg"
   },
   "warnemunde-germany": {
-    "url": "/images/spots/warnemunde-germany.jpg",
     "source": "notion-cover",
-    "title": "warnemunde-germany"
+    "title": "warnemunde-germany",
+    "url": "/images/spots/warnemunde-germany.jpg"
   },
   "watamu": {
-    "url": "/images/spots/watamu.jpg",
     "source": "notion-cover",
-    "title": "watamu"
+    "title": "watamu",
+    "url": "/images/spots/watamu.jpg"
   },
   "wellington": {
-    "url": "/images/spots/wellington.jpg",
     "source": "notion-cover",
-    "title": "wellington"
+    "title": "wellington",
+    "url": "/images/spots/wellington.jpg"
   },
   "wenchang": {
-    "url": "/images/spots/wenchang.jpg",
     "source": "notion-cover",
-    "title": "wenchang"
+    "title": "wenchang",
+    "url": "/images/spots/wenchang.jpg"
   },
   "weston-super-mare": {
-    "url": "/images/spots/weston-super-mare.jpg",
     "source": "notion-cover",
-    "title": "weston-super-mare"
+    "title": "weston-super-mare",
+    "url": "/images/spots/weston-super-mare.jpg"
   },
   "willows-beach-bc": {
-    "url": "/images/spots/willows-beach-bc.jpg",
     "source": "notion-cover",
-    "title": "willows-beach-bc"
+    "title": "willows-beach-bc",
+    "url": "/images/spots/willows-beach-bc.webp"
   },
   "wollongong-beach": {
-    "url": "/images/spots/wollongong-beach.jpg",
     "source": "notion-cover",
-    "title": "wollongong-beach"
+    "title": "wollongong-beach",
+    "url": "/images/spots/wollongong-beach.jpg"
   },
   "wrightsville-sullivan-s-island-sc": {
-    "url": "/images/spots/wrightsville-sullivan-s-island-sc.jpg",
     "source": "notion-cover",
-    "title": "wrightsville-sullivan-s-island-sc"
+    "title": "wrightsville-sullivan-s-island-sc",
+    "url": "/images/spots/wrightsville-sullivan-s-island-sc.jpg"
   },
   "yalikavak": {
-    "url": "/images/spots/yalikavak.jpg",
     "source": "notion-cover",
-    "title": "yalikavak"
+    "title": "yalikavak",
+    "url": "/images/spots/yalikavak.jpg"
   },
   "yas-island-yas-abu-dhabi": {
-    "url": "/images/spots/yas-island-yas-abu-dhabi.jpg",
     "source": "notion-cover",
-    "title": "yas-island-yas-abu-dhabi"
+    "title": "yas-island-yas-abu-dhabi",
+    "url": "/images/spots/yas-island-yas-abu-dhabi.png"
   },
   "yilan-neibi-beach": {
-    "url": "/images/spots/yilan-neibi-beach.jpg",
     "source": "notion-cover",
-    "title": "yilan-neibi-beach"
+    "title": "yilan-neibi-beach",
+    "url": "/images/spots/yilan-neibi-beach.jpg"
   },
   "zadar": {
-    "url": "/images/spots/zadar.jpg",
     "source": "notion-cover",
-    "title": "zadar"
+    "title": "zadar",
+    "url": "/images/spots/zadar.jpg"
   },
   "zandvoort": {
-    "url": "/images/spots/zandvoort.jpg",
     "source": "notion-cover",
-    "title": "zandvoort"
+    "title": "zandvoort",
+    "url": "/images/spots/zandvoort.jpg"
   },
   "zanzibar": {
-    "url": "/images/spots/zanzibar.jpg",
     "source": "notion-cover",
-    "title": "zanzibar"
-  },
-  "zour-beach": {
-    "url": "/images/spots/zour-beach.jpg",
-    "source": "notion-cover",
-    "title": "zour-beach"
+    "title": "zanzibar",
+    "url": "/images/spots/zanzibar.png"
   }
 }
