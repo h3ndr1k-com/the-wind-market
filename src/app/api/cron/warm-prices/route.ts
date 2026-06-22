@@ -21,7 +21,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { KITE_SPOTS } from "@/lib/spots-data";
-import { rankSpotsByClimatology } from "@/lib/scoring";
+import {
+  rankSpotsByClimatology,
+  enumerateWeeklyWindowsForSpot,
+  MIN_ADVANCE_DAYS,
+  MIN_CLIMATOLOGY_HOURS_PER_DAY,
+} from "@/lib/scoring";
 import { fetchCheapestPrice } from "@/lib/flight-api";
 import { setCachedPrice, type RouteKey, routeKey } from "@/lib/flight-cache";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -70,65 +75,19 @@ function addDays(d: Date, days: number): Date {
   return out;
 }
 
-// First Saturday of the given calendar month (UTC). Used by the Z window so
-// peak-season trips line up to a natural Sat→Sat week.
-function firstSaturdayOfMonth(year: number, monthIndex: number): Date {
-  const d = new Date(Date.UTC(year, monthIndex, 1));
-  // 0 = Sun, 6 = Sat — walk forward until Sat.
-  const dow = d.getUTCDay();
-  const offset = (6 - dow + 7) % 7;
-  d.setUTCDate(1 + offset);
-  return d;
-}
+// Number of candidate weeks the /deals flex grid prices per destination —
+// MUST match FLEX_CANDIDATE_WEEKS in DealsClient.tsx so we warm exactly the
+// weeks the page reads.
+const FLEX_CANDIDATE_WEEKS = 4;
 
-// Every Saturday inside (year, monthIndex), on or after `today`, within the
-// flight horizon. Mirrors scoring.ts `saturdayWindowsInMonth` so the leaderboard
-// reads (which pick the cheapest of these weeks) hit the warmed L2 entries
-// instead of cascading to live Duffel. Returns first-Saturday first.
-function saturdaysOfMonth(year: number, monthIndex: number, today: Date): Date[] {
-  const out: Date[] = [];
-  const d = firstSaturdayOfMonth(year, monthIndex);
-  while (d.getUTCMonth() === monthIndex) {
-    const daysOut = (d.getTime() - today.getTime()) / 86_400_000;
-    if (d >= today && daysOut <= MAX_ADVANCE_DAYS) out.push(new Date(d));
-    d.setUTCDate(d.getUTCDate() + 7);
-  }
-  return out;
-}
-
-// Identify the spot's peak month from climatology arrays. Prefers
-// kiteableHoursByMonth (5-yr scrape, more discriminating signal) and falls back
-// to meanWindKtsByMonth. Returns null when neither field is present, in which
-// case the Z window is skipped for that spot.
-function peakMonthForSpot(spot: KiteSpot): number | null {
-  const series =
-    (spot.kiteableHoursByMonth && spot.kiteableHoursByMonth.length === 12
-      ? spot.kiteableHoursByMonth
-      : null) ??
-    (spot.meanWindKtsByMonth && spot.meanWindKtsByMonth.length === 12
-      ? spot.meanWindKtsByMonth
-      : null);
-  if (!series) return null;
-  let bestIdx = 0;
-  let bestVal = -Infinity;
-  for (let i = 0; i < 12; i++) {
-    if (series[i] > bestVal) {
-      bestVal = series[i];
-      bestIdx = i;
-    }
-  }
-  if (bestVal <= 0) return null;
-  return bestIdx + 1; // 1-12
-}
-
-// Returns 1 or 2 (depart, return) pairs for a given spot.
-//   - X (always): today+30 / today+37
-//   - Z (when peak month ≠ current month): first-Saturday-of-peak-month / +7
-//
-// X window matches the /deals page's FLEX default (FLEX_DEFAULT_DEPART_DAYS=30,
-// FLEX_DEFAULT_TRIP_LEN=7 in DealsClient.tsx). If this mismatches the page
-// default, every user visit hits cold L2 → 30 fresh Duffel calls → rate-limit
-// cascade → every card renders "Find on Skyscanner" fallback. Keep aligned.
+// Returns the (depart, return) pairs to warm for a spot:
+//   - X (always): today+30 / today+37 — the homepage + fixed-mode default.
+//   - Z (flex grid): the windiest BOOKABLE in-season Saturdays, computed by
+//     the SAME enumerateWeeklyWindowsForSpot the /deals page uses to build its
+//     candidate weeks. Sharing the function guarantees the warmed L2 keys equal
+//     the page's read keys (≥ MIN_ADVANCE_DAYS out, top FLEX_CANDIDATE_WEEKS by
+//     wind). If this drifts from the page, every visit hits cold L2 → live
+//     Duffel cascade → "Find on Skyscanner" everywhere. Keep aligned.
 function tripWindowsForSpot(
   spot: KiteSpot,
   today: Date,
@@ -142,21 +101,18 @@ function tripWindowsForSpot(
     returnDate: formatYmd(addDays(today, 37)),
   });
 
-  // Z — peak-season windows. Warm EVERY Saturday of the peak month (not just
-  // the first) so the /deals flex grid, which now prices all of them and shows
-  // the cheapest/best-ROI week, reads warm L2 for whichever week it picks.
-  const peak = peakMonthForSpot(spot);
-  const currentMonth = today.getUTCMonth() + 1;
-  if (peak && peak !== currentMonth) {
-    // Pick the next future occurrence of the peak month (this year or next).
-    let year = today.getUTCFullYear();
-    if (peak <= currentMonth) year += 1;
-    for (const depart of saturdaysOfMonth(year, peak - 1, today)) {
-      windows.push({
-        depart: formatYmd(depart),
-        returnDate: formatYmd(addDays(depart, 7)),
-      });
-    }
+  // Z — flex candidate weeks (default 7-night trip, no month pin), identical to
+  // the page's candidateWindowsByDestination for the no-month-filter case.
+  const candidates = enumerateWeeklyWindowsForSpot(
+    spot,
+    MAX_ADVANCE_DAYS,
+    7,
+    MIN_CLIMATOLOGY_HOURS_PER_DAY,
+    undefined,
+    MIN_ADVANCE_DAYS,
+  ).slice(0, FLEX_CANDIDATE_WEEKS);
+  for (const c of candidates) {
+    windows.push({ depart: c.departISO, returnDate: c.returnISO });
   }
 
   return windows;
