@@ -6,12 +6,14 @@ import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind } from "@/
 import {
   rankSpotsForWindow,
   rankSpotsByClimatology,
+  scoreWind,
   calculateRoiScore,
   calculateWindValueScore,
   kiteableHoursPct,
   findSpotsBestMonths,
   enumerateMonthOptionsForSpot,
-  saturdayWindowsInMonth,
+  enumerateWeeklyWindowsForSpot,
+  windScoreForWindow,
   isPlausibleKiteableHours,
   MIN_CLIMATOLOGY_HOURS_PER_DAY,
   type SpotBestMonth,
@@ -32,7 +34,7 @@ import {
   representativeAirport,
 } from "@/lib/destinations";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
-import { monthAbbrevToIdx } from "@/lib/utils";
+import { monthAbbrevToIdx, findNearestAirport } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { LoadRipple } from "@/components/ui/load-ripple";
 import { useMinDuration } from "@/hooks/useMinDuration";
@@ -119,11 +121,24 @@ const KITE_MIN_WIND_KTS: Record<string, number> = {
 function DealsClientInner({ spots }: DealsClientProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { location } = useGeolocation();
+  const { location, requestLocation } = useGeolocation();
   const { sportMode } = useSportMode();
-  const { origin, setOrigin, clearOrigin } = useOriginAirport();
+  const { origin: profileOrigin, setOrigin, clearOrigin } = useOriginAirport();
   const { currency } = useCurrency();
   const { profile } = useProfile();
+
+  // Origin fallback: explicit profile/typed airport wins; otherwise derive the
+  // nearest airport from browser geolocation so first-time visitors still get
+  // flight prices (and the leaderboard ranks by ROI, not wind-only). Mirrors
+  // HomeClient/TrendingSpots. Empty string = no origin known anywhere.
+  useEffect(() => {
+    if (!profileOrigin && !location) requestLocation();
+  }, [profileOrigin, location, requestLocation]);
+  const geoOrigin = useMemo(
+    () => (location ? findNearestAirport(location.lat, location.lon).code : null),
+    [location],
+  );
+  const origin = profileOrigin || geoOrigin || "";
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
   // Paginate results: start at PAGINATION_STRIDE, "Load more" reveals the
   // next stride. Wind data for the visible set is fetched eagerly; wind for
@@ -564,77 +579,126 @@ function DealsClientInner({ spots }: DealsClientProps) {
     );
   }, [isFlexMode, filteredSpots, flexTripLen, allowedMonthIdxs, FLEX_HORIZON_MONTHS]);
 
-  // Map destinationId → its flex window. Built from the highest-ranked
-  // spot per destination cluster (flexSpotMonths is pre-sorted by peak
-  // score, so the first encounter per destination is the strongest spot).
-  // priceRoutes, the card render, and the routeKey lookup all read from
-  // this map — keying by destinationId lets the price registry stay
-  // canonical (one price per cluster) while letting each cluster sit on
-  // its own dates.
-  const flexWindowByDestination = useMemo(() => {
-    const m = new Map<
-      string,
-      { depart: string; returnDate: string; monthName: string; year: number; hoursPerDay: number }
-    >();
-    if (!flexSpotMonths) return m;
-    for (const entry of flexSpotMonths) {
-      const destId = entry.spot.destinationId ?? entry.spot.id;
-      if (!m.has(destId)) {
-        m.set(destId, {
-          depart: entry.departISO,
-          returnDate: entry.returnISO,
-          monthName: entry.monthName,
-          year: entry.year,
-          hoursPerDay: entry.hoursPerDay,
-        });
-      }
-    }
-    return m;
-  }, [flexSpotMonths]);
-
-  // Per-destination CANDIDATE weeks: every Saturday inside the cluster's peak
-  // month (typically 4-5), not just the first. The leaderboard prices all of
-  // them and displays the best-ROI week (see bestWindowByDestination below) so
-  // dates vary per destination instead of all clustering on first-Saturday.
-  // hoursPerDay is the peak-MONTH climatology, identical across that month's
-  // weeks — so ROI ranking within a destination collapses to cheapest flight,
-  // exactly the "better deal" intent. departISO[0] equals flexWindowByDestination's
-  // first-Saturday, which the warm-prices cron pre-caches → instant fallback.
+  // Per-destination CANDIDATE departure days for the cluster's top spot. DAILY
+  // (every weekday, not just Saturdays) so the cheapest day to fly can be a
+  // Wednesday — the leaderboard prices these and picks the cheapest-with-best-
+  // wind one (see bestWindowByDestination). Floor is low (a couple of days, not
+  // MIN_ADVANCE_DAYS) so near-term in-month days are candidates too: that's how
+  // a short-haul trip inside the 14-day forecast gets priced and wind-scored on
+  // LIVE data. Far-month searches are naturally all >30 days out regardless.
+  // Element 0 is the pre-price fallback window: the earliest in-month day in the
+  // common (single-month) case; the windiest-climatology day if the month filter
+  // had to be relaxed (enumerate sorts by hours desc, and relaxed = multi-month).
+  const FLEX_CANDIDATE_HORIZON = 180;
+  const FLEX_CANDIDATE_FLOOR = 2;
+  const FLEX_MAX_CANDIDATES = 31;
+  // Pricing tiers (Duffel = one paid call per day, no calendar endpoint): the
+  // top DAILY_TIER_N destinations by wind get EVERY candidate day priced (true
+  // cheapest day); the rest get every FLEX_SAMPLE_STEP-th day (cheap estimate).
+  const DAILY_TIER_N = 8;
+  const FLEX_SAMPLE_STEP = 3;
   const candidateWindowsByDestination = useMemo(() => {
     const m = new Map<
       string,
       Array<{ depart: string; returnDate: string; hoursPerDay: number }>
     >();
     if (!flexSpotMonths) return m;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
     for (const entry of flexSpotMonths) {
       const destId = entry.spot.destinationId ?? entry.spot.id;
       if (m.has(destId)) continue;
-      const weeks = saturdayWindowsInMonth(
-        entry.year,
-        entry.monthIdx,
+      // No global month filter ("any") → scan THIS destination's recommended
+      // peak month only, not all 6 months. Keeps the daily candidate set to ~1
+      // month of days (bounded fan-out) and keeps candidates in-season.
+      const monthFilter = allowedMonthIdxs ?? new Set([entry.monthIdx]);
+      let days = enumerateWeeklyWindowsForSpot(
+        entry.spot,
+        FLEX_CANDIDATE_HORIZON,
         flexTripLen,
-        today,
+        MIN_CLIMATOLOGY_HOURS,
+        monthFilter,
+        FLEX_CANDIDATE_FLOOR,
+        1, // daily step — any weekday, not just Saturdays
       );
-      const windows =
-        weeks.length > 0
-          ? weeks.map((w) => ({
-              depart: w.departISO,
-              returnDate: w.returnISO,
-              hoursPerDay: entry.hoursPerDay,
-            }))
+      // Targeted month out of season / fully in the past for this spot → relax
+      // the month filter so a bookable in-season day still exists to price,
+      // rather than dead-ending on a Skyscanner deep-link with no price to rank.
+      if (days.length === 0) {
+        days = enumerateWeeklyWindowsForSpot(
+          entry.spot,
+          FLEX_CANDIDATE_HORIZON,
+          flexTripLen,
+          MIN_CLIMATOLOGY_HOURS,
+          undefined,
+          FLEX_CANDIDATE_FLOOR,
+          1,
+        );
+      }
+      // enumerate sorts by climatology hours desc; within a single month every
+      // day ties, so the slice keeps the earliest days of the month. Cap at one
+      // month of days to bound the fan-out.
+      const windows = days.slice(0, FLEX_MAX_CANDIDATES).map((w) => ({
+        depart: w.departISO,
+        returnDate: w.returnISO,
+        hoursPerDay: w.hoursPerDay,
+      }));
+      // Last-ditch: spot yielded no bookable in-season day (missing
+      // climatology). Keep it on its peak-month entry so the card still
+      // renders a date rather than vanishing.
+      m.set(
+        destId,
+        windows.length > 0
+          ? windows
           : [
               {
                 depart: entry.departISO,
                 returnDate: entry.returnISO,
                 hoursPerDay: entry.hoursPerDay,
               },
-            ];
-      m.set(destId, windows);
+            ],
+      );
     }
     return m;
-  }, [flexSpotMonths, flexTripLen]);
+  }, [flexSpotMonths, flexTripLen, allowedMonthIdxs]);
+
+  // destinationId → top spot (by climatology wind), for feeding the live
+  // forecast into the cheapest-day pick. Price-independent so it stays stable.
+  const spotByDestination = useMemo(() => {
+    const m = new Map<string, KiteSpot>();
+    if (!flexSpotMonths) return m;
+    for (const e of flexSpotMonths) {
+      const id = e.spot.destinationId ?? e.spot.id;
+      if (!m.has(id)) m.set(id, e.spot);
+    }
+    return m;
+  }, [flexSpotMonths]);
+
+  // destinationId → earliest candidate departure (ISO min). Price-independent.
+  // Used to rank in-horizon flex spots on their EXACT trip window rather than
+  // the generic 2-week horizon, so a calm trip can't be rescued by windy days
+  // elsewhere in the forecast.
+  const earliestDepartByDest = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const [destId, cands] of candidateWindowsByDestination) {
+      let earliest: string | null = null;
+      for (const c of cands) if (earliest === null || c.depart < earliest) earliest = c.depart;
+      if (earliest) m.set(destId, earliest);
+    }
+    return m;
+  }, [candidateWindowsByDestination]);
+
+  // The destinations that get FULL daily pricing — top DAILY_TIER_N by wind.
+  // Derived from flexSpotMonths (price-independent) so the set doesn't churn as
+  // prices stream in and re-sort the leaderboard, which would thrash the batch.
+  const dailyTierDestIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (!flexSpotMonths) return ids;
+    for (const e of flexSpotMonths) {
+      const id = e.spot.destinationId ?? e.spot.id;
+      ids.add(id);
+      if (ids.size >= DAILY_TIER_N) break;
+    }
+    return ids;
+  }, [flexSpotMonths, DAILY_TIER_N]);
 
   const liveCandidates = useMemo(() => {
     const filtered = filteredSpots;
@@ -686,14 +750,48 @@ function DealsClientInner({ spots }: DealsClientProps) {
     [liveCandidates],
   );
 
-  // Tier 1 (visible): eager fetch for the spots actually being rendered.
-  // Skipped in flex mode — every spot's "best month" is computed from
-  // climatology over a 6-month horizon, so most peaks sit outside the
-  // 14-day live-forecast window. Fetching live wind for spots that won't
-  // use it just burns Open-Meteo quota.
+  // Flex spots whose recommended trip falls INSIDE the 14-day live horizon.
+  // These are the only flex spots that need a live fetch — for them the
+  // forecast IS the trip, so we rank on real wind (not climatology) and a
+  // dead-calm near-term spot can't ride its historical average to the top.
+  // Far-month spots stay climatology-only (no fetch), keeping Open-Meteo light.
+  const inHorizonSpotIds = useMemo(() => {
+    const s = new Set<string>();
+    if (!flexSpotMonths) return s;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    for (const e of flexSpotMonths) {
+      const destId = e.spot.destinationId ?? e.spot.id;
+      // Earliest candidate departure for this destination (the cheapest-day
+      // scan can pick any of these), falling back to the recommended window.
+      let minDaysAhead = e.daysAhead;
+      const cands = candidateWindowsByDestination.get(destId);
+      if (cands) {
+        for (const c of cands) {
+          const da = Math.round(
+            (new Date(c.depart + "T00:00:00").getTime() - today.getTime()) / 86400000,
+          );
+          if (da < minDaysAhead) minDaysAhead = da;
+        }
+      }
+      // The FULL trip (depart + length) must fit inside the live-forecast
+      // horizon to rank on / pick by live wind; otherwise it runs past the
+      // forecast and we use history. Keeps fetch, ranking, and date-pick
+      // consistent on one horizon test.
+      if (minDaysAhead + flexTripLen <= FORECAST_HORIZON_DAYS) s.add(e.spot.id);
+    }
+    return s;
+  }, [flexSpotMonths, candidateWindowsByDestination, flexTripLen, FORECAST_HORIZON_DAYS]);
+
+  // Tier 1 (visible): eager fetch for the spots actually being rendered. In
+  // flex mode we fetch ONLY the in-horizon spots (above) — most flex peaks sit
+  // months out and would just burn Open-Meteo quota for data we'd ignore.
   const visibleIds = useMemo(
-    () => (isFlexMode ? [] : candidateIds.slice(0, visibleCount)),
-    [isFlexMode, candidateIds, visibleCount],
+    () =>
+      isFlexMode
+        ? candidateIds.filter((id) => inHorizonSpotIds.has(id))
+        : candidateIds.slice(0, visibleCount),
+    [isFlexMode, candidateIds, visibleCount, inHorizonSpotIds],
   );
   // Tier 2 (prefetch): idle-priority fetch for climatology-ranked spots
   // beyond what's visible, up to PREFETCH_LIMIT. Empty once the user has
@@ -743,6 +841,15 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return { rankedSpots: filtered, forecastUnavailable: !anySpotHasData };
   }, [liveCandidates, forecasts, windWindow, location, rideableThreshold]);
 
+  // Live ranked spots keyed by spot id. Lets the flex climatology branch swap
+  // in the REAL forecast for spots whose trip falls inside the 14-day horizon,
+  // instead of ranking them on historical averages. Empty until forecasts load.
+  const liveById = useMemo(() => {
+    const m = new Map<string, RankedSpot>();
+    for (const r of rankedSpots) m.set(r.spot.id, r);
+    return m;
+  }, [rankedSpots]);
+
   // Climatology fallback for trips past the 16-day live-forecast horizon.
   // Synthesizes a RankedSpot[] from each spot's `kiteableHoursByMonth` array
   // (10-year historical hours/day with wind ≥ 15 kt, 0-24 scale).
@@ -775,6 +882,50 @@ function DealsClientInner({ spots }: DealsClientProps) {
         // rare case where EVERY in-horizon month is corrupted.
         .filter((e) => isPlausibleKiteableHours(e.hoursPerDay, e.spot.lat, e.monthIdx))
         .map((e) => {
+          // When the full trip fits inside the 14-day horizon (inHorizonSpotIds,
+          // same gate used to fetch + to pick the date), the forecast IS the
+          // trip — use it instead of climatology. A spot whose forecast is dead
+          // calm (2 kt) must NOT ride its 63% historical average to the top (the
+          // reported bug). Beyond the horizon, climatology is all we have.
+          const live = liveById.get(e.spot.id);
+          if (inHorizonSpotIds.has(e.spot.id) && live && (live.totalDays ?? 0) > 0) {
+            // Rank on the EXACT recommended trip window (earliest candidate day,
+            // price-independent for stable sorting), NOT the generic today+3..+15
+            // live window — otherwise windy days OUTSIDE the trip could rescue a
+            // calm trip. Clip the forecast to the window and recompute ALL wind
+            // fields from it, so the sort, ridePctOf (reads .forecast), filters,
+            // and tiebreaks every use trip-window numbers, not the generic ones.
+            const destId = e.spot.destinationId ?? e.spot.id;
+            const depart = earliestDepartByDest.get(destId) ?? e.departISO;
+            const full = forecasts?.get(e.spot.id) ?? [];
+            const endD = new Date(depart + "T00:00:00");
+            endD.setDate(endD.getDate() + Math.max(0, flexTripLen - 1));
+            const endStr = endD.toISOString().slice(0, 10);
+            const clipped = full.filter((h) => {
+              const d = h.time.split("T")[0];
+              return d >= depart && d <= endStr;
+            });
+            const pct = windScoreForWindow(
+              full, depart, flexTripLen, e.spot.id, rideableThreshold, sportMode,
+            );
+            // pct === null means the window isn't fully covered by live data —
+            // do NOT fall back to the generic-window `live` object (that's the
+            // bug); fall through to climatology (history) below instead.
+            if (pct != null) {
+              const w = scoreWind(clipped, sportMode);
+              return {
+                ...live,
+                forecast: clipped,
+                kiteableDaysPct: pct,
+                kiteableDays: Math.round((pct / 100) * flexTripLen),
+                totalDays: flexTripLen,
+                windScore: w.score,
+                avgWindSpeedKts: w.avgSpeedKts,
+                peakWindSpeedKts: w.peakSpeedKts,
+                dominantDirection: w.dominantDirection,
+              };
+            }
+          }
           // Hard-cap at the script's actual window (9–18 = 10 hours/day max).
           // The UTC bug can produce values like 10.84 that pass the
           // astronomical filter yet exceed the theoretical 10-hour ceiling,
@@ -825,7 +976,19 @@ function DealsClientInner({ spots }: DealsClientProps) {
         };
       })
       .filter((r) => r.windScore > 0);
-  }, [flexSpotMonths, beyondHorizonInfo.beyond, liveCandidates, tripWindow]);
+  }, [
+    flexSpotMonths,
+    beyondHorizonInfo.beyond,
+    liveCandidates,
+    tripWindow,
+    liveById,
+    inHorizonSpotIds,
+    forecasts,
+    earliestDepartByDest,
+    flexTripLen,
+    rideableThreshold,
+    sportMode,
+  ]);
 
   // Countries with effectively no international commercial air service
   // from any of our user origins. These spots stay visible on /deals so
@@ -872,20 +1035,25 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return m;
   }, [activeSpots]);
 
-  // The deal pick: among a destination's candidate weeks, choose the one with
-  // the best wind-hours-per-dollar (ROI). Within a single peak month every
-  // week shares the same climatology hours, so this resolves to the cheapest
-  // flight — which is the "base it on the better flight deal" behavior. Falls
-  // back to the canonical first-Saturday window (flexWindowByDestination) until
-  // that destination has at least one priced candidate, so cards never render
-  // dateless while the batch streams in.
+  // The cheapest-day pick: among a destination's candidate DAYS, choose the one
+  // that maximizes wind-per-dollar = windPct ÷ flight price.
+  //   - windPct comes from the LIVE forecast when the day is inside the 14-day
+  //     horizon (windScoreForWindow), else from climatology (flat across a
+  //     month). So a genuinely windy-and-cheap day wins; when wind is flat or
+  //     dead-calm, the ROI tie falls to the CHEAPEST day — "best prices with the
+  //     windiest days". Falls back to the earliest bookable day (element 0)
+  //     until a destination has at least one priced candidate.
   const bestWindowByDestination = useMemo(() => {
     const m = new Map<string, { depart: string; returnDate: string }>();
     if (!origin) return m;
+    const EPS = 1e-9;
     for (const [destId, candidates] of candidateWindowsByDestination) {
       const airport = airportByDestination.get(destId);
       if (!airport) continue;
+      const spot = spotByDestination.get(destId);
+      const forecast = (spot && forecasts?.get(spot.id)) || [];
       let bestRoi = -Infinity;
+      let bestPrice = Infinity;
       let best: { depart: string; returnDate: string } | null = null;
       for (const c of candidates) {
         const fp = liftedPrices.get(
@@ -898,16 +1066,34 @@ function DealsClientInner({ spots }: DealsClientProps) {
         );
         const amount = fp ? parseFloat(fp.amount) : NaN;
         if (!Number.isFinite(amount) || amount <= 0) continue;
-        const roi = c.hoursPerDay / amount;
-        if (roi > bestRoi) {
+        // Live wind % for this exact window when inside the forecast horizon;
+        // null → beyond horizon → use climatology hours (0–10) scaled to 0–100.
+        const liveW = spot
+          ? windScoreForWindow(forecast, c.depart, flexTripLen, spot.id, rideableThreshold, sportMode)
+          : null;
+        const windPct = liveW != null ? liveW : Math.min(100, (c.hoursPerDay / 10) * 100);
+        const roi = windPct / amount;
+        // Higher ROI wins; on an ROI tie (flat/zero wind) the cheaper day wins.
+        if (roi > bestRoi + EPS || (Math.abs(roi - bestRoi) <= EPS && amount < bestPrice)) {
           bestRoi = roi;
+          bestPrice = amount;
           best = { depart: c.depart, returnDate: c.returnDate };
         }
       }
       if (best) m.set(destId, best);
     }
     return m;
-  }, [candidateWindowsByDestination, airportByDestination, liftedPrices, origin]);
+  }, [
+    candidateWindowsByDestination,
+    airportByDestination,
+    spotByDestination,
+    forecasts,
+    flexTripLen,
+    rideableThreshold,
+    sportMode,
+    liftedPrices,
+    origin,
+  ]);
 
   // Resolver: per-destination dates in flex, global fallback in fixed.
   // EVERY consumer of "what depart/return to use for this destination"
@@ -916,17 +1102,19 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // double-fetches under a stale key. (Took an evening to track that
   // exact failure mode the first time around.)
   //   1. best-ROI priced candidate week (once prices land),
-  //   2. canonical first-Saturday window (warm-cached fallback),
+  //   2. windiest bookable candidate week (pre-price fallback, flex mode),
   //   3. global trip window (fixed-date mode / bare URL).
   const windowForDestination = useCallback(
     (destId: string): { depart: string; returnDate: string } => {
       const best = bestWindowByDestination.get(destId);
       if (best) return best;
-      const w = flexWindowByDestination.get(destId);
-      if (w) return { depart: w.depart, returnDate: w.returnDate };
+      const candidates = candidateWindowsByDestination.get(destId);
+      if (candidates && candidates.length > 0) {
+        return { depart: candidates[0].depart, returnDate: candidates[0].returnDate };
+      }
       return { depart: effectiveDepart, returnDate: effectiveReturn };
     },
-    [bestWindowByDestination, flexWindowByDestination, effectiveDepart, effectiveReturn],
+    [bestWindowByDestination, candidateWindowsByDestination, effectiveDepart, effectiveReturn],
   );
 
   // PriceRegistry subscription: per-card useFlightPrice calls (in DestinationCard)
@@ -996,28 +1184,30 @@ function DealsClientInner({ spots }: DealsClientProps) {
   }, [rankedSpots, rideableThreshold]);
 
   // Riding-time % per spot — single source of truth for both the sort and
-  // the per-card `ridePctOverride`. Without this hoist, the sort blended
-  // climatology+live in FLEX mode while the card displayed live-only, so
-  // the sort and the displayed stars disagreed and the visible list jumped
+  // the per-card `ridePctOverride`. Without this hoist, the sort and the
+  // displayed stars could disagree and the visible list would jump
   // (e.g. 2.6★ → 3.1★ → 2.7★) instead of monotonically decreasing.
   //
-  // Three modes:
-  //   - climatology fallback (no live forecast): use synthesized kiteableDaysPct.
-  //   - FIXED-dates mode with live data: use live forecast directly. User
-  //     picked specific dates, we score those dates.
-  //   - FLEX mode with live data: blend 60% climatology + 40% live. Keeps
-  //     reliably-windy spots (Tarifa, Cumbuco, Cape Town) on top even when
-  //     the live 14-day window happens to be a temporary lull at that spot.
-  //     "Flex" means "I'm flexible, find me what's RELIABLY good" — not
-  //     "rank these by a 14-day sample that might be unusually calm."
+  // Two modes (the source is decided upstream in climatologySpots, which only
+  // attaches a live forecast — clipped to the trip window — to spots whose full
+  // trip fits inside the 14-day horizon):
+  //   - No forecast attached → climatology spot (trip beyond horizon, or data
+  //     missing): use the synthesized historical kiteableDaysPct.
+  //   - Forecast attached → in-horizon: trust the LIVE forecast over the trip
+  //     window. (A dead-calm forecast must NOT keep a high historical rating —
+  //     the reported "63% history but 2 kt forecast, ranked #1" bug.)
   const ridePctOf = useCallback((s: RankedSpot): number => {
+    // No live forecast attached → climatology spot (trip is beyond the 14-day
+    // horizon, or data missing). Use its synthesized historical %.
     if (s.forecast.length === 0) return s.kiteableDaysPct ?? 0;
-    const live = kiteableHoursPct(s.forecast, rideableThreshold);
-    const isFlexMode = !departDate || !returnDate;
-    if (!isFlexMode) return live;
-    const climatologyPct = s.spot.kiteableHoursByMonth?.[tripWindow.start.getMonth()] ?? 0;
-    return climatologyPct * 0.6 + live * 0.4;
-  }, [departDate, returnDate, tripWindow, rideableThreshold]);
+    // Live forecast present. In flex mode we only attach a live forecast to
+    // spots whose trip falls inside the 14-day horizon (see climatologySpots),
+    // so the forecast covers the actual travel window — trust it fully, same as
+    // fixed-date mode. (Previously blended 60% climatology + 40% live in flex,
+    // which let a dead-calm 2-week forecast keep a high historical rating and
+    // rank #1 — the reported "63% history but 2 kt forecast" bug.)
+    return kiteableHoursPct(s.forecast, rideableThreshold);
+  }, [rideableThreshold]);
 
   // Sort based on selected mode. Wind Value uses ROI = ridingPct / price,
   // so it depends on liftedPrices being populated. Spots whose price hasn't
@@ -1405,14 +1595,19 @@ function DealsClientInner({ spots }: DealsClientProps) {
         .slice(0, Math.max(visibleCount, BATCH_FLOOR))
         .flatMap((r) => {
           const destination = representativeAirport(r.destination);
-          // Flex mode: fan out every candidate week so the batch prices them
-          // all and bestWindowByDestination can pick the cheapest/best-ROI.
-          // The candidate set is price-INDEPENDENT (peak-month Saturdays), so
-          // the route list stays stable as prices stream in — no refetch loop.
+          // Flex mode: fan out candidate DAYS so bestWindowByDestination can
+          // pick the cheapest-with-best-wind one. Tiered to bound Duffel spend
+          // (one paid call per day, no calendar endpoint): the top tier prices
+          // EVERY candidate day; everyone else prices a sampled subset. The
+          // tier set + candidate days are both price-INDEPENDENT, so the route
+          // list stays stable as prices stream in — no refetch loop.
           // Fixed mode (no candidates): the single global trip window.
           const candidates = candidateWindowsByDestination.get(r.destination.id);
           if (candidates && candidates.length > 0) {
-            return candidates.map((c) => ({
+            const picked = dailyTierDestIds.has(r.destination.id)
+              ? candidates
+              : candidates.filter((_, i) => i % FLEX_SAMPLE_STEP === 0);
+            return picked.map((c) => ({
               origin,
               destination,
               depart: c.depart,
@@ -1455,6 +1650,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
     sortedDestinations,
     origin,
     candidateWindowsByDestination,
+    dailyTierDestIds,
+    FLEX_SAMPLE_STEP,
     effectiveDepart,
     effectiveReturn,
     visibleCount,
@@ -1980,7 +2177,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                   <DestinationCard
                     key={ranked.destination.id}
                     ranked={ranked}
-                    tripDays={tripDays}
+                    tripDays={isFlexMode ? flexTripLen : tripDays}
                     rank={i + 1}
                     sortMode={sortMode}
                     origin={origin}
