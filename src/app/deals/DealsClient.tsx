@@ -82,7 +82,11 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
 // a sort-mode champion without "click Load more" friction, while keeping the
 // post-hydration window quiet. Raise once the centrally-fetched wind pipeline
 // (v2.0) makes the cost flat.
-const PREFETCH_LIMIT = 50;
+// Trimmed from 50 → 12: the default /deals load now prices a hard-capped set
+// of destinations (one cached batch read), and "Load more" / sort-mode changes
+// page in the rest via PAGINATION_STRIDE. 50 fanned out ~50 live Duffel
+// fallbacks on a cold origin, which is what made /deals slow and price-less.
+const PREFETCH_LIMIT = 12;
 const PAGINATION_STRIDE = 10;
 // Pool selection floor: spots below these thresholds are guaranteed off-season
 // for the trip month — not worth a live-forecast fetch. Replaces the old
