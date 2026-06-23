@@ -14,12 +14,6 @@ import { spotSchema } from "@/lib/seo";
 export const dynamicParams = true;
 export const revalidate = 1800; // 30 min — matches wind cache TTL
 
-// Render on-demand (ISR) instead of prerendering all 416 spots at build.
-// Build-time prerender of every page fanned out to Open-Meteo and hit 429s;
-// now forecasts come from the prewarmed cache only (see fetchCachedWindForecasts).
-export const dynamicParams = true;
-export const revalidate = 1800; // 30 min — matches wind cache TTL
-
 export async function generateStaticParams() {
   return [];
 }

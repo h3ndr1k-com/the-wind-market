@@ -11,11 +11,6 @@ import { locationSchema } from "@/lib/seo";
 export const dynamicParams = true;
 export const revalidate = 1800; // 30 min — matches wind cache TTL
 
-// Render on-demand (ISR); forecasts read from the prewarmed cache only.
-// See spots/[id]/page.tsx for rationale (build-time Open-Meteo 429 storm).
-export const dynamicParams = true;
-export const revalidate = 1800; // 30 min — matches wind cache TTL
-
 export async function generateStaticParams() {
   return [];
 }
