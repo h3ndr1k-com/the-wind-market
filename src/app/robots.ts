@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://thewindmarket.com";
+const BASE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://thewindmarket.com"
+).replace(/\/+$/, "");
 
 export default function robots(): MetadataRoute.Robots {
   return {

@@ -5,6 +5,14 @@ import { getSpotBySlug } from "@/lib/spots-db";
 import { getLocationBySlug } from "@/lib/locations-data-helpers";
 import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { SpotDetail } from "@/components/spots/spot-detail";
+import { JsonLd } from "@/components/seo/json-ld";
+import { spotSchema } from "@/lib/seo";
+
+// Render on-demand (ISR) instead of prerendering all 416 spots at build.
+// Build-time prerender of every page fanned out to Open-Meteo and hit 429s;
+// now forecasts come from the prewarmed cache only (see fetchCachedWindForecasts).
+export const dynamicParams = true;
+export const revalidate = 1800; // 30 min — matches wind cache TTL
 
 // Render on-demand (ISR) instead of prerendering all 416 spots at build.
 // Build-time prerender of every page fanned out to Open-Meteo and hit 429s;
@@ -50,6 +58,7 @@ export default async function SpotPage({
 
   return (
     <Suspense>
+      <JsonLd data={spotSchema(spot)} />
       <SpotDetail spot={spot} hourly={hourly} location={location} />
     </Suspense>
   );

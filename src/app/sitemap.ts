@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
 import { KITE_SPOTS, KITE_LOCATIONS } from "@/lib/spots-data";
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://thewindmarket.com";
+const BASE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://thewindmarket.com"
+).replace(/\/+$/, "");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

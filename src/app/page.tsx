@@ -1,6 +1,17 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { getAllSpots } from "@/lib/spots-db";
 import { HomeClient } from "./HomeClient";
+
+// Spot data is static (in-memory KITE_SPOTS), so the home shell can be
+// prerendered and served from the CDN instead of rendered per request — cuts
+// the cold-start TTFB seen on desktop (1.69s). Wind/flight data still loads
+// client-side after hydration, so freshness is unaffected.
+export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 // Skeleton paints layout chrome while HomeClient hydrates + the wind data
 // resolves. Prior code had a bare <Suspense> with no fallback — the whole
