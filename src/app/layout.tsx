@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Inter, Space_Grotesk } from "next/font/google";
+import { DeferredSpotlightCursor, DeferredWindTipPanel } from "./_deferred-globals";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SportModeProvider } from "@/components/providers/sport-mode-provider";
 import { ProfileProvider } from "@/hooks/useProfile";
 import { RequireProfile } from "@/components/providers/require-profile";
-import { SpotlightCursor } from "@/components/ui/spotlight-cursor";
-import { WindTipPanel } from "@/components/spots/wind-tip-panel";
 import { AuthHashRedirect } from "@/components/auth/auth-hash-redirect";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -14,26 +14,38 @@ import { MaterialSymbols } from "@/components/seo/material-symbols";
 import { organizationSchema, websiteSchema } from "@/lib/seo";
 import "./globals.css";
 
+// SpotlightCursor + WindTipPanel are decorative — never the LCP element and
+// never visible above the fold on initial paint. Deferred via a client-only
+// wrapper (_deferred-globals.tsx) because Next 16 disallows next/dynamic with
+// ssr:false in Server Components.
+
+// Restrict to the weights actually used. Loading the full variable range
+// adds ~30KB per font request without visible benefit.
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-space-grotesk",
+  weight: ["500", "700"],
+  display: "swap",
 });
 
 const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://thewindmarket.com"
 ).replace(/\/+$/, "");
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 
 // Material Symbols icon-font stylesheet. The icon_names subset is auto-managed
 // by scripts/check-icon-names.mjs (predev/prebuild), which regex-rewrites the
 // `icon_names=...` segment in this file — keep this a literal string here.
 // Loaded non-render-blocking via <MaterialSymbols> (see that component).
 const MATERIAL_SYMBOLS_HREF =
-  "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=account_circle,add,add_circle,air,apartment,arrow_back,arrow_forward,arrow_outward,calendar_month,calendar_today,chat_bubble,check_circle,chevron_left,chevron_right,close,cloud_off,dark_mode,date_range,delete,directions_boat,directions_bus,directions_car,dynamic_feed,edit,error,event,event_busy,event_repeat,expand_less,expand_more,explore,favorite,filter_alt_off,flight,flight_class,flight_takeoff,groups,history,home,hotel,insights,kitesurfing,language,light_mode,local_offer,location_on,logout,mail,map,navigation,north_east,notifications,notifications_active,open_in_new,payments,person,phone,photo_camera,pin_drop,place,progress_activity,public,rate_review,refresh,rocket_launch,route,rss_feed,sailing,save,savings,search,send,settings,share,snooze,speed,star,star_half,sunny,thumb_up,travel_explore,trending_up,tune,warning,waves,zoom_in,zoom_out&display=swap";
+  "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=account_circle,add,add_circle,add_road,air,apartment,arrow_back,arrow_forward,arrow_outward,calendar_month,calendar_today,chat_bubble,check_circle,chevron_left,chevron_right,close,cloud_off,dark_mode,date_range,delete,directions_boat,directions_bus,directions_car,dynamic_feed,edit,error,event,event_busy,event_repeat,expand_less,expand_more,explore,favorite,filter_alt_off,flight,flight_class,flight_takeoff,groups,history,home,hotel,insights,kitesurfing,language,light_mode,local_offer,location_on,login,logout,mail,map,navigation,north_east,notifications,notifications_active,open_in_new,payments,person,phone,photo_camera,pin_drop,place,progress_activity,public,rate_review,refresh,rocket_launch,route,rss_feed,sailing,save,savings,search,send,settings,share,snooze,speed,star,star_half,sunny,thumb_up,travel_explore,trending_up,tune,warning,waves,zoom_in,zoom_out&display=swap";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -64,20 +76,20 @@ export const metadata: Metadata = {
       "Find the best wind for your money. Wind forecasts + flight prices across 450+ global kite, wing, and windsurf spots.",
     url: SITE_URL,
     locale: "en_US",
-    // Add an /og.png (1200×630) to /public when ready and uncomment:
-    // images: [{ url: "/og.png", width: 1200, height: 630, alt: "The Wind Market" }],
+    // og:image is emitted by the file-based convention (src/app/opengraph-image.png).
   },
   twitter: {
     card: "summary_large_image",
     title: "The Wind Market — Find Wind, Book Trips",
     description:
       "Find the best wind for your money. Wind forecasts + flight prices across 450+ global kite, wing, and windsurf spots.",
-    // images: ["/og.png"],
+    // twitter:image falls back to og:image (opengraph-image.png) via Twitter's crawler.
   },
   robots: {
     index: true,
     follow: true,
   },
+  verification: { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION },
   icons: {
     icon: "/favicon.ico",
   },
@@ -108,6 +120,16 @@ const themeScript = `
     if (raw) {
       var p = JSON.parse(raw);
       if (p && p.completedAt) needsBanner = false;
+    }
+    // Supabase sets sb-<project-ref>-auth-token cookies on signed-in browsers.
+    // If one is present we have a returning authed user whose profile will
+    // resolve from the DB shortly — suppress the "complete your profile"
+    // banner-reserve so they don't see a false-positive flash for the 1.5–3s
+    // it takes the client to validate the cookie and load the profile row.
+    // Pure pre-hydration optimization: useProfile still owns the final banner
+    // state once mounted.
+    if (needsBanner && document.cookie.indexOf('sb-') !== -1 && /sb-[^=]+-auth-token/.test(document.cookie)) {
+      needsBanner = false;
     }
     if (needsBanner) document.documentElement.setAttribute('data-profile-banner', 'true');
   } catch(e) {}
@@ -154,14 +176,28 @@ export default function RootLayout({
         <ThemeProvider>
           <SportModeProvider>
             <ProfileProvider>
-              <SpotlightCursor />
+              <DeferredSpotlightCursor />
               <RequireProfile>{children}</RequireProfile>
-              <WindTipPanel />
+              <DeferredWindTipPanel />
             </ProfileProvider>
           </SportModeProvider>
         </ThemeProvider>
         <Analytics />
         <SpeedInsights />
+        {GA_ID && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+              strategy="lazyOnload"
+            />
+            <Script id="ga4" strategy="lazyOnload">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${GA_ID}');`}
+            </Script>
+          </>
+        )}
       </body>
     </html>
   );

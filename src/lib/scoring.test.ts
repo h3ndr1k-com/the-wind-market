@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   groupForecastByDay, isDayKiteable, MIN_KITEABLE_HOURS,
   prefilterByMonth, monthsInRange, rankSpotsByClimatology,
+  calculateWindDealScore,
 } from "./scoring";
 import { HourlyWind, KiteSpot } from "@/types";
 
@@ -190,5 +191,54 @@ describe("rankSpotsByClimatology", () => {
     const original = spots.map((s) => s.id);
     rankSpotsByClimatology(spots, 8, "kite");
     expect(spots.map((s) => s.id)).toEqual(original);
+  });
+});
+
+describe("calculateWindDealScore", () => {
+  // The reported bug: "Most Wind Per Dollar" used wind ÷ absolute price with a
+  // 70% wind cap, so a windier spot tied (or lost to) a cheaper, less-windy one.
+  it("ranks a much windier spot above a cheaper, average-priced one", () => {
+    const mexico = calculateWindDealScore({ ridePct: 84, flightCost: 700, discountPct: 0 });
+    const huttRiver = calculateWindDealScore({ ridePct: 60, flightCost: 600, discountPct: 0 });
+    expect(mexico.sortValue).toBeGreaterThan(huttRiver.sortValue);
+  });
+
+  it("lets a genuine bargain on a windy route beat a windier route at typical price", () => {
+    // Same Hutt River wind/price, but now a real 25%-below-typical deal.
+    const huttRiverDeal = calculateWindDealScore({ ridePct: 60, flightCost: 600, discountPct: 25 });
+    const mexico = calculateWindDealScore({ ridePct: 84, flightCost: 700, discountPct: 0 });
+    expect(huttRiverDeal.sortValue).toBeGreaterThan(mexico.sortValue);
+  });
+
+  it("reflects the deal boost in both the displayed star and the sort value", () => {
+    const typical = calculateWindDealScore({ ridePct: 60, flightCost: 600, discountPct: 0 });
+    const deal = calculateWindDealScore({ ridePct: 60, flightCost: 600, discountPct: 20 });
+    // discountPct 0 → multiplier ×1 (sortValue is unrounded, displayStars rounded).
+    expect(typical.sortValue).toBeCloseTo(typical.displayStars, 1);
+    // A below-typical price lifts both the visible star and the sort value, so
+    // the card's rating matches its list position.
+    expect(deal.displayStars).toBeGreaterThan(typical.displayStars);
+    expect(deal.sortValue).toBeGreaterThan(typical.sortValue);
+  });
+
+  it("is wind-only when price is unknown (no price penalty, no deal boost)", () => {
+    const noPrice = calculateWindDealScore({ ridePct: 70, flightCost: null });
+    // 70% saturates the kiteable curve to 5★; wind-only base = displayStars = sortValue.
+    expect(noPrice.displayStars).toBe(5);
+    expect(noPrice.sortValue).toBe(5);
+  });
+
+  it("coerces non-finite inputs to finite so the comparator can't be poisoned", () => {
+    const bad = calculateWindDealScore({ ridePct: NaN, flightCost: 500, discountPct: NaN });
+    expect(Number.isFinite(bad.sortValue)).toBe(true);
+    expect(Number.isFinite(bad.displayStars)).toBe(true);
+    expect(Number.isFinite(bad.ridePct)).toBe(true);
+  });
+
+  it("caps the deal boost so a freak outlier can't dominate", () => {
+    const capped = calculateWindDealScore({ ridePct: 50, flightCost: 500, discountPct: 90 });
+    const atCap = calculateWindDealScore({ ridePct: 50, flightCost: 500, discountPct: 40 });
+    // Discounts beyond DEAL_DISCOUNT_CAP (40%) clamp to the same multiplier.
+    expect(capped.sortValue).toBe(atCap.sortValue);
   });
 });

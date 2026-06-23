@@ -2,6 +2,7 @@ import type { KiteSpot, CompassDirection, RankedSpot } from "@/types";
 import { KITE_SPOTS } from "./spots-data";
 import { SPOT_DIRECTIONS } from "./spot-directions";
 import { commercialHubFor } from "./airport-hubs";
+import { regionForCountry } from "./regions";
 
 export interface Destination {
   id: string;
@@ -102,6 +103,43 @@ export function buildDestinations(spots?: readonly KiteSpot[]): Destination[] {
 export function destinationForSpot(spotId: string): Destination | null {
   defaultDestinations();
   return cachedDefaultBySpot?.get(spotId) ?? null;
+}
+
+/**
+ * Related spots for internal linking on the spot detail page. Prioritises
+ * proximity a kitesurfer would actually consider: same destination cluster
+ * first, then same country, then same region. Excludes the spot itself,
+ * dedupes, and caps at `limit`. Pure data (no forecast) so it renders
+ * server-side as crawlable internal links.
+ */
+export function relatedSpots(spot: KiteSpot, limit = 6): KiteSpot[] {
+  const seen = new Set<string>([spot.id]);
+  const out: KiteSpot[] = [];
+
+  const push = (candidates: readonly KiteSpot[]) => {
+    for (const s of candidates) {
+      if (out.length >= limit) return;
+      if (seen.has(s.id)) continue;
+      seen.add(s.id);
+      out.push(s);
+    }
+  };
+
+  const dest = destinationForSpot(spot.id);
+  if (dest) push(dest.spots);
+
+  if (out.length < limit) {
+    push(KITE_SPOTS.filter((s) => s.country === spot.country));
+  }
+
+  if (out.length < limit) {
+    const region = regionForCountry(spot.country);
+    if (region) {
+      push(KITE_SPOTS.filter((s) => regionForCountry(s.country) === region));
+    }
+  }
+
+  return out;
 }
 
 /**

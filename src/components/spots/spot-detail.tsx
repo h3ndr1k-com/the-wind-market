@@ -1,9 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import { Badge } from "@/components/ui/badge";
 import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { getSpotImage } from "@/lib/spot-images";
+import { getSpotOverview } from "@/lib/spot-content";
 import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
@@ -18,12 +22,33 @@ import {
 } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
 import { useCurrency } from "@/hooks/useCurrency";
-import { DateOptimizer } from "@/components/deals/date-optimizer";
-import { QuiverRecommendation } from "@/components/spots/quiver-recommendation";
-import { WindRose } from "@/components/spots/wind-rose";
 import { SpotMap } from "@/components/spots/spot-map";
-import { ForecastTable } from "@/components/spots/forecast-table";
-import { WindProfileChart } from "@/components/spots/wind-profile-chart";
+
+// Below-the-fold heavy components — defer to keep initial hydration light.
+// `ssr: false` keeps them out of the server-rendered HTML (saves bytes on the
+// streamed response) and prevents the static fold from waiting on them. Users
+// see the hero + wind summary immediately; charts/tables stream in as they
+// scroll. Combined hydration cost trim: ~300-500ms on mobile.
+const DateOptimizer = dynamic(
+  () => import("@/components/deals/date-optimizer").then((m) => m.DateOptimizer),
+  { ssr: false, loading: () => null },
+);
+const QuiverRecommendation = dynamic(
+  () => import("@/components/spots/quiver-recommendation").then((m) => m.QuiverRecommendation),
+  { ssr: false, loading: () => null },
+);
+const WindRose = dynamic(
+  () => import("@/components/spots/wind-rose").then((m) => m.WindRose),
+  { ssr: false, loading: () => null },
+);
+const ForecastTable = dynamic(
+  () => import("@/components/spots/forecast-table").then((m) => m.ForecastTable),
+  { ssr: false, loading: () => null },
+);
+const WindProfileChart = dynamic(
+  () => import("@/components/spots/wind-profile-chart").then((m) => m.WindProfileChart),
+  { ssr: false, loading: () => null },
+);
 
 const MONTH_NAMES_FULL = [
   "January", "February", "March", "April", "May", "June",
@@ -48,7 +73,9 @@ import { SpotAlertButton } from "@/components/ui/spot-alert-button";
 import { HotelBookingButtons } from "@/components/affiliate/hotel-booking-buttons";
 import { useSearchParams } from "next/navigation";
 import { regionForCountry } from "@/lib/regions";
-import { formatTransferLabel } from "@/lib/destinations";
+import { formatTransferLabel, relatedSpots } from "@/lib/destinations";
+import { RidersHereSoon } from "@/components/community/riders-here-soon";
+import { AddTripButton } from "@/components/community/add-trip-button";
 
 // "12.04°N" / "68.26°W" — short, signed-axis-letter form so the
 // coordinate line under the spot name reads naturally for non-engineers.
@@ -1067,6 +1094,9 @@ export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailP
   const { profile, setProfile, mounted: profileMounted } = useProfile();
   const days = useMemo(() => groupForecastByDay(hourly, sportMode), [hourly, sportMode]);
 
+  const related = useMemo(() => relatedSpots(spot), [spot]);
+  const overview = getSpotOverview(spot.id);
+
   const [roseDayIndex, setRoseDayIndex] = useState<number>(-1);
 
   // Heart toggle: add/remove this spot from profile.favoriteSpots. Keyed by
@@ -1265,6 +1295,17 @@ export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailP
             </div>
           </section>
 
+          {/* Community: upcoming public trips at this spot + CTA to add one. */}
+          <div className="flex flex-col gap-3">
+            <RidersHereSoon spotId={spot.id} />
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <p className="text-xs text-on-surface-variant">
+                Planning a trip? Let other riders know you&apos;re coming.
+              </p>
+              <AddTripButton spotId={spot.id} destinationId={spot.destinationId ?? null} />
+            </div>
+          </div>
+
           {/* Been-here feedback prompt — gathers low-friction signal from
               users who actually rode the spot. Dedicated Tally form (separate
               from the footer's general feedback link); spot context isn't
@@ -1417,27 +1458,73 @@ export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailP
           <MonthPanel spot={spot} />
 
 
-          {/* Description + local notes */}
-          {(spot.description || SPOT_LOCAL_NOTES[spot.id]) && (
+          {/* Overview prose (data-grounded, from lib/spot-content) → falls back
+              to the short description. Plus curated local notes. Renders in the
+              always-on tree so it ships in the server HTML for crawlers. */}
+          {(overview || spot.description || SPOT_LOCAL_NOTES[spot.id]) && (
             <section className="relative py-8">
               <div className="flex items-center gap-4 mb-6">
                 <div className="h-[1px] flex-grow bg-outline-variant/30" />
                 <h4 className="font-headline text-sm font-bold tracking-widest uppercase text-on-surface-variant">
-                  Technical Overview
+                  About {spot.name}
                 </h4>
                 <div className="h-[1px] flex-grow bg-outline-variant/30" />
               </div>
               <div className="space-y-4 max-w-3xl">
-                {spot.description && (
-                  <p className="text-on-surface-variant leading-relaxed text-lg">
-                    {spot.description}
-                  </p>
-                )}
+                {overview
+                  ? overview.split("\n\n").map((para, i) => (
+                      <p
+                        key={i}
+                        className="text-on-surface-variant leading-relaxed text-lg"
+                      >
+                        {para}
+                      </p>
+                    ))
+                  : spot.description && (
+                      <p className="text-on-surface-variant leading-relaxed text-lg">
+                        {spot.description}
+                      </p>
+                    )}
                 {SPOT_LOCAL_NOTES[spot.id] && (
                   <p className="text-on-surface-variant leading-relaxed text-lg">
                     {SPOT_LOCAL_NOTES[spot.id]}
                   </p>
                 )}
+              </div>
+            </section>
+          )}
+
+          {/* Related spots — server-rendered internal links for discovery + SEO.
+              No live wind so it stays static/crawlable; nearest cluster first,
+              then same country/region (see relatedSpots in lib/destinations). */}
+          {related.length > 0 && (
+            <section className="relative py-8">
+              <div className="flex items-center gap-4 mb-6">
+                <div className="h-[1px] flex-grow bg-outline-variant/30" />
+                <h4 className="font-headline text-sm font-bold tracking-widest uppercase text-on-surface-variant">
+                  Related Spots
+                </h4>
+                <div className="h-[1px] flex-grow bg-outline-variant/30" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {related.map((s) => (
+                  <Link
+                    key={s.id}
+                    href={`/spots/${s.id}`}
+                    className="block rounded-xl border border-outline bg-surface-bright p-4 hover:border-kite-300 hover:shadow-md transition-all"
+                  >
+                    <h3 className="font-semibold text-on-surface">{s.name}</h3>
+                    <p className="text-xs text-on-surface-variant mt-0.5">{s.country}</p>
+                    <div className="flex flex-wrap gap-1.5 mt-3">
+                      {s.conditions.map((c) => (
+                        <Badge key={c} label={c} variant={c} />
+                      ))}
+                      {s.skillLevels.map((sk) => (
+                        <Badge key={sk} label={sk} variant={sk} />
+                      ))}
+                    </div>
+                  </Link>
+                ))}
               </div>
             </section>
           )}

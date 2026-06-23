@@ -12,6 +12,7 @@ const PUBLIC_ROUTES = [
   "/community",
   "/deals",
   "/destinations",
+  "/guides",
   "/wind",   // focused wind page (forecast + by-month) — public content like /spots
   "/api/wind",
   "/api/flights",

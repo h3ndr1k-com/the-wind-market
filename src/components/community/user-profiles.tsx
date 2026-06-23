@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MOCK_USERS } from "@/lib/community-data";
+import { MOCK_USERS } from "@/lib/community-data.mock";
 import { SkillLevel } from "@/types";
 import { UserCard } from "./user-card";
 

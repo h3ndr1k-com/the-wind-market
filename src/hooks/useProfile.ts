@@ -180,6 +180,18 @@ function useProfileController() {
   const profileRef = useRef<UserProfile>(DEFAULT_PROFILE);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const authedUserRef = useRef<User | null>(null);
+  // Synchronous mirror of `mounted`, flipped by markMounted() in the SAME tick
+  // as setMounted(true) — NOT via an effect, which would lag a React commit
+  // behind and leave the 3s safety net reading a stale false. The net checks
+  // mountedRef so it fires only when the UI is genuinely still unresolved,
+  // never double-loading a path that already completed (authed, signed-out,
+  // or anonymous). Every resolution path must mount via markMounted(), never
+  // setMounted(true) directly, or the gate goes stale.
+  const mountedRef = useRef(false);
+  const markMounted = useCallback(() => {
+    mountedRef.current = true;
+    setMounted(true);
+  }, []);
 
   // ─── Profile write (debounced) ──────────────────────────────────────────
   // ARCHITECTURE NOTE: writes go through /api/profile/save, NOT directly
@@ -264,12 +276,17 @@ function useProfileController() {
       // bypasses every browser-client-session-state failure mode.
       let data: ProfileRow | null = null;
       try {
-        const res = await fetch("/api/profile/load", { credentials: "include" });
+        // Bounded so a stalled fetch can't leave the UI unresolved — on abort
+        // the catch below falls back to localStorage and markMounted().
+        const res = await fetch("/api/profile/load", {
+          credentials: "include",
+          signal: AbortSignal.timeout(8000),
+        });
         if (!res.ok) {
           console.error("[profile load] /api/profile/load failed:", res.status);
           setProfileState(ls);
           profileRef.current = ls;
-          setMounted(true);
+          markMounted();
           return;
         }
         const json = await res.json();
@@ -278,7 +295,7 @@ function useProfileController() {
         console.error("[profile load] network error:", err);
         setProfileState(ls);
         profileRef.current = ls;
-        setMounted(true);
+        markMounted();
         return;
       }
 
@@ -295,6 +312,7 @@ function useProfileController() {
             credentials: "include",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(row),
+            signal: AbortSignal.timeout(8000),
           });
           if (!res.ok) {
             const errBody = await res.json().catch(() => ({}));
@@ -302,7 +320,7 @@ function useProfileController() {
             setNotice(`Couldn't save profile: ${errBody.error ?? `HTTP ${res.status}`}. Try signing out and back in.`);
             setProfileState(profileToMigrate);
             profileRef.current = profileToMigrate;
-            setMounted(true);
+            markMounted();
             return;
           }
           const json = await res.json();
@@ -311,7 +329,7 @@ function useProfileController() {
           console.error("[profile load] initial save network error:", err);
           setProfileState(profileToMigrate);
           profileRef.current = profileToMigrate;
-          setMounted(true);
+          markMounted();
           return;
         }
 
@@ -348,9 +366,9 @@ function useProfileController() {
         profileRef.current = loaded;
       }
 
-      setMounted(true);
+      markMounted();
     },
-    [scheduleSave]
+    [scheduleSave, markMounted]
   );
 
   // ─── Realtime cross-tab/device sync ─────────────────────────────────────
@@ -403,18 +421,55 @@ function useProfileController() {
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
     let cleanupRealtime: (() => void) | undefined;
+    // Set on unmount. Checked after every await in the async resolution paths
+    // below so a late-resolving fetch can't call state setters or subscribe to
+    // realtime after this effect has torn down.
+    let disposed = false;
 
-    // Safety net — if onAuthStateChange or the Supabase profile fetch hangs,
-    // unblock the UI after 3s with localStorage data so the page never gets
-    // stuck on the loading skeleton.
+    // Safety net — if the browser gotrue client hangs (its getSession/
+    // setSession calls are guarded by a navigator Web Lock that can deadlock
+    // under multi-tab contention), the normal resolution never completes. After
+    // 3s, recover the real profile via the cookie-authed server routes, which
+    // are plain fetches and cannot hang on the lock. Only fall back to empty
+    // localStorage if the user genuinely isn't authed — the old version always
+    // rendered empty here, which surfaced as "logged in but profile gone".
     const mountedFallback = setTimeout(() => {
-      setMounted((prev) => {
-        if (prev) return prev;
+      // Only act if the normal resolution is still stuck (gotrue hung). If it
+      // already mounted — authed, signed-out, or anonymous — do nothing.
+      if (mountedRef.current) return;
+      (async () => {
+        try {
+          // Bounded: the net's whole job is to guarantee the UI unblocks. A
+          // hung fetch here would defeat that, so abort it and fall through to
+          // the localStorage path below.
+          const meRes = await fetch("/api/auth/me", {
+            credentials: "include",
+            signal: AbortSignal.timeout(4000),
+          });
+          const me = (await meRes.json().catch(() => ({}))) as { user?: User | null };
+          // Re-check: the normal path may have finished while /api/auth/me was
+          // in flight (or the effect unmounted). If so, leave it alone.
+          if (disposed || mountedRef.current) return;
+          if (me?.user) {
+            authedUserRef.current = me.user;
+            setUser(me.user);
+            await loadAuthedProfile(me.user);
+            if (disposed) return;
+            // Cleanup-before-subscribe so a late-completing normal path can't
+            // leave two live realtime channels.
+            cleanupRealtime?.();
+            cleanupRealtime = subscribeRealtime(me.user.id);
+            return;
+          }
+        } catch {
+          // /api/auth/me unreachable — fall through to the localStorage path.
+        }
+        if (disposed || mountedRef.current) return;
         const ls = readLocalProfile();
         setProfileState(ls);
         profileRef.current = ls;
-        return true;
-      });
+        markMounted();
+      })();
     }, 3000);
 
     // Resolve the initial user once at mount, mirroring useAuth's pattern.
@@ -429,24 +484,45 @@ function useProfileController() {
     // /api/auth/me validates the session server-side via HTTP cookies
     // (which middleware can always read), so it works regardless of what
     // the browser client can see.
+    // gotrue's getSession/setSession acquire a navigator Web Lock
+    // (lock:sb-<ref>-auth-token). Under multi-tab contention — or when a prior
+    // page abandoned a setSession mid-flight (LoginClient races it against a 2s
+    // ceiling then navigates) — that lock can deadlock and the call hangs
+    // forever. An unbounded `await` there strands the whole resolution: neither
+    // the authed load nor the /api/auth/me fallback ever runs, the 3s safety
+    // net fires, and an authed user with a full DB row sees an empty profile +
+    // "complete profile" banner. Bounding every gotrue call guarantees we
+    // always reach the cookie-authed fallback, which is a plain fetch and
+    // cannot hang on the lock.
+    const GOTRUE_TIMEOUT_MS = 1500;
+    const withTimeout = <T>(p: Promise<T>, onTimeout: T): Promise<T> =>
+      Promise.race([
+        p,
+        new Promise<T>((resolve) => setTimeout(() => resolve(onTimeout), GOTRUE_TIMEOUT_MS)),
+      ]);
+    const primeSession = (access_token: string, refresh_token: string) =>
+      withTimeout(
+        supabase.auth
+          .setSession({ access_token, refresh_token })
+          .then(() => undefined)
+          .catch(() => undefined),
+        undefined,
+      );
+
     async function resolveInitialUser(): Promise<User | null> {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const got = await withTimeout(
+          supabase.auth.getSession(),
+          { data: { session: null }, error: null } as Awaited<ReturnType<typeof supabase.auth.getSession>>,
+        );
+        const session = got?.data?.session ?? null;
         if (session?.user) {
-          // CRITICAL: getSession() can return a valid session from storage
-          // without the in-memory state being fully primed for subsequent
-          // PostgREST calls. Explicitly re-apply setSession so the postgrest
-          // client's accessToken getter sees the token. Without this, the
-          // very next .from("profiles").upsert(...) goes out with no
-          // Authorization header → auth.uid() is NULL → RLS WITH CHECK
-          // silently rejects every write.
+          // getSession() can return a valid session from storage without the
+          // in-memory state being primed for subsequent PostgREST calls.
+          // Re-apply setSession so the postgrest client's accessToken getter
+          // sees the token (bounded so it can't hang either).
           if (session.access_token && session.refresh_token) {
-            try {
-              await supabase.auth.setSession({
-                access_token: session.access_token,
-                refresh_token: session.refresh_token,
-              });
-            } catch {}
+            await primeSession(session.access_token, session.refresh_token);
           }
           return session.user;
         }
@@ -456,12 +532,7 @@ function useProfileController() {
         const json = await res.json();
         const serverUser = (json.user as User | null) ?? null;
         if (serverUser && json.access_token && json.refresh_token) {
-          try {
-            await supabase.auth.setSession({
-              access_token: json.access_token,
-              refresh_token: json.refresh_token,
-            });
-          } catch {}
+          await primeSession(json.access_token, json.refresh_token);
         }
         return serverUser;
       } catch {
@@ -471,10 +542,16 @@ function useProfileController() {
 
     (async () => {
       const user = await resolveInitialUser();
+      if (disposed) return;
       if (!user) return; // SIGNED_OUT path handled by the onAuthStateChange listener below
+      // The 3s net may have recovered already if this path was slow; don't
+      // double-load or double-subscribe over it.
+      if (mountedRef.current) return;
       authedUserRef.current = user;
       setUser(user);  // <-- expose as state so consumers can gate render
       await loadAuthedProfile(user);
+      if (disposed) return;
+      cleanupRealtime?.();
       cleanupRealtime = subscribeRealtime(user.id);
     })();
 
@@ -494,11 +571,12 @@ function useProfileController() {
         if (debounceRef.current) clearTimeout(debounceRef.current);
         cleanupRealtime?.();
 
-        // Fall back to LS
+        // Fall back to LS. markMounted() here also flips mountedRef, so the
+        // 3s safety net won't later re-fetch and flip the UI back to authed.
         const ls = readLocalProfile();
         setProfileState(ls);
         profileRef.current = ls;
-        setMounted(true);
+        markMounted();
 
         // Re-wire LS event listeners
         const refresh = () => {
@@ -520,17 +598,22 @@ function useProfileController() {
       // same user and doesn't need a profile reload).
       if (event === "SIGNED_IN") {
         await loadAuthedProfile(user);
+        // Cleanup-before-subscribe: a stray re-fire (e.g. a late-completing
+        // setSession) must not leave a second live channel behind.
+        cleanupRealtime?.();
         cleanupRealtime = subscribeRealtime(user.id);
       }
+
     });
 
     return () => {
+      disposed = true;
       clearTimeout(mountedFallback);
       subscription.unsubscribe();
       cleanupRealtime?.();
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [loadAuthedProfile, subscribeRealtime]);
+  }, [loadAuthedProfile, subscribeRealtime, markMounted]);
 
   // ─── setProfile ─────────────────────────────────────────────────────────
   const setProfile = useCallback(

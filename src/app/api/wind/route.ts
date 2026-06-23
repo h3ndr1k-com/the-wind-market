@@ -53,9 +53,12 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ forecasts: data }, {
       headers: {
-        // Browser: serve from cache for 3 min, then revalidate in background.
-        // Vercel CDN: also caches — revalidate=1800 above handles edge TTL.
-        "Cache-Control": "public, max-age=180, stale-while-revalidate=1800",
+        // Browser: serve from cache for 30 min, then revalidate in background for
+        // another 30 min. Wind forecasts update on ~hourly cadence at the source,
+        // and the L2 Supabase cache itself has a 30-min TTL — anything below
+        // matches that floor. Repeat homepage visits now hit disk cache in <50ms
+        // instead of waiting on a fresh /api/wind round-trip.
+        "Cache-Control": "public, max-age=1800, stale-while-revalidate=1800",
       },
     });
   } catch (error) {

@@ -103,6 +103,37 @@ export function spotSchema(spot: KiteSpot, overview?: string | null): JsonLdNode
   ];
 }
 
+interface ArticleSchemaInput {
+  title: string;
+  description: string;
+  publishedAt: string;
+  updatedAt?: string;
+  slug: string;
+}
+
+export function articleSchema(guide: ArticleSchemaInput): JsonLdNode[] {
+  const url = `${SITE_URL}/guides/${guide.slug}`;
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: guide.title,
+      description: guide.description,
+      datePublished: guide.publishedAt,
+      dateModified: guide.updatedAt ?? guide.publishedAt,
+      author: { "@type": "Organization", "@id": `${SITE_URL}/#organization` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      mainEntityOfPage: url,
+      url,
+    },
+    breadcrumb([
+      { name: "Home", path: "/" },
+      { name: "Guides", path: "/guides" },
+      { name: guide.title, path: `/guides/${guide.slug}` },
+    ]),
+  ];
+}
+
 export function locationSchema(loc: KiteLocation): JsonLdNode[] {
   const season = bestMonthsText(loc.bestMonths);
   const baseDesc =

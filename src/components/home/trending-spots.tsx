@@ -6,6 +6,7 @@ import Image from "next/image";
 import { RankedSpot, FlightPrice } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
 import { getSpotImage } from "@/lib/spot-images";
+import { buildSkyscannerUrl } from "@/lib/affiliate-links";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { StarRating } from "@/components/ui/star-rating";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
@@ -130,22 +131,6 @@ function getSkillLabel(spot: RankedSpot): string {
   return "Beginner";
 }
 
-// Skyscanner search URL for a route, built client-side. Used as the fallback
-// CTA when Duffel returns no bookable price (common for thin-inventory
-// destinations like the Caribbean) — gives users a working path to search
-// flights instead of a dead price slot. Mirrors buildPriceRouteSkyscannerUrl
-// in the price API route.
-function buildSkyscannerUrl(
-  origin: string,
-  destination: string,
-  depart: string,
-  returnDate?: string | null,
-): string {
-  const fmt = (d: string) => d.slice(2).replace(/-/g, "");
-  const base = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${fmt(depart)}`;
-  return returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
-}
-
 interface TrendingCardProps {
   ranked: RankedSpot;
   index: number;
@@ -181,7 +166,7 @@ function TrendingCard({ ranked, index, score, price, flightSearchUrl, pricingEna
   return (
     <Link
       href={`/spots/${ranked.spot.id}`}
-      className="spotlight-hover min-w-[280px] md:min-w-[320px] glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
+      className="spotlight-hover w-[280px] md:w-[320px] shrink-0 h-[440px] glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
     >
       <div className="relative h-40 w-full bg-surface-container-low">
         <Image
@@ -189,6 +174,9 @@ function TrendingCard({ ranked, index, score, price, flightSearchUrl, pricingEna
           alt={`${ranked.spot.name}, ${ranked.spot.country}`}
           fill
           sizes="(max-width: 768px) 280px, 320px"
+          // First card is the home page LCP candidate on mobile — preload it.
+          // Subsequent cards are below-fold and stay lazy.
+          priority={index === 0}
           className="object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10" />
@@ -210,8 +198,8 @@ function TrendingCard({ ranked, index, score, price, flightSearchUrl, pricingEna
         </div>
       </div>
 
-      <div className="px-6 pt-5 pb-3 flex flex-col">
-        <div className="mb-4">
+      <div className="px-6 pt-5 pb-3 flex flex-col flex-1 min-h-0">
+        <div className="mb-4 flex-1 min-h-0 overflow-hidden">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs text-on-surface-variant font-medium">
               {ranked.spot.country}
@@ -232,11 +220,11 @@ function TrendingCard({ ranked, index, score, price, flightSearchUrl, pricingEna
           <h4 className="text-2xl font-headline font-bold tracking-tight line-clamp-2 min-h-[4rem]">
             {ranked.spot.name}
           </h4>
-          {siblings.length > 0 && (
-            <div className="text-[11px] text-primary font-medium mt-1">
-              + {siblings.length === 1 ? siblings[0] : `${siblings.length} more spots`}
-            </div>
-          )}
+          <div className="text-[11px] text-primary font-medium mt-1 min-h-[16px]">
+            {siblings.length > 0
+              ? `+ ${siblings.length === 1 ? siblings[0] : `${siblings.length} more spots`}`
+              : ""}
+          </div>
           <div className="text-[10px] text-on-surface-variant uppercase tracking-widest mt-1">
             Water:{" "}
             {ranked.spot.conditions

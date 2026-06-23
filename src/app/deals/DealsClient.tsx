@@ -7,8 +7,9 @@ import {
   rankSpotsForWindow,
   rankSpotsByClimatology,
   scoreWind,
-  calculateRoiScore,
-  calculateWindValueScore,
+  calculateWindDealScore,
+  DEAL_GAIN,
+  DEAL_DISCOUNT_CAP,
   kiteableHoursPct,
   findSpotsBestMonths,
   enumerateMonthOptionsForSpot,
@@ -75,10 +76,13 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
 //  - Tier 2 (prefetch): background-fetched wind for the next climatology-ranked
 //    spots up to PREFETCH_LIMIT, so sort modes (Wind Only / Wind Value) can
 //    surface a hidden champion before the user clicks Load more.
-// PREFETCH_LIMIT caps at 150 to stay inside Open-Meteo's 10k/day free per-IP
-// limit at realistic traffic (~60 sessions/day). Tunable — drop if we hit the
-// ceiling, or raise once we move to the centrally-fetched wind pipeline (v2.0).
-const PREFETCH_LIMIT = 150;
+// PREFETCH_LIMIT dropped to 50 to lighten initial INP / TBT — 150 spots of
+// background wind+price work was stealing main-thread time during first
+// hydration and competing with the visible-card batch. 50 is enough to surface
+// a sort-mode champion without "click Load more" friction, while keeping the
+// post-hydration window quiet. Raise once the centrally-fetched wind pipeline
+// (v2.0) makes the cost flat.
+const PREFETCH_LIMIT = 50;
 const PAGINATION_STRIDE = 10;
 // Pool selection floor: spots below these thresholds are guaranteed off-season
 // for the trip month — not worth a live-forecast fetch. Replaces the old
@@ -92,13 +96,6 @@ const PAGINATION_STRIDE = 10;
 // drift — a country shown in the explorer for a month always clears this gate.
 const MIN_CLIMATOLOGY_HOURS = MIN_CLIMATOLOGY_HOURS_PER_DAY;  // hours/day
 const MIN_CLIMATOLOGY_KTS = 15;   // kts (legacy fallback)
-
-// Rank boost applied to deal-flagged destinations in the windValue sort.
-// Mirrors the server-side constant in src/lib/flight-price-history.ts
-// (DEAL_RANK_BOOST, env-tunable). Hardcoded here because that file is
-// SERVER-ONLY (imports the service-role supabase client). 1.20 = 20% bump,
-// enough to surface deals without drowning out genuinely strong wind.
-const DEAL_RANK_BOOST = 1.2;
 
 export function DealsClient(props: DealsClientProps) {
   return (
@@ -1125,15 +1122,15 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // see one canonical price per cluster.
   const priceMap = usePriceRegistry();
 
-  // Outlier-deal lookup keyed by destinationId. Built from liftedPrices (the
-  // server-side FlightPrice payload includes isDeal/discountPct after Phase
-  // 03.6 wired the rolling-median check into /api/flights/price). Used by:
-  //   - bestPrice sort: rank deal-flagged routes by discount% before falling
-  //     back to absolute price among non-deals.
-  //   - windValue sort: multiply windValue stars by DEAL_RANK_BOOST for
-  //     deal-flagged routes — mirrors /api/destinations server-side math
-  //     (route.ts lines 184-191), now applied client-side too since /deals
-  //     is the flex-mode/single-spot-flex consumer that bypasses that endpoint.
+  // Deal lookup. Built from liftedPrices (the server-side FlightPrice payload
+  // includes discountPct, server-gated to be > 0 only when the route has
+  // enough history AND is below its 90-day typical price). Used by:
+  //   - bestPrice sort: rank genuine deals (discountPct > 0) by discount%;
+  //     everything else (at/above typical, thin history) sinks by wind.
+  //   - windValue sort: feed discountPct into calculateWindDealScore so a
+  //     below-typical price multiplies the wind-dominant score — mirrors the
+  //     /api/destinations server-side math (continuous dealMultiplier), since
+  //     /deals is the flex-mode/single-spot-flex consumer that bypasses it.
   // Spot-id → deal map: same dealInfo for every constituent spot in a cluster.
   const dealInfoBySpotId = useMemo(() => {
     const m = new Map<string, { amount: number; isDeal: boolean; discountPct: number }>();
@@ -1168,18 +1165,18 @@ function DealsClientInner({ spots }: DealsClientProps) {
   }, [activeSpots, liftedPrices, origin, windowForDestination]);
 
   // OBS-02: log top-3 Wind Value stars on every wind data load.
-  // Note: at this point liftedPrices may not have arrived yet, so the ROI
-  // score will fall back to 0★ until prices resolve. Logged here for the
-  // before/after comparison; sort below re-computes once prices arrive.
+  // Note: at this point liftedPrices may not have arrived yet, so the score
+  // is wind-only until prices resolve. Logged here for the before/after
+  // comparison; sort below re-computes once prices arrive.
   useEffect(() => {
     if (rankedSpots.length === 0) return;
     const top3 = rankedSpots.slice(0, 3);
     top3.forEach((s, i) => {
       const ridePct =
         s.forecast.length > 0 ? kiteableHoursPct(s.forecast, rideableThreshold) : 0;
-      const score = calculateRoiScore({ ridingTimePct: ridePct, flightCost: null });
+      const score = calculateWindDealScore({ ridePct, flightCost: null });
       console.log(
-        `[deals][OBS-02] rank=${i + 1} spot=${s.spot.name} windScore=${s.windScore} ridePct=${ridePct} windValueStars=${score.stars}`
+        `[deals][OBS-02] rank=${i + 1} spot=${s.spot.name} windScore=${s.windScore} ridePct=${ridePct} windValueStars=${score.displayStars}`
       );
     });
   }, [rankedSpots, rideableThreshold]);
@@ -1210,10 +1207,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return kiteableHoursPct(s.forecast, rideableThreshold);
   }, [rideableThreshold]);
 
-  // Sort based on selected mode. Wind Value uses ROI = ridingPct / price,
-  // so it depends on liftedPrices being populated. Spots whose price hasn't
-  // resolved get raw=null and sink to the bottom — same fallback as Best
-  // Price.
+  // Sort based on selected mode. Wind Value uses calculateWindDealScore
+  // (wind-dominant + affordability, × a below-typical deal boost). Spots
+  // whose price hasn't resolved score wind-only (no price penalty) and re-rank
+  // once the price arrives; confirmed-unavailable prices drop to a lower tier.
   const sortedSpots = useMemo(() => {
     const list = activeSpots.filter(matchesFilters);
     const priceOfSpot = (s: RankedSpot): number | null => {
@@ -1229,33 +1226,21 @@ function DealsClientInner({ spots }: DealsClientProps) {
       const v = priceMap.get(key);
       return typeof v === "number" ? v : null;
     };
-    // Mirrors DestinationCard's windValue computation exactly: if a price
-    // is loaded → ROI stars (ridingPct / flightCost); if not → wind-only
-    // stars (no flight-cost penalty). This means a 5★ wind-only spot
-    // (Adicora, no price yet) sorts above a 3★ ROI spot (expensive
-    // flight). When the price loads, the spot re-ranks naturally on
-    // next render.
-    const windValueOf = (s: RankedSpot): { stars: number; tiebreak: number } => {
-      const price = priceOfSpot(s);
-      // Outlier deal boost: when the price is flagged as a deal by the
-      // 90-day rolling median (server-classified in /api/flights/price),
-      // multiply the base stars by DEAL_RANK_BOOST. Mirrors the server-side
-      // math in /api/destinations route.ts — /deals is the flex-mode and
-      // single-spot-flex consumer that bypasses that endpoint, so the boost
-      // needs to be applied here too. 3.5★ deal × 1.2 = 4.2★ outranks 4★
-      // non-deal — same threshold the leaderboard already uses.
-      const isDeal = dealInfoBySpotId.get(s.spot.id)?.isDeal ?? false;
-      const boost = isDeal ? DEAL_RANK_BOOST : 1;
-      if (price != null) {
-        const roi = calculateRoiScore({ ridingTimePct: ridePctOf(s), flightCost: price });
-        return { stars: roi.stars * boost, tiebreak: roi.raw ?? 0 };
-      }
-      const wo = calculateWindValueScore({
-        avgWindKts: s.avgWindSpeedKts,
-        rideableHoursPct: ridePctOf(s),
-        kiteableDaysPct: s.kiteableDaysPct,
+    // Mirrors DestinationCard's windValue computation exactly (both call
+    // calculateWindDealScore): wind quality dominates, absolute price is a
+    // minor affordability term, and a below-typical price (discountPct from
+    // the server-gated 90-day median) multiplies the score. No price yet →
+    // wind-only base, so a 5★ wind-only spot (Adicora) sorts above a windy-
+    // but-pricey spot until its price loads, then re-ranks on next render.
+    // sortValue is unclamped (deal boost can exceed 5★); ridePct is the wind
+    // tiebreak so 84% beats 70% even though both saturate to 5★.
+    const windValueOf = (s: RankedSpot): { sortValue: number; ridePct: number } => {
+      const r = calculateWindDealScore({
+        ridePct: ridePctOf(s),
+        flightCost: priceOfSpot(s),
+        discountPct: dealInfoBySpotId.get(s.spot.id)?.discountPct ?? 0,
       });
-      return { stars: wo.stars * boost, tiebreak: 0 };
+      return { sortValue: r.sortValue, ridePct: r.ridePct };
     };
 
     // Pre-comparator: spots in countries without viable commercial routing
@@ -1292,39 +1277,36 @@ function DealsClientInner({ spots }: DealsClientProps) {
           return b.windScore - a.windScore;
         });
       case "bestPrice": {
-        // Outlier-first "Best Deal" sort. Three-tier comparison:
-        //   1. isDeal=true routes (price ≤70% of 90-day median, ≥5 samples)
-        //      come before isDeal=false routes
-        //   2. Within deals: higher discountPct first ($900 UK at 31% off
-        //      outranks $400 Cayman at 28% off)
-        //   3. Among non-deals: cheapest absolute price first (preserves the
-        //      old behavior for routes with insufficient history)
-        // Unresolved prices fall to bottom. priceMap fallback covers spots
-        // whose price came from the per-card useFlightPrice path (not the
-        // batch) — those don't carry deal info, so they sort as non-deal.
-        const dealOf = (s: RankedSpot) => {
+        // "Best Deal" = how far below the route's typical (90-day median)
+        // price this flight is. discountPct is server-gated to be > 0 only
+        // when the route has enough history AND the price is below median, so
+        // it is the single trustworthy "below typical" signal:
+        //   1. discountPct > 0 (genuine deals) rank first, biggest % off first
+        //   2. everything else (at/above typical, thin history) is NOT a deal
+        //      and sinks, ordered by wind
+        //   3. no price → bottom
+        // Absolute cheapness is no longer a ranking criterion: a flight at its
+        // route's typical price is not a deal even if it's cheap in dollars.
+        // priceMap fallback (per-card useFlightPrice path, no deal info) reads
+        // as discount 0 → non-deal.
+        const discountOf = (s: RankedSpot): number | null => {
           const info = dealInfoBySpotId.get(s.spot.id);
-          if (info) return info;
+          if (info) return info.discountPct;
           const key = s.spot.destinationId ?? s.spot.id;
           const v = priceMap.get(key);
-          if (typeof v === "number") return { amount: v, isDeal: false, discountPct: 0 };
+          if (typeof v === "number") return 0;
           return null;
         };
         return list.sort((a, b) => {
-          const da = dealOf(a);
-          const db = dealOf(b);
-          // No price → bottom
-          if (!da && !db) return b.windScore - a.windScore;
-          if (!da) return 1;
-          if (!db) return -1;
-          // Deals before non-deals
-          if (da.isDeal !== db.isDeal) return da.isDeal ? -1 : 1;
-          // Bigger discount first (only meaningful within deal tier)
-          if (da.isDeal && da.discountPct !== db.discountPct) {
-            return db.discountPct - da.discountPct;
-          }
-          // Cheapest absolute price among ties
-          if (da.amount !== db.amount) return da.amount - db.amount;
+          const da = discountOf(a);
+          const db = discountOf(b);
+          if (da == null && db == null) return b.windScore - a.windScore;
+          if (da == null) return 1;
+          if (db == null) return -1;
+          const aDeal = da > 0;
+          const bDeal = db > 0;
+          if (aDeal !== bDeal) return aDeal ? -1 : 1;
+          if (aDeal && da !== db) return db - da;
           return b.windScore - a.windScore;
         });
       }
@@ -1335,9 +1317,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
         //   Tier 2: destinations with confirmed-unavailable prices (Duffel
         //           api_error / no_results — e.g. niche regional airports
         //           like Marsa Alam RMF, Malindi MYD that Duffel can't quote)
-        // Within each tier, sort by windValue stars (matching the displayed
-        // chip), then ROI tiebreak, then proximity. This stops 5★ wind-only
-        // destinations with no flight inventory from outranking 3★ priced
+        // Within each tier, sort by the wind-deal sortValue (matching the
+        // displayed chip's wind quality + a below-typical price boost), then
+        // raw ridePct so a windier spot wins ties (84% vs 70% both saturate
+        // to 5★ on the quality curve), then proximity. This stops 5★ wind-only
+        // destinations with no flight inventory from outranking priced
         // destinations the user can actually book — the exact failure mode
         // surfaced when Egypt/Kenya ranked above Aruba/Bonaire from YUL.
         // Pending prices (priceMap.get() === undefined) stay in Tier 1 so
@@ -1355,8 +1339,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
           if (aUnavail !== bUnavail) return aUnavail ? 1 : -1;
           const va = windValueOf(a);
           const vb = windValueOf(b);
-          if (va.stars !== vb.stars) return vb.stars - va.stars;
-          if (va.tiebreak !== vb.tiebreak) return vb.tiebreak - va.tiebreak;
+          if (va.sortValue !== vb.sortValue) return vb.sortValue - va.sortValue;
+          if (va.ridePct !== vb.ridePct) return vb.ridePct - va.ridePct;
           return b.proximityScore - a.proximityScore;
         });
     }
@@ -1378,7 +1362,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
     if (!isSingleSpotFlex || !singleSpotForFlex || singleSpotFlexOptions.length === 0) {
       return [] as SpotBestMonth[];
     }
-    const priceFor = (opt: SpotBestMonth): number | null => {
+    // Per-date-option price + discount (vs the route's 90-day typical). These
+    // are date options for ONE spot, so they share a destination — absolute
+    // price IS a meaningful differentiator between dates (unlike across
+    // destinations), and discountPct is per-date (each date's price vs the
+    // route median). Mirrors the same deal-vs-typical semantics as the
+    // destination list.
+    const infoFor = (opt: SpotBestMonth): { amount: number | null; discountPct: number } | null => {
       if (!origin) return null;
       const k = routeKey({
         origin,
@@ -1389,31 +1379,44 @@ function DealsClientInner({ spots }: DealsClientProps) {
       const v = liftedPrices.get(k);
       if (!v) return null;
       const n = parseFloat(v.amount);
-      return Number.isFinite(n) ? n : null;
+      return { amount: Number.isFinite(n) ? n : null, discountPct: v.discountPct ?? 0 };
     };
+    const dealMult = (discountPct: number): number =>
+      1 + DEAL_GAIN * Math.min(DEAL_DISCOUNT_CAP, Math.max(0, discountPct / 100));
     const opts = [...singleSpotFlexOptions];
     switch (sortMode) {
       case "windOnly":
         return opts.sort((a, b) => b.hoursPerDay - a.hoursPerDay);
       case "bestPrice":
         return opts.sort((a, b) => {
-          const pa = priceFor(a) ?? Number.POSITIVE_INFINITY;
-          const pb = priceFor(b) ?? Number.POSITIVE_INFINITY;
-          if (pa === pb) return b.hoursPerDay - a.hoursPerDay;
-          return pa - pb;
+          // Genuine deals (discountPct > 0) first, biggest % off first; then
+          // cheapest date; then windiest. Options with no price sink.
+          const ia = infoFor(a);
+          const ib = infoFor(b);
+          const da = ia?.discountPct ?? 0;
+          const db = ib?.discountPct ?? 0;
+          if ((da > 0) !== (db > 0)) return da > 0 ? -1 : 1;
+          if (da > 0 && da !== db) return db - da;
+          const pa = ia?.amount ?? Number.POSITIVE_INFINITY;
+          const pb = ib?.amount ?? Number.POSITIVE_INFINITY;
+          if (pa !== pb) return pa - pb;
+          return b.hoursPerDay - a.hoursPerDay;
         });
       case "windValue":
       default:
         return opts.sort((a, b) => {
-          const pa = priceFor(a);
-          const pb = priceFor(b);
-          // ROI = wind ÷ price. Options with no resolved price get 0
-          // (sinks to the bottom but stays visible — partner can see
-          // them with a wind-only star fallback if we surface it later).
-          const ra = pa && pa > 0 ? a.hoursPerDay / pa : 0;
-          const rb = pb && pb > 0 ? b.hoursPerDay / pb : 0;
-          if (ra === rb) return b.hoursPerDay - a.hoursPerDay;
-          return rb - ra;
+          // Wind dominant (hoursPerDay), boosted by a below-typical price;
+          // cheaper date breaks ties (the "some affordability" term). Options
+          // with no resolved price keep a neutral ×1 and rank on wind alone.
+          const ia = infoFor(a);
+          const ib = infoFor(b);
+          const va = a.hoursPerDay * dealMult(ia?.discountPct ?? 0);
+          const vb = b.hoursPerDay * dealMult(ib?.discountPct ?? 0);
+          if (va !== vb) return vb - va;
+          const pa = ia?.amount ?? Number.POSITIVE_INFINITY;
+          const pb = ib?.amount ?? Number.POSITIVE_INFINITY;
+          if (pa !== pb) return pa - pb;
+          return b.hoursPerDay - a.hoursPerDay;
         });
     }
   }, [
@@ -1428,35 +1431,34 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // Phase 03.3: aggregate per-spot ranking into per-destination cards.
   // Aggregation preserves sortedSpots order via .best (the strongest
   // constituent), then re-sort by destination-level signals for Best
-  // Deal. Mirrors the bestPrice comparator on sortedSpots (deals first by
-  // discount%, then absolute price) since aggregation can otherwise mix
+  // Deal. Mirrors the bestPrice comparator on sortedSpots (genuine deals by
+  // discount%, everything else by wind) since aggregation can otherwise mix
   // spot-level wins with destination-level price lookups.
   const sortedDestinations = useMemo(() => {
     const aggregated = aggregateSpotsByDestination(sortedSpots);
     const list = [...aggregated];
     if (sortMode === "bestPrice") {
-      const infoOf = (id: string) => {
+      const discountOf = (id: string): number | null => {
         // Best constituent's deal info is the destination's deal info
         // (every constituent in dealInfoBySpotId carries the same payload).
-        const fromBatch = dealInfoBySpotId.get(id);
-        if (fromBatch) return fromBatch;
+        const info = dealInfoBySpotId.get(id);
+        if (info) return info.discountPct;
         // Registry fallback for cards on the per-card useFlightPrice path
-        // (no deal info available — treat as non-deal at registered amount).
+        // (no deal info available — priced but treated as a non-deal).
         const v = priceMap.get(id);
-        if (typeof v === "number") return { amount: v, isDeal: false, discountPct: 0 };
+        if (typeof v === "number") return 0;
         return null;
       };
       return list.sort((a, b) => {
-        const da = infoOf(a.best.spot.id) ?? infoOf(a.destination.id);
-        const db = infoOf(b.best.spot.id) ?? infoOf(b.destination.id);
-        if (!da && !db) return b.best.windScore - a.best.windScore;
-        if (!da) return 1;
-        if (!db) return -1;
-        if (da.isDeal !== db.isDeal) return da.isDeal ? -1 : 1;
-        if (da.isDeal && da.discountPct !== db.discountPct) {
-          return db.discountPct - da.discountPct;
-        }
-        if (da.amount !== db.amount) return da.amount - db.amount;
+        const da = discountOf(a.best.spot.id) ?? discountOf(a.destination.id);
+        const db = discountOf(b.best.spot.id) ?? discountOf(b.destination.id);
+        if (da == null && db == null) return b.best.windScore - a.best.windScore;
+        if (da == null) return 1;
+        if (db == null) return -1;
+        const aDeal = da > 0;
+        const bDeal = db > 0;
+        if (aDeal !== bDeal) return aDeal ? -1 : 1;
+        if (aDeal && da !== db) return db - da;
         return b.best.windScore - a.best.windScore;
       });
     }

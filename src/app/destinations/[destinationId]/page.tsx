@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { HourlyWind } from "@/types";
@@ -9,6 +10,7 @@ import {
 } from "@/lib/destinations";
 import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { DestinationDetail } from "@/components/destinations/destination-detail";
+import { getGuidesByDestinationId } from "@/lib/guides";
 
 // Render on-demand (ISR); forecasts read from the prewarmed cache only.
 // `force-static` is removed — it's incompatible with on-demand revalidation
@@ -59,9 +61,29 @@ export default async function DestinationPage({
     forecasts[spot.id] = forecastMap.get(spot.id) ?? [];
   }
 
+  const relatedGuides = getGuidesByDestinationId(destination.id);
+
   return (
     <Suspense>
       <DestinationDetail destination={destination} forecasts={forecasts} />
+      {relatedGuides.length > 0 && (
+        <aside className="mx-auto max-w-4xl px-4 pb-12">
+          <h2 className="mb-3 text-lg font-semibold text-on-surface">Related guides</h2>
+          <ul className="list-none p-0 m-0 space-y-2">
+            {relatedGuides.map((g) => (
+              <li key={g.slug} className="m-0">
+                <Link
+                  href={`/guides/${g.slug}`}
+                  className="block rounded-xl bg-surface-container-high p-4 ring-1 ring-black/5 transition hover:ring-primary/40 no-underline"
+                >
+                  <div className="text-sm font-medium text-on-surface">{g.frontmatter.title}</div>
+                  <div className="mt-1 text-xs text-on-surface-variant">{g.frontmatter.description}</div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
     </Suspense>
   );
 }

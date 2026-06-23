@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { KITE_SPOTS, KITE_LOCATIONS } from "@/lib/spots-data";
+import { getAllGuides } from "@/lib/guides";
 
 const BASE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://thewindmarket.com"
@@ -33,5 +34,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.6,
   }));
 
-  return [...staticRoutes, ...spotRoutes, ...locationRoutes];
+  const guideRoutes: MetadataRoute.Sitemap = getAllGuides().map((g) => ({
+    url: `${BASE_URL}/guides/${g.slug}`,
+    lastModified: new Date(g.frontmatter.updatedAt ?? g.frontmatter.publishedAt ?? now),
+    changeFrequency: "monthly",
+    priority: 0.8,
+  }));
+
+  const guidesIndexRoute: MetadataRoute.Sitemap = [
+    { url: `${BASE_URL}/guides`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+  ];
+
+  return [...staticRoutes, ...guidesIndexRoute, ...spotRoutes, ...locationRoutes, ...guideRoutes];
 }

@@ -8,19 +8,70 @@ import { HourlyWind } from "@/types";
 const API_MAX_IDS_PER_REQUEST = 50;
 
 // Module-level SPA cache — survives client-side navigation within the same tab.
-// Key = comma-joined spot ID list. TTL = 5 minutes (wind doesn't change faster).
-// Avoids the full re-fetch every time the user navigates back to the home page.
-const SPA_CACHE_TTL_MS = 5 * 60 * 1000;
+// Key = comma-joined spot ID list. TTL = 30 minutes (matches L2 Supabase cache
+// floor; wind forecasts don't update faster than this at the source).
+// Persisted to localStorage so a full page reload still hits cache instead of
+// burning a fresh /api/wind round-trip on every revisit.
+const SPA_CACHE_TTL_MS = 30 * 60 * 1000;
+const LS_KEY = "kite_wind_cache_v1";
 const spaCache = new Map<string, { data: Map<string, HourlyWind[]>; fetchedAt: number }>();
 
+type PersistedEntry = { fetchedAt: number; forecasts: Record<string, HourlyWind[]> };
+type PersistedStore = Record<string, PersistedEntry>;
+
+function readLS(): PersistedStore {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    return raw ? (JSON.parse(raw) as PersistedStore) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLS(store: PersistedStore) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(store));
+  } catch {
+    // Quota or privacy mode — silently degrade to in-memory only.
+  }
+}
+
 function getCached(key: string): Map<string, HourlyWind[]> | null {
-  const entry = spaCache.get(key);
+  // Memory hit
+  const memEntry = spaCache.get(key);
+  if (memEntry) {
+    if (Date.now() - memEntry.fetchedAt > SPA_CACHE_TTL_MS) {
+      spaCache.delete(key);
+    } else {
+      return memEntry.data;
+    }
+  }
+  // localStorage hit (post-reload). Rehydrate into memory so subsequent calls
+  // skip the JSON.parse cost.
+  const ls = readLS();
+  const entry = ls[key];
   if (!entry) return null;
   if (Date.now() - entry.fetchedAt > SPA_CACHE_TTL_MS) {
-    spaCache.delete(key);
+    delete ls[key];
+    writeLS(ls);
     return null;
   }
-  return entry.data;
+  const map = new Map<string, HourlyWind[]>(Object.entries(entry.forecasts));
+  spaCache.set(key, { data: map, fetchedAt: entry.fetchedAt });
+  return map;
+}
+
+function setCached(key: string, data: Map<string, HourlyWind[]>, fetchedAt: number) {
+  spaCache.set(key, { data, fetchedAt });
+  const ls = readLS();
+  // Cap stored entries to avoid unbounded LS growth — keep the 6 freshest.
+  const entries = Object.entries(ls).sort((a, b) => b[1].fetchedAt - a[1].fetchedAt);
+  const pruned: PersistedStore = {};
+  for (const [k, v] of entries.slice(0, 5)) pruned[k] = v;
+  pruned[key] = { fetchedAt, forecasts: Object.fromEntries(data) };
+  writeLS(pruned);
 }
 
 function chunk<T>(arr: T[], size: number): T[][] {
@@ -62,19 +113,28 @@ async function fetchWindChunks(
 export function useWindData(spotIds: string[]) {
   const idsKey = spotIds.join(",");
 
-  // Seed state from the SPA cache so back-navigation is instant with no loader.
-  const [forecasts, setForecasts] = useState<Map<string, HourlyWind[]> | null>(
-    () => (idsKey ? getCached(idsKey) : null),
-  );
-  const [loading, setLoading] = useState(
-    () => spotIds.length > 0 && !getCached(idsKey),
-  );
+  // Initial state intentionally `null` on both SSR and client first paint —
+  // localStorage access is deferred to useEffect to avoid a hydration mismatch
+  // (server can't see LS; client can). Cache hits land synchronously inside the
+  // first useEffect tick, so users still see data before any network round-trip.
+  const [forecasts, setForecasts] = useState<Map<string, HourlyWind[]> | null>(null);
+  const [loading, setLoading] = useState(spotIds.length > 0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (spotIds.length === 0) return;
-    // Cache hit — data already in state; no fetch needed.
-    if (getCached(idsKey)) return;
+    if (spotIds.length === 0) {
+      setForecasts(null);
+      setLoading(false);
+      return;
+    }
+
+    // Cache hit — synchronous LS read; render data without a fetch.
+    const cached = getCached(idsKey);
+    if (cached) {
+      setForecasts(cached);
+      setLoading(false);
+      return;
+    }
 
     const signal = { cancelled: false };
     setLoading(true);
@@ -83,7 +143,7 @@ export function useWindData(spotIds: string[]) {
     fetchWindChunks(spotIds, signal)
       .then((map) => {
         if (signal.cancelled) return;
-        spaCache.set(idsKey, { data: map, fetchedAt: Date.now() });
+        setCached(idsKey, map, Date.now());
         setForecasts(map);
       })
       .catch((err) => {
