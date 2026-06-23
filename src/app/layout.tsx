@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { SportModeProvider } from "@/components/providers/sport-mode-provider";
 import { ProfileProvider } from "@/hooks/useProfile";
 import { RequireProfile } from "@/components/providers/require-profile";
+import { AuthHashRedirect } from "@/components/auth/auth-hash-redirect";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -110,7 +111,7 @@ const themeScript = `
   }
   try {
     var path = window.location.pathname;
-    var exempt = ['/welcome', '/privacy', '/terms', '/safety', '/support', '/api', '/gate'];
+    var exempt = ['/welcome', '/auth', '/privacy', '/terms', '/safety', '/support', '/api', '/gate'];
     for (var i = 0; i < exempt.length; i++) {
       if (path === exempt[i] || path.indexOf(exempt[i] + '/') === 0) return;
     }
@@ -171,6 +172,7 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased text-on-surface selection:bg-primary/30`}
       >
+        <AuthHashRedirect />
         <ThemeProvider>
           <SportModeProvider>
             <ProfileProvider>

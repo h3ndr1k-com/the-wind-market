@@ -24,21 +24,26 @@ const SPORTS: { value: SportMode; label: string; emoji: string }[] = [
 // Everything else from CURRENCIES is appended below in alphabetical order.
 const TOP_CURRENCIES = ["USD", "EUR", "GBP", "CHF", "CAD", "AUD", "ZAR", "BRL", "MXN"];
 
-export function WelcomeClient({ from }: { from?: string }) {
+export function WelcomeClient({
+  from,
+  initialEmail,
+}: {
+  from?: string;
+  initialEmail?: string;
+}) {
   const router = useRouter();
-  // useProfile is the single source of auth truth (resolves via /api/profile/
-  // load — cookies + service role). `mounted` flips true once that resolution
-  // completes, so !mounted is the "still resolving" gate that useAuth's
-  // `loading` used to provide. This lets us drop the separate useAuth hook.
-  const { setProfile, user, mounted } = useProfile();
+  const { setProfile, profile, user, mounted } = useProfile();
   const { sportMode, setSportMode } = useSportMode();
 
-  // Authed users have no business on /welcome — they already have an account.
-  // Bounce to their original destination (?from=) if present, otherwise the
-  // home page. Wait for resolution (mounted) to settle to avoid flashing.
+  // Bounce returning users who've already finished onboarding. Invitees
+  // arrive authed but without a completed profile — they need to see the
+  // form to set their password + preferences. Without the completedAt
+  // condition, the original `if (mounted && user)` bounce kicked invitees
+  // straight to / before they could set a password, leaving them locked
+  // out on next sign-in.
   useEffect(() => {
-    if (mounted && user) router.replace(from || "/");
-  }, [mounted, user, router, from]);
+    if (mounted && user && profile.completedAt) router.replace(from || "/");
+  }, [mounted, user, profile.completedAt, router, from]);
 
   const [airport, setAirport] = useState("");
   // null = user never touched the picker → store null in preferences so
@@ -46,10 +51,15 @@ export function WelcomeClient({ from }: { from?: string }) {
   // Only write an explicit code when the user deliberately picks one.
   const [currency, setCurrency] = useState<string | null>(null);
   const [budget, setBudget] = useState<string>("800");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail ?? "");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Invitee mode: arrived authed via /auth/confirm. We use updateUser instead
+  // of /api/auth/signup (their auth.users row already exists), and the email
+  // field is read-only — pre-filled from the invite, can't be changed here.
+  const isInvitee = !!user || !!initialEmail;
 
   const orderedCurrencies = useMemo(() => {
     const top = TOP_CURRENCIES
@@ -119,6 +129,63 @@ export function WelcomeClient({ from }: { from?: string }) {
     }));
 
     try {
+      const supabase = createBrowserSupabaseClient();
+
+      if (isInvitee) {
+        // Invitee path: auth.users row already exists. Set the password via
+        // /api/auth/set-password — a server-side endpoint that reads the
+        // session from the HTTP cookie and uses the service-role admin client
+        // to update encrypted_password. We deliberately DO NOT call
+        // supabase.auth.updateUser() here: that path hangs in Brave (shields
+        // up), Arc, and Safari private mode because the browser SDK can't
+        // reliably read its session state. The HTTP cookie is always
+        // readable server-side, so this route works regardless of browser.
+        const setPwRes = await fetch("/api/auth/set-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ password }),
+        });
+        if (!setPwRes.ok) {
+          const errBody = await setPwRes.json().catch(() => ({}));
+          if (setPwRes.status === 401) {
+            setErrors({
+              form: "Your invite session expired. Click the link in the email again, or reset your password at /auth/reset-password.",
+            });
+          } else {
+            setErrors({ form: errBody.error ?? "Couldn't set your password. Try again." });
+          }
+          return;
+        }
+        // Refresh the session so middleware sees the new password's signed
+        // tokens on the next navigation. Failure here isn't fatal — the
+        // password is already set, the user can sign in normally afterwards.
+        const signinRes = await fetch("/api/auth/signin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: emailNorm, password }),
+        });
+        if (signinRes.ok) {
+          const body = await signinRes.json().catch(() => ({}));
+          if (body.access_token && body.refresh_token) {
+            await Promise.race([
+              supabase.auth
+                .setSession({
+                  access_token: body.access_token,
+                  refresh_token: body.refresh_token,
+                })
+                .catch(() => undefined),
+              new Promise<void>((resolve) =>
+                setTimeout(resolve, SETSESSION_TIMEOUT_MS),
+              ),
+            ]);
+          }
+        }
+        window.location.replace(from || "/profile");
+        return;
+      }
+
+      // Signup path: anonymous visitor, create a new auth.users row.
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -126,7 +193,6 @@ export function WelcomeClient({ from }: { from?: string }) {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        // 409 = email already exists; nudge to /login
         if (res.status === 409) {
           setErrors({ email: body.error });
         } else {
@@ -135,10 +201,7 @@ export function WelcomeClient({ from }: { from?: string }) {
         return;
       }
 
-      // Mirror the LoginClient dual-write pattern with the 2s race so a slow
-      // refresh round-trip can't hang the button.
       if (body.access_token && body.refresh_token) {
-        const supabase = createBrowserSupabaseClient();
         await Promise.race([
           supabase.auth
             .setSession({
@@ -146,12 +209,11 @@ export function WelcomeClient({ from }: { from?: string }) {
               refresh_token: body.refresh_token,
             })
             .catch(() => undefined),
-          new Promise<void>((resolve) => setTimeout(resolve, SETSESSION_TIMEOUT_MS)),
+          new Promise<void>((resolve) =>
+            setTimeout(resolve, SETSESSION_TIMEOUT_MS),
+          ),
         ]);
       }
-      // Honor ?from=<path> when login deep-linked us into signup. Falls back
-      // to "/" when missing. Path was already filtered through safeInternalPath
-      // at the server-page level.
       window.location.replace(from || "/");
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : "Something went wrong. Try again." });
@@ -160,8 +222,12 @@ export function WelcomeClient({ from }: { from?: string }) {
     }
   }
 
-  // Avoid flashing the form to a user who's already signed in.
-  if (!mounted || user) return null;
+  // Returning users with a finished profile get bounced by the useEffect
+  // above. Everyone else (anonymous signups + invitees mid-onboarding) sees
+  // the form. We do NOT gate render on `mounted` here — that flag depends on
+  // a /api/profile/load round-trip that can stall for brand-new users, and
+  // we'd be back to the spinner-stuck bug /auth/setup had.
+  if (mounted && user && profile.completedAt) return null;
 
   return (
     <main className="min-h-screen flex items-center justify-center px-6 py-12 bg-background">
@@ -169,10 +235,12 @@ export function WelcomeClient({ from }: { from?: string }) {
         <div className="mb-8 text-center">
           <div className="text-4xl mb-3">🪁</div>
           <h1 className="text-3xl md:text-4xl font-headline font-black text-on-surface mb-2">
-            Create your account
+            {isInvitee ? "Welcome to the beta!" : "Create your account"}
           </h1>
           <p className="text-sm text-on-surface-variant/80">
-            We use this to show the best wind for your money — personalized to your home city, sport, and budget.
+            {isInvitee
+              ? "Set your password and a few quick preferences so we can show you the best wind for your money."
+              : "We use this to show the best wind for your money — personalized to your home city, sport, and budget."}
           </p>
         </div>
 
@@ -280,8 +348,16 @@ export function WelcomeClient({ from }: { from?: string }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full px-4 py-3 rounded-xl bg-surface-container/40 border border-outline-variant/40 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary"
+              readOnly={isInvitee}
+              className={`w-full px-4 py-3 rounded-xl bg-surface-container/40 border border-outline-variant/40 text-on-surface placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary ${
+                isInvitee ? "opacity-60 cursor-not-allowed" : ""
+              }`}
             />
+            {isInvitee && (
+              <p className="mt-1 text-xs text-on-surface-variant/60">
+                The email your invite was sent to.
+              </p>
+            )}
             {errors.email && <p className="mt-1 text-xs text-red-400">{errors.email}</p>}
           </div>
 

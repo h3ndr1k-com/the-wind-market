@@ -9,6 +9,9 @@ const EXEMPT_PREFIXES = [
   "/profile",   // user is already managing their profile here
   "/login",
   "/welcome",
+  "/auth",      // invite onboarding (/auth/setup) etc. — user is mid-signup,
+                // don't nag them to "complete your profile" while they're
+                // literally creating it
   "/privacy",
   "/terms",
   "/safety",

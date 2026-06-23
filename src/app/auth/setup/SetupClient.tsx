@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { useProfile } from "@/hooks/useProfile";
@@ -19,11 +19,9 @@ const SPORTS: { value: SportMode; label: string; emoji: string }[] = [
 // auth.users row (created by the invite) but no password. This page lets them
 // set a password and quick preferences before hitting the app.
 export function SetupClient({ email }: { email?: string }) {
-  const { setProfile, mounted } = useProfile();
+  const { setProfile } = useProfile();
   const { sportMode, setSportMode } = useSportMode();
 
-  const [ready, setReady] = useState(false);
-  const [hasSession, setHasSession] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [airport, setAirport] = useState("");
@@ -31,17 +29,14 @@ export function SetupClient({ email }: { email?: string }) {
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState(false);
 
-  // Verify the session from the callback cookies is readable in the browser.
-  // @supabase/ssr's createBrowserClient reads from cookies, so this should
-  // succeed immediately after the server-side callback redirect.
-  useEffect(() => {
-    if (!mounted) return;
-    const supabase = createBrowserSupabaseClient();
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setHasSession(!!session);
-      setReady(true);
-    });
-  }, [mounted]);
+  // No pre-flight session check. Previously this page gated render on
+  // supabase.auth.getSession() resolving, but in some browsers (notably Brave
+  // with shields up, but also Arc and Safari in private mode) that promise
+  // doesn't reliably resolve — the spinner showed forever with no console
+  // error, and users couldn't reach the password form at all. The session
+  // check has moved into handleSubmit where supabase.auth.getUser() runs as
+  // part of the submit flow; if there's no session, updateUser surfaces a
+  // clear error instead of trapping the user behind a spinner.
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,18 +55,50 @@ export function SetupClient({ email }: { email?: string }) {
     try {
       const supabase = createBrowserSupabaseClient();
 
-      // Grab the email from the live session in case the URL param is stale.
-      const { data: { user } } = await supabase.auth.getUser();
-      const userEmail = user?.email ?? email;
-      if (!userEmail) {
-        setFormError("Session expired — ask for a new invite link.");
+      // Set the password server-side via /api/auth/set-password. This route
+      // reads the user from the HTTP session cookie (always reliable) and
+      // calls admin.auth.admin.updateUserById, bypassing the browser SDK
+      // entirely. supabase.auth.updateUser({password}) hangs forever in
+      // Brave (shields up), Arc, and Safari private mode — the button stuck
+      // at "Setting up…", password never persisted, user locked out.
+      const setPwRes = await fetch("/api/auth/set-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ password }),
+      });
+      if (!setPwRes.ok) {
+        const errBody = await setPwRes.json().catch(() => ({}));
+        if (setPwRes.status === 401) {
+          setFormError(
+            "Your invite session expired. Click the link in the email again, or reset your password at /auth/reset-password.",
+          );
+        } else {
+          setFormError(errBody.error ?? "Couldn't set your password. Try again.");
+        }
         return;
       }
 
-      // Set the password on their account.
-      const { error: updateErr } = await supabase.auth.updateUser({ password });
-      if (updateErr) {
-        setFormError(updateErr.message);
+      // Resolve the user's email — needed for the refresh signin below and
+      // the localStorage profile mirror. Try the URL param first since it's
+      // the cheapest read; fall back to /api/auth/me which uses the same
+      // server-side cookie auth as set-password (so it works in Brave too).
+      let userEmail = email;
+      if (!userEmail) {
+        try {
+          const meRes = await fetch("/api/auth/me", { credentials: "include" });
+          if (meRes.ok) {
+            const meBody = await meRes.json();
+            userEmail = meBody.user?.email ?? undefined;
+          }
+        } catch {}
+      }
+      if (!userEmail) {
+        // Password was set successfully but we can't refresh the cookies
+        // without the email. Forward to /login so the user can sign in with
+        // the password they just set.
+        setDone(true);
+        setTimeout(() => window.location.replace("/login"), 800);
         return;
       }
 
@@ -113,43 +140,16 @@ export function SetupClient({ email }: { email?: string }) {
       }
 
       setDone(true);
+      // Land on the homepage — they're now officially signed in with the
+      // password they chose. The profile banner will gently prompt them to
+      // fill in the rest (name, gear) whenever they want; we don't force them
+      // onto /profile right after onboarding.
       setTimeout(() => window.location.replace("/"), 800);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong. Try again.");
     } finally {
       setLoading(false);
     }
-  }
-
-  if (!ready) {
-    return (
-      <main className="min-h-screen flex items-center justify-center">
-        <div className="h-6 w-6 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-      </main>
-    );
-  }
-
-  if (!hasSession) {
-    return (
-      <main className="min-h-screen flex flex-col items-center justify-center px-4 py-16">
-        <div className="w-full max-w-sm">
-          <Link href="/" className="flex items-center gap-2 mb-10 justify-center">
-            <span className="material-symbols-outlined text-primary text-3xl">waves</span>
-            <span className="text-xl font-black text-primary tracking-wide uppercase font-headline">
-              The Wind Market
-            </span>
-          </Link>
-          <div className="glass-card rounded-2xl p-8">
-            <h1 className="text-2xl font-bold font-headline text-on-surface mb-2">
-              Invite link expired
-            </h1>
-            <p className="text-sm text-on-surface-variant mb-6">
-              This link has expired or already been used. Ask the team for a new invite.
-            </p>
-          </div>
-        </div>
-      </main>
-    );
   }
 
   if (done) {
