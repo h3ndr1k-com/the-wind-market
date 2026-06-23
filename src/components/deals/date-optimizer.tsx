@@ -20,9 +20,13 @@ interface DateOptimizerProps {
 }
 
 const HORIZON_DAYS = 180;
-const TOP_N = 10;
+const TOP_N = 21;
 const FETCH_DELAY_MS = 150;
 const DAYLIGHT_KITE_HOURS = 10;
+// Daily scan: any weekday is a candidate departure (not just Saturdays) so the
+// cheapest day to fly surfaces. Low floor so near-term in-month days show too.
+const DAILY_STEP = 1;
+const CANDIDATE_FLOOR = 2;
 
 type PriceState =
   | { status: "loading" }
@@ -81,9 +85,9 @@ export function DateOptimizer({
   currency,
   allowedMonthIdx,
 }: DateOptimizerProps) {
-  // Top 10 candidate windows by climatology. Recomputed only when the spot,
-  // trip length, or month restriction changes — origin/currency only affect
-  // pricing, not which windows qualify.
+  // Candidate departure DAYS (every weekday) by climatology. Recomputed only
+  // when the spot, trip length, or month restriction changes — origin/currency
+  // only affect pricing, not which days qualify.
   const windows = useMemo(() => {
     const filter =
       allowedMonthIdx != null ? new Set([allowedMonthIdx]) : undefined;
@@ -93,6 +97,8 @@ export function DateOptimizer({
       tripLenDays,
       1,
       filter,
+      CANDIDATE_FLOOR,
+      DAILY_STEP,
     ).slice(0, TOP_N);
   }, [spot, tripLenDays, allowedMonthIdx]);
 

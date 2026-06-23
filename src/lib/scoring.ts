@@ -582,6 +582,15 @@ export function enumerateMonthOptionsForSpot(
 // here to keep scoring.ts dep-free; if the upstream ever bumps, update both.
 const FLIGHT_API_MAX_ADVANCE_DAYS = 180;
 
+// Minimum booking lead for flex windows. Duffel returns no inventory for thin
+// long-haul routes inside ~3-4 weeks (e.g. YUL→BON: no_results at +3/+7/+14,
+// works at +30). Flex date pickers must never surface a departure sooner than
+// this — an unpriceable window means the cheapest-flight ranking has nothing
+// to rank, so every card silently falls back to one Skyscanner deep-link.
+// Set to 30 to match the warm-prices cron's X window (today+30) and the
+// /deals FLEX default, so the picked weeks also hit the pre-warmed L2 cache.
+export const MIN_ADVANCE_DAYS = 30;
+
 export interface WeeklyWindow {
   departISO: string;       // "2026-07-04"
   returnISO: string;       // "2026-07-11"
@@ -603,7 +612,9 @@ export interface WeeklyWindow {
  * DateOptimizer component.
  *
  * Bounded by the lower of `maxDays` and the flight API's 180-day horizon —
- * no point surfacing windows we can't price.
+ * no point surfacing windows we can't price. `minAdvanceDays` pushes the first
+ * candidate out past the Duffel inventory floor (see MIN_ADVANCE_DAYS) so flex
+ * pickers never surface an unpriceable near-term week.
  */
 export function enumerateWeeklyWindowsForSpot(
   spot: KiteSpot,
@@ -611,6 +622,8 @@ export function enumerateWeeklyWindowsForSpot(
   tripLenDays: number,
   minHoursPerDay: number = 1,
   allowedMonthIdxs?: Set<number>,
+  minAdvanceDays: number = 0,
+  stepDays: number = 7,
 ): WeeklyWindow[] {
   const hoursArr = spot.kiteableHoursByMonth;
   if (!hoursArr) return [];
@@ -618,16 +631,29 @@ export function enumerateWeeklyWindowsForSpot(
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  // "Next Saturday after today" — if today is Saturday, jump 7 days out, not
-  // 0. Kiters book ahead; "this Saturday" is too close for a flight purchase.
-  const daysToNextSat = ((6 - today.getDay() + 6) % 7) + 1;
+  // Start anchor. Weekly stepping (stepDays >= 7, the cron warm-prices path)
+  // keeps the Saturday anchor so cached windows line up with the L2 cache.
+  // Finer stepping (the flex "cheapest day to fly" scan) walks EVERY day from
+  // the booking-lead floor, so the cheapest departure can land on any weekday,
+  // not just Saturday.
+  let firstDaysAhead: number;
+  if (stepDays >= 7) {
+    // First Saturday on/after today, then bumped forward in whole weeks until
+    // it clears the booking-lead floor. "This Saturday" is too close for a
+    // flight purchase; sub-floor weeks have no airline inventory to price.
+    const daysToNextSat = ((6 - today.getDay() + 6) % 7) + 1;
+    firstDaysAhead = daysToNextSat;
+    while (firstDaysAhead < minAdvanceDays) firstDaysAhead += 7;
+  } else {
+    firstDaysAhead = Math.max(1, minAdvanceDays);
+  }
   const effectiveHorizon = Math.min(maxDays, FLIGHT_API_MAX_ADVANCE_DAYS);
 
   const out: WeeklyWindow[] = [];
   for (
-    let daysAhead = daysToNextSat;
+    let daysAhead = firstDaysAhead;
     daysAhead <= effectiveHorizon;
-    daysAhead += 7
+    daysAhead += stepDays
   ) {
     const depart = new Date(today);
     depart.setDate(depart.getDate() + daysAhead);
@@ -654,6 +680,48 @@ export function enumerateWeeklyWindowsForSpot(
   }
 
   return out.sort((a, b) => b.hoursPerDay - a.hoursPerDay);
+}
+
+/**
+ * Live wind score for ONE specific trip window: the % of the window's days
+ * that are kiteable, computed from the actual forecast (not climatology).
+ *
+ * Returns null when the window isn't covered by the forecast (depart is beyond
+ * the ~14-day live horizon, or no hourly data for the spot) — the caller should
+ * fall back to climatology for those. This is the "use accurate data when it's
+ * within the two-week period, rely on history beyond it" rule, applied per
+ * candidate departure day so the cheapest-day picker can weight a real windy
+ * stretch over a dead-calm one inside the forecast window.
+ */
+export function windScoreForWindow(
+  hourly: HourlyWind[],
+  departISO: string,
+  tripLenDays: number,
+  spotId: string,
+  minWindKts: number,
+  sportMode: SportMode = "kite",
+): number | null {
+  if (hourly.length === 0) return null;
+  // Kite days are depart .. depart + (tripLenDays - 1) inclusive; the return day
+  // is travel, not a session — so a 7-night trip scores 7 days, not 8.
+  const start = new Date(departISO + "T00:00:00");
+  const lastDay = new Date(start);
+  lastDay.setDate(lastDay.getDate() + Math.max(0, tripLenDays - 1));
+  const startStr = departISO;
+  const lastStr = lastDay.toISOString().slice(0, 10);
+
+  const windowHourly = hourly.filter((h) => {
+    const d = h.time.split("T")[0];
+    return d >= startStr && d <= lastStr;
+  });
+  const days = groupForecastByDay(windowHourly, sportMode);
+  // Require the FULL trip to be covered by live forecast. A window only
+  // partially inside the ~14-day horizon would otherwise be scored on 1–2 days
+  // and misrepresent the trip — signal "no live data" (null) so the caller uses
+  // climatology, per "accurate within two weeks, rely on history beyond it".
+  if (days.length < Math.max(1, tripLenDays)) return null;
+  const kiteable = days.filter((d) => isDayKiteableAt(d, spotId, minWindKts)).length;
+  return Math.round((kiteable / days.length) * 100);
 }
 
 /**
@@ -702,6 +770,30 @@ function firstSaturdayOnOrAfter(year: number, monthIdx: number, today: Date): Da
   d.setDate(1 + offset);
   while (d < today) d.setDate(d.getDate() + 7);
   return d;
+}
+
+// Every Saturday in (year, monthIdx) on or after `today`, each paired with a
+// return `tripLenDays` later. Element [0] equals firstSaturdayOnOrAfter (the
+// window findSpotsBestMonths + the warm-prices cron pre-warm), so the first
+// candidate always hits the L2 cache; later Saturdays fan out from there.
+export function saturdayWindowsInMonth(
+  year: number,
+  monthIdx: number,
+  tripLenDays: number,
+  today: Date,
+): Array<{ departISO: string; returnISO: string }> {
+  const out: Array<{ departISO: string; returnISO: string }> = [];
+  const d = firstSaturdayOnOrAfter(year, monthIdx, today);
+  while (d.getFullYear() === year && d.getMonth() === monthIdx) {
+    const ret = new Date(d);
+    ret.setDate(ret.getDate() + tripLenDays);
+    out.push({
+      departISO: d.toISOString().slice(0, 10),
+      returnISO: ret.toISOString().slice(0, 10),
+    });
+    d.setDate(d.getDate() + 7);
+  }
+  return out;
 }
 
 /**
