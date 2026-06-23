@@ -1,6 +1,6 @@
 "use client";
 
-import { CommunityUser } from "@/types";
+import { CommunityUser } from "@/lib/community-data.mock";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { UserAvatar } from "./user-avatar";
 

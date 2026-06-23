@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { KiteSpot, RankedSpot } from "@/types";
 import { rankSpotsForWindow, rankSpotsByClimatology } from "@/lib/scoring";
@@ -14,9 +15,22 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { HeroSection } from "@/components/home/hero-section";
 import { TrendingSpots } from "@/components/home/trending-spots";
-import { ClimatologyExplorer } from "@/components/home/climatology-explorer";
-import { SilkBackground } from "@/components/ui/silk-background";
 import { PriceRegistryProvider } from "@/contexts/price-registry";
+
+// SilkBackground runs a canvas + requestAnimationFrame loop that competes with
+// LCP rasterization on mobile. Lazy-loaded with ssr:false so it never blocks
+// first paint — atmospheric background fades in after the hero is on-screen.
+const SilkBackground = dynamic(
+  () => import("@/components/ui/silk-background").then((m) => m.SilkBackground),
+  { ssr: false, loading: () => null },
+);
+
+// ClimatologyExplorer pulls in Leaflet (~80KB) via ClimatologyMap. It lives
+// below the fold — defer until the home shell + Trending row are hydrated.
+const ClimatologyExplorer = dynamic(
+  () => import("@/components/home/climatology-explorer").then((m) => m.ClimatologyExplorer),
+  { ssr: false, loading: () => null },
+);
 
 interface HomeClientProps {
   spots: KiteSpot[];

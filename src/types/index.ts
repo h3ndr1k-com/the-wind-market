@@ -213,47 +213,50 @@ export interface SearchFilters {
 }
 
 
-// --- Community Types ---
+// --- Community Types (Phase A: Supabase-backed) ---
 
-export interface CommunityUser {
-  id: string;
-  name: string;
-  skillLevel: SkillLevel;
-  homeBase: string;
-  spotsVisited: string[];
-  sessionsCount: number;
-  memberSince: string;
-  bio: string;
+// Subset of profiles exposed to other riders via the public_profiles view.
+// Always nullable because users may not have filled every identity field yet.
+export interface PublicProfile {
+  userId: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  skillLevel: SkillLevel | null;
+  homeBase: string | null;
+  bio: string | null;
 }
 
-export interface SpotReview {
+export type TripVisibility = "public" | "followers" | "private";
+
+export interface Trip {
   id: string;
-  spotId: string;
   userId: string;
-  rating: number;
-  windConditions: {
-    avgWindKts: number;
-    direction: string;
-    gusty: boolean;
-  };
-  waterCondition: WaterCondition;
-  visitDate: string;
+  spotId: string;
+  destinationId: string | null;
+  dateStart: string;        // YYYY-MM-DD
+  dateEnd: string;          // YYYY-MM-DD
+  visibility: TripVisibility;
+  note: string | null;
+  createdAt: string;        // ISO timestamp
+  profile?: PublicProfile;  // joined for public reads
+}
+
+export interface Review {
+  id: string;
+  userId: string;
+  spotId: string;
+  rating: number;           // 1-5
+  visitDate: string;        // YYYY-MM-DD
   title: string;
   body: string;
-  helpful: number;
+  avgWindKts: number | null;
+  windDirection: CompassDirection | null;
+  gusty: boolean | null;
+  waterCondition: WaterCondition | null;
+  helpfulCount: number;
+  reported: boolean;
   createdAt: string;
-}
-
-export type ActivityType = "review" | "check_in" | "trip_planned";
-
-export interface ActivityFeedItem {
-  id: string;
-  type: ActivityType;
-  userId: string;
-  spotId: string;
-  timestamp: string;
-  reviewId?: string;
-  message?: string;
+  profile?: PublicProfile;
 }
 
 export type SeasonLabel = "Prime" | "Shoulder" | "Off Season";
@@ -291,12 +294,13 @@ export interface FlightPrice {
   // Rolling 90-day median + outlier classification for this exact route.
   // Populated server-side by /api/flights/price from `flight_price_history`.
   // Drives the "Best Deal" sort on /deals — see DealsClient bestPrice
-  // comparator. All four fields are optional; absent on routes with <5
-  // historical observations or when the median lookup failed.
+  // comparator. All four fields are optional; absent on routes with
+  // <MIN_SAMPLES_FOR_DEAL (3) historical observations or when the median
+  // lookup failed.
   median90d?: number | null;          // amount in same currency as `amount`
   sampleCount?: number;               // # observations in 90-day window
-  isDeal?: boolean;                   // price <= 70% of median AND samples >= 5
-  discountPct?: number;               // (median - amount) / median * 100, rounded
+  isDeal?: boolean;                   // price <= 70% of median AND samples >= 3
+  discountPct?: number;               // (median - amount) / median * 100; 0 unless samples >= 3 and below median
 }
 
 export interface FlightPriceQuery {
@@ -431,3 +435,8 @@ export interface CreateUserAlertInput {
   priceThresholdUsd: number | null;
   minWindValueStars: number | null;
 }
+
+// Community fixtures — re-exported from mock module so legacy components
+// importing these types from @/types keep type-checking. The runtime data
+// still lives in @/lib/community-data (which shims to community-data.mock).
+export type { ActivityFeedItem, SpotReview, CommunityUser, ActivityType } from "@/lib/community-data.mock";

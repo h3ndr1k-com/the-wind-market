@@ -13,9 +13,11 @@ const TABLE = "flight_price_history";
 
 // Bootstrap-safety: a route with <MIN_SAMPLES_FOR_DEAL historical
 // observations doesn't flag deals — the median is too noisy to trust.
-// 5 samples is enough to absorb the obvious outliers; below that we'd
-// trip false positives during the beta-bootstrap period.
-export const MIN_SAMPLES_FOR_DEAL = 5;
+// Lowered 5→3 (2026-06-22): at 5, only ~20 of 96 routes ever qualified, so
+// both deals-page sorts silently fell back to absolute price. 3 samples
+// still absorbs the worst single-point noise while giving ~36 routes a
+// usable baseline during the beta-bootstrap period.
+export const MIN_SAMPLES_FOR_DEAL = 3;
 
 // Deal threshold: current price <= MEDIAN_DEAL_THRESHOLD × median90d.
 // Default 0.7 (30% below median). Env-tunable so user can dial up/down
@@ -26,14 +28,6 @@ export const MEDIAN_DEAL_THRESHOLD: number = (() => {
   return 0.7;
 })();
 
-// Rank boost applied to deal-flagged destinations. Default 1.20 = 20%.
-// Bumps deals up the leaderboard without drowning out genuinely strong
-// wind. Env-tunable.
-export const DEAL_RANK_BOOST: number = (() => {
-  const env = parseFloat(process.env.DEAL_RANK_BOOST ?? "");
-  if (Number.isFinite(env) && env > 1 && env < 2) return env;
-  return 1.2;
-})();
 
 export interface LogFlightPriceInput {
   origin: string;

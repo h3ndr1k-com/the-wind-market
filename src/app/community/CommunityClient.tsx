@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
@@ -8,17 +9,41 @@ import { CommunityHero } from "@/components/community/community-hero";
 import { ActivityFeed } from "@/components/community/activity-feed";
 import { SpotReviews } from "@/components/community/spot-reviews";
 import { UserProfiles } from "@/components/community/user-profiles";
+import { useProfile } from "@/hooks/useProfile";
 
 type SectionTab = "feed" | "reviews" | "riders";
 
+function SignInBanner() {
+  return (
+    <div className="px-4 sm:px-6 md:px-12 mb-4">
+      <div className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="material-symbols-outlined text-primary text-xl">login</span>
+          <p className="text-xs sm:text-sm text-on-surface">
+            Sign in to participate — write reviews, plan trips, and connect with riders.
+          </p>
+        </div>
+        <Link
+          href="/login?next=/community"
+          className="shrink-0 px-3 py-1.5 rounded-full bg-primary text-on-primary text-xs font-medium hover:bg-primary/90 transition-colors"
+        >
+          Sign in
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 export function CommunityClient() {
   const [activeTab, setActiveTab] = useState<SectionTab>("feed");
+  const { user } = useProfile();
 
   return (
     <div className="min-h-screen flex flex-col">
       <TopNav activeTab="community" />
 
       <main className="pt-24 pb-32 flex-1">
+        {!user && <SignInBanner />}
         <CommunityHero activeTab={activeTab} onTabChange={setActiveTab} />
 
         {/* Mobile: show active tab only */}

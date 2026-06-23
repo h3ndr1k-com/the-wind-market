@@ -10,6 +10,21 @@
 const FALLBACK_MARKER = process.env.NEXT_PUBLIC_AFFILIATE_MARKER ?? "";
 const BOOKING_AID = process.env.NEXT_PUBLIC_BOOKING_AID ?? FALLBACK_MARKER;
 
+// Skyscanner search URL for a route, built at call time. Used as the fallback
+// CTA when Duffel returns no bookable price (common for thin-inventory
+// destinations) — gives users a working path to search flights. Date format:
+// YYMMDD (first 2 chars of YYYY-MM-DD stripped, dashes removed).
+export function buildSkyscannerUrl(
+  origin: string,
+  destination: string,
+  depart: string,
+  returnDate?: string | null,
+): string {
+  const fmt = (d: string) => d.slice(2).replace(/-/g, "");
+  const base = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${fmt(depart)}`;
+  return returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
+}
+
 export function buildBookingUrl(
   query: string,
   depart: string | null,

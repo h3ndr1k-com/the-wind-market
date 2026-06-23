@@ -10,13 +10,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { buildDestinations, representativeAirport } from "@/lib/destinations";
-import { rankDestinations, calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
+import {
+  rankDestinations,
+  calculateWindValueScore,
+  kiteableHoursPct,
+  DEAL_GAIN,
+  DEAL_DISCOUNT_CAP,
+} from "@/lib/scoring";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 import { getCachedPrice } from "@/lib/flight-cache";
 import {
   getRollingMedian,
   isDeal as priceIsDeal,
-  DEAL_RANK_BOOST,
+  MIN_SAMPLES_FOR_DEAL,
 } from "@/lib/flight-price-history";
 
 export const dynamic = "force-dynamic";
@@ -180,16 +186,36 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     };
   });
 
-  // Apply sort mode. wind-value re-sorts by windValueStars × deal boost so
-  // routes flagged isDeal=true rise. Boost is internal — the wire payload
-  // keeps the raw windValueStars so the client shows an honest rating.
+  // Apply sort mode. wind-value re-sorts by windValueStars × a continuous
+  // deal multiplier (mirrors the /deals flex path): the further a route is
+  // below its 90-day typical price, the bigger the boost, capped so a freak
+  // outlier doesn't bury genuinely windy spots. The wire payload keeps the
+  // unboosted windValueStars; the DestinationCard recomputes its own
+  // deal-aware star client-side (calculateWindDealScore) for display. Gated
+  // on sample count so a
+  // 1–2-point median doesn't fabricate discounts. Boost is internal — the
+  // wire payload keeps the raw windValueStars so the client shows an honest
+  // rating.
+  const dealMultOf = (r: DestinationRanked): number => {
+    if (
+      r.flightPriceAmount == null ||
+      r.median90d == null ||
+      r.median90d <= 0 ||
+      r.median90dSampleCount < MIN_SAMPLES_FOR_DEAL
+    ) {
+      return 1;
+    }
+    const discount = Math.max(
+      0,
+      Math.min(DEAL_DISCOUNT_CAP, (r.median90d - r.flightPriceAmount) / r.median90d),
+    );
+    return 1 + DEAL_GAIN * discount;
+  };
   let sorted = enriched;
   if (q.sort === "wind-value") {
     sorted = [...enriched].sort((a, b) => {
-      const aBoost = a.isDeal ? DEAL_RANK_BOOST : 1;
-      const bBoost = b.isDeal ? DEAL_RANK_BOOST : 1;
-      const aBoosted = a.windValueStars * aBoost;
-      const bBoosted = b.windValueStars * bBoost;
+      const aBoosted = a.windValueStars * dealMultOf(a);
+      const bBoosted = b.windValueStars * dealMultOf(b);
       if (aBoosted !== bBoosted) return bBoosted - aBoosted;
       return b.kiteableDaysPct - a.kiteableDaysPct;
     });

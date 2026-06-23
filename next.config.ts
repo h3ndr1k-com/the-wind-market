@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
+import createMDX from "@next/mdx";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 
@@ -31,6 +32,7 @@ function iconAutofixPlugin() {
 }
 
 const nextConfig: NextConfig = {
+  pageExtensions: ["ts", "tsx", "mdx"],
   images: {
     remotePatterns: [
       {
@@ -73,14 +75,18 @@ const nextConfig: NextConfig = {
 // deploy. The runtime SDK (sentry.{client,server,edge}.config.ts) still runs
 // either way — it no-ops when DSN is empty. So unwired = silent no-op,
 // auth-token-set = full prod-ready setup.
+const withMDX = createMDX({ extension: /\.mdx?$/ });
+
 const sentryEnabled = !!process.env.SENTRY_AUTH_TOKEN;
 
+const mdxConfig = withMDX(nextConfig);
+
 export default sentryEnabled
-  ? withSentryConfig(nextConfig, {
+  ? withSentryConfig(mdxConfig, {
       org: process.env.SENTRY_ORG,
       project: process.env.SENTRY_PROJECT,
       silent: !process.env.CI,
       sourcemaps: { disable: false, deleteSourcemapsAfterUpload: true },
       telemetry: false,
     })
-  : nextConfig;
+  : mdxConfig;

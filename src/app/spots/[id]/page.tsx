@@ -1,19 +1,31 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getSpotBySlug } from "@/lib/spots-db";
 import { getLocationBySlug } from "@/lib/locations-data-helpers";
 import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { SpotDetail } from "@/components/spots/spot-detail";
+import { JsonLd } from "@/components/seo/json-ld";
+import { spotSchema } from "@/lib/seo";
+import { getSpotOverview } from "@/lib/spot-content";
+import { getAllSpots } from "@/lib/spots-db";
+import { getGuidesBySpotId } from "@/lib/guides";
 
-// Render on-demand (ISR) instead of prerendering all 416 spots at build.
-// Build-time prerender of every page fanned out to Open-Meteo and hit 429s;
-// now forecasts come from the prewarmed cache only (see fetchCachedWindForecasts).
+// Prerender ALL spots at build. fetchCachedWindForecasts is cache-only — it
+// never fans out to Open-Meteo, so the build does zero live wind calls; the
+// forecast hydrates client-side (SpotDetail's useWindData) when the server
+// forecast comes back empty. Building all ~416 pages costs only the static
+// render itself, but gives every spot CDN-edge delivery instead of a cold ISR
+// render on first hit (which was costing 800–1500ms TTFB for non-enriched
+// spots). Build time impact is minor — these are template renders with no
+// data fetching.
 export const dynamicParams = true;
 export const revalidate = 1800; // 30 min — matches wind cache TTL
 
 export async function generateStaticParams() {
-  return [];
+  const spots = await getAllSpots();
+  return spots.map((s) => ({ id: s.id }));
 }
 
 export async function generateMetadata({
@@ -47,10 +59,31 @@ export default async function SpotPage({
   const forecasts = await fetchCachedWindForecasts([spot]);
   const hourly = forecasts.get(spot.id) ?? [];
   const location = spot.locationSlug ? getLocationBySlug(spot.locationSlug) : null;
+  const overview = getSpotOverview(spot.id);
+  const relatedGuides = getGuidesBySpotId(spot.id);
 
   return (
     <Suspense>
+      <JsonLd data={spotSchema(spot, overview)} />
       <SpotDetail spot={spot} hourly={hourly} location={location} />
+      {relatedGuides.length > 0 && (
+        <aside className="mx-auto max-w-4xl px-4 pb-12">
+          <h2 className="mb-3 text-lg font-semibold text-on-surface">Related guides</h2>
+          <ul className="list-none p-0 m-0 space-y-2">
+            {relatedGuides.map((g) => (
+              <li key={g.slug} className="m-0">
+                <Link
+                  href={`/guides/${g.slug}`}
+                  className="block rounded-xl bg-surface-container-high p-4 ring-1 ring-black/5 transition hover:ring-primary/40 no-underline"
+                >
+                  <div className="text-sm font-medium text-on-surface">{g.frontmatter.title}</div>
+                  <div className="mt-1 text-xs text-on-surface-variant">{g.frontmatter.description}</div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
     </Suspense>
   );
 }

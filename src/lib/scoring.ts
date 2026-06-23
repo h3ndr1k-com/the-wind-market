@@ -1249,86 +1249,78 @@ export function calculateWindValueScore(input: WindValueInput): WindValueScore {
   };
 }
 
-// ── ROI score (deals page) ───────────────────────────────────────────────
-// The deals-page Wind Value rating is a literal ratio: % riding time
-// divided by flight price. This is the "how much wind do I get per
-// dollar spent on getting there" metric — independent from the blended
-// `calculateWindValueScore` used elsewhere.
+// ── Wind-deal value (deals page) ─────────────────────────────────────────
+// The deals-page "Most Wind Per Dollar" rating. Wind quality dominates;
+// flight affordability is a smaller secondary term; a route priced below its
+// 90-day typical (discountPct > 0) gets a multiplicative boost. Replaces the
+// old ROI ratio (ridingPct / absolute price), which let a merely-cheap flight
+// outrank a windier spot and capped the wind contribution at 70% — so 84%
+// wind scored the same as 60%.
 
-export interface RoiInput {
-  ridingTimePct: number;       // 0–100, % daytime hours at/over the rideable threshold
+// Wind is the product → it carries most of the weight. Affordability is the
+// "some price sensitivity" term. Tunable.
+export const WIND_DEAL_WIND_WEIGHT = 0.7;
+export const WIND_DEAL_AFFORD_WEIGHT = 0.3;
+
+// Deal-vs-typical boost: sortValue × (1 + DEAL_GAIN × discount). Capped so a
+// freak 80%-off outlier doesn't bury genuinely windy spots. discountPct is
+// server-gated (only > 0 once a route has enough history and is below its
+// rolling median), so typical-priced and thin-history routes get a neutral
+// ×1. Tunable.
+export const DEAL_GAIN = 1.0;
+export const DEAL_DISCOUNT_CAP = 0.4;
+
+export interface WindDealInput {
+  ridePct: number;             // 0–100, % daytime hours at/over the rideable threshold
   flightCost: number | null;   // round-trip in user-visible currency; null = unknown
+  discountPct?: number | null; // 0–100, % below the route's typical price; 0 / null = no deal
 }
 
-export interface RoiScore {
-  raw: number | null;          // ridingTimePct / flightCost; null when price unknown
-  stars: number;               // 0–5, one decimal — calibrated from `raw` via anchors below
+export interface WindDealScore {
+  displayStars: number;        // 0–5, one decimal — value-per-dollar rating shown on the card
+  sortValue: number;           // UNCLAMPED ranking value (deal boost can push past 5★)
+  ridePct: number;             // echoed (finite) for the comparator's wind tiebreak
 }
-
-// Anchor points for the raw ratio → 0–5 stars mapping. Tune these to match
-// what *you* would call a 3★ vs 5★ deal — they aren't carved in stone.
-//
-//   raw = 0.13  e.g. 70% riding / $540 flight  → 5★ (rare steal)
-//   raw = 0.06  e.g. 60% riding / $1000 flight → 3★ (decent)
-//   raw = 0.025 e.g. 25% riding / $1000 flight → 1★ (marginal)
-//   raw = 0                                     → 0★
-// Re-tuned 2026-05-14 per Hendrik feedback: 86%/$680 (capped 70%/$680 →
-// raw 0.103) used to score 2.5 stars under the old anchors, which feels
-// too stingy for a "great wind for that price" trip. New anchors put it
-// at ~4.2 stars — matches a kite-surfer's gut sense of "this is a deal".
-const ROI_ANCHOR_5_STARS = 0.13;
-const ROI_ANCHOR_3_STARS = 0.06;
-const ROI_ANCHOR_1_STAR = 0.025;
-
-function roiRawToStars(raw: number): number {
-  if (raw >= ROI_ANCHOR_5_STARS) return 5;
-  if (raw >= ROI_ANCHOR_3_STARS) {
-    return 3 + ((raw - ROI_ANCHOR_3_STARS) / (ROI_ANCHOR_5_STARS - ROI_ANCHOR_3_STARS)) * 2;
-  }
-  if (raw >= ROI_ANCHOR_1_STAR) {
-    return 1 + ((raw - ROI_ANCHOR_1_STAR) / (ROI_ANCHOR_3_STARS - ROI_ANCHOR_1_STAR)) * 2;
-  }
-  return clamp((raw / ROI_ANCHOR_1_STAR) * 1, 0, 1);
-}
-
-// Cap on the wind contribution to the value-per-dollar score. Past this
-// threshold, additional riding time stops boosting the score — the spot is
-// already "great wind," and what differentiates trips becomes price.
-//
-// Reasoning: Aruba/Bonaire/Curaçao have ~80–90% riding time year-round, so
-// without a cap they always dominate the deals ranking even when their
-// flights are pricier than equally-good (60–70% wind) cheaper alternatives.
-// 70% riding time IS a great trip; anything beyond that is gravy and
-// shouldn't keep amplifying the score.
-//
-// Tunable: drop to 60 to surface even more variety, or raise to 80 to keep
-// rewarding the very-windy spots a bit longer.
-export const ROI_WIND_CAP_PCT = 70;
 
 /**
- * Wind-value-per-dollar score for the deals page.
+ * Wind-dominant value score for the deals page. Wind quality (kiteable-hours
+ * curve) is the main driver; flight affordability nudges it; a below-typical
+ * price multiplies it. When `flightCost` is unknown the score is wind-only
+ * (no price penalty), so cards don't stall waiting on a price fetch.
  *
- * raw = min(ridingTimePct, ROI_WIND_CAP_PCT) / flightCost
- *      (e.g. 60% / $400 = 0.15; 90% / $400 caps to 70/400 = 0.175)
+ * `displayStars` is the rating shown on the card — it folds in the deal boost
+ * (clamped to 5★) so the visible star matches list order. `sortValue` is the
+ * same value left unclamped so a windy bargain can still rank above an
+ * equally-windy non-bargain when both display 5★; the comparator sorts on
+ * `sortValue`, the card renders `displayStars`.
  *
- * When `flightCost` is null/0 (price unknown or pre-fetch), `raw` is null
- * and `stars` is 0 — callers should display a neutral placeholder rather
- * than a misleading rating. Once a price arrives, the score updates.
+ * Inputs are coerced to finite values up front: a NaN from an upstream parse
+ * would otherwise propagate into the comparator (which subtracts sortValue /
+ * ridePct) and corrupt the sort order.
  */
-export function calculateRoiScore(input: RoiInput): RoiScore {
-  if (
-    input.flightCost == null ||
-    input.flightCost <= 0 ||
-    !Number.isFinite(input.flightCost)
-  ) {
-    return { raw: null, stars: 0 };
-  }
-  const cappedPct = Math.min(input.ridingTimePct, ROI_WIND_CAP_PCT);
-  const raw = cappedPct / input.flightCost;
-  const stars = clamp(roiRawToStars(raw), 0, 5);
+export function calculateWindDealScore(input: WindDealInput): WindDealScore {
+  const ridePct = Number.isFinite(input.ridePct) ? input.ridePct : 0;
+  const windQualityStars = clamp(ratingFromKiteablePct(ridePct), 0, 5);
+
+  const hasPrice =
+    input.flightCost != null &&
+    input.flightCost > 0 &&
+    Number.isFinite(input.flightCost);
+
+  const base = hasPrice
+    ? windQualityStars * WIND_DEAL_WIND_WEIGHT +
+      clamp(priceToFlightValueStars(input.flightCost as number), 0, 5) *
+        WIND_DEAL_AFFORD_WEIGHT
+    : windQualityStars;
+
+  const rawDiscount = Number.isFinite(input.discountPct ?? 0) ? (input.discountPct ?? 0) : 0;
+  const discount = clamp(rawDiscount / 100, 0, DEAL_DISCOUNT_CAP);
+  const boosted = base * (1 + DEAL_GAIN * discount);
+
   return {
-    raw,
-    stars: Math.round(stars * 10) / 10,
+    displayStars: Math.round(clamp(boosted, 0, 5) * 10) / 10,
+    sortValue: boosted,
+    ridePct,
   };
 }
 

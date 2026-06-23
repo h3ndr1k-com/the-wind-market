@@ -282,7 +282,17 @@ def main() -> int:
         action="store_true",
         help="Refetch even spots already marked completed in progress cache",
     )
+    parser.add_argument(
+        "--ids",
+        type=str,
+        default=None,
+        help="Comma-separated spot IDs to refresh (overrides progress cache for these)",
+    )
     args = parser.parse_args()
+
+    id_filter: set[str] | None = None
+    if args.ids:
+        id_filter = {x.strip() for x in args.ids.split(",") if x.strip()}
 
     if not TS_PATH.exists():
         print(f"FATAL: spots-data.ts not found at {TS_PATH}", file=sys.stderr)
@@ -304,6 +314,13 @@ def main() -> int:
         spot["end"] = end
         parsed.append(spot)
 
+    if id_filter is not None:
+        parsed = [s for s in parsed if s["id"] in id_filter]
+        missing = id_filter - {s["id"] for s in parsed}
+        if missing:
+            print(f"WARN: --ids not found in spots-data.ts: {sorted(missing)}", file=sys.stderr)
+        print(f"--ids filter: {len(parsed)} spots selected")
+
     if args.limit:
         parsed = parsed[: args.limit]
 
@@ -318,7 +335,9 @@ def main() -> int:
     all_kiteable: list[float] = []
 
     for i, spot in enumerate(parsed, 1):
-        if spot["id"] in completed and spot["has_new_fields"]:
+        if id_filter is not None and spot["id"] in id_filter:
+            pass  # --ids overrides resume cache
+        elif spot["id"] in completed and spot["has_new_fields"]:
             # Skip only if the progress cache says done AND the field is actually
             # present in the live file. If the field is missing (e.g. file was
             # regenerated from Notion after the scrape), re-fetch anyway.
