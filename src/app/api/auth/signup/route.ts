@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createServiceClient } from "@/lib/supabase/server";
+import { checkAuthRateLimit } from "@/lib/auth-rate-limiter";
 
 // POST { email, password } → { ok: true, access_token, refresh_token } + Set-Cookie.
 //
@@ -26,49 +27,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 1) Beta gate. If BETA_INVITE_ONLY=true and the email isn't on beta_signups,
-  //    reject before we create anything. Dashboard-invited users are normally
-  //    enrolled into beta_signups by the on_auth_user_invited DB trigger
-  //    (migration 010). Fallback: if beta_signups misses someone (trigger
-  //    silently failed, user invited before migration 010 was applied, etc.),
-  //    page through auth.users and allow through if they have invited_at set.
-  //    That way a legitimately-invited user is never stuck behind the gate.
-  if (process.env.BETA_INVITE_ONLY === "true") {
-    const admin = createServiceClient();
-    const lower = email.trim().toLowerCase();
-
-    const { data: betaRow } = await admin
-      .from("beta_signups")
-      .select("id")
-      .ilike("email", lower)
-      .limit(1)
-      .maybeSingle();
-
-    let allowed = !!betaRow;
-
-    if (!allowed) {
-      // Fallback — admin.auth.admin.listUsers has no email filter, so page
-      // through. perPage=1000 keeps this O(1) for any reasonable beta size.
-      const { data: page, error: listErr } = await admin.auth.admin.listUsers({
-        page: 1,
-        perPage: 1000,
-      });
-      if (!listErr) {
-        allowed = page.users.some(
-          (u) => u.email?.toLowerCase() === lower && !!u.invited_at,
-        );
-      }
-    }
-
-    if (!allowed) {
-      return NextResponse.json(
-        { error: "You're not on the beta list yet. Request access at thewindmarket.com." },
-        { status: 403 },
-      );
-    }
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    request.headers.get("x-real-ip") ??
+    "unknown";
+  const rate = checkAuthRateLimit(ip, email);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfter ?? 900) } },
+    );
   }
 
-  // 2) Create the auth user with email pre-confirmed. admin.createUser bypasses
+  // 1) Create the auth user with email pre-confirmed. admin.createUser bypasses
   //    the "Confirm email" toggle entirely — they're signed in on the first try.
   const admin = createServiceClient();
   const { error: createError } = await admin.auth.admin.createUser({
@@ -93,7 +64,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 3) Sign in to get a session. Same pendingCookies pattern as verify-otp so
+  // 2) Sign in to get a session. Same pendingCookies pattern as verify-otp so
   //    middleware sees the auth cookies on the very next request.
   const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
   const supabase = createServerClient(

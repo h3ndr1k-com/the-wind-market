@@ -25,6 +25,7 @@ import {
 } from "@/lib/scoring";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useCurrency } from "@/hooks/useCurrency";
+import { useWindData } from "@/hooks/useWindData";
 
 const MONTH_NAMES_FULL = [
   "January", "February", "March", "April", "May", "June",
@@ -83,6 +84,20 @@ export function DestinationDetail({
 
   const { origin: profileOrigin } = useOriginAirport();
   const { currency } = useCurrency();
+
+  // Pages render from the prewarmed wind cache only. Hydrate any spot whose
+  // server forecast came back empty (cold cache) via /api/wind client-side.
+  const missingIds = destination.spots
+    .filter((s) => !forecasts[s.id]?.length)
+    .map((s) => s.id);
+  const { forecasts: clientForecasts } = useWindData(missingIds);
+  const effectiveForecasts = useMemo(() => {
+    if (!clientForecasts) return forecasts;
+    const merged = { ...forecasts };
+    for (const [id, hourly] of clientForecasts) merged[id] = hourly;
+    return merged;
+  }, [forecasts, clientForecasts]);
+
   // URL origin wins (deep links carry intent); fall back to the user's
   // configured home airport. Empty string means "no origin known" —
   // the panel switches to its wind-only fallback in that case.
@@ -141,7 +156,7 @@ export function DestinationDetail({
   const matchSummaries = useMemo(() => {
     const out = new Map<string, { matchedDays: number; totalDays: number } | null>();
     for (const spot of destination.spots) {
-      const hourly = forecasts[spot.id] ?? [];
+      const hourly = effectiveForecasts[spot.id] ?? [];
       const dir = spotDirectionData(spot);
       if (!dir || hourly.length === 0) {
         out.set(spot.id, null);
@@ -166,7 +181,7 @@ export function DestinationDetail({
       out.set(spot.id, { matchedDays, totalDays });
     }
     return out;
-  }, [destination.spots, forecasts]);
+  }, [destination.spots, effectiveForecasts]);
 
   // Build a /spots/[id]?... link preserving trip context.
   const buildSpotHref = (spot: KiteSpot): string => {
@@ -262,7 +277,7 @@ export function DestinationDetail({
         <section className="px-6 md:px-12 max-w-6xl mx-auto w-full mt-8">
           <DirectionRecommender
             destination={destination}
-            forecasts={forecasts}
+            forecasts={effectiveForecasts}
             hasDirectionData={directionDataAvailable}
           />
         </section>
@@ -276,8 +291,8 @@ export function DestinationDetail({
             {destination.spots.map((spot) => {
               const match = matchSummaries.get(spot.id);
               const ridePct =
-                forecasts[spot.id]?.length > 0
-                  ? kiteableHoursPct(forecasts[spot.id], 12)
+                effectiveForecasts[spot.id]?.length > 0
+                  ? kiteableHoursPct(effectiveForecasts[spot.id], 12)
                   : null;
               return (
                 <Link

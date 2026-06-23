@@ -1,14 +1,19 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getAllSpots, getSpotBySlug } from "@/lib/spots-db";
+import { getSpotBySlug } from "@/lib/spots-db";
 import { getLocationBySlug } from "@/lib/locations-data-helpers";
-import { fetchAllWindForecasts } from "@/lib/wind-api";
+import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { SpotDetail } from "@/components/spots/spot-detail";
 
+// Render on-demand (ISR) instead of prerendering all 416 spots at build.
+// Build-time prerender of every page fanned out to Open-Meteo and hit 429s;
+// now forecasts come from the prewarmed cache only (see fetchCachedWindForecasts).
+export const dynamicParams = true;
+export const revalidate = 1800; // 30 min — matches wind cache TTL
+
 export async function generateStaticParams() {
-  const spots = await getAllSpots();
-  return spots.map((s) => ({ id: s.id }));
+  return [];
 }
 
 export async function generateMetadata({
@@ -39,7 +44,7 @@ export default async function SpotPage({
   const spot = await getSpotBySlug(id);
   if (!spot) notFound();
 
-  const forecasts = await fetchAllWindForecasts([spot]);
+  const forecasts = await fetchCachedWindForecasts([spot]);
   const hourly = forecasts.get(spot.id) ?? [];
   const location = spot.locationSlug ? getLocationBySlug(spot.locationSlug) : null;
 

@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
+import { useWindData } from "@/hooks/useWindData";
 import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
 import { scoreWind, groupForecastByDay } from "@/lib/scoring";
 import { Badge } from "@/components/ui/badge";
@@ -83,9 +85,20 @@ interface LocationDetailProps {
 export function LocationDetail({ location, spots, forecasts }: LocationDetailProps) {
   const { sportMode } = useSportMode();
 
+  // Pages render from the prewarmed wind cache only. Hydrate any spot whose
+  // server forecast came back empty (cold cache) via /api/wind client-side.
+  const missingIds = spots.filter((s) => !forecasts[s.id]?.length).map((s) => s.id);
+  const { forecasts: clientForecasts } = useWindData(missingIds);
+  const effectiveForecasts = useMemo(() => {
+    if (!clientForecasts) return forecasts;
+    const merged = { ...forecasts };
+    for (const [id, hourly] of clientForecasts) merged[id] = hourly;
+    return merged;
+  }, [forecasts, clientForecasts]);
+
   // Find best wind among child spots for the hero card
   const spotWindData = spots.map((spot) => {
-    const hourly = forecasts[spot.id] ?? [];
+    const hourly = effectiveForecasts[spot.id] ?? [];
     const days = groupForecastByDay(hourly, sportMode);
     const today = new Date().toISOString().split("T")[0];
     const todayForecast = days.find((d) => d.date === today) ?? days[0];
@@ -174,7 +187,7 @@ export function LocationDetail({ location, spots, forecasts }: LocationDetailPro
             <SpotMiniCard
               key={spot.id}
               spot={spot}
-              forecast={forecasts[spot.id] ?? []}
+              forecast={effectiveForecasts[spot.id] ?? []}
             />
           ))}
         </div>

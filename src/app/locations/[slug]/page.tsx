@@ -1,12 +1,16 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getAllLocations, getLocationBySlug, getSpotsByLocationSlug } from "@/lib/locations-data-helpers";
-import { fetchAllWindForecasts } from "@/lib/wind-api";
+import { getLocationBySlug, getSpotsByLocationSlug } from "@/lib/locations-data-helpers";
+import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { LocationDetail } from "@/components/locations/location-detail";
 
+// Render on-demand (ISR); forecasts read from the prewarmed cache only.
+// See spots/[id]/page.tsx for rationale (build-time Open-Meteo 429 storm).
+export const dynamicParams = true;
+export const revalidate = 1800; // 30 min — matches wind cache TTL
+
 export async function generateStaticParams() {
-  const locations = getAllLocations();
-  return locations.map((l) => ({ slug: l.slug }));
+  return [];
 }
 
 export async function generateMetadata({
@@ -38,7 +42,7 @@ export default async function LocationPage({
   if (!location) notFound();
 
   const spots = getSpotsByLocationSlug(slug);
-  const forecasts = await fetchAllWindForecasts(spots);
+  const forecasts = await fetchCachedWindForecasts(spots);
 
   return (
     <LocationDetail

@@ -72,7 +72,17 @@ export function SpotAlertButton({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      setState(res.ok ? "saved" : "error");
+      if (res.ok) {
+        // Stash the per-email token so the /alerts page can list & delete
+        // this email's alerts without exposing them to anyone (IDOR fix).
+        const json = (await res.json().catch(() => null)) as { token?: string } | null;
+        if (json?.token) {
+          localStorage.setItem(`alertToken:${profile.email.trim().toLowerCase()}`, json.token);
+        }
+        setState("saved");
+      } else {
+        setState("error");
+      }
     } catch {
       setState("error");
     }

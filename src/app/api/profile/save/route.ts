@@ -73,9 +73,22 @@ export async function POST(request: NextRequest) {
         console.error(`[api/profile/save] avatar rejected: ~${approxBytes}B > ${MAX_AVATAR_BYTES}B cap`);
         throw new Error("avatar_too_large");
       }
-      const mime = header.match(/data:(.*?);/)?.[1] ?? "image/jpeg";
-      const raw = mime.split("/")[1]?.replace(/[+;].*/, "") ?? "jpg";
-      const ext = raw === "jpeg" ? "jpg" : raw;
+      // Strict MIME allowlist. The cropper outputs JPEG; PNG/WebP are accepted
+      // too. Everything else is rejected — notably image/svg+xml, which can
+      // carry script and would be an XSS vector if served from our domain.
+      // The extension is derived from the validated MIME, never trusted from
+      // the client-supplied header.
+      const EXT_BY_MIME: Record<string, string> = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+      };
+      const mime = header.match(/data:(.*?);/)?.[1]?.toLowerCase() ?? "";
+      const ext = EXT_BY_MIME[mime];
+      if (!ext) {
+        console.error(`[api/profile/save] avatar rejected: unsupported type ${mime || "unknown"}`);
+        throw new Error("avatar_unsupported_type");
+      }
       const buffer = Buffer.from(b64, "base64");
       const path = `${user.id}/avatar.${ext}`;
       const { error: upErr } = await service.storage
