@@ -180,45 +180,54 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
     // Duffel calls ("Find on Skyscanner" everywhere). Chunk to stay under the
     // cap; a failed chunk only falls back its own routes, not the whole page.
     const BATCH_CHUNK = 100;
-    const runBatch = async () => {
-      for (let start = 0; start < queue.length; start += BATCH_CHUNK) {
-        if (cancelled) break;
-        const chunk = queue.slice(start, start + BATCH_CHUNK);
-        try {
-          const res = await fetch("/api/flights/prices/batch", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              routes: chunk.map((r) => ({
-                origin: r.origin.toUpperCase(),
-                destination: r.destination.toUpperCase(),
-                depart: r.depart,
-                returnDate: r.returnDate ?? undefined,
-                adults: r.adults ?? 1,
-              })),
-              currency: resolvedCurrency,
-            }),
-          });
-          if (!res.ok) throw new Error(`batch ${res.status}`);
-          const json = (await res.json()) as {
-            prices: Record<string, FlightPrice | null>;
-          };
-          for (const r of chunk) {
-            if (cancelled) break;
-            const ck = routeKey(r);
-            const hit = json.prices[ck];
-            if (hit) {
-              commit(ck, hit, r);
-              setPending((n) => Math.max(0, n - 1));
-            } else {
-              batchFallbackQueue.push(r);
-            }
+    const chunks: PriceRoute[][] = [];
+    for (let start = 0; start < queue.length; start += BATCH_CHUNK) {
+      chunks.push(queue.slice(start, start + BATCH_CHUNK));
+    }
+    // Chunks fire in parallel — each is a single fast L2 read, so there's no
+    // reason to serialize them behind one another (a 300-route page would
+    // otherwise wait through 3 sequential round-trips before any card resolves).
+    // Each chunk's hit/miss loop runs synchronously once its response lands, so
+    // the concurrent commits never interleave on pricesRef.
+    const fetchChunk = async (chunk: PriceRoute[]) => {
+      if (cancelled) return;
+      try {
+        const res = await fetch("/api/flights/prices/batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            routes: chunk.map((r) => ({
+              origin: r.origin.toUpperCase(),
+              destination: r.destination.toUpperCase(),
+              depart: r.depart,
+              returnDate: r.returnDate ?? undefined,
+              adults: r.adults ?? 1,
+            })),
+            currency: resolvedCurrency,
+          }),
+        });
+        if (!res.ok) throw new Error(`batch ${res.status}`);
+        const json = (await res.json()) as {
+          prices: Record<string, FlightPrice | null>;
+        };
+        for (const r of chunk) {
+          if (cancelled) break;
+          const ck = routeKey(r);
+          const hit = json.prices[ck];
+          if (hit) {
+            commit(ck, hit, r);
+            setPending((n) => Math.max(0, n - 1));
+          } else {
+            batchFallbackQueue.push(r);
           }
-        } catch {
-          // This chunk failed — only its routes fall back to per-route.
-          for (const r of chunk) batchFallbackQueue.push(r);
         }
+      } catch {
+        // This chunk failed — only its routes fall back to per-route.
+        for (const r of chunk) batchFallbackQueue.push(r);
       }
+    };
+    const runBatch = async () => {
+      await Promise.all(chunks.map(fetchChunk));
     };
 
     const processRoute = async (r: PriceRoute) => {
