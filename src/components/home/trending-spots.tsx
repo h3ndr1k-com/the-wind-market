@@ -405,12 +405,11 @@ export function TrendingSpots({
     return out;
   }, [eligible, prices, pricingEnabled, priceOrigin, depart, returnDate]);
 
-  // Hold the row on a skeleton until BOTH wind (the `loading` prop) and, when
-  // pricing is enabled, the flight prices have fully resolved. Because cards
-  // only mount after this clears, `ranked` is computed once with every price
-  // present — the row appears already in final value order, instead of
-  // re-sorting on each of ~20 incremental price ticks (the old "flicker").
-  const holdForData = loading || (pricingEnabled && pricesLoading);
+  // Hold the skeleton until wind lands — that's the primary signal. Prices
+  // stream in after reveal; cards already render loading chips while pending.
+  // Gating on pricesLoading too caused the section to freeze whenever the
+  // batch endpoint was slow or unresponsive (pending never reached 0).
+  const holdForData = loading;
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -469,11 +468,7 @@ export function TrendingSpots({
           // below doesn't jump when cards swap in.
           <div className="w-full min-h-[340px] flex items-center justify-center px-6">
             <ProgressBar
-              value={(() => {
-                const total = 1 + (pricingEnabled ? 1 : 0);
-                const done = (loading ? 0 : 1) + (pricingEnabled && !pricesLoading ? 1 : 0);
-                return done / total;
-              })()}
+              value={loading ? 0 : 1}
               label="Finding live wind…"
             />
           </div>
