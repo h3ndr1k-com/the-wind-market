@@ -11,6 +11,8 @@ import {
 import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { DestinationDetail } from "@/components/destinations/destination-detail";
 import { getGuidesByDestinationId } from "@/lib/guides";
+import { JsonLd } from "@/components/seo/json-ld";
+import { destinationSchema } from "@/lib/seo";
 
 // Render on-demand (ISR); forecasts read from the prewarmed cache only.
 // `force-static` is removed — it's incompatible with on-demand revalidation
@@ -65,6 +67,15 @@ export default async function DestinationPage({
 
   return (
     <Suspense>
+      <JsonLd
+        data={destinationSchema({
+          id: destination.id,
+          country: destination.country,
+          primaryAirport: representativeAirport(destination),
+          centroid: destination.centroid,
+          name: destination.spots[0]?.name ?? destination.id,
+        })}
+      />
       <DestinationDetail destination={destination} forecasts={forecasts} />
       {relatedGuides.length > 0 && (
         <aside className="mx-auto max-w-4xl px-4 pb-12">

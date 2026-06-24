@@ -187,10 +187,73 @@ export function locationSchema(loc: KiteLocation): JsonLdNode[] {
         latitude: loc.lat,
         longitude: loc.lon,
       },
+      touristType: "Kitesurfing, wing foiling, windsurfing",
     },
     breadcrumb([
       { name: "Home", path: "/" },
+      { name: "Spots", path: "/spots" },
       { name: `${loc.name}, ${loc.country}`, path: `/locations/${loc.slug}` },
     ]),
   ];
+}
+
+export interface DestinationSchemaInput {
+  id: string;
+  country: string;
+  primaryAirport: string;
+  centroid: { lat: number; lon: number };
+  /** Display name derived from the first spot or the id */
+  name: string;
+  description?: string;
+}
+
+export function destinationSchema(dest: DestinationSchemaInput): JsonLdNode[] {
+  const desc =
+    dest.description ??
+    `${dest.name} is a kite, wing, and windsurf destination in ${dest.country}. Fly into ${dest.primaryAirport}.`;
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "TouristDestination",
+      "@id": `${SITE_URL}/destinations/${dest.id}#place`,
+      name: dest.name,
+      description: desc,
+      url: `${SITE_URL}/destinations/${dest.id}`,
+      touristType: "Kitesurfing, wing foiling, windsurfing",
+      address: {
+        "@type": "PostalAddress",
+        addressCountry: dest.country,
+      },
+      geo: {
+        "@type": "GeoCoordinates",
+        latitude: dest.centroid.lat,
+        longitude: dest.centroid.lon,
+      },
+    },
+    breadcrumb([
+      { name: "Home", path: "/" },
+      { name: "Spots", path: "/spots" },
+      { name: `${dest.name}, ${dest.country}`, path: `/destinations/${dest.id}` },
+    ]),
+  ];
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export function faqSchema(items: FaqItem[]): JsonLdNode {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
 }

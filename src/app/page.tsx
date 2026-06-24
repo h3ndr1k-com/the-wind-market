@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getAllSpots } from "@/lib/spots-db";
+import { JsonLd } from "@/components/seo/json-ld";
+import { organizationSchema, websiteSchema } from "@/lib/seo";
 import { HomeClient } from "./HomeClient";
 
 // Spot data is static (in-memory KITE_SPOTS), so the home shell can be
@@ -53,8 +55,11 @@ function HomeSkeleton() {
 export default async function HomePage() {
   const spots = await getAllSpots();
   return (
-    <Suspense fallback={<HomeSkeleton />}>
-      <HomeClient spots={spots} />
-    </Suspense>
+    <>
+      <JsonLd data={[organizationSchema(), websiteSchema()]} />
+      <Suspense fallback={<HomeSkeleton />}>
+        <HomeClient spots={spots} />
+      </Suspense>
+    </>
   );
 }
