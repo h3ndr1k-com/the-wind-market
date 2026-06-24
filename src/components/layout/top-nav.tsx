@@ -2,9 +2,17 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ThemeSwitch } from "@/components/ui/theme-switch-button";
 import { useProfile } from "@/hooks/useProfile";
-import { GlobalSearchModal } from "@/components/search/global-search-modal";
+
+// GlobalSearchModal imports the full KITE_SPOTS dataset (10k-line file) for
+// its in-modal search. Lazy-load so the dataset is only bundled when the modal
+// is first opened, not on every page that mounts TopNav.
+const GlobalSearchModal = dynamic(
+  () => import("@/components/search/global-search-modal").then((m) => m.GlobalSearchModal),
+  { ssr: false, loading: () => null },
+);
 
 interface TopNavProps {
   activeTab?: "explore" | "favorites" | "community" | "blog" | "profile";

@@ -33,6 +33,11 @@ function iconAutofixPlugin() {
 
 const nextConfig: NextConfig = {
   pageExtensions: ["ts", "tsx", "mdx"],
+  experimental: {
+    // Tree-shake date-fns to only the imported functions (format, parseISO,
+    // addDays, etc.) instead of bundling the full library per entry point.
+    optimizePackageImports: ["date-fns"],
+  },
   images: {
     remotePatterns: [
       {

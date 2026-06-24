@@ -140,6 +140,7 @@ function SpotCard({ spot, month, index, windUnit }: SpotCardProps) {
           alt={`${spot.name}, ${spot.country}`}
           fill
           sizes="(max-width: 768px) 100vw, 320px"
+          loading="lazy"
           className="object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10" />

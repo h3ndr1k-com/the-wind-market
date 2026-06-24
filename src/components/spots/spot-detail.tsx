@@ -74,8 +74,16 @@ import { HotelBookingButtons } from "@/components/affiliate/hotel-booking-button
 import { useSearchParams } from "next/navigation";
 import { regionForCountry } from "@/lib/regions";
 import { formatTransferLabel, relatedSpots } from "@/lib/destinations";
-import { RidersHereSoon } from "@/components/community/riders-here-soon";
-import { AddTripButton } from "@/components/community/add-trip-button";
+// Community components are below-the-fold and hit Supabase on mount — defer
+// so they don't compete with the hero + wind data on first paint.
+const RidersHereSoon = dynamic(
+  () => import("@/components/community/riders-here-soon").then((m) => m.RidersHereSoon),
+  { ssr: false, loading: () => null },
+);
+const AddTripButton = dynamic(
+  () => import("@/components/community/add-trip-button").then((m) => m.AddTripButton),
+  { ssr: false, loading: () => null },
+);
 
 // "12.04°N" / "68.26°W" — short, signed-axis-letter form so the
 // coordinate line under the spot name reads naturally for non-engineers.
