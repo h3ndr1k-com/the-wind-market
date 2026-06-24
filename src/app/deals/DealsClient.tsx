@@ -1476,12 +1476,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // windValue / windOnly: aggregated already follows sortedSpots order
     // via .best, which inherits the user-selected sort. No re-sort needed.
 
-    // Wind-quality tiering for the default discovery view: strong-wind
+    // Wind-quality tiering for the wind-led discovery views: strong-wind
     // destinations (riding-time % ≥ floor) keep their sorted order at the top;
     // weaker spots are pushed past the first page so the default top-10 is
     // always genuinely windy. Stable partition — order within each tier is
-    // preserved. Skipped when the user set their own min-wind/min-ride bar.
-    if (minWind == null && minRide == null) {
+    // preserved. Skipped when the user set their own min-wind/min-ride bar, and
+    // for "Best Deal" — there a cheap sub-floor spot IS the point and should be
+    // free to rank.
+    if (minWind == null && minRide == null && sortMode !== "bestPrice") {
       const strong: typeof sorted = [];
       const weak: typeof sorted = [];
       for (const r of sorted) {
