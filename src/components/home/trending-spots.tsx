@@ -419,6 +419,7 @@ export function TrendingSpots({
   const holdForData =
     !forceReveal && (loading || (pricingEnabled && pricesLoading));
 
+
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
       const { scrollLeft } = scrollContainerRef.current;
@@ -476,12 +477,17 @@ export function TrendingSpots({
           // below doesn't jump when cards swap in.
           <div className="w-full min-h-[340px] flex items-center justify-center px-6">
             <ProgressBar
+              windLoading={loading}
               value={(() => {
-                const total = 1 + (pricingEnabled ? 1 : 0);
-                const done = (loading ? 0 : 1) + (pricingEnabled && !pricesLoading ? 1 : 0);
-                return done / total;
+                // Wind done: first 50%. Prices: each resolved route = one tick.
+                // When pricing disabled, wind landing = 100%.
+                const windPart = pricingEnabled ? 0.5 : 1;
+                const pricePart = pricingEnabled
+                  ? (prices.size / Math.max(1, routes.length)) * 0.5
+                  : 0;
+                return windPart + pricePart;
               })()}
-              label="Finding live wind…"
+              label={loading ? "Finding live wind…" : "Finding flight prices…"}
             />
           </div>
         ) : ranked.length === 0 ? (

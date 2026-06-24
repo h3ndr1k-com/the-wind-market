@@ -143,6 +143,12 @@ html[data-profile-banner="true"] main {
 
 }
 
+/* Progress bar wind-loading phase: creeps from 0→40% over 12s then stalls */
+@keyframes progress-wind {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(-60%); }
+}
+
 /* Wind rose ink palette — kept OUTSIDE the @theme block so Tailwind v4's
    token compiler doesn't intercept these and the html.light override below
    can cleanly win via cascade. Dark defaults: white ink + dark halo against
