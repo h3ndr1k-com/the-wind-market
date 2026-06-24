@@ -88,6 +88,12 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
 // fallbacks on a cold origin, which is what made /deals slow and price-less.
 const PREFETCH_LIMIT = 12;
 const PAGINATION_STRIDE = 10;
+// Default-view wind-quality floor: destinations whose displayed riding-time %
+// is below this are pushed past the first page so the default top-10 is always
+// genuinely windy (a cheap, mediocre-wind spot can't ride a high wind-per-dollar
+// score into the top slots). They stay reachable via "Load more". Bypassed when
+// the user sets an explicit min-wind / min-ride filter.
+const DEALS_DEFAULT_WIND_FLOOR_PCT = 60;
 // Pool selection floor: spots below these thresholds are guaranteed off-season
 // for the trip month — not worth a live-forecast fetch. Replaces the old
 // slot-cap that left global-discovery spots (Cancun, Tarifa, Brazil, Cape
@@ -1441,6 +1447,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const sortedDestinations = useMemo(() => {
     const aggregated = aggregateSpotsByDestination(sortedSpots);
     const list = [...aggregated];
+    let sorted = list;
     if (sortMode === "bestPrice") {
       const discountOf = (id: string): number | null => {
         // Best constituent's deal info is the destination's deal info
@@ -1453,7 +1460,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
         if (typeof v === "number") return 0;
         return null;
       };
-      return list.sort((a, b) => {
+      sorted = list.sort((a, b) => {
         const da = discountOf(a.best.spot.id) ?? discountOf(a.destination.id);
         const db = discountOf(b.best.spot.id) ?? discountOf(b.destination.id);
         if (da == null && db == null) return b.best.windScore - a.best.windScore;
@@ -1468,8 +1475,23 @@ function DealsClientInner({ spots }: DealsClientProps) {
     }
     // windValue / windOnly: aggregated already follows sortedSpots order
     // via .best, which inherits the user-selected sort. No re-sort needed.
-    return list;
-  }, [sortedSpots, sortMode, priceMap, dealInfoBySpotId]);
+
+    // Wind-quality tiering for the default discovery view: strong-wind
+    // destinations (riding-time % ≥ floor) keep their sorted order at the top;
+    // weaker spots are pushed past the first page so the default top-10 is
+    // always genuinely windy. Stable partition — order within each tier is
+    // preserved. Skipped when the user set their own min-wind/min-ride bar.
+    if (minWind == null && minRide == null) {
+      const strong: typeof sorted = [];
+      const weak: typeof sorted = [];
+      for (const r of sorted) {
+        if (ridePctOf(r.best) >= DEALS_DEFAULT_WIND_FLOOR_PCT) strong.push(r);
+        else weak.push(r);
+      }
+      return [...strong, ...weak];
+    }
+    return sorted;
+  }, [sortedSpots, sortMode, priceMap, dealInfoBySpotId, ridePctOf, minWind, minRide]);
 
   // Distinct destination count used for the header "X destinations ranked"
   // copy below. Reads from sortedSpots instead of sortedDestinations because
