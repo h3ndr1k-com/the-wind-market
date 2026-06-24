@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { RankedSpot, FlightPrice } from "@/types";
@@ -405,11 +405,19 @@ export function TrendingSpots({
     return out;
   }, [eligible, prices, pricingEnabled, priceOrigin, depart, returnDate]);
 
-  // Hold the skeleton until wind lands — that's the primary signal. Prices
-  // stream in after reveal; cards already render loading chips while pending.
-  // Gating on pricesLoading too caused the section to freeze whenever the
-  // batch endpoint was slow or unresponsive (pending never reached 0).
-  const holdForData = loading;
+  // Hard ceiling: if wind + prices haven't both settled within 15 s of the
+  // trip context changing, reveal anyway. Prevents the section freezing when
+  // Open-Meteo or the Duffel batch endpoint is slow or unresponsive.
+  const tripSig = `${priceOrigin ?? ""}|${depart ?? ""}|${returnDate ?? ""}`;
+  const [forceReveal, setForceReveal] = useState(false);
+  useEffect(() => {
+    setForceReveal(false);
+    const t = setTimeout(() => setForceReveal(true), 15_000);
+    return () => clearTimeout(t);
+  }, [tripSig]);
+
+  const holdForData =
+    !forceReveal && (loading || (pricingEnabled && pricesLoading));
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -468,7 +476,11 @@ export function TrendingSpots({
           // below doesn't jump when cards swap in.
           <div className="w-full min-h-[340px] flex items-center justify-center px-6">
             <ProgressBar
-              value={loading ? 0 : 1}
+              value={(() => {
+                const total = 1 + (pricingEnabled ? 1 : 0);
+                const done = (loading ? 0 : 1) + (pricingEnabled && !pricesLoading ? 1 : 0);
+                return done / total;
+              })()}
               label="Finding live wind…"
             />
           </div>
