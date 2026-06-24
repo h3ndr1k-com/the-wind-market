@@ -37,7 +37,7 @@ import {
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { monthAbbrevToIdx, findNearestAirport } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
-import { LoadRipple } from "@/components/ui/load-ripple";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { useMinDuration } from "@/hooks/useMinDuration";
 import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
 import { useProfile } from "@/hooks/useProfile";
@@ -1485,35 +1485,35 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // ~50% faster on rate-limited Duffel runs — the remaining 5 prices fill
   // in below the fold without the user feeling stuck on the loader.
   const REVEAL_AFTER = 5;
-  const firstNPricesReady = useMemo(() => {
-    if (!origin) return true; // no origin = no flight calls needed
-    if (isSingleSpotFlex && singleSpotForFlex) {
-      const visible = sortedSingleSpotOptions.slice(0, REVEAL_AFTER);
-      if (visible.length === 0) return false;
-      return visible.every((opt) =>
-        liftedPrices.has(
+  // Count how many of the first REVEAL_AFTER prices have landed (not just
+  // whether all of them have). The count drives the progress bar — each price
+  // streams in independently, so it's a genuinely granular load signal.
+  const priceProgress = useMemo(() => {
+    if (!origin) return { done: 0, target: 0 }; // no origin = no flight calls
+    const keysFor = (): string[] => {
+      if (isSingleSpotFlex && singleSpotForFlex) {
+        return sortedSingleSpotOptions.slice(0, REVEAL_AFTER).map((opt) =>
           routeKey({
             origin,
             destination: singleSpotForFlex.nearestAirport,
             depart: opt.departISO,
             returnDate: opt.returnISO,
           }),
-        ),
-      );
-    }
-    const visible = sortedDestinations.slice(0, REVEAL_AFTER);
-    if (visible.length === 0) return false;
-    return visible.every((r) => {
-      const { depart, returnDate } = windowForDestination(r.destination.id);
-      return liftedPrices.has(
-        routeKey({
+        );
+      }
+      return sortedDestinations.slice(0, REVEAL_AFTER).map((r) => {
+        const { depart, returnDate } = windowForDestination(r.destination.id);
+        return routeKey({
           origin,
           destination: representativeAirport(r.destination),
           depart,
           returnDate,
-        }),
-      );
-    });
+        });
+      });
+    };
+    const keys = keysFor();
+    const done = keys.filter((k) => liftedPrices.has(k)).length;
+    return { done, target: keys.length };
   }, [
     sortedDestinations,
     origin,
@@ -1523,6 +1523,19 @@ function DealsClientInner({ spots }: DealsClientProps) {
     singleSpotForFlex,
     sortedSingleSpotOptions,
   ]);
+
+  // target === 0 with an origin means routes aren't computed yet → not ready.
+  const firstNPricesReady = !origin
+    ? true
+    : priceProgress.target > 0 && priceProgress.done === priceProgress.target;
+
+  // Real load progress (0–1): wind landing is one milestone, each of the first
+  // REVEAL_AFTER prices is another. Reflects data actually arriving, not a clock.
+  const loadProgress = useMemo(() => {
+    const total = 1 + priceProgress.target; // wind + price milestones
+    const done = (loading ? 0 : 1) + priceProgress.done;
+    return total > 0 ? done / total : 0;
+  }, [loading, priceProgress.done, priceProgress.target]);
 
   // Gate on wind + the first REVEAL_AFTER prices only. `pricesLoading` would
   // hold us until the whole 30-route batch settled — we don't need that;
@@ -2118,8 +2131,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
         <div className="px-6 md:px-12 max-w-6xl mx-auto w-full">
           <div className="grid grid-cols-1 gap-4">
             {showLoader ? (
-              <div className="min-h-[480px] flex items-center justify-center">
-                <LoadRipple size={200} message="Finding the best wind for your money…" />
+              <div className="min-h-[480px] flex items-center justify-center px-6">
+                <div className="w-full max-w-sm">
+                  <ProgressBar
+                    value={loadProgress}
+                    label="Finding the best wind for your money…"
+                  />
+                </div>
               </div>
             ) : isSingleSpotFlex && singleSpotForFlex && sortedDestinations[0] ? (
               // Single-spot flex render path: N cards for the SAME

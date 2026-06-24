@@ -13,7 +13,7 @@ import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlightPricesBatch";
 import { directionVerdict } from "@/lib/direction";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
-import { LoadRipple } from "@/components/ui/load-ripple";
+import { ProgressBar } from "@/components/ui/progress-bar";
 
 interface TrendingSpotsProps {
   spots: RankedSpot[];
@@ -467,8 +467,15 @@ export function TrendingSpots({
           // already sorted by value — no reshuffle. The wrapper spans the full
           // width and holds min-h-[340px] so the loader centers and the page
           // below doesn't jump when cards swap in.
-          <div className="w-full min-h-[340px] flex items-center justify-center">
-            <LoadRipple size={140} message="Finding live wind…" />
+          <div className="w-full min-h-[340px] flex items-center justify-center px-6">
+            <ProgressBar
+              value={(() => {
+                const total = 1 + (pricingEnabled ? 1 : 0);
+                const done = (loading ? 0 : 1) + (pricingEnabled && !pricesLoading ? 1 : 0);
+                return done / total;
+              })()}
+              label="Finding live wind…"
+            />
           </div>
         ) : ranked.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
