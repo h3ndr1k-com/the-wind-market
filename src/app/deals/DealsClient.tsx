@@ -1625,8 +1625,38 @@ function DealsClientInner({ spots }: DealsClientProps) {
       // instead of per-spot nearestAirport, which collapses duplicates (Aruba
       // was previously fetching FUE twice for two spots clustered to AUA).
       const BATCH_FLOOR = 30;
-      next = sortedDestinations
-        .slice(0, Math.max(visibleCount, BATCH_FLOOR))
+      // Pick WHICH destinations to price in a price-INDEPENDENT way, or the
+      // batch feeds its own reorder loop: slicing the price-ordered
+      // sortedDestinations means a price landing can bump a destination across
+      // the slice boundary, changing the route SET → setPriceRoutes → new sig →
+      // new fetch → reorder → repeat ("Maximum update depth exceeded"). We
+      // union the currently-visible cards (slice [0,visibleCount) — bounded and
+      // must always be priced) with a stable id-ordered buffer up to
+      // BATCH_FLOOR. Both inputs are price-stable (visibleCount only changes on
+      // Load more / sort switch; id order never moves), so the resulting set is
+      // fixed across price streaming and the effect stops re-firing on shuffle.
+      const pricedDestinations = (() => {
+        const seen = new Set<string>();
+        const chosen: typeof sortedDestinations = [];
+        const add = (r: (typeof sortedDestinations)[number]) => {
+          if (seen.has(r.destination.id)) return;
+          seen.add(r.destination.id);
+          chosen.push(r);
+        };
+        // (a) Every visible card must have a price.
+        for (const r of sortedDestinations.slice(0, visibleCount)) add(r);
+        // (b) Stable buffer so bestPrice/windValue have ≥BATCH_FLOOR non-null
+        // prices to rank, without letting price order pick the members.
+        const buffer = [...sortedDestinations].sort((a, b) =>
+          a.destination.id.localeCompare(b.destination.id),
+        );
+        for (const r of buffer) {
+          if (chosen.length >= Math.max(visibleCount, BATCH_FLOOR)) break;
+          add(r);
+        }
+        return chosen;
+      })();
+      next = pricedDestinations
         .flatMap((r) => {
           const destination = representativeAirport(r.destination);
           // Flex mode: fan out candidate DAYS so bestWindowByDestination can
