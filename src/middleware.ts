@@ -2,11 +2,17 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-// Routes that never need authentication. The apex `/` was removed: typing
-// thewindmarket.com in a fresh browser now redirects to /login so returning
-// users can sync their cross-device profile. Spot/location/deal detail pages
-// stay public for SEO and direct-share links.
+// Routes that never need authentication. The apex `/` is public: a gated
+// homepage redirects crawlers (Googlebot, GPTBot, ClaudeBot, PerplexityBot)
+// and first-time visitors to /login, which is fatal for SEO / AI-search
+// visibility and hides the home Organization/WebSite JSON-LD. Returning users
+// still land on the home and sync their cross-device profile client-side; we
+// just no longer force anonymous traffic through /login first. Detail pages
+// were already public for SEO and direct-share links.
 const PUBLIC_ROUTES = [
+  "/",
+  "/llms.txt",
+  "/manifest.webmanifest",
   "/spots",
   "/locations",
   "/community",
