@@ -173,13 +173,30 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
     // One POST resolves every route the daily warm-prices cron has cached.
     // The fallback per-route fan-out only runs for L2 misses below.
     const batchFallbackQueue: PriceRoute[] = [];
-    const runBatch = async () => {
+    // The server caps routes[] at 100 per request. /deals routinely builds far
+    // more than that (top destinations × daily candidate days), so a single
+    // POST 400'd — and the catch dumped EVERY route to the live per-route
+    // fallback, so the L2 cache was never read and the whole page cascaded into
+    // Duffel calls ("Find on Skyscanner" everywhere). Chunk to stay under the
+    // cap; a failed chunk only falls back its own routes, not the whole page.
+    const BATCH_CHUNK = 100;
+    const chunks: PriceRoute[][] = [];
+    for (let start = 0; start < queue.length; start += BATCH_CHUNK) {
+      chunks.push(queue.slice(start, start + BATCH_CHUNK));
+    }
+    // Chunks fire in parallel — each is a single fast L2 read, so there's no
+    // reason to serialize them behind one another (a 300-route page would
+    // otherwise wait through 3 sequential round-trips before any card resolves).
+    // Each chunk's hit/miss loop runs synchronously once its response lands, so
+    // the concurrent commits never interleave on pricesRef.
+    const fetchChunk = async (chunk: PriceRoute[]) => {
+      if (cancelled) return;
       try {
         const res = await fetch("/api/flights/prices/batch", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            routes: queue.map((r) => ({
+            routes: chunk.map((r) => ({
               origin: r.origin.toUpperCase(),
               destination: r.destination.toUpperCase(),
               depart: r.depart,
@@ -193,7 +210,7 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
         const json = (await res.json()) as {
           prices: Record<string, FlightPrice | null>;
         };
-        for (const r of queue) {
+        for (const r of chunk) {
           if (cancelled) break;
           const ck = routeKey(r);
           const hit = json.prices[ck];
@@ -205,9 +222,12 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
           }
         }
       } catch {
-        // Batch failed entirely — every route falls back to per-route.
-        for (const r of queue) batchFallbackQueue.push(r);
+        // This chunk failed — only its routes fall back to per-route.
+        for (const r of chunk) batchFallbackQueue.push(r);
       }
+    };
+    const runBatch = async () => {
+      await Promise.all(chunks.map(fetchChunk));
     };
 
     const processRoute = async (r: PriceRoute) => {

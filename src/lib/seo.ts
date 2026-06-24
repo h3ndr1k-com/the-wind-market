@@ -109,10 +109,12 @@ interface ArticleSchemaInput {
   publishedAt: string;
   updatedAt?: string;
   slug: string;
+  basePath?: "guides" | "blog";
 }
 
 export function articleSchema(guide: ArticleSchemaInput): JsonLdNode[] {
-  const url = `${SITE_URL}/guides/${guide.slug}`;
+  const base = guide.basePath ?? "guides";
+  const url = `${SITE_URL}/${base}/${guide.slug}`;
   return [
     {
       "@context": "https://schema.org",
@@ -128,8 +130,37 @@ export function articleSchema(guide: ArticleSchemaInput): JsonLdNode[] {
     },
     breadcrumb([
       { name: "Home", path: "/" },
-      { name: "Guides", path: "/guides" },
-      { name: guide.title, path: `/guides/${guide.slug}` },
+      { name: base === "blog" ? "Blog" : "Guides", path: `/${base}` },
+      { name: guide.title, path: `/${base}/${guide.slug}` },
+    ]),
+  ];
+}
+
+export function blogPostingSchema(post: Omit<ArticleSchemaInput, "basePath">): JsonLdNode[] {
+  const url = `${SITE_URL}/blog/${post.slug}`;
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: post.title,
+      description: post.description,
+      datePublished: post.publishedAt,
+      dateModified: post.updatedAt ?? post.publishedAt,
+      author: { "@type": "Organization", "@id": `${SITE_URL}/#organization` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      mainEntityOfPage: url,
+      url,
+      isPartOf: {
+        "@type": "Blog",
+        "@id": `${SITE_URL}/blog#blog`,
+        name: "The Wind Market Blog",
+        url: `${SITE_URL}/blog`,
+      },
+    },
+    breadcrumb([
+      { name: "Home", path: "/" },
+      { name: "Blog", path: "/blog" },
+      { name: post.title, path: `/blog/${post.slug}` },
     ]),
   ];
 }

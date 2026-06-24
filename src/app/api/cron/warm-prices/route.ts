@@ -21,16 +21,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { KITE_SPOTS } from "@/lib/spots-data";
-import {
-  rankSpotsByClimatology,
-  enumerateWeeklyWindowsForSpot,
-  MIN_ADVANCE_DAYS,
-  MIN_CLIMATOLOGY_HOURS_PER_DAY,
-} from "@/lib/scoring";
+import { rankSpotsByClimatology } from "@/lib/scoring";
 import { fetchCheapestPrice } from "@/lib/flight-api";
 import { setCachedPrice, type RouteKey, routeKey } from "@/lib/flight-cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { buildDestinations, representativeAirport } from "@/lib/destinations";
+import { dealsFirstPaintWindows } from "@/lib/warm-windows";
 import type { KiteSpot } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -73,49 +69,6 @@ function addDays(d: Date, days: number): Date {
   const out = new Date(d);
   out.setUTCDate(out.getUTCDate() + days);
   return out;
-}
-
-// Number of candidate weeks the /deals flex grid prices per destination —
-// MUST match FLEX_CANDIDATE_WEEKS in DealsClient.tsx so we warm exactly the
-// weeks the page reads.
-const FLEX_CANDIDATE_WEEKS = 4;
-
-// Returns the (depart, return) pairs to warm for a spot:
-//   - X (always): today+30 / today+37 — the homepage + fixed-mode default.
-//   - Z (flex grid): the windiest BOOKABLE in-season Saturdays, computed by
-//     the SAME enumerateWeeklyWindowsForSpot the /deals page uses to build its
-//     candidate weeks. Sharing the function guarantees the warmed L2 keys equal
-//     the page's read keys (≥ MIN_ADVANCE_DAYS out, top FLEX_CANDIDATE_WEEKS by
-//     wind). If this drifts from the page, every visit hits cold L2 → live
-//     Duffel cascade → "Find on Skyscanner" everywhere. Keep aligned.
-function tripWindowsForSpot(
-  spot: KiteSpot,
-  today: Date,
-): Array<{ depart: string; returnDate: string }> {
-  const windows: Array<{ depart: string; returnDate: string }> = [];
-
-  // X — default-page-window. MUST match FLEX_DEFAULT_DEPART_DAYS +
-  // FLEX_DEFAULT_TRIP_LEN in DealsClient.tsx.
-  windows.push({
-    depart: formatYmd(addDays(today, 30)),
-    returnDate: formatYmd(addDays(today, 37)),
-  });
-
-  // Z — flex candidate weeks (default 7-night trip, no month pin), identical to
-  // the page's candidateWindowsByDestination for the no-month-filter case.
-  const candidates = enumerateWeeklyWindowsForSpot(
-    spot,
-    MAX_ADVANCE_DAYS,
-    7,
-    MIN_CLIMATOLOGY_HOURS_PER_DAY,
-    undefined,
-    MIN_ADVANCE_DAYS,
-  ).slice(0, FLEX_CANDIDATE_WEEKS);
-  for (const c of candidates) {
-    windows.push({ depart: c.departISO, returnDate: c.returnISO });
-  }
-
-  return windows;
 }
 
 // Pulls distinct home airports from the profiles table if it exists, then
@@ -178,31 +131,6 @@ function resolveAllDestinationAirports(): string[] {
   return Array.from(seen);
 }
 
-// Combines top-N spots by climatology for current + next month, dedups by
-// nearestAirport, drops spots without a nearestAirport.
-function resolveDestinations(today: Date): KiteSpot[] {
-  const currentMonth = today.getUTCMonth() + 1;
-  const nextMonth = currentMonth === 12 ? 1 : currentMonth + 1;
-  const currentRanked = rankSpotsByClimatology(KITE_SPOTS, currentMonth, "kite").slice(
-    0,
-    TOP_SPOTS_PER_MONTH,
-  );
-  const nextRanked = rankSpotsByClimatology(KITE_SPOTS, nextMonth, "kite").slice(
-    0,
-    TOP_SPOTS_PER_MONTH,
-  );
-  const seenAirports = new Set<string>();
-  const result: KiteSpot[] = [];
-  for (const spot of [...currentRanked, ...nextRanked]) {
-    const iata = spot.nearestAirport?.toUpperCase().trim();
-    if (!iata) continue;
-    if (seenAirports.has(iata)) continue;
-    seenAirports.add(iata);
-    result.push(spot);
-  }
-  return result;
-}
-
 interface RoutePlan {
   origin: string;
   destination: string;
@@ -210,25 +138,23 @@ interface RoutePlan {
   returnDate: string;
 }
 
-function buildRoutePlan(
-  origins: string[],
-  destinations: KiteSpot[],
-  today: Date,
-): RoutePlan[] {
+// The broader /deals warm plan: every origin × the top-N destination clusters'
+// FIRST-PAINT window. Uses the SAME dealsFirstPaintWindows source of truth the
+// /deals page reads (see warm-windows.ts) so the warmed L2 keys equal the
+// page's batch read keys. Previously this warmed weekly "Z" Saturdays that the
+// page never read on first paint → cold L2 → "Find on Skyscanner" everywhere.
+function buildDealsPlan(origins: string[], topN: number): RoutePlan[] {
+  const windows = dealsFirstPaintWindows(topN);
   const plan: RoutePlan[] = [];
   for (const origin of origins) {
-    for (const spot of destinations) {
-      const destAirport = spot.nearestAirport.toUpperCase().trim();
-      if (destAirport === origin) continue; // skip same-airport pairs
-      const windows = tripWindowsForSpot(spot, today);
-      for (const w of windows) {
-        plan.push({
-          origin,
-          destination: destAirport,
-          depart: w.depart,
-          returnDate: w.returnDate,
-        });
-      }
+    for (const w of windows) {
+      if (w.destination === origin) continue;
+      plan.push({
+        origin,
+        destination: w.destination,
+        depart: w.depart,
+        returnDate: w.returnDate,
+      });
     }
   }
   return plan;
@@ -399,8 +325,8 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       resolveHomepageDestinations(today),
       today,
     );
-    const broaderPlan = buildRoutePlan(origins, resolveDestinations(today), today);
-    fullPlan = dedupePlan([...homepagePlan, ...broaderPlan]);
+    const dealsPlan = buildDealsPlan(origins, TOP_SPOTS_PER_MONTH);
+    fullPlan = dedupePlan([...homepagePlan, ...dealsPlan]);
   }
   const plan = fullPlan.slice(0, effectiveLimit);
 

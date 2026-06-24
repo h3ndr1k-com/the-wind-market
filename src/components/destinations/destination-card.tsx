@@ -10,7 +10,6 @@ import {
 import { degreesToCardinal } from "@/lib/utils";
 import { countryToFlag } from "@/lib/country-flag";
 import { getAirportByIata } from "@/lib/airports";
-import { classifyDeal } from "@/lib/deal-tier";
 import {
   destinationDisplayName,
   formatTransferLabel,
@@ -18,7 +17,6 @@ import {
   type RankedDestination,
 } from "@/lib/destinations";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
-import { useFlightPriceAnalysis } from "@/hooks/useFlightPriceAnalysis";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { StarRating } from "@/components/ui/star-rating";
 import { formatCurrencyAmount } from "@/lib/currencies";
@@ -123,27 +121,14 @@ export function DestinationCard({
     : undefined;
   useRegisterPrice(destination.id, registeredPrice);
 
-  const { quartiles } = useFlightPriceAnalysis({
-    origin: origin || null,
-    destination: commercialAirport,
-    departureDate: depart,
-    currency: price?.currency,
-  });
-
-  // Deal-tier badge: prefer the live 90-day rolling-median signal from
-  // /api/flights/price (price.isDeal/discountPct) when present. Falls back
-  // to the legacy Amadeus quartile classifier for routes the median doesn't
-  // cover (<5 historical observations). Amadeus signup is closed for new
-  // developers so the fallback returns "normal" in practice — the live
-  // signal carries the badge now.
-  const deal: { tier: "steal" | "deal" | "good" | "normal"; discountPct: number } = price
-    ? price.isDeal
-      ? {
-          tier: (price.discountPct ?? 0) >= 40 ? "steal" : "deal",
-          discountPct: price.discountPct ?? 0,
-        }
-      : classifyDeal(parseFloat(price.amount), quartiles, price.currency)
-    : { tier: "normal", discountPct: 0 };
+  // Price-tier styling (flight-zone border + PriceTierIcons) from the live
+  // 90-day median signal. The "-NN%" discount number was removed as confusing;
+  // the tier still drives the $-icons and the deal-border highlight. The legacy
+  // Amadeus quartile fallback returned "normal" in practice (signup closed), so
+  // dropping it costs nothing and saves a per-card price-analysis fetch.
+  const deal: { tier: "steal" | "deal" | "good" | "normal" } = price?.isDeal
+    ? { tier: (price.discountPct ?? 0) >= 40 ? "steal" : "deal" }
+    : { tier: "normal" };
 
   const computedRidePct = useMemo(
     () => kiteableHoursPct(best.forecast, 12),
@@ -447,15 +432,6 @@ export function DestinationCard({
                   ) : (
                     <span className="text-lg font-headline font-bold tabular-nums">—</span>
                   )}
-                  {deal.tier !== "normal" && deal.discountPct > 0 && (
-                    <span
-                      className={`text-[10px] font-bold uppercase tracking-wider ${
-                        deal.tier === "steal" ? "text-error" : "text-primary"
-                      }`}
-                    >
-                      -{deal.discountPct}%
-                    </span>
-                  )}
                 </div>
               )}
             </div>
@@ -483,15 +459,6 @@ export function DestinationCard({
                       </button>
                     ) : (
                       <span className="text-xl font-headline font-bold">—</span>
-                    )}
-                    {deal.tier !== "normal" && deal.discountPct > 0 && (
-                      <span
-                        className={`text-[10px] font-bold uppercase tracking-wider ${
-                          deal.tier === "steal" ? "text-error" : "text-primary"
-                        }`}
-                      >
-                        -{deal.discountPct}%
-                      </span>
                     )}
                   </div>
                   <span className="text-lg font-headline font-bold text-on-surface leading-none truncate min-w-0">

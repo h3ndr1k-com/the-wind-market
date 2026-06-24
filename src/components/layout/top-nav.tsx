@@ -7,7 +7,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { GlobalSearchModal } from "@/components/search/global-search-modal";
 
 interface TopNavProps {
-  activeTab?: "explore" | "favorites" | "community" | "profile";
+  activeTab?: "explore" | "favorites" | "community" | "blog" | "profile";
 }
 
 export function TopNav({ activeTab = "explore" }: TopNavProps) {
@@ -100,6 +100,16 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
           }`}
         >
           Community
+        </Link>
+        <Link
+          href="/blog"
+          className={`font-medium transition-opacity hover:opacity-80 ${
+            activeTab === "blog"
+              ? "text-primary"
+              : "text-on-surface-variant"
+          }`}
+        >
+          Blog
         </Link>
       </div>
 

@@ -18,14 +18,19 @@ import { z } from "zod";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { rankSpotsByClimatology } from "@/lib/scoring";
 import { fetchCheapestPrice } from "@/lib/flight-api";
-import { setCachedPrice, type RouteKey } from "@/lib/flight-cache";
+import { setCachedPrice } from "@/lib/flight-cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { checkWarmRateLimit } from "@/lib/warm-rate-limiter";
+import { dealsFirstPaintWindows } from "@/lib/warm-windows";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const TOP_DEST_COUNT = 20;
+// /deals only prices its first PREFETCH_LIMIT (12) destinations on the default
+// load, so warming the first-paint window for that many keeps the on-demand
+// Duffel fan-out bounded while still covering every visible card.
+const DEALS_DEST_COUNT = 12;
 const REQUEST_DELAY_MS = 200;
 
 const BodySchema = z.object({
@@ -101,43 +106,70 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const today = new Date();
-  const depart = formatYmd(addDays(today, 30));
-  const returnDate = formatYmd(addDays(today, 37));
-
+  const xDepart = formatYmd(addDays(today, 30));
+  const xReturn = formatYmd(addDays(today, 37));
   const currentMonth = today.getUTCMonth() + 1;
 
-  // Oversample to account for same-airport and duplicate IATA skips.
+  // The homepage trending cards read the X window (today+30 → today+37) keyed by
+  // each spot's nearestAirport; /deals reads each destination cluster's
+  // first-paint window keyed by representativeAirport (a commercial hub that can
+  // differ from nearestAirport). Warm BOTH so a cold origin lands on cache for
+  // whichever page the visitor opens next.
+  const seen = new Set<string>();
+  const routes: Array<{ destination: string; depart: string; returnDate: string }> = [];
+  const pushRoute = (destination: string, depart: string, returnDate: string) => {
+    const iata = destination.toUpperCase().trim();
+    if (!iata || iata === origin) return;
+    const k = `${iata}|${depart}|${returnDate}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    routes.push({ destination: iata, depart, returnDate });
+  };
+
+  // (a) Homepage X window — top climatology spots by nearestAirport.
   const ranked = rankSpotsByClimatology(KITE_SPOTS, currentMonth, "kite").slice(
     0,
     TOP_DEST_COUNT * 2,
   );
-  const seen = new Set<string>();
-  const destinations: string[] = [];
+  let homepageCount = 0;
   for (const spot of ranked) {
     const iata = spot.nearestAirport?.toUpperCase().trim();
-    if (!iata || iata === origin) continue;
-    if (seen.has(iata)) continue;
-    seen.add(iata);
-    destinations.push(iata);
-    if (destinations.length >= TOP_DEST_COUNT) break;
+    if (!iata) continue;
+    pushRoute(iata, xDepart, xReturn);
+    if (++homepageCount >= TOP_DEST_COUNT) break;
+  }
+
+  // (b) /deals first-paint windows — shared source of truth so warmed keys equal
+  // the page's batch read keys (see warm-windows.ts).
+  for (const w of dealsFirstPaintWindows(DEALS_DEST_COUNT)) {
+    pushRoute(w.destination, w.depart, w.returnDate);
   }
 
   let succeeded = 0;
   let failed = 0;
 
-  for (let i = 0; i < destinations.length; i++) {
-    const dest = destinations[i];
+  for (let i = 0; i < routes.length; i++) {
+    const r = routes[i];
     try {
-      const result = await fetchCheapestPrice(origin, dest, depart, returnDate, 1, "USD");
+      const result = await fetchCheapestPrice(
+        origin,
+        r.destination,
+        r.depart,
+        r.returnDate,
+        1,
+        "USD",
+      );
       if (result.price) {
-        const key: RouteKey = {
-          origin,
-          destination: dest,
-          depart,
-          returnDate,
-          currency: "USD",
-        };
-        await setCachedPrice(key, result.price);
+        await setCachedPrice(
+          {
+            origin,
+            destination: r.destination,
+            depart: r.depart,
+            returnDate: r.returnDate,
+            currency: "USD",
+          },
+          result.price,
+        );
         succeeded++;
       } else {
         failed++;
@@ -145,13 +177,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     } catch (err) {
       failed++;
       console.warn(
-        `[warm-origin] route_failed origin=${origin} dest=${dest} msg=${
+        `[warm-origin] route_failed origin=${origin} dest=${r.destination} msg=${
           err instanceof Error ? err.message : "unknown"
         }`,
       );
     }
-    if (i < destinations.length - 1) await sleep(REQUEST_DELAY_MS);
+    if (i < routes.length - 1) await sleep(REQUEST_DELAY_MS);
   }
 
-  return NextResponse.json({ origin, attempted: destinations.length, succeeded, failed });
+  return NextResponse.json({ origin, attempted: routes.length, succeeded, failed });
 }
