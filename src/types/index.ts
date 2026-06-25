@@ -293,10 +293,15 @@ export interface FlightPrice {
   // slice. Cards use these to show stops/duration/airline beneath the price.
   // All fields are optional so older cached entries and mock data still validate.
   outboundStops?: number;             // 0 = nonstop, 1 = one stop, etc.
+  returnStops?: number;               // stops on the inbound/return slice (round-trips only)
   outboundDurationMin?: number;       // total outbound duration in minutes
   outboundDepartTime?: string;        // ISO timestamp of first segment departure
   carrier?: string;                   // marketing carrier name, e.g. "Air Canada"
   carrierIata?: string;               // 2-letter IATA, e.g. "AC"
+  // true when no fare met the requested max-stops cap and we fell back to the
+  // cheapest available so the card can label it ("no nonstop available") rather
+  // than hide a thin route. See flight-api.ts fetchCheapestPrice.
+  stopsExceedFilter?: boolean;
   // Rolling 90-day median + outlier classification for this exact route.
   // Populated server-side by /api/flights/price from `flight_price_history`.
   // Drives the "Best Deal" sort on /deals — see DealsClient bestPrice
