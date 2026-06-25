@@ -1204,12 +1204,20 @@ function priceToFlightValueStars(cost: number): number {
  * quality alone so the UI never stalls.
  */
 export function calculateWindValueScore(input: WindValueInput): WindValueScore {
-  // Wind quality: prefer the unified kiteable-days curve (same rating used on
-  // the deals page — 5/14 days → 1★, 13/14 → 5★). Falls back to the legacy
-  // avg-speed + rideable-hours logic when the caller hasn't supplied the pct.
+  // Wind quality: blend two signals so neither alone can mislead —
+  //   - kiteableDaysPct = consistency (how many days of the window kite).
+  //   - avgWindKts       = strength (how windy when it does blow).
+  // The mean of the two ratings keeps a windy-but-patchy fortnight off the
+  // 0★ "no wind" floor (a real-wind spot with a quiet 14 days), and stops a
+  // thin/weak forecast that happens to score a high pct from showing a bogus
+  // 5★. Falls back to the legacy avg-speed + rideable-hours logic when the
+  // caller hasn't supplied the pct.
   let windQualityStars: number;
   if (input.kiteableDaysPct != null) {
-    windQualityStars = ratingFromKiteablePct(input.kiteableDaysPct);
+    windQualityStars =
+      (ratingFromKiteablePct(input.kiteableDaysPct) +
+        windSpeedToStars(input.avgWindKts)) /
+      2;
   } else {
     windQualityStars = windSpeedToStars(input.avgWindKts);
     if (input.rideableHoursPct > 70) {

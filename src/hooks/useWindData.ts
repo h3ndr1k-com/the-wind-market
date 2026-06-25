@@ -123,6 +123,7 @@ export function useWindData(spotIds: string[]) {
 
   useEffect(() => {
     if (spotIds.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset async-fetched state when the input set empties; no pure-render equivalent.
       setForecasts(null);
       setLoading(false);
       return;

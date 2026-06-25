@@ -37,7 +37,7 @@ import {
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { monthAbbrevToIdx, findNearestAirport } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
-import { LoadRipple } from "@/components/ui/load-ripple";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { useMinDuration } from "@/hooks/useMinDuration";
 import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
 import { useProfile } from "@/hooks/useProfile";
@@ -82,8 +82,18 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
 // a sort-mode champion without "click Load more" friction, while keeping the
 // post-hydration window quiet. Raise once the centrally-fetched wind pipeline
 // (v2.0) makes the cost flat.
-const PREFETCH_LIMIT = 50;
+// Trimmed from 50 → 12: the default /deals load now prices a hard-capped set
+// of destinations (one cached batch read), and "Load more" / sort-mode changes
+// page in the rest via PAGINATION_STRIDE. 50 fanned out ~50 live Duffel
+// fallbacks on a cold origin, which is what made /deals slow and price-less.
+const PREFETCH_LIMIT = 12;
 const PAGINATION_STRIDE = 10;
+// Default-view wind-quality floor: destinations whose displayed riding-time %
+// is below this are pushed past the first page so the default top-10 is always
+// genuinely windy (a cheap, mediocre-wind spot can't ride a high wind-per-dollar
+// score into the top slots). They stay reachable via "Load more". Bypassed when
+// the user sets an explicit min-wind / min-ride filter.
+const DEALS_DEFAULT_WIND_FLOOR_PCT = 60;
 // Pool selection floor: spots below these thresholds are guaranteed off-season
 // for the trip month — not worth a live-forecast fetch. Replaces the old
 // slot-cap that left global-discovery spots (Cancun, Tarifa, Brazil, Cape
@@ -1437,6 +1447,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const sortedDestinations = useMemo(() => {
     const aggregated = aggregateSpotsByDestination(sortedSpots);
     const list = [...aggregated];
+    let sorted = list;
     if (sortMode === "bestPrice") {
       const discountOf = (id: string): number | null => {
         // Best constituent's deal info is the destination's deal info
@@ -1449,7 +1460,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
         if (typeof v === "number") return 0;
         return null;
       };
-      return list.sort((a, b) => {
+      sorted = list.sort((a, b) => {
         const da = discountOf(a.best.spot.id) ?? discountOf(a.destination.id);
         const db = discountOf(b.best.spot.id) ?? discountOf(b.destination.id);
         if (da == null && db == null) return b.best.windScore - a.best.windScore;
@@ -1464,8 +1475,25 @@ function DealsClientInner({ spots }: DealsClientProps) {
     }
     // windValue / windOnly: aggregated already follows sortedSpots order
     // via .best, which inherits the user-selected sort. No re-sort needed.
-    return list;
-  }, [sortedSpots, sortMode, priceMap, dealInfoBySpotId]);
+
+    // Wind-quality tiering for the wind-led discovery views: strong-wind
+    // destinations (riding-time % ≥ floor) keep their sorted order at the top;
+    // weaker spots are pushed past the first page so the default top-10 is
+    // always genuinely windy. Stable partition — order within each tier is
+    // preserved. Skipped when the user set their own min-wind/min-ride bar, and
+    // for "Best Deal" — there a cheap sub-floor spot IS the point and should be
+    // free to rank.
+    if (minWind == null && minRide == null && sortMode !== "bestPrice") {
+      const strong: typeof sorted = [];
+      const weak: typeof sorted = [];
+      for (const r of sorted) {
+        if (ridePctOf(r.best) >= DEALS_DEFAULT_WIND_FLOOR_PCT) strong.push(r);
+        else weak.push(r);
+      }
+      return [...strong, ...weak];
+    }
+    return sorted;
+  }, [sortedSpots, sortMode, priceMap, dealInfoBySpotId, ridePctOf, minWind, minRide]);
 
   // Distinct destination count used for the header "X destinations ranked"
   // copy below. Reads from sortedSpots instead of sortedDestinations because
@@ -1485,35 +1513,35 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // ~50% faster on rate-limited Duffel runs — the remaining 5 prices fill
   // in below the fold without the user feeling stuck on the loader.
   const REVEAL_AFTER = 5;
-  const firstNPricesReady = useMemo(() => {
-    if (!origin) return true; // no origin = no flight calls needed
-    if (isSingleSpotFlex && singleSpotForFlex) {
-      const visible = sortedSingleSpotOptions.slice(0, REVEAL_AFTER);
-      if (visible.length === 0) return false;
-      return visible.every((opt) =>
-        liftedPrices.has(
+  // Count how many of the first REVEAL_AFTER prices have landed (not just
+  // whether all of them have). The count drives the progress bar — each price
+  // streams in independently, so it's a genuinely granular load signal.
+  const priceProgress = useMemo(() => {
+    if (!origin) return { done: 0, target: 0 }; // no origin = no flight calls
+    const keysFor = (): string[] => {
+      if (isSingleSpotFlex && singleSpotForFlex) {
+        return sortedSingleSpotOptions.slice(0, REVEAL_AFTER).map((opt) =>
           routeKey({
             origin,
             destination: singleSpotForFlex.nearestAirport,
             depart: opt.departISO,
             returnDate: opt.returnISO,
           }),
-        ),
-      );
-    }
-    const visible = sortedDestinations.slice(0, REVEAL_AFTER);
-    if (visible.length === 0) return false;
-    return visible.every((r) => {
-      const { depart, returnDate } = windowForDestination(r.destination.id);
-      return liftedPrices.has(
-        routeKey({
+        );
+      }
+      return sortedDestinations.slice(0, REVEAL_AFTER).map((r) => {
+        const { depart, returnDate } = windowForDestination(r.destination.id);
+        return routeKey({
           origin,
           destination: representativeAirport(r.destination),
           depart,
           returnDate,
-        }),
-      );
-    });
+        });
+      });
+    };
+    const keys = keysFor();
+    const done = keys.filter((k) => liftedPrices.has(k)).length;
+    return { done, target: keys.length };
   }, [
     sortedDestinations,
     origin,
@@ -1523,6 +1551,19 @@ function DealsClientInner({ spots }: DealsClientProps) {
     singleSpotForFlex,
     sortedSingleSpotOptions,
   ]);
+
+  // target === 0 with an origin means routes aren't computed yet → not ready.
+  const firstNPricesReady = !origin
+    ? true
+    : priceProgress.target > 0 && priceProgress.done === priceProgress.target;
+
+  // Real load progress (0–1): wind landing is one milestone, each of the first
+  // REVEAL_AFTER prices is another. Reflects data actually arriving, not a clock.
+  const loadProgress = useMemo(() => {
+    const total = 1 + priceProgress.target; // wind + price milestones
+    const done = (loading ? 0 : 1) + priceProgress.done;
+    return total > 0 ? done / total : 0;
+  }, [loading, priceProgress.done, priceProgress.target]);
 
   // Gate on wind + the first REVEAL_AFTER prices only. `pricesLoading` would
   // hold us until the whole 30-route batch settled — we don't need that;
@@ -2118,8 +2159,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
         <div className="px-6 md:px-12 max-w-6xl mx-auto w-full">
           <div className="grid grid-cols-1 gap-4">
             {showLoader ? (
-              <div className="min-h-[480px] flex items-center justify-center">
-                <LoadRipple size={200} message="Finding the best wind for your money…" />
+              <div className="min-h-[480px] flex items-center justify-center px-6">
+                <div className="w-full max-w-sm">
+                  <ProgressBar
+                    value={loadProgress}
+                    label="Finding the best wind for your money…"
+                  />
+                </div>
               </div>
             ) : isSingleSpotFlex && singleSpotForFlex && sortedDestinations[0] ? (
               // Single-spot flex render path: N cards for the SAME
