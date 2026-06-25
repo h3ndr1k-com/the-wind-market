@@ -383,7 +383,7 @@ export function aggregateSpotsByDestination(
     else grouped.set(destId, [ranked]);
   }
 
-  const destLookup = new Map(defaultDestinations().map((d) => [d.id, d]));
+  const destLookup = new Map(getDefaultCache().destinations.map((d) => [d.id, d]));
 
   const result: RankedDestination[] = [];
   for (const [destId, members] of grouped) {
