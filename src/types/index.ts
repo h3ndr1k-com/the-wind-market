@@ -283,6 +283,12 @@ export interface FlightPrice {
   flightOfferId: string;    // Duffel offer ID — required for Phase 3 booking upgrade
   lastTicketingDate: string | null; // ISO date — null when unavailable
   isMock?: boolean;         // true when server returned mock price (no API token configured)
+  // true when the round-trip price is the sum of two independently-cheapest
+  // one-way legs (two tickets, not one PNR). Set when Duffel's single round-trip
+  // search returns 0 or a thin carrier-locked set — see flight-api.ts split
+  // fallback. flightOfferId then references the outbound leg only; Phase 3
+  // booking must re-quote both legs rather than treating it as one offer.
+  isSplit?: boolean;
   // Optional flight detail extracted from the cheapest Duffel offer's outbound
   // slice. Cards use these to show stops/duration/airline beneath the price.
   // All fields are optional so older cached entries and mock data still validate.

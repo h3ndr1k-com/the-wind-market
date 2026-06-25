@@ -148,8 +148,9 @@ export function DateOptimizer({
                   currency: json.currency,
                   isRoundTrip: true,
                   deepLinkUrl: json.deepLinkUrl ?? "",
-                  flightOfferId: "",
-                  lastTicketingDate: null,
+                  flightOfferId: json.flightOfferId ?? "",
+                  lastTicketingDate: json.lastTicketingDate ?? null,
+                  isSplit: json.isSplit,
                   isMock: json.reason === "mock",
                 },
               });

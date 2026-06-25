@@ -149,6 +149,13 @@ export async function GET(request: Request): Promise<NextResponse> {
           outboundDepartTime: display.outboundDepartTime,
           carrier: display.carrier,
           carrierIata: display.carrierIata,
+          // Phase 3 booking handle. From the L2 cache, so the Duffel offer may
+          // already be expired (rows live up to 48h; offers expire far sooner) —
+          // lastTicketingDate carries the offer's expiry so the consumer can
+          // tell a still-bookable id from a stale one and re-quote when needed.
+          flightOfferId: l2.flightOfferId,
+          lastTicketingDate: l2.lastTicketingDate,
+          isSplit: l2.isSplit,
           cachedAt: new Date().toISOString(),
           stale: false,
           median90d: display.median90d ?? null,
@@ -221,6 +228,12 @@ export async function GET(request: Request): Promise<NextResponse> {
         outboundDepartTime: display.outboundDepartTime,
         carrier: display.carrier,
         carrierIata: display.carrierIata,
+        // Phase 3 booking handle. Live fetch — id is fresh; lastTicketingDate is
+        // the offer's expiry. For a split round-trip the id is the outbound leg
+        // only, so isSplit signals booking must re-quote both legs.
+        flightOfferId: price.flightOfferId,
+        lastTicketingDate: price.lastTicketingDate,
+        isSplit: price.isSplit,
         cachedAt,
         stale,
         median90d: display.median90d ?? null,
