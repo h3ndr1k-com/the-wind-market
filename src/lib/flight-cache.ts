@@ -24,7 +24,10 @@ const FlightPriceSchema = z.object({
   flightOfferId: z.string(),
   lastTicketingDate: z.string().nullable(),
   isMock: z.boolean().optional(),
+  isSplit: z.boolean().optional(),
   outboundStops: z.number().optional(),
+  returnStops: z.number().optional(),
+  stopsExceedFilter: z.boolean().optional(),
   outboundDurationMin: z.number().optional(),
   outboundDepartTime: z.string().optional(),
   carrier: z.string().optional(),
@@ -40,6 +43,11 @@ export interface RouteKey {
   destination: string;
   depart: string;
   returnDate?: string;
+  // Stops tier. Only `0` (nonstop) carves a separate cache row ("|NS" segment);
+  // 1 / 2 / null / undefined all share the default ≤1-stop tier and produce a
+  // key byte-identical to today's — so every existing daily-warmed row stays
+  // valid. See routeKey() and fetchCheapestPrice's effectiveCap.
+  maxStops?: number | null;
   // IGNORED — kept only for caller compatibility. The cache is CANONICAL: every
   // row is stored in USD and converted to the reader's display currency at the
   // API boundary (convertFlightPrice). Keeping currency OUT of the key means one
@@ -70,12 +78,16 @@ export function cacheTtlMs(departDate: string): number {
 export function routeKey(r: RouteKey): string {
   // Canonical key — deliberately NO currency segment (see RouteKey.currency).
   // Stored payloads are always USD; readers convert at the API boundary.
-  return [
+  // The "|NS" segment is appended ONLY for the nonstop tier (maxStops===0);
+  // 1/2/null/undefined append nothing, keeping the key identical to the
+  // pre-stops version so warmed default-tier rows still hit.
+  const base = [
     r.origin.toUpperCase(),
     r.destination.toUpperCase(),
     r.depart,
     r.returnDate ?? "OW",
   ].join("|");
+  return r.maxStops === 0 ? `${base}|NS` : base;
 }
 
 export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {
