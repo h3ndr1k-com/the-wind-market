@@ -7,7 +7,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/flight-rate-limiter";
-import { fetchCheapestPrice } from "@/lib/flight-api";
+import { fetchCheapestPrice, buildSkyscannerUrl } from "@/lib/flight-api";
 import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
 import { convertFlightPrice } from "@/lib/fx-rates";
 import {
@@ -49,18 +49,6 @@ async function dealInfoFor(
   } catch {
     return { median90d: null, sampleCount: 0, isDeal: false, discountPct: 0 };
   }
-}
-
-// Same format as flight-api.ts. Inlined to keep the helper there private.
-function buildPriceRouteSkyscannerUrl(
-  origin: string,
-  destination: string,
-  depart: string,
-  returnDate: string | undefined
-): string {
-  const fmt = (d: string) => d.slice(2).replace(/-/g, "");
-  const base = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${fmt(depart)}`;
-  return returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
 }
 
 // Zod validation schema for all query params.
@@ -204,7 +192,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       const fallbackUrl =
         reason === "api_error"
           ? null
-          : buildPriceRouteSkyscannerUrl(origin, destination, depart, returnDate);
+          : buildSkyscannerUrl(origin, destination, depart, returnDate);
       return NextResponse.json(
         {
           amount: null,

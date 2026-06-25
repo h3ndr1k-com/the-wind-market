@@ -9,8 +9,31 @@
 //   - getCachedPrice(r)   → FlightPrice | null  (null = miss or expired)
 //   - setCachedPrice(r,p) → upsert, fire-and-forget at the caller
 
+import { z } from "zod";
 import type { FlightPrice } from "@/types";
 import { createServiceClient } from "@/lib/supabase/server";
+
+// Mirrors FlightPrice in src/types/index.ts. Optional fields stay optional so
+// older cached rows (pre-dating the flight-detail / deal-history fields) still
+// validate. Used to guard stored JSON payloads before trusting them.
+const FlightPriceSchema = z.object({
+  amount: z.string(),
+  currency: z.string(),
+  isRoundTrip: z.boolean(),
+  deepLinkUrl: z.string(),
+  flightOfferId: z.string(),
+  lastTicketingDate: z.string().nullable(),
+  isMock: z.boolean().optional(),
+  outboundStops: z.number().optional(),
+  outboundDurationMin: z.number().optional(),
+  outboundDepartTime: z.string().optional(),
+  carrier: z.string().optional(),
+  carrierIata: z.string().optional(),
+  median90d: z.number().nullable().optional(),
+  sampleCount: z.number().optional(),
+  isDeal: z.boolean().optional(),
+  discountPct: z.number().optional(),
+});
 
 export interface RouteKey {
   origin: string;
@@ -74,7 +97,12 @@ export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {
     const expiresAt = new Date(data.expires_at as string).getTime();
     if (Number.isNaN(expiresAt) || expiresAt <= Date.now()) return null;
 
-    return data.payload as FlightPrice;
+    const parsed = FlightPriceSchema.safeParse(data.payload);
+    if (!parsed.success) {
+      console.warn(`[flight-cache] payload_invalid key=${key} — treating as miss`);
+      return null;
+    }
+    return parsed.data;
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
     console.warn(`[flight-cache] read_exception msg=${msg}`);
@@ -108,12 +136,17 @@ export async function getCachedPricesBatch(
     for (const row of data ?? []) {
       const r = row as {
         route_key: string;
-        payload: FlightPrice;
+        payload: unknown;
         expires_at: string;
       };
       const expiresAt = new Date(r.expires_at).getTime();
       if (Number.isNaN(expiresAt) || expiresAt <= now) continue;
-      out.set(r.route_key, r.payload);
+      const parsed = FlightPriceSchema.safeParse(r.payload);
+      if (!parsed.success) {
+        console.warn(`[flight-cache] batch_payload_invalid key=${r.route_key} — skipping`);
+        continue;
+      }
+      out.set(r.route_key, parsed.data);
     }
     return out;
   } catch (err) {

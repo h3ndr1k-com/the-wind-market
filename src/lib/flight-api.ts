@@ -95,7 +95,7 @@ function parseDurationToMinutes(iso: string | undefined): number | undefined {
 // --- Skyscanner deep-link builder ---
 // Duffel doesn't provide booking links — we deep-link out to Skyscanner.
 // URL format: https://www.skyscanner.net/transport/flights/{from}/{to}/{YYMMDD}/{YYMMDD}/
-function buildSkyscannerUrl(
+export function buildSkyscannerUrl(
   origin: string,
   destination: string,
   depart: string,
