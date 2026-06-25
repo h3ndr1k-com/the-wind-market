@@ -12,7 +12,8 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 // final redirect response. We can't create the response before the exchange
 // because the destination depends on the user type.
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams, origin: requestOrigin } = new URL(request.url);
+  const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? requestOrigin;
   const code = searchParams.get("code");
 
   if (!code) {
