@@ -19,12 +19,13 @@ export interface DayForecast {
 }
 
 function scoreWindSpeed(avgKts: number, sportMode: SportMode = "kite"): number {
+  const cfg = SPORT_CONFIG[sportMode] ?? SPORT_CONFIG.kite;
   // Effective wind accounts for gear that pushes riders past raw wind speed
   // (wing foils, windsurf planing gains on a reach). Windsurf itself has no
   // bonus — planing helps speed but doesn't shift the comfort window.
-  const effectiveKts = avgKts + SPORT_CONFIG[sportMode].effectiveBonusKts;
+  const effectiveKts = avgKts + cfg.effectiveBonusKts;
   // Windsurf tolerates strong wind much better than kite — scale the drop-off.
-  const tolerance = SPORT_CONFIG[sportMode].highTolerance;
+  const tolerance = cfg.highTolerance;
   if (effectiveKts < 8) return 0;
   if (effectiveKts < 12) return 10 + ((effectiveKts - 8) / 4) * 30;
   if (effectiveKts < 15) return 40 + ((effectiveKts - 12) / 3) * 30;
