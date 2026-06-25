@@ -156,7 +156,7 @@ interface TrendingCardProps {
   siblings: string[];
 }
 
-function TrendingCard({ ranked, index, score, price, pricingEnabled, siblings }: TrendingCardProps) {
+export function TrendingCard({ ranked, index, score, price, pricingEnabled, siblings }: TrendingCardProps) {
   const skillLabel = getSkillLabel(ranked);
 
   // Average gust across the same forecast window as avgWindSpeedKts. We show
@@ -392,7 +392,13 @@ export function TrendingSpots({
   // isn't held hostage to the slowest of ~20 cold Duffel calls (the old 30s
   // hang). The pure-wind sort above is price-independent, so cards don't
   // reshuffle as prices arrive.
-  const holdForData = useMinDuration(loading, 400);
+  //
+  // The loader is for the TRUE cold start only — no cards to show yet. When the
+  // row is seeded from the precomputed snapshot (SSR), `ranked` is already
+  // populated on first paint, so we skip the progress bar entirely and refine
+  // the seeded cards in place once live wind/prices land.
+  const minHeldLoading = useMinDuration(loading, 400);
+  const holdForData = minHeldLoading && ranked.length === 0;
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
