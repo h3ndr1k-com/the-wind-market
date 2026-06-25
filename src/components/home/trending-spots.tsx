@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef } from "react";
+import { useMinDuration } from "@/hooks/useMinDuration";
 import Link from "next/link";
 import Image from "next/image";
 import { RankedSpot, FlightPrice } from "@/types";
@@ -337,7 +338,7 @@ export function TrendingSpots({
     }));
   }, [eligible, pricingEnabled, priceOrigin, depart, returnDate]);
 
-  const { prices, loading: pricesLoading } = useFlightPricesBatch(routes);
+  const { prices } = useFlightPricesBatch(routes);
 
   // Final ordering: fold the flight cost into the SAME wind-value formula used
   // across the app — windy + cheap = 5★, less windy + cheap = 4★ — and sort by
@@ -405,12 +406,17 @@ export function TrendingSpots({
     return out;
   }, [eligible, prices, pricingEnabled, priceOrigin, depart, returnDate]);
 
-  // Hold the row on a skeleton until BOTH wind (the `loading` prop) and, when
-  // pricing is enabled, the flight prices have fully resolved. Because cards
-  // only mount after this clears, `ranked` is computed once with every price
-  // present — the row appears already in final value order, instead of
-  // re-sorting on each of ~20 incremental price ticks (the old "flicker").
-  const holdForData = loading || (pricingEnabled && pricesLoading);
+  // Hold the row until BOTH wind (the `loading` prop) and, when pricing is
+  // enabled, all flight prices have fully resolved. Uses `prices.size` (actual
+  // resolved count) instead of `pricesLoading` (pending > 0) to bridge the
+  // one-frame gap between pricing flipping on and the fetch effect incrementing
+  // pending — without it the bar disappears before prices are even requested.
+  const priceDone = !pricingEnabled || routes.length === 0 || prices.size >= routes.length;
+  const rawHold = loading || !priceDone;
+  const holdForData = useMinDuration(rawHold, 400);
+  const progressLabel = loading
+    ? "Finding live wind…"
+    : "Finding flight prices…";
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -471,10 +477,10 @@ export function TrendingSpots({
             <ProgressBar
               value={(() => {
                 const total = 1 + (pricingEnabled ? 1 : 0);
-                const done = (loading ? 0 : 1) + (pricingEnabled && !pricesLoading ? 1 : 0);
+                const done = (loading ? 0 : 1) + (priceDone && pricingEnabled ? 1 : 0);
                 return done / total;
               })()}
-              label="Finding live wind…"
+              label={progressLabel}
             />
           </div>
         ) : ranked.length === 0 ? (

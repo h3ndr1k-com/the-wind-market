@@ -42,7 +42,7 @@ interface HomeClientProps {
 const TOP_N_LIVE = 20;
 
 export function HomeClient({ spots }: HomeClientProps) {
-  const { location, error: geoError, requestLocation } = useGeolocation();
+  const { location, requestLocation } = useGeolocation();
   const { sportMode } = useSportMode();
   const { origin, setOrigin } = useOriginAirport();
   const searchParams = useSearchParams();
@@ -141,14 +141,10 @@ export function HomeClient({ spots }: HomeClientProps) {
 
   const trendingSpots = rankedSpots.slice(0, 20);
 
-  // Hold the Trending row on its skeleton until the data that determines the
-  // final card order is settled — live wind in, AND the priced origin resolved.
-  // attemptingGeo = "no explicit origin and the geo prompt is still pending"
-  // (not yet granted, denied, or errored). Holding through it prevents a
-  // wind-only flash that would snap back to the skeleton when geolocation lands
-  // and prices start loading. TrendingSpots ANDs in its own price-loading wait.
-  const attemptingGeo = !origin && !location && !geoError;
-  const trendingLoading = !forecasts || attemptingGeo;
+  // Live wind data is the only gate here — TrendingSpots handles its own
+  // price-loading wait internally via `priceDone`. Without this, geo-pending
+  // would hold the progress bar at 0% even after wind loads.
+  const trendingLoading = !forecasts;
 
   return (
     <PriceRegistryProvider>
