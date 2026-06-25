@@ -70,18 +70,19 @@ function buildFromSpots(spots: readonly KiteSpot[]): Destination[] {
   return destinations;
 }
 
-let cachedDefault: Destination[] | null = null;
-let cachedDefaultBySpot: Map<string, Destination> | null = null;
-let cachedSkipWarned = false;
+type DefaultCache = { destinations: Destination[]; bySpot: Map<string, Destination> };
+let defaultCache: DefaultCache | null = null;
+let skipWarned = false;
 
-function defaultDestinations(): Destination[] {
-  if (cachedDefault) return cachedDefault;
-  cachedDefault = buildFromSpots(KITE_SPOTS);
-  cachedDefaultBySpot = new Map();
-  for (const dest of cachedDefault) {
-    for (const spot of dest.spots) cachedDefaultBySpot.set(spot.id, dest);
+function getDefaultCache(): DefaultCache {
+  if (defaultCache) return defaultCache;
+  const destinations = buildFromSpots(KITE_SPOTS);
+  const bySpot = new Map<string, Destination>();
+  for (const dest of destinations) {
+    for (const spot of dest.spots) bySpot.set(spot.id, dest);
   }
-  if (!cachedSkipWarned) {
+  defaultCache = { destinations, bySpot };
+  if (!skipWarned) {
     const skipped = KITE_SPOTS.filter((s) => !s.destinationId);
     if (skipped.length > 0) {
       console.warn(
@@ -90,19 +91,18 @@ function defaultDestinations(): Destination[] {
           .join(", ")}`,
       );
     }
-    cachedSkipWarned = true;
+    skipWarned = true;
   }
-  return cachedDefault;
+  return defaultCache;
 }
 
 export function buildDestinations(spots?: readonly KiteSpot[]): Destination[] {
-  if (!spots || spots === KITE_SPOTS) return defaultDestinations();
+  if (!spots || spots === KITE_SPOTS) return getDefaultCache().destinations;
   return buildFromSpots(spots);
 }
 
 export function destinationForSpot(spotId: string): Destination | null {
-  defaultDestinations();
-  return cachedDefaultBySpot?.get(spotId) ?? null;
+  return getDefaultCache().bySpot.get(spotId) ?? null;
 }
 
 /**
