@@ -261,6 +261,29 @@ const SMALL_ISLAND_COUNTRIES: ReadonlySet<string> = new Set([
   "Vanuatu",
 ]);
 
+// Spelling/diacritic variants that should resolve to the same island so a spot
+// tagged with either form matches the same small-island entry.
+const DEST_NAME_ALIASES: ReadonlyMap<string, string> = new Map([
+  ["cabo verde", "cape verde"],
+]);
+
+function normalizeDestName(s: string): string {
+  const base = s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim();
+  return DEST_NAME_ALIASES.get(base) ?? base;
+}
+
+const SMALL_ISLAND_COUNTRIES_NORMALIZED: ReadonlySet<string> = new Set(
+  Array.from(SMALL_ISLAND_COUNTRIES, normalizeDestName),
+);
+
+function isSmallIslandCountry(country: string): boolean {
+  return SMALL_ISLAND_COUNTRIES_NORMALIZED.has(normalizeDestName(country));
+}
+
 /**
  * Human-friendly title for a destination card.
  *
@@ -276,7 +299,7 @@ const SMALL_ISLAND_COUNTRIES: ReadonlySet<string> = new Set([
  * still sees country + spot count regardless of which rule fired.
  */
 export function destinationDisplayName(dest: Destination): string {
-  if (SMALL_ISLAND_COUNTRIES.has(dest.country)) {
+  if (isSmallIslandCountry(dest.country)) {
     // Most small-island countries have one cluster — country name reads
     // best ("Bonaire", "Aruba"). But multi-island nations like Saint
     // Vincent and the Grenadines have separate kite clusters per island
