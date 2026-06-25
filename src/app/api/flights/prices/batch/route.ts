@@ -31,6 +31,9 @@ const RouteSchema = z.object({
 const BodySchema = z.object({
   routes: z.array(RouteSchema).max(100),
   currency: z.string().length(3).toUpperCase().default("USD"),
+  // Top-level Max Stops preference applied to every route in the batch.
+  // Only the nonstop tier (0) carves a separate cache row — see routeKey().
+  maxStops: z.coerce.number().int().min(0).max(2).optional(),
 });
 
 // Mirrors the client-side routeKey() in useFlightPricesBatch.ts so the
@@ -70,15 +73,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const { routes, currency } = parsed.data;
+  const { routes, currency, maxStops } = parsed.data;
 
   // Canonical cache lookup — rows are stored in USD; currency is NOT part of
-  // the key, so a EUR/GBP/CAD reader hits the same USD-warmed row.
+  // the key, so a EUR/GBP/CAD reader hits the same USD-warmed row. maxStops
+  // only carves a separate row for the nonstop tier (see routeKey()).
   const cacheRoutes: RouteKey[] = routes.map((r) => ({
     origin: r.origin,
     destination: r.destination,
     depart: r.depart,
     returnDate: r.returnDate,
+    maxStops: maxStops ?? null,
   }));
 
   const hits = await getCachedPricesBatch(cacheRoutes);
@@ -88,12 +93,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // null = miss → client falls back to the per-route /api/flights/price endpoint.
   const entries = await Promise.all(
     routes.map(async (r): Promise<[string, FlightPrice | null]> => {
-      const cacheKey = [
-        r.origin.toUpperCase(),
-        r.destination.toUpperCase(),
-        r.depart,
-        r.returnDate ?? "OW",
-      ].join("|");
+      const cacheKey =
+        [
+          r.origin.toUpperCase(),
+          r.destination.toUpperCase(),
+          r.depart,
+          r.returnDate ?? "OW",
+        ].join("|") + (maxStops === 0 ? "|NS" : "");
       const usd = hits.get(cacheKey);
       const value = usd ? await convertFlightPrice(usd, currency) : null;
       return [clientRouteKey(r), value];

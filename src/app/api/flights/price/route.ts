@@ -68,6 +68,9 @@ const FlightQuerySchema = z.object({
     .optional(),
   adults: z.coerce.number().int().min(1).max(9).default(1),
   currency: z.string().length(3).toUpperCase().default("EUR"),
+  // User's Max Stops preference: 0=nonstop, 1, 2, or absent=any (server caps
+  // any/null at ≤1 stop as the anti-junk default — see fetchCheapestPrice).
+  max_stops: z.coerce.number().int().min(0).max(2).optional(),
 });
 
 export async function GET(request: Request): Promise<NextResponse> {
@@ -99,6 +102,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     return: returnDate,
     adults,
     currency,
+    max_stops: maxStops,
   } = parsed.data;
 
   // 3. Rate limit check — must run before ANY external API call (RATE-02, RATE-03)
@@ -119,11 +123,13 @@ export async function GET(request: Request): Promise<NextResponse> {
   //    user-of-day-per-route.
   try {
     // Canonical cache key — no currency segment (rows are USD; convert below).
+    // maxStops only carves a separate row for the nonstop tier (see routeKey).
     const routeKeyInput = {
       origin,
       destination,
       depart,
       returnDate,
+      maxStops: maxStops ?? null,
     };
 
     // L2 read-through (skipped naturally if L1 already hit upstream — we
@@ -145,6 +151,8 @@ export async function GET(request: Request): Promise<NextResponse> {
           currency: display.currency,
           deepLinkUrl: display.deepLinkUrl,
           outboundStops: display.outboundStops,
+          returnStops: display.returnStops,
+          stopsExceedFilter: display.stopsExceedFilter,
           outboundDurationMin: display.outboundDurationMin,
           outboundDepartTime: display.outboundDepartTime,
           carrier: display.carrier,
@@ -173,7 +181,8 @@ export async function GET(request: Request): Promise<NextResponse> {
       depart,
       returnDate,
       adults,
-      "USD" // fetch canonical USD; convert to the display `currency` below
+      "USD", // fetch canonical USD; convert to the display `currency` below
+      maxStops ?? null,
     );
 
     // L2 write-through. Fire-and-forget — never block the user response on a
@@ -192,7 +201,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       const fallbackUrl =
         reason === "api_error"
           ? null
-          : buildSkyscannerUrl(origin, destination, depart, returnDate);
+          : buildSkyscannerUrl(origin, destination, depart, returnDate, maxStops === 0);
       return NextResponse.json(
         {
           amount: null,
@@ -224,6 +233,8 @@ export async function GET(request: Request): Promise<NextResponse> {
         currency: display.currency,
         deepLinkUrl: display.deepLinkUrl,
         outboundStops: display.outboundStops,
+        returnStops: display.returnStops,
+        stopsExceedFilter: display.stopsExceedFilter,
         outboundDurationMin: display.outboundDurationMin,
         outboundDepartTime: display.outboundDepartTime,
         carrier: display.carrier,
