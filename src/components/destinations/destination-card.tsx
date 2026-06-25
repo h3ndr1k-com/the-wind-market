@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import type { FlightPrice, KiteSpot } from "@/types";
 import {
   calculateWindDealScore,
+  flightValueStars,
   kiteableHoursPct,
 } from "@/lib/scoring";
 import { degreesToCardinal } from "@/lib/utils";
@@ -129,6 +130,18 @@ export function DestinationCard({
   const deal: { tier: "steal" | "deal" | "good" | "normal" } = price?.isDeal
     ? { tier: (price.discountPct ?? 0) >= 40 ? "steal" : "deal" }
     : { tier: "normal" };
+
+  // Flight-value rating for the $-icons: more filled = better value vs the
+  // route's typical (90-day median) price, with an absolute-band fallback when
+  // the route has no trusted median yet. null when no price has loaded.
+  const flightValue =
+    price != null
+      ? flightValueStars(
+          parseFloat(price.amount),
+          price.median90d ?? null,
+          price.sampleCount ?? 0,
+        )
+      : null;
 
   const computedRidePct = useMemo(
     () => kiteableHoursPct(best.forecast, 12),
@@ -406,7 +419,7 @@ export function DestinationCard({
                   Flight
                 </span>
                 <div className="sm:mb-1">
-                  <PriceTierIcons tier={deal.tier} hasPrice={!!price} />
+                  <PriceValueIcons stars={flightValue} />
                 </div>
               </div>
               {origin && (
@@ -554,42 +567,47 @@ function RidingTimeIcons({ pct }: { pct: number }) {
   );
 }
 
-function PriceTierIcons({
-  tier,
-  hasPrice,
-}: {
-  tier: "steal" | "deal" | "good" | "normal";
-  hasPrice: boolean;
-}) {
-  if (!hasPrice) {
+// $-icons as a flight-VALUE meter: more filled = better value for money.
+// Fill = flightValueStars (cheap-vs-typical), supporting half-$ like the wind
+// StarRating. Replaces the old inverted deal-tier glyphs (1=best) that read as
+// a broken quality score and only lit up on L2-cache-miss cards.
+function PriceValueIcons({ stars }: { stars: number | null }) {
+  const base =
+    "flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none";
+  if (stars == null) {
     return (
-      <div className="flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none">
+      <div className={base} aria-label="Flight value unknown">
         {Array.from({ length: 5 }).map((_, i) => (
           <span key={i} className="text-on-surface-variant/35">$</span>
         ))}
       </div>
     );
   }
-  const lit =
-    tier === "steal" ? 1 : tier === "deal" ? 2 : tier === "good" ? 3 : 4;
-  const litColor =
-    tier === "steal"
-      ? "text-error"
-      : tier === "deal"
-        ? "text-primary"
-        : tier === "good"
-          ? "text-primary/70"
-          : "text-on-surface-variant/60";
+  const clamped = Math.max(0, Math.min(5, stars));
+  const rounded = Math.round(clamped * 2) / 2; // nearest 0.5
+  const full = Math.floor(rounded);
+  const hasHalf = rounded - full >= 0.5;
   return (
-    <div className="flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <span
-          key={i}
-          className={i < lit ? litColor : "text-on-surface-variant/35"}
-        >
-          $
-        </span>
-      ))}
+    <div className={base} aria-label={`Flight value ${clamped.toFixed(1)} of 5`}>
+      {Array.from({ length: 5 }).map((_, i) => {
+        if (i < full) {
+          return <span key={i} className="text-primary">$</span>;
+        }
+        if (i === full && hasHalf) {
+          return (
+            <span
+              key={i}
+              className="relative inline-block text-on-surface-variant/35"
+            >
+              $
+              <span className="absolute inset-0 w-1/2 overflow-hidden text-primary">
+                $
+              </span>
+            </span>
+          );
+        }
+        return <span key={i} className="text-on-surface-variant/35">$</span>;
+      })}
     </div>
   );
 }
