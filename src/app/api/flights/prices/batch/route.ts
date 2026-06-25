@@ -38,16 +38,20 @@ const BodySchema = z.object({
 
 // Mirrors the client-side routeKey() in useFlightPricesBatch.ts so the
 // client can look up each result without re-deriving the mapping. Must stay
-// byte-for-byte identical (field order, separators, defaults).
-function clientRouteKey(r: {
-  origin: string;
-  destination: string;
-  depart: string;
-  returnDate?: string;
-  adults?: number;
-  currency?: string;
-}): string {
-  return [
+// byte-for-byte identical (field order, separators, defaults, ":NS" suffix
+// for the nonstop tier).
+function clientRouteKey(
+  r: {
+    origin: string;
+    destination: string;
+    depart: string;
+    returnDate?: string;
+    adults?: number;
+    currency?: string;
+  },
+  maxStops?: number,
+): string {
+  const base = [
     r.origin.toUpperCase(),
     r.destination.toUpperCase(),
     r.depart,
@@ -55,6 +59,7 @@ function clientRouteKey(r: {
     r.adults ?? 1,
     (r.currency ?? "").toUpperCase(),
   ].join(":");
+  return maxStops === 0 ? `${base}:NS` : base;
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -102,7 +107,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         ].join("|") + (maxStops === 0 ? "|NS" : "");
       const usd = hits.get(cacheKey);
       const value = usd ? await convertFlightPrice(usd, currency) : null;
-      return [clientRouteKey(r), value];
+      return [clientRouteKey(r, maxStops), value];
     }),
   );
   const prices: Record<string, FlightPrice | null> = Object.fromEntries(entries);
