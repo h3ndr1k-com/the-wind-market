@@ -24,6 +24,10 @@ export function AuthHashRedirect() {
   // window.location.replace finishes scheduling the navigation.
   const handled = useRef(false);
 
+  // Deliberate render-phase guard (see file header): this must run before any
+  // effect so the auth hash is caught before ProfileProvider's effect builds the
+  // Supabase client. The ref is a render-once latch for a fire-and-forget nav.
+  // eslint-disable-next-line react-hooks/refs
   if (typeof window !== "undefined" && !handled.current) {
     handled.current = true;
     const hash = window.location.hash;

@@ -18,6 +18,7 @@ export function useMinDuration(active: boolean, minMs = 800): boolean {
   useEffect(() => {
     if (active) {
       if (startedAt.current === null) startedAt.current = performance.now();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the effect is the source of `show`; it turns the loader on when `active` flips true.
       setShow(true);
       return;
     }
