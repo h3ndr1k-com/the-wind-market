@@ -95,15 +95,31 @@ function parseDurationToMinutes(iso: string | undefined): number | undefined {
 // --- Skyscanner deep-link builder ---
 // Duffel doesn't provide booking links — we deep-link out to Skyscanner.
 // URL format: https://www.skyscanner.net/transport/flights/{from}/{to}/{YYMMDD}/{YYMMDD}/
+//
+// nonstopOnly appends ?preferdirects=true so the clicked-through Skyscanner
+// search matches a nonstop in-app selection. Skyscanner has no "max 1 stop"
+// param — nonstop is the only enforceable tier; for 1/2/any we leave the link
+// unfiltered and let the in-app data stay the source of truth.
 export function buildSkyscannerUrl(
   origin: string,
   destination: string,
   depart: string,
-  returnDate: string | undefined
+  returnDate: string | undefined,
+  nonstopOnly?: boolean,
 ): string {
   const fmt = (d: string) => d.slice(2).replace(/-/g, ""); // "2026-06-01" → "260601"
   const base = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${fmt(depart)}`;
-  return returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
+  const path = returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
+  return nonstopOnly ? `${path}?preferdirects=true` : path;
+}
+
+// Stops on a single Duffel slice = segments - 1. Returns undefined for an
+// empty/missing slice so callers leave the field unset rather than show 0.
+export function sliceStops(
+  slice: { segments?: Array<unknown> } | undefined,
+): number | undefined {
+  const n = slice?.segments?.length ?? 0;
+  return n > 0 ? n - 1 : undefined;
 }
 
 // --- Mock price generator ---
@@ -249,21 +265,25 @@ export async function fetchCheapestPrice(
   depart: string,
   returnDate: string | undefined,
   adults: number,
-  currency: string
+  currency: string,
+  maxStops: number | null = null,
 ): Promise<{
   price: FlightPrice | null;
   reason?: string;
   cachedAt: string;
   stale: boolean;
 }> {
-  const cacheKey = buildCacheKey(
-    origin,
-    destination,
-    depart,
-    returnDate,
-    adults,
-    currency
-  );
+  // Per-slice connection cap. null (no preference) keeps today's anti-junk
+  // default of ≤1 stop; an explicit preference is clamped to Duffel's sane
+  // 0–2 range. Duffel's max_connections enforces this per leg, so we never
+  // hand-filter offers by stop count.
+  const effectiveCap = maxStops == null ? 1 : Math.max(0, Math.min(2, maxStops));
+  // Nonstop results must not bleed into the default (≤1-stop) tier, so the
+  // L1 key gets a "|NS" suffix only when nonstop was requested. Every other
+  // cap (1/2/null) shares the default tier — byte-identical to the old key.
+  const cacheKey =
+    buildCacheKey(origin, destination, depart, returnDate, adults, currency) +
+    (effectiveCap === 0 ? "|NS" : "");
   const now = Date.now();
   const cached = FLIGHT_CACHE.get(cacheKey);
 
@@ -332,10 +352,11 @@ export async function fetchCheapestPrice(
           amount: amAmount,
           currency: amCurrency,
           isRoundTrip: returnDate !== undefined,
-          deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
+          deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate, effectiveCap === 0),
           flightOfferId: offer.offerId,
           lastTicketingDate: offer.lastTicketingDate,
           outboundStops: offer.outboundStops,
+          returnStops: offer.returnStops,
           outboundDurationMin: offer.outboundDurationMin,
           outboundDepartTime: offer.outboundDepartTime,
           carrier: offer.carrier,
@@ -424,55 +445,91 @@ export async function fetchCheapestPrice(
   const start = Date.now();
 
   try {
-    // max_connections=1 caps each slice at one connection so we don't return
-    // 3-stop, 18-hour itineraries just because they're a few dollars cheaper.
-    // Without this, YYZ→AUA returns $287 for a multi-stop nightmare while the
-    // realistic 1-stop or nonstop price is $700+. Set per-slice (Duffel API).
-    const rtSlices: DuffelSlice[] = [
-      { origin, destination, departure_date: depart, max_connections: 1 },
-    ];
-    if (returnDate) {
-      rtSlices.push({ origin: destination, destination: origin, departure_date: returnDate, max_connections: 1 });
-    }
+    // Run the RT + split-fallback selection at a given per-slice connection
+    // cap. Returns the chosen offer plus the metadata the caller needs to
+    // build the FlightPrice. max_connections enforces the cap per leg, so we
+    // never hand-filter offers by stop count. splitReturnStops captures the
+    // inbound one-way's stops (its only slice IS the return leg) — otherwise
+    // the split path discards the inbound metadata entirely.
+    const searchAtCap = async (
+      cap: number,
+    ): Promise<{
+      chosen: DuffelOffer | null;
+      usedSplit: boolean;
+      rtCount: number;
+      rtOffers: DuffelOffer[];
+      splitReturnStops?: number;
+    }> => {
+      const rtSlices: DuffelSlice[] = [
+        { origin, destination, departure_date: depart, max_connections: cap },
+      ];
+      if (returnDate) {
+        rtSlices.push({ origin: destination, destination: origin, departure_date: returnDate, max_connections: cap });
+      }
 
-    const rtOffers = await duffelSearch(rtSlices, adults, currency);
-    const rtCount = rtOffers.length;
-    let chosen: DuffelOffer | null = rtOffers[0] ?? null;
-    let usedSplit = false;
+      const rtOffers = await duffelSearch(rtSlices, adults, currency);
+      const rtCount = rtOffers.length;
+      let chosen: DuffelOffer | null = rtOffers[0] ?? null;
+      let usedSplit = false;
+      let splitReturnStops: number | undefined;
 
-    // One-way-split fallback. Duffel builds round-trips only from a carrier
-    // serving BOTH legs, so thin destinations come back empty or carrier-locked
-    // and overpriced (see MIN_RT_OFFERS_FOR_TRUST). When the RT set is thin,
-    // search each leg independently and take the cheaper of {round-trip total,
-    // cheapest-out + cheapest-in}. Gated on rtCount so only the routes that
-    // need it pay the two extra Duffel calls. Best-effort: a leg failing (429,
-    // 503) just leaves the round-trip result intact.
-    if (returnDate && rtCount < MIN_RT_OFFERS_FOR_TRUST) {
-      try {
-        const [outOffers, inOffers] = await Promise.all([
-          duffelSearch([{ origin, destination, departure_date: depart, max_connections: 1 }], adults, currency),
-          duffelSearch([{ origin: destination, destination: origin, departure_date: returnDate, max_connections: 1 }], adults, currency),
-        ]);
-        const out = outOffers[0];
-        const inn = inOffers[0];
-        // Only sum legs priced in the same currency — mixing e.g. USD+CAD totals
-        // would be nonsense. Duffel honors the requested `currency` for both, so
-        // this normally holds; the guard just refuses to fabricate on the edge.
-        if (out && inn && out.total_currency === inn.total_currency) {
-          const splitTotal = parseFloat(out.total_amount) + parseFloat(inn.total_amount);
-          const rtMin = chosen ? parseFloat(chosen.total_amount) : Infinity;
-          if (splitTotal < rtMin) {
-            usedSplit = true;
-            // Synthetic offer: split total carried on the outbound leg's metadata
-            // (the carrier/stops/duration the cards show reflect the outbound).
-            // flightOfferId is the outbound id only — booking (v3) re-quotes both.
-            chosen = { ...out, total_amount: splitTotal.toFixed(2) };
+      // One-way-split fallback. Duffel builds round-trips only from a carrier
+      // serving BOTH legs, so thin destinations come back empty or carrier-
+      // locked and overpriced (see MIN_RT_OFFERS_FOR_TRUST). When the RT set is
+      // thin, search each leg independently and take the cheaper of {round-trip
+      // total, cheapest-out + cheapest-in}. Gated on rtCount so only the routes
+      // that need it pay the two extra Duffel calls. Best-effort: a leg failing
+      // (429, 503) just leaves the round-trip result intact.
+      if (returnDate && rtCount < MIN_RT_OFFERS_FOR_TRUST) {
+        try {
+          const [outOffers, inOffers] = await Promise.all([
+            duffelSearch([{ origin, destination, departure_date: depart, max_connections: cap }], adults, currency),
+            duffelSearch([{ origin: destination, destination: origin, departure_date: returnDate, max_connections: cap }], adults, currency),
+          ]);
+          const out = outOffers[0];
+          const inn = inOffers[0];
+          // Only sum legs priced in the same currency — mixing e.g. USD+CAD
+          // totals would be nonsense. Duffel honors the requested `currency`
+          // for both, so this normally holds; the guard just refuses to
+          // fabricate on the edge.
+          if (out && inn && out.total_currency === inn.total_currency) {
+            const splitTotal = parseFloat(out.total_amount) + parseFloat(inn.total_amount);
+            const rtMin = chosen ? parseFloat(chosen.total_amount) : Infinity;
+            if (splitTotal < rtMin) {
+              usedSplit = true;
+              // The inbound one-way's single slice IS the return leg — capture
+              // its stops before discarding the rest of the inbound offer.
+              splitReturnStops = sliceStops(inn.slices?.[0]);
+              // Synthetic offer: split total carried on the outbound leg's
+              // metadata (the carrier/stops/duration the cards show reflect the
+              // outbound). flightOfferId is the outbound id only — booking (v3)
+              // re-quotes both.
+              chosen = { ...out, total_amount: splitTotal.toFixed(2) };
+            }
           }
+        } catch (splitErr) {
+          console.warn(
+            `[duffel] split_fallback_failed origin=${origin} dest=${destination} msg=${splitErr instanceof Error ? splitErr.message : "unknown"}`,
+          );
         }
-      } catch (splitErr) {
-        console.warn(
-          `[duffel] split_fallback_failed origin=${origin} dest=${destination} msg=${splitErr instanceof Error ? splitErr.message : "unknown"}`,
-        );
+      }
+
+      return { chosen, usedSplit, rtCount, rtOffers, splitReturnStops };
+    };
+
+    let { chosen, usedSplit, rtCount, rtOffers, splitReturnStops } =
+      await searchAtCap(effectiveCap);
+
+    // Filter-else-label: nonstop was requested but the route has none. Rather
+    // than dead-end on a Skyscanner deep-link, retry once at the default ≤1-stop
+    // cap and label the result so the card reads honestly ("no nonstop
+    // available"). Only fires when a cap was actually set and unmet.
+    let stopsExceedFilter = false;
+    if (!chosen && maxStops != null && effectiveCap < 1) {
+      const retry = await searchAtCap(1);
+      if (retry.chosen) {
+        ({ chosen, usedSplit, rtCount, rtOffers, splitReturnStops } = retry);
+        stopsExceedFilter = true;
       }
     }
 
@@ -485,6 +542,7 @@ export async function fetchCheapestPrice(
     console.log(
       `[duffel] quote call#=${callId} origin=${origin} dest=${destination}` +
         ` depart=${depart} return=${returnDate ?? "OW"} pax=${adults} cabin=economy currency=${currency}` +
+        ` cap=${effectiveCap} exceeded=${stopsExceedFilter}` +
         ` rt_offers=${rtCount} rt_min=${rtAmts.length ? Math.min(...rtAmts).toFixed(2) : "—"}` +
         ` rt_max=${rtAmts.length ? Math.max(...rtAmts).toFixed(2) : "—"} split=${usedSplit}` +
         ` chosen=${chosen ? parseFloat(chosen.total_amount).toFixed(2) : "—"} latency_ms=${latencyMs}`,
@@ -519,6 +577,10 @@ export async function fetchCheapestPrice(
     const outboundDurationMin = parseDurationToMinutes(outbound?.duration);
     const outboundDepartTime = segments[0]?.departing_at;
     const marketing = segments[0]?.marketing_carrier;
+    // Return-leg stops. On a true round-trip offer it's slices[1]; on a split
+    // offer the synthetic `chosen` only carries the outbound, so we use the
+    // inbound one-way's stops captured during the split.
+    const returnStops = usedSplit ? splitReturnStops : sliceStops(cheapest.slices?.[1]);
 
     // Duffel honors the request body's `currency` field as a *preference*,
     // not a guarantee. Some carriers (e.g., British Airways on transatlantic)
@@ -550,10 +612,12 @@ export async function fetchCheapestPrice(
       currency: finalCurrency,
       isRoundTrip: returnDate !== undefined,
       ...(usedSplit ? { isSplit: true } : {}),
-      deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate),
+      ...(stopsExceedFilter ? { stopsExceedFilter: true } : {}),
+      deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate, effectiveCap === 0),
       flightOfferId: cheapest.id,
       lastTicketingDate: cheapest.expires_at ?? null,
       outboundStops,
+      returnStops,
       outboundDurationMin,
       outboundDepartTime,
       carrier: marketing?.name ?? cheapest.owner?.name,

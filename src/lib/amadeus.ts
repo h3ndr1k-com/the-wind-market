@@ -169,6 +169,7 @@ export interface AmadeusOfferResult {
   currency: string;
   offerId: string;
   outboundStops: number;
+  returnStops?: number;
   outboundDurationMin?: number;
   outboundDepartTime?: string;
   carrier?: string;
@@ -307,6 +308,11 @@ export async function fetchAmadeusCheapestOffer(
   const outbound = cheapest.itineraries[0];
   const outboundSegments = outbound?.segments ?? [];
   const outboundStops = outboundSegments.length > 0 ? outboundSegments.length - 1 : 0;
+  // Return itinerary stops for round-trips (itineraries[1]). Amadeus returns
+  // one itinerary per direction; undefined for one-ways.
+  const returnSegments = cheapest.itineraries[1]?.segments ?? [];
+  const returnStops =
+    returnDate && returnSegments.length > 0 ? returnSegments.length - 1 : undefined;
   const carrierIata =
     outboundSegments[0]?.carrierCode ?? cheapest.validatingAirlineCodes?.[0];
   const carrier = carrierIata
@@ -318,6 +324,7 @@ export async function fetchAmadeusCheapestOffer(
     currency: cheapest.price.currency,
     offerId: cheapest.id,
     outboundStops,
+    returnStops,
     outboundDurationMin: parseISODurationToMinutes(outbound?.duration),
     outboundDepartTime: outboundSegments[0]?.departure.at,
     carrier,
