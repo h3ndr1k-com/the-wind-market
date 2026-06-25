@@ -5,7 +5,8 @@
   "scripts": {
     "predev": "npm run fix:icons --silent",
     "dev": "next dev --webpack",
-    "prebuild": "if [ -z \"$VERCEL\" ]; then npm run check:icons; fi",
+    "build:trending": "tsx scripts/build-trending-snapshot.mjs",
+    "prebuild": "npm run build:trending && if [ -z \"$VERCEL\" ]; then npm run check:icons; fi",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -63,6 +64,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
     "tailwindcss": "^4",
+    "tsx": "^4.22.4",
     "typescript": "^5",
     "vitest": "^4.1.4"
   }
