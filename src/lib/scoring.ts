@@ -5,7 +5,7 @@ import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { directionVerdict, directionMultiplier } from "@/lib/direction";
 import { regionForCountry } from "@/lib/regions";
 import type { Destination, RankedDestination } from "@/lib/destinations";
-import { hourFromTime } from "@/lib/utils";
+import { hourFromTime, haversineDistance, clamp, degreesToCardinal } from "@/lib/utils";
 
 export interface DayForecast {
   date: string; // "YYYY-MM-DD"
@@ -17,7 +17,6 @@ export interface DayForecast {
   dominantDirection: number;
   kiteableHours: number;
 }
-import { haversineDistance, clamp, degreesToCardinal } from "./utils";
 
 function scoreWindSpeed(avgKts: number, sportMode: SportMode = "kite"): number {
   // Effective wind accounts for gear that pushes riders past raw wind speed
