@@ -30,6 +30,13 @@ interface TrendingSpotsProps {
 // trending row — matches how most kite surfers think about "worth traveling
 // for." Adjust in lockstep with SPORT_CONFIG thresholds if that file changes.
 const MIN_TRENDING_WIND_KTS = 15;
+// Trending = genuinely strong wind only. A spot whose live wind has gone quiet
+// (e.g. a 1.8★ fortnight) isn't "trending", so it drops off the row entirely
+// rather than trailing the best spots. MIN_TRENDING_COUNT keeps the row from
+// emptying on a globally calm day — we'd rather show a few merely-good spots
+// than an empty rail.
+const MIN_TRENDING_STARS = 3.5;
+const MIN_TRENDING_COUNT = 6;
 
 // Onshore/offshore depends on which way the BEACH FACES, not on absolute
 // compass direction. SPOT_DIRECTIONS holds the shoreNormalDeg + usable arc
@@ -291,19 +298,27 @@ export function TrendingSpots({
   // so the set stays stable while prices stream in — only the order + stars
   // below react to price.
   const eligible = useMemo(() => {
-    return spots
+    // Pure wind-quality stars (price-independent — same as the row below). A
+    // spot can hit 15+ kts but still score low from bad direction or few
+    // kiteable hours, so we rank by the score, not raw speed.
+    const scored = spots
       .filter((r) => r.avgWindSpeedKts >= MIN_TRENDING_WIND_KTS)
-      // Wind-speed alone isn't enough — a spot can hit 15+ kts but still score
-      // 0★ from bad direction or low kiteable hours. Trending = good for a
-      // trip, so drop zero-star results entirely.
-      .filter(
-        (r) =>
-          calculateWindValueScore({
-            avgWindKts: r.avgWindSpeedKts,
-            rideableHoursPct: kiteableHoursPct(r.forecast, 12),
-            kiteableDaysPct: r.kiteableDaysPct,
-          }).stars > 0,
-      );
+      .map((r) => ({
+        r,
+        stars: calculateWindValueScore({
+          avgWindKts: r.avgWindSpeedKts,
+          rideableHoursPct: kiteableHoursPct(r.forecast, 12),
+          kiteableDaysPct: r.kiteableDaysPct,
+        }).stars,
+      }))
+      .filter((x) => x.stars > 0)
+      .sort((a, b) => b.stars - a.stars);
+    // Keep only genuinely strong wind; fall back to the top few so the row is
+    // never empty.
+    const strong = scored.filter((x) => x.stars >= MIN_TRENDING_STARS);
+    const kept =
+      strong.length >= MIN_TRENDING_COUNT ? strong : scored.slice(0, MIN_TRENDING_COUNT);
+    return kept.map((x) => x.r);
   }, [spots]);
 
   // Batch-price the candidate set: one L2 read → concurrency-capped fallback →
