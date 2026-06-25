@@ -30,7 +30,7 @@ function formatMonths(months: number[]): string {
   const sorted = [...months].sort((a, b) => a - b);
   if (isContiguous(sorted)) {
     const set = new Set(sorted);
-    let start = sorted[0];
+    const start = sorted[0];
     let prev = 12;
     while (set.has(prev) && prev !== start - 1) {
       const next = prev === 1 ? 12 : prev - 1;
