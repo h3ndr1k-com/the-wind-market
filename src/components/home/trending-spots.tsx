@@ -7,7 +7,6 @@ import Image from "next/image";
 import { RankedSpot, FlightPrice } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
 import { getSpotImage } from "@/lib/spot-images";
-import { buildSkyscannerUrl } from "@/lib/affiliate-links";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { StarRating } from "@/components/ui/star-rating";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
@@ -142,7 +141,6 @@ interface TrendingCardProps {
   price?: FlightPrice | null;
   // Skyscanner search URL, set by the parent only when there's no bookable
   // Duffel price — drives the fallback CTA. null when a price exists.
-  flightSearchUrl?: string | null;
   // When false (no origin resolved), the card hides the price chip entirely.
   pricingEnabled: boolean;
   // Other spots in the same destination cluster (e.g. Boca Grandi alongside
@@ -151,7 +149,7 @@ interface TrendingCardProps {
   siblings: string[];
 }
 
-function TrendingCard({ ranked, index, score, price, flightSearchUrl, pricingEnabled, siblings }: TrendingCardProps) {
+function TrendingCard({ ranked, index, score, price, pricingEnabled, siblings }: TrendingCardProps) {
   const skillLabel = getSkillLabel(ranked);
 
   // Average gust across the same forecast window as avgWindSpeedKts. We show
@@ -234,31 +232,14 @@ function TrendingCard({ ranked, index, score, price, flightSearchUrl, pricingEna
           </div>
         </div>
 
-        {pricingEnabled && (
+        {/* Flight cost only when we actually have one. No price (no bookable
+            Duffel inventory) → render nothing, no Skyscanner fallback. */}
+        {pricingEnabled && (price === undefined || price) && (
           <div className="mb-3">
             {price === undefined ? (
               <FlightPriceChip status="loading" size="sm" />
-            ) : price ? (
-              <FlightPriceChip status="price" price={price} size="sm" noLink />
-            ) : flightSearchUrl ? (
-              // No bookable Duffel price → Skyscanner search. A <button> (not an
-              // <a>) because the whole card is already a <Link> to the spot page
-              // and nested anchors are invalid; stopPropagation stops the card
-              // navigation from also firing on click.
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  window.open(flightSearchUrl, "_blank", "noopener,noreferrer");
-                }}
-                className="inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-0.5 text-xs font-medium text-primary hover:bg-surface-container-high transition-colors"
-              >
-                <span className="material-symbols-outlined text-[14px]">flight_takeoff</span>
-                Check Skyscanner →
-              </button>
             ) : (
-              <FlightPriceChip status="unavailable" size="sm" noLink />
+              <FlightPriceChip status="price" price={price} size="sm" noLink />
             )}
           </div>
         )}
@@ -356,34 +337,19 @@ export function TrendingSpots({
               }),
             )
           : undefined;
+        // PURE wind quality — flight price is shown separately (the chip),
+        // never folded into the star. Keeps the homepage rating identical to
+        // the spot page (the world's best-wind spots read 5.0), and the sort
+        // stays stable as prices stream in (no reorder flicker).
         const score = calculateWindValueScore({
           avgWindKts: r.avgWindSpeedKts,
           rideableHoursPct: kiteableHoursPct(r.forecast, 12),
           kiteableDaysPct: r.kiteableDaysPct,
-          estimatedFlightCost: price ? parseFloat(price.amount) : undefined,
         }).stars;
-        // null price = Duffel has no bookable offer → offer a Skyscanner search.
-        const flightSearchUrl =
-          pricingEnabled && price === null
-            ? buildSkyscannerUrl(
-                priceOrigin!,
-                r.spot.nearestAirport,
-                depart!,
-                returnDate,
-              )
-            : null;
-        return { ranked: r, price, score, flightSearchUrl };
+        return { ranked: r, price, score };
       })
-      // Spots with a real flight price lead; no-price spots trail. Their score
-      // is wind-only (no cost to blend in), so ranking them against priced
-      // spots is apples-to-oranges — otherwise a windy-but-unbookable spot
-      // (e.g. St. François) shows an inflated 5★ at the front of the row.
-      .sort((a, b) => {
-        const aPriced = a.price ? 1 : 0;
-        const bPriced = b.price ? 1 : 0;
-        if (aPriced !== bPriced) return bPriced - aPriced;
-        return b.score - a.score;
-      });
+      // Best wind in the world leads, regardless of flight price/availability.
+      .sort((a, b) => b.score - a.score);
 
     // Collapse to one card per destination cluster (destinationId — the same
     // grouping /deals uses, e.g. Aruba's Fisherman's Hut + Boca Grandi). The
@@ -406,17 +372,12 @@ export function TrendingSpots({
     return out;
   }, [eligible, prices, pricingEnabled, priceOrigin, depart, returnDate]);
 
-  // Hold the row until BOTH wind (the `loading` prop) and, when pricing is
-  // enabled, all flight prices have fully resolved. Uses `prices.size` (actual
-  // resolved count) instead of `pricesLoading` (pending > 0) to bridge the
-  // one-frame gap between pricing flipping on and the fetch effect incrementing
-  // pending — without it the bar disappears before prices are even requested.
-  const priceDone = !pricingEnabled || routes.length === 0 || prices.size >= routes.length;
-  const rawHold = loading || !priceDone;
-  const holdForData = useMinDuration(rawHold, 400);
-  const progressLabel = loading
-    ? "Finding live wind…"
-    : "Finding flight prices…";
+  // Render the row as soon as live wind is in — NEVER block on flight prices.
+  // Prices stream into each card's chip (loading → price → hidden) so the row
+  // isn't held hostage to the slowest of ~20 cold Duffel calls (the old 30s
+  // hang). The pure-wind sort above is price-independent, so cards don't
+  // reshuffle as prices arrive.
+  const holdForData = useMinDuration(loading, 400);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -474,28 +435,20 @@ export function TrendingSpots({
           // width and holds min-h-[340px] so the loader centers and the page
           // below doesn't jump when cards swap in.
           <div className="w-full min-h-[340px] flex items-center justify-center px-6">
-            <ProgressBar
-              value={(() => {
-                const total = 1 + (pricingEnabled ? 1 : 0);
-                const done = (loading ? 0 : 1) + (priceDone && pricingEnabled ? 1 : 0);
-                return done / total;
-              })()}
-              label={progressLabel}
-            />
+            <ProgressBar value={0.6} label="Finding live wind…" />
           </div>
         ) : ranked.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
             No spots at 15+ kts right now. Check back in a few hours.
           </div>
         ) : (
-          ranked.map(({ ranked: r, price, score, flightSearchUrl, siblings }, i) => (
+          ranked.map(({ ranked: r, price, score, siblings }, i) => (
             <TrendingCard
               key={r.spot.destinationId ?? r.spot.id}
               ranked={r}
               index={i}
               score={score}
               price={price}
-              flightSearchUrl={flightSearchUrl}
               pricingEnabled={pricingEnabled}
               siblings={siblings}
             />
