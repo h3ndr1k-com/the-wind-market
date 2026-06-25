@@ -1,0 +1,62 @@
+import { describe, it, expect } from "vitest";
+import { buildSkyscannerUrl, sliceStops } from "./flight-api";
+
+describe("buildSkyscannerUrl", () => {
+  it("builds a round-trip path without a nonstop flag by default", () => {
+    const url = buildSkyscannerUrl("YUL", "SVD", "2026-09-01", "2026-09-08");
+    expect(url).toBe(
+      "https://www.skyscanner.net/transport/flights/yul/svd/260901/260908/",
+    );
+    expect(url).not.toContain("preferdirects");
+  });
+
+  it("builds a one-way path without a nonstop flag", () => {
+    const url = buildSkyscannerUrl("YUL", "SVD", "2026-09-01", undefined);
+    expect(url).toBe(
+      "https://www.skyscanner.net/transport/flights/yul/svd/260901/",
+    );
+    expect(url).not.toContain("preferdirects");
+  });
+
+  it("appends ?preferdirects=true on a round-trip when nonstopOnly is set", () => {
+    const url = buildSkyscannerUrl("YUL", "SVD", "2026-09-01", "2026-09-08", true);
+    expect(url).toBe(
+      "https://www.skyscanner.net/transport/flights/yul/svd/260901/260908/?preferdirects=true",
+    );
+  });
+
+  it("appends ?preferdirects=true on a one-way when nonstopOnly is set", () => {
+    const url = buildSkyscannerUrl("YUL", "SVD", "2026-09-01", undefined, true);
+    expect(url).toBe(
+      "https://www.skyscanner.net/transport/flights/yul/svd/260901/?preferdirects=true",
+    );
+  });
+
+  it("does not append the flag when nonstopOnly is false", () => {
+    const url = buildSkyscannerUrl("YUL", "SVD", "2026-09-01", "2026-09-08", false);
+    expect(url).not.toContain("preferdirects");
+  });
+});
+
+describe("sliceStops", () => {
+  it("returns undefined for an undefined slice", () => {
+    expect(sliceStops(undefined)).toBeUndefined();
+  });
+
+  it("returns undefined for a slice with no segments", () => {
+    expect(sliceStops({})).toBeUndefined();
+    expect(sliceStops({ segments: [] })).toBeUndefined();
+  });
+
+  it("counts a nonstop (1 segment) as 0 stops", () => {
+    expect(sliceStops({ segments: [{}] })).toBe(0);
+  });
+
+  it("counts a 2-segment slice as 1 stop", () => {
+    expect(sliceStops({ segments: [{}, {}] })).toBe(1);
+  });
+
+  it("counts a 3-segment slice as 2 stops", () => {
+    expect(sliceStops({ segments: [{}, {}, {}] })).toBe(2);
+  });
+});
