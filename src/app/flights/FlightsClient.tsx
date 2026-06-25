@@ -46,6 +46,9 @@ export function FlightsClient() {
   const depart = searchParams.get("depart") || "";
   const returnDate = searchParams.get("return") || "";
   const spotId = searchParams.get("spot") || "";
+  const maxStops = searchParams.get("max_stops")
+    ? Number(searchParams.get("max_stops"))
+    : null;
 
   const spot = useMemo(
     () => (spotId ? KITE_SPOTS.find((s) => s.id === spotId) : undefined),
@@ -57,14 +60,22 @@ export function FlightsClient() {
     destination,
     depart: depart || null,
     returnDate: returnDate || null,
+    maxStops,
   });
 
   const totalAmount = price ? Math.round(parseFloat(price.amount)) : null;
-  const stopsLabel =
+  const stopWord = (n: number) => `${n} stop${n === 1 ? "" : "s"}`;
+  const outboundStopsLabel =
     price?.outboundStops === 0
       ? "Nonstop"
       : price?.outboundStops != null
-        ? `${price.outboundStops} stop${price.outboundStops === 1 ? "" : "s"}`
+        ? stopWord(price.outboundStops)
+        : null;
+  const returnStopsLabel =
+    price?.returnStops === 0
+      ? "Nonstop"
+      : price?.returnStops != null
+        ? stopWord(price.returnStops)
         : null;
   const durationLabel = formatDuration(price?.outboundDurationMin);
   const departTime = formatTime(price?.outboundDepartTime);
@@ -237,7 +248,7 @@ export function FlightsClient() {
                             price.outboundStops === 0 ? "text-primary" : "text-on-surface"
                           }`}
                         >
-                          {stopsLabel ?? "—"}
+                          {outboundStopsLabel ?? "—"}
                         </span>
                       </div>
                       <div>
@@ -259,19 +270,40 @@ export function FlightsClient() {
                     </div>
                   </div>
 
-                  {/* Return placeholder — Duffel's offer doesn't expose the
-                      return slice in the same shape we extract; we show the
-                      date so the user has full trip context. */}
+                  {/* Return leg — we now capture the inbound slice's stops (RT
+                      offer slices[1], or the split-fallback inbound one-way).
+                      Carrier/timing are still finalized at booking. */}
                   {price.isRoundTrip && returnDayLabel && (
                     <div className="border-t border-white/15 pt-5">
                       <span className="text-xs uppercase tracking-widest font-bold text-on-surface-variant block mb-3">
                         Return · {returnDayLabel}
                       </span>
+                      <div className="grid grid-cols-3 gap-4 mb-3">
+                        <div>
+                          <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
+                            Stops
+                          </span>
+                          <span
+                            className={`text-lg font-bold ${
+                              price.returnStops === 0 ? "text-primary" : "text-on-surface"
+                            }`}
+                          >
+                            {returnStopsLabel ?? "—"}
+                          </span>
+                        </div>
+                      </div>
                       <p className="text-sm text-on-surface">
                         Round-trip price includes the return leg. Carrier and
                         timing finalized at booking.
                       </p>
                     </div>
+                  )}
+
+                  {price.stopsExceedFilter && (
+                    <p className="text-xs text-on-surface-variant/70 italic mt-3">
+                      No nonstop fare available for this route — showing the
+                      cheapest with the fewest stops.
+                    </p>
                   )}
                 </div>
               </div>
