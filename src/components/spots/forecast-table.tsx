@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { HourlyWind } from "@/types";
 import { recommendKiteSize } from "@/lib/scoring";
+import { hourFromTime } from "@/lib/utils";
 import { SportMode } from "@/components/providers/sport-mode-provider";
 import { SPORT_CONFIG } from "@/lib/sport-config";
 import {
@@ -113,7 +114,7 @@ export function ForecastTable({ hourly, sportMode = "kite", hideEnvRows = false 
       // Map hours to 3h intervals
       const hourMap = new Map<number, HourlyWind>();
       for (const h of allHours) {
-        const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+        const hour = hourFromTime(h.time);
         hourMap.set(hour, h);
       }
 

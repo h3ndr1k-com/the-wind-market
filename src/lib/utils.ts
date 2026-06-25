@@ -56,6 +56,10 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+export function hourFromTime(time: string): number {
+  return parseInt(time.split("T")[1]?.split(":")[0], 10);
+}
+
 export interface Airport {
   code: string;
   city: string;

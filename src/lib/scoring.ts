@@ -5,6 +5,7 @@ import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { directionVerdict, directionMultiplier } from "@/lib/direction";
 import { regionForCountry } from "@/lib/regions";
 import type { Destination, RankedDestination } from "@/lib/destinations";
+import { hourFromTime } from "@/lib/utils";
 
 export interface DayForecast {
   date: string; // "YYYY-MM-DD"
@@ -130,14 +131,14 @@ function filterDaytimeHours(hourly: HourlyWind[], targetDate: Date | null): Hour
     const horizonMs = 16 * 24 * 60 * 60 * 1000;
     if (targetDate.getTime() - now.getTime() > horizonMs) {
       return hourly.filter((h) => {
-        const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+        const hour = hourFromTime(h.time);
         return hour >= 8 && hour <= 18;
       });
     }
 
     const dateStr = targetDate.toISOString().split("T")[0];
     return hourly.filter((h) => {
-      const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+      const hour = hourFromTime(h.time);
       return h.time.startsWith(dateStr) && hour >= 8 && hour <= 18;
     });
   }
@@ -146,7 +147,7 @@ function filterDaytimeHours(hourly: HourlyWind[], targetDate: Date | null): Hour
   // so we slice by position (Open-Meteo returns today 00:00 onward) and filter
   // by the local hour parsed from the string.
   return hourly.slice(0, 72).filter((h) => {
-    const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+    const hour = hourFromTime(h.time);
     return hour >= 8 && hour <= 18;
   });
 }
@@ -164,7 +165,7 @@ export function groupForecastByDay(hourly: HourlyWind[], sportMode: SportMode = 
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, all]) => {
       const daytime = all.filter((h) => {
-        const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+        const hour = hourFromTime(h.time);
         return hour >= 8 && hour <= 18;
       });
       const source = daytime.length > 0 ? daytime : all;
@@ -1055,7 +1056,7 @@ export function findBestWindow(
 
   // Filter to daytime hours only (8-18)
   const daytime = hourly.filter((h) => {
-    const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+    const hour = hourFromTime(h.time);
     return hour >= 8 && hour <= 18;
   });
 
@@ -1093,8 +1094,8 @@ export function findBestWindow(
   const directions = window.map((h) => h.windDirectionDeg);
   const avgWind = speeds.reduce((a, b) => a + b, 0) / speeds.length;
   const dir = dominantDirection(directions);
-  const startHour = parseInt(window[0].time.split("T")[1].split(":")[0], 10);
-  const endHour = parseInt(window[window.length - 1].time.split("T")[1].split(":")[0], 10) + 1;
+  const startHour = hourFromTime(window[0].time);
+  const endHour = hourFromTime(window[window.length - 1].time) + 1;
 
   const dateStr = window[0].time.split("T")[0];
   const date = new Date(dateStr + "T12:00:00Z");
@@ -1133,7 +1134,7 @@ export function kiteableHoursPct(
 ): number {
   if (forecast.length === 0) return 0;
   const daytime = forecast.filter((h) => {
-    const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+    const hour = hourFromTime(h.time);
     return hour >= 8 && hour <= 18;
   });
   if (daytime.length === 0) return 0;

@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { bracketForKiteSizeM, bracketForWind, distributeByBracket } from "@/lib/wind-color";
 import { KiteIcon, WingIcon, WindsurfIcon } from "@/components/ui/icons";
 import { recommend, type Skill } from "@/lib/sizing-tables";
+import { hourFromTime } from "@/lib/utils";
 
 function GearIconForSport({ sport, className }: { sport: SportMode; className?: string }) {
   if (sport === "wing") return <WingIcon className={className} />;
@@ -156,7 +157,7 @@ function buildKiteCoverage(
   kites: KiteWithSize[],
 ): { coverage: KiteCoverage[]; daytimeHours: number; rideableHours: number } {
   const daytime = hourly.filter((h) => {
-    const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+    const hour = hourFromTime(h.time);
     return hour >= 8 && hour <= 18;
   });
 
@@ -314,7 +315,7 @@ export function QuiverRecommendation({
   // the section.
   const distribution = useMemo(() => {
     const daytime = distributionHourly.filter((h) => {
-      const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+      const hour = hourFromTime(h.time);
       return hour >= 8 && hour <= 18;
     });
     return distributeByBracket(daytime.map((h) => h.windSpeedKts));
@@ -509,7 +510,7 @@ function NoKitesFallback({
   skill: Skill;
 }) {
   const daytime = hourly.filter((h) => {
-    const hour = parseInt(h.time.split("T")[1].split(":")[0], 10);
+    const hour = hourFromTime(h.time);
     return hour >= 8 && hour <= 18;
   });
   const rideable = daytime.filter(
