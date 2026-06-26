@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   groupForecastByDay, isDayKiteable, MIN_KITEABLE_HOURS,
   prefilterByMonth, monthsInRange, rankSpotsByClimatology,
-  calculateWindDealScore,
+  calculateWindDealScore, flightValueStars,
 } from "./scoring";
 import { HourlyWind, KiteSpot } from "@/types";
 
@@ -240,5 +240,40 @@ describe("calculateWindDealScore", () => {
     const atCap = calculateWindDealScore({ ridePct: 50, flightCost: 500, discountPct: 40 });
     // Discounts beyond DEAL_DISCOUNT_CAP (40%) clamp to the same multiplier.
     expect(capped.sortValue).toBe(atCap.sortValue);
+  });
+});
+
+describe("flightValueStars", () => {
+  const SAMPLES = 3; // at/above MIN_SAMPLES_FOR_VALUE → trusted median path
+
+  it("scores a standard (at-median) price 3.5", () => {
+    expect(flightValueStars(1000, 1000, SAMPLES)).toBeCloseTo(3.5, 5);
+  });
+
+  it("scores a low price (≤½ median) 5", () => {
+    expect(flightValueStars(500, 1000, SAMPLES)).toBe(5);
+    expect(flightValueStars(200, 1000, SAMPLES)).toBe(5);
+  });
+
+  it("scores a double (overpriced) price 1", () => {
+    expect(flightValueStars(2000, 1000, SAMPLES)).toBeCloseTo(1, 5);
+    expect(flightValueStars(3000, 1000, SAMPLES)).toBe(1);
+  });
+
+  it("interpolates linearly between the anchors", () => {
+    expect(flightValueStars(750, 1000, SAMPLES)).toBeCloseTo(4.25, 5);  // ratio 0.75
+    expect(flightValueStars(1500, 1000, SAMPLES)).toBeCloseTo(2.25, 5); // ratio 1.5
+  });
+
+  it("falls back to absolute price bands without a trusted median", () => {
+    expect(flightValueStars(150, null, 0)).toBe(5);   // cheap absolute
+    expect(flightValueStars(1000, null, 0)).toBe(1);  // expensive absolute
+    // Below the sample floor the median is ignored → absolute fallback.
+    expect(flightValueStars(1000, 1000, 2)).toBe(1);
+  });
+
+  it("returns 0 for a missing/invalid price", () => {
+    expect(flightValueStars(0, 1000, SAMPLES)).toBe(0);
+    expect(flightValueStars(-5, 1000, SAMPLES)).toBe(0);
   });
 });

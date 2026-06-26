@@ -18,6 +18,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCachedPricesBatch, type RouteKey } from "@/lib/flight-cache";
 import { convertFlightPrice } from "@/lib/fx-rates";
+import { dealInfoFor } from "@/lib/flight-price-history";
 import type { FlightPrice } from "@/types";
 
 const RouteSchema = z.object({
@@ -86,6 +87,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // Build the response keyed by the client's compact routeKey form, converting
   // each cached USD price into the requested display currency at the boundary.
   // null = miss → client falls back to the per-route /api/flights/price endpoint.
+  // Deal info (median90d/sampleCount/isDeal/discountPct) is computed here too so
+  // the $-value icons + deal border render identically to the per-route path —
+  // without it, L2-cache-hit cards lost the median and mis-rendered the tier.
   const entries = await Promise.all(
     routes.map(async (r): Promise<[string, FlightPrice | null]> => {
       const cacheKey = [
@@ -95,7 +99,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         r.returnDate ?? "OW",
       ].join("|");
       const usd = hits.get(cacheKey);
-      const value = usd ? await convertFlightPrice(usd, currency) : null;
+      if (!usd) return [clientRouteKey(r), null];
+      const deal = await dealInfoFor(r.origin, r.destination, parseFloat(usd.amount));
+      const display = await convertFlightPrice(
+        { ...usd, median90d: deal.median90d ?? undefined },
+        currency,
+      );
+      const value: FlightPrice = {
+        ...display,
+        median90d: display.median90d ?? null,
+        sampleCount: deal.sampleCount,
+        isDeal: deal.isDeal,
+        discountPct: deal.discountPct,
+      };
       return [clientRouteKey(r), value];
     }),
   );

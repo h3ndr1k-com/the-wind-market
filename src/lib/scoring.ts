@@ -1199,6 +1199,39 @@ function priceToFlightValueStars(cost: number): number {
   return 1;
 }
 
+// Mirrors MIN_SAMPLES_FOR_DEAL in flight-price-history.ts. Duplicated, not
+// imported: that module is server-only (Supabase client), and this runs in the
+// deals-card client bundle.
+const MIN_SAMPLES_FOR_VALUE = 3;
+
+/**
+ * Flight-value rating (0–5) for the $-icons on the deals cards. More filled =
+ * better value. Median-relative when the route has a trusted 90-day median:
+ *   price ≤ ½ median ("low")      → 5
+ *   price = median ("standard")   → 3.5
+ *   price = 2× median ("double")  → 1
+ * Linear between the anchors, clamped 1–5. Falls back to absolute price bands
+ * when there's no trusted median yet (cold routes in the history-bootstrap
+ * period) so every priced card still shows a value.
+ */
+export function flightValueStars(
+  amount: number,
+  median: number | null,
+  sampleCount: number,
+): number {
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  const trusted =
+    median != null && median > 0 && sampleCount >= MIN_SAMPLES_FOR_VALUE;
+  if (!trusted) return clamp(priceToFlightValueStars(amount), 0, 5);
+  const ratio = amount / median;
+  let stars: number;
+  if (ratio <= 0.5) stars = 5;
+  else if (ratio <= 1) stars = 5 - ((ratio - 0.5) / 0.5) * 1.5;   // 5 → 3.5
+  else if (ratio <= 2) stars = 3.5 - ((ratio - 1) / 1) * 2.5;     // 3.5 → 1
+  else stars = 1;
+  return clamp(stars, 0, 5);
+}
+
 /**
  * Computes the Wind Value Score. When flight cost is unknown (common — prices
  * are fetched per-card, often after first paint), the score falls back to wind

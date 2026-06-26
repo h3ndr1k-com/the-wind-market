@@ -152,3 +152,37 @@ export function isDeal(
   if (!Number.isFinite(amount) || amount <= 0) return false;
   return amount <= MEDIAN_DEAL_THRESHOLD * median;
 }
+
+export interface DealInfo {
+  median90d: number | null;
+  sampleCount: number;
+  isDeal: boolean;
+  discountPct: number;
+}
+
+// Rolling-median lookup + deal classification for one route at a given price.
+// Canonical helper shared by the single-route and batch price endpoints so the
+// $-value icons and deal border are computed identically on both paths. Never
+// throws — a median lookup failure must not fail the price response.
+export async function dealInfoFor(
+  origin: string,
+  destination: string,
+  amount: number,
+): Promise<DealInfo> {
+  try {
+    const { median, sampleCount } = await getRollingMedian(origin, destination, 90);
+    const flagged = isDeal(amount, median, sampleCount);
+    // Only emit a discount once the route has enough history to trust its
+    // median. Below the floor the median is a 1–2-point guess, so a "discount"
+    // is noise. Clamped to >= 0 so a price at/above typical reads as 0.
+    const hasTrustedMedian =
+      median != null && median > 0 && sampleCount >= MIN_SAMPLES_FOR_DEAL;
+    const discountPct =
+      hasTrustedMedian && amount > 0
+        ? Math.max(0, Math.round(((median - amount) / median) * 100))
+        : 0;
+    return { median90d: median, sampleCount, isDeal: flagged, discountPct };
+  } catch {
+    return { median90d: null, sampleCount: 0, isDeal: false, discountPct: 0 };
+  }
+}
