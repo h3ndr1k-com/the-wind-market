@@ -5,6 +5,10 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { KiteSpot, RankedSpot } from "@/types";
 import { rankSpotsForWindow, rankSpotsByClimatology } from "@/lib/scoring";
+import {
+  trendingEntriesToRankedSpots,
+  type TrendingEntry,
+} from "@/lib/trending-snapshot";
 import { findNearestAirport } from "@/lib/utils";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
@@ -34,6 +38,11 @@ const ClimatologyExplorer = dynamic(
 
 interface HomeClientProps {
   spots: KiteSpot[];
+  // Weekly precomputed Trending cards for the server's current month. Seeds the
+  // Phase-1 row so it's identical to the SSR fallback — instant, no progress
+  // bar, no Date-derived divergence. Live wind (Phase 2) refines it in place.
+  initialTrending: TrendingEntry[];
+  initialMonth: number; // 1-12, the month initialTrending was computed for
 }
 
 // TrendingSpots renders the top 20. Fetching 50 wasted ~1.2s on cold cache
@@ -41,8 +50,8 @@ interface HomeClientProps {
 // horizontally-scrolled row.
 const TOP_N_LIVE = 20;
 
-export function HomeClient({ spots }: HomeClientProps) {
-  const { location, error: geoError, requestLocation } = useGeolocation();
+export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientProps) {
+  const { location, requestLocation } = useGeolocation();
   const { sportMode } = useSportMode();
   const { origin, setOrigin } = useOriginAirport();
   const searchParams = useSearchParams();
@@ -106,49 +115,51 @@ export function HomeClient({ spots }: HomeClientProps) {
 
   const { forecasts, error } = useWindData(topIds);
 
+  // Phase-1 seed from the weekly precomputed snapshot. Deterministic (no
+  // Date/random/geo) so it's byte-identical to the SSR fallback's seeded row —
+  // no hydration mismatch. Keyed on initialMonth (the server's current month),
+  // NOT the client's today+30 targetMonth, so the seed matches what the server
+  // already painted. Falls back to synthetic-from-climatology when the snapshot
+  // has no entries for this month (cold start with no committed JSON).
+  const seededSpots = useMemo<RankedSpot[]>(() => {
+    const seeded = trendingEntriesToRankedSpots(initialTrending);
+    if (seeded.length > 0) return seeded;
+    const idx = initialMonth - 1;
+    return climatologyRanked.slice(0, TOP_N_LIVE).map((spot) => ({
+      spot,
+      windScore: spot.kiteableHoursByMonth?.[idx] ?? 0,
+      proximityScore: 0,
+      compositeScore: spot.kiteableHoursByMonth?.[idx] ?? 0,
+      avgWindSpeedKts: spot.meanWindKtsByMonth?.[idx] ?? 0,
+      peakWindSpeedKts: (spot.meanWindKtsByMonth?.[idx] ?? 0) * 1.35,
+      dominantDirection: 225,
+      forecast: [],
+    }));
+  }, [initialTrending, initialMonth, climatologyRanked]);
+
   // RankedSpot[] that TrendingSpots consumes (wind-wrapped shape).
-  // Empty until live forecasts arrive (skeleton renders).
-  // Uses rankSpotsForWindow over a 14-day horizon (Open-Meteo's full window)
   // Two-phase ranked list:
-  //   Phase 1 (instant): synthetic RankedSpots built from meanWindKtsByMonth
-  //     so TrendingSpots renders immediately without waiting for the network.
-  //     calculateWindValueScore falls back to windSpeedToStars when
-  //     kiteableDaysPct is undefined, so the stars are reasonable estimates.
-  //   Phase 2 (live): once /api/wind resolves, rankSpotsForWindow replaces
-  //     the estimates with real kiteableDaysPct / forecast data.
+  //   Phase 1 (instant): the precomputed snapshot seed (above) — renders
+  //     immediately, identical to the SSR HTML, no network wait.
+  //   Phase 2 (live): once /api/wind resolves, rankSpotsForWindow replaces the
+  //     seed with real kiteableDaysPct / forecast data in place.
   const rankedSpots = useMemo<RankedSpot[]>(() => {
-    const idx = targetMonth - 1;
-    if (!forecasts) {
-      // Phase 1 — climatology estimates, no API call needed.
-      return climatologyRanked.slice(0, TOP_N_LIVE).map((spot) => ({
-        spot,
-        windScore: spot.kiteableHoursByMonth?.[idx] ?? 0,
-        proximityScore: 0,
-        compositeScore: spot.kiteableHoursByMonth?.[idx] ?? 0,
-        avgWindSpeedKts: spot.meanWindKtsByMonth?.[idx] ?? 0,
-        peakWindSpeedKts: (spot.meanWindKtsByMonth?.[idx] ?? 0) * 1.35,
-        dominantDirection: 225,
-        forecast: [],
-      }));
-    }
+    if (!forecasts) return seededSpots;
     // Phase 2 — live forecast. kiteableDaysPct + real wind scores.
     const top = climatologyRanked.slice(0, TOP_N_LIVE);
     const now = new Date();
     const end = new Date(now);
     end.setDate(end.getDate() + 14);
     return rankSpotsForWindow(top, forecasts, now, end, location, 15, sportMode);
-  }, [climatologyRanked, forecasts, location, sportMode, targetMonth]);
+  }, [climatologyRanked, forecasts, location, sportMode, seededSpots]);
 
   const trendingSpots = rankedSpots.slice(0, 20);
 
-  // Hold the Trending row on its skeleton until the data that determines the
-  // final card order is settled — live wind in, AND the priced origin resolved.
-  // attemptingGeo = "no explicit origin and the geo prompt is still pending"
-  // (not yet granted, denied, or errored). Holding through it prevents a
-  // wind-only flash that would snap back to the skeleton when geolocation lands
-  // and prices start loading. TrendingSpots ANDs in its own price-loading wait.
-  const attemptingGeo = !origin && !location && !geoError;
-  const trendingLoading = !forecasts || attemptingGeo;
+  // Only show the loader on a TRUE cold start — no live wind AND no snapshot
+  // seed to render. With a seed present the row paints its cards immediately
+  // (matching the SSR HTML) and live wind refines them in place; no progress
+  // bar, no full-row block. TrendingSpots handles its own per-card price wait.
+  const trendingLoading = !forecasts && trendingSpots.length === 0;
 
   return (
     <PriceRegistryProvider>

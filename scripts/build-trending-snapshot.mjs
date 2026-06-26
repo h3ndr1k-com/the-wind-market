@@ -1,0 +1,133 @@
+// Generates src/lib/trending-snapshot.json: a weekly-precomputed snapshot of
+// the world's top spots by wind for each calendar month, so the homepage
+// "Trending Spots" row can be SSR-rendered into the initial HTML instead of
+// waiting on a client-side live-wind fetch.
+//
+// Run via:  npx tsx scripts/build-trending-snapshot.mjs   (or npm run build:trending)
+//
+// The snapshot stars are computed with the EXACT climatology branch the spot
+// detail page uses (spot-detail.tsx ~L438) so a spot reads the same rating on
+// the home row and on its own page — consistency is load-bearing.
+//
+// This runs at build time in Node, so Date.now()/new Date() are fine here.
+
+import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+import { KITE_SPOTS } from "../src/lib/spots-data.ts";
+import {
+  rankSpotsByClimatology,
+  calculateWindValueScore,
+  isClimatologyKiteable,
+} from "../src/lib/scoring.ts";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const OUT = resolve(__dirname, "../src/lib/trending-snapshot.json");
+
+const VERSION = 1;
+
+// Mirror the trending row's quality floor (trending-spots.tsx). A month keeps
+// the top spots whose stars clear MIN_TRENDING_STARS; we cap the list so the
+// JSON stays small and the SSR'd row is just the headline cards.
+const MIN_TRENDING_STARS = 3.5;
+const KEEP_PER_MONTH = 15;
+
+// Representative monthly mean wind for a spot. Logged mean where present
+// (~77/416 spots), else inferred from kiteable-hours/day. This mirrors
+// estimatedMeanKts() in spot-detail.tsx so the seeded card's kts and stars
+// match what the detail page would synthesize for the same month.
+function meanKtsFor(spot, monthIdx) {
+  const m = spot.meanWindKtsByMonth?.[monthIdx];
+  if (m != null && Number.isFinite(m)) return m;
+  const k = spot.kiteableHoursByMonth?.[monthIdx];
+  if (k != null && Number.isFinite(k)) {
+    return Math.round(10 + Math.min(11, Math.max(0, k)) * 0.9);
+  }
+  return null;
+}
+
+// EXACT climatology star formula from spot-detail.tsx (~L438-445): the month's
+// kiteable hours/day → ride %, mean wind → strength, fed through the same
+// calculateWindValueScore the whole app speaks in. No flight cost in the
+// snapshot (pure wind), so the star is pure wind quality.
+function climatologyStars(spot, monthIdx) {
+  const hoursPerDay = spot.kiteableHoursByMonth?.[monthIdx];
+  if (hoursPerDay == null || !Number.isFinite(hoursPerDay)) return null;
+  const climRidePct = Math.min(100, (hoursPerDay / 10) * 100);
+  const avgWindKts = meanKtsFor(spot, monthIdx);
+  if (avgWindKts == null) return null;
+  const { stars } = calculateWindValueScore({
+    avgWindKts,
+    rideableHoursPct: climRidePct,
+    kiteableDaysPct: climRidePct,
+  });
+  return { stars, hoursPerDay, meanWindKts: avgWindKts };
+}
+
+function buildMonth(month) {
+  const monthIdx = month - 1;
+  // Same climatology ranking the homepage uses for its candidate pool.
+  const ranked = rankSpotsByClimatology(KITE_SPOTS, month, "kite");
+
+  // Collapse by destinationId (one headline spot + sibling names) — the SAME
+  // grouping trending-spots.tsx does. The best-scoring spot is the headline;
+  // the rest of the cluster ride along as siblingNames.
+  const byDest = new Map();
+  const out = [];
+  for (const spot of ranked) {
+    // Same gate the home explorer + /deals use: in-season (bestMonths) AND
+    // plausible climatology (drops corrupt cells like 21h/day kiteable). Without
+    // this the snapshot would surface a spot in a month it isn't in season for,
+    // or with a physically-impossible hours value.
+    if (!isClimatologyKiteable(spot, monthIdx)) continue;
+
+    const scored = climatologyStars(spot, monthIdx);
+    if (!scored) continue;
+    if (scored.stars < MIN_TRENDING_STARS) continue;
+
+    const key = spot.destinationId ?? spot.id;
+    const at = byDest.get(key);
+    if (at === undefined) {
+      byDest.set(key, out.length);
+      out.push({
+        destinationId: key,
+        headlineSpotId: spot.id,
+        name: spot.name,
+        country: spot.country,
+        nearestAirport: spot.nearestAirport,
+        siblingNames: [],
+        windValueStars: Math.round(scored.stars * 10) / 10,
+        kiteableHoursPerDay: Math.round(scored.hoursPerDay * 100) / 100,
+        meanWindKts: Math.round(scored.meanWindKts * 10) / 10,
+      });
+    } else {
+      out[at].siblingNames.push(spot.name);
+    }
+  }
+
+  // rankSpotsByClimatology already sorts the pool by hours/day, but collapsing
+  // can reorder slightly — sort the headline cards by stars descending so the
+  // row reads best-first, matching the trending row's sort.
+  out.sort((a, b) => b.windValueStars - a.windValueStars);
+  return out.slice(0, KEEP_PER_MONTH);
+}
+
+const byMonth = {};
+for (let m = 1; m <= 12; m++) {
+  byMonth[String(m)] = buildMonth(m);
+}
+
+const snapshot = {
+  generatedAt: new Date().toISOString(),
+  version: VERSION,
+  byMonth,
+};
+
+writeFileSync(OUT, JSON.stringify(snapshot, null, 2) + "\n");
+
+const counts = Object.entries(byMonth)
+  .map(([m, e]) => `${m}:${e.length}`)
+  .join(" ");
+console.log(`[build-trending-snapshot] wrote ${OUT}`);
+console.log(`[build-trending-snapshot] entries per month → ${counts}`);

@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getAllSpots } from "@/lib/spots-db";
+import { getTrendingForMonth, type TrendingEntry } from "@/lib/trending-snapshot";
+import { TrendingSeedRow } from "@/components/home/trending-seed-row";
 import { HomeClient } from "./HomeClient";
 
 // Spot data is static (in-memory KITE_SPOTS), so the home shell can be
@@ -14,10 +16,14 @@ export const metadata: Metadata = {
 };
 
 // Skeleton paints layout chrome while HomeClient hydrates + the wind data
-// resolves. Prior code had a bare <Suspense> with no fallback — the whole
-// page stayed blank until hydration completed because useSearchParams
-// suspends until then.
-function HomeSkeleton() {
+// resolves. HomeClient suspends on its client-only hooks (useSearchParams via
+// useOriginAirport) during static prerender, so THIS fallback is what's in the
+// initial HTML — which is why the Trending row is seeded HERE from the weekly
+// precomputed snapshot (via TrendingSeedRow, a hook-free presentational variant
+// that won't trip the useSearchParams prerender bailout). The row is real cards
+// (not a progress bar) on first paint; once HomeClient hydrates (seeded with the
+// same snapshot) it takes over and live wind refines the ratings in place.
+function HomeSkeleton({ initialTrending }: { initialTrending: TrendingEntry[] }) {
   return (
     <main className="pt-24 pb-32">
       {/* Static tagline — rendered in the server HTML so it's present and
@@ -34,27 +40,44 @@ function HomeSkeleton() {
           </div>
         </div>
       </section>
-      <div className="px-6 md:px-12 mb-24">
-        <div className="h-3 w-32 bg-surface-container/40 rounded animate-pulse mb-2" />
-        <div className="h-8 w-48 bg-surface-container/50 rounded animate-pulse mb-6" />
-        <div className="flex gap-6 overflow-hidden">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="min-w-[280px] md:min-w-[320px] h-72 bg-surface-container/40 rounded-2xl animate-pulse"
-            />
-          ))}
+      {/* Instant Trending row from the precomputed snapshot. Renders real cards
+          (no progress bar). No origin yet → no flight pricing (chips appear once
+          HomeClient resolves origin + dates). Falls back to a pulse skeleton
+          only when the snapshot has no entries for this month. */}
+      {initialTrending.length > 0 ? (
+        <TrendingSeedRow entries={initialTrending} />
+      ) : (
+        <div className="px-6 md:px-12 mb-24">
+          <div className="h-3 w-32 bg-surface-container/40 rounded animate-pulse mb-2" />
+          <div className="h-8 w-48 bg-surface-container/50 rounded animate-pulse mb-6" />
+          <div className="flex gap-6 overflow-hidden">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="min-w-[280px] md:min-w-[320px] h-72 bg-surface-container/40 rounded-2xl animate-pulse"
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </main>
   );
 }
 
 export default async function HomePage() {
   const spots = await getAllSpots();
+  // Current calendar month drives the snapshot slice. Computed once on the
+  // server and passed to HomeClient so its Phase-1 seed uses the SAME month —
+  // no Date-derived divergence between the SSR fallback and the hydrated client.
+  const currentMonth = new Date().getMonth() + 1;
+  const initialTrending = getTrendingForMonth(currentMonth);
   return (
-    <Suspense fallback={<HomeSkeleton />}>
-      <HomeClient spots={spots} />
+    <Suspense fallback={<HomeSkeleton initialTrending={initialTrending} />}>
+      <HomeClient
+        spots={spots}
+        initialTrending={initialTrending}
+        initialMonth={currentMonth}
+      />
     </Suspense>
   );
 }
