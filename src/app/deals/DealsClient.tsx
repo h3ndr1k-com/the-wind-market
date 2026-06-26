@@ -1745,25 +1745,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
               {departStr && returnStr ? (
                 <p className="text-on-surface-variant text-base md:text-lg mb-2">
                   {formatDisplayDate(departStr)} — {formatDisplayDate(returnStr)}
-                  <span className="text-outline ml-2">
+                  <span className="text-white ml-2">
                     · {tripDays} {tripDays === 1 ? "night" : "nights"}
                   </span>
                 </p>
               ) : null}
-
-              <p className="text-[10px] uppercase tracking-widest font-bold text-on-surface mb-7">
-                {loading
-                  ? "Loading…"
-                  : isSingleSpotFlex && singleSpotForFlex
-                    ? `${sortedSingleSpotOptions.length} date options for ${singleSpotForFlex.name} · next ${FLEX_HORIZON_MONTHS} months`
-                    : isFlexMode
-                      ? monthFilterLabel
-                        ? `${totalDestinationCount} destinations · best wind in ${monthFilterLabel}`
-                        : `${totalDestinationCount} destinations · each at its peak month in the next ${FLEX_HORIZON_MONTHS} months`
-                      : usingClimatology
-                        ? `${totalDestinationCount} destinations ranked by 3-year historical wind`
-                        : `${totalDestinationCount} destinations ranked by wind + value`}
-              </p>
 
               {/* Centered search-style airport input. White-ish surface
                   + larger touch target make it read as the primary
@@ -1793,9 +1779,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     </button>
                   )}
                 </div>
-                <p className="text-[10px] text-on-surface mt-2">
-                  Overrides your profile airport — useful when you&apos;re traveling.
-                </p>
               </div>
             </div>
           </div>
