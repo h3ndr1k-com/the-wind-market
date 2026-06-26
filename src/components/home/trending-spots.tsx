@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo, useRef } from "react";
+import { useMinDuration } from "@/hooks/useMinDuration";
 import Link from "next/link";
 import Image from "next/image";
 import { RankedSpot, FlightPrice } from "@/types";
 import { degreesToCardinal } from "@/lib/utils";
 import { getSpotImage } from "@/lib/spot-images";
-import { buildSkyscannerUrl } from "@/lib/affiliate-links";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { StarRating } from "@/components/ui/star-rating";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
@@ -30,6 +30,13 @@ interface TrendingSpotsProps {
 // trending row — matches how most kite surfers think about "worth traveling
 // for." Adjust in lockstep with SPORT_CONFIG thresholds if that file changes.
 const MIN_TRENDING_WIND_KTS = 15;
+// Trending = genuinely strong wind only. A spot whose live wind has gone quiet
+// (e.g. a 1.8★ fortnight) isn't "trending", so it drops off the row entirely
+// rather than trailing the best spots. MIN_TRENDING_COUNT keeps the row from
+// emptying on a globally calm day — we'd rather show a few merely-good spots
+// than an empty rail.
+const MIN_TRENDING_STARS = 3.5;
+const MIN_TRENDING_COUNT = 6;
 
 // Onshore/offshore depends on which way the BEACH FACES, not on absolute
 // compass direction. SPOT_DIRECTIONS holds the shoreNormalDeg + usable arc
@@ -141,7 +148,6 @@ interface TrendingCardProps {
   price?: FlightPrice | null;
   // Skyscanner search URL, set by the parent only when there's no bookable
   // Duffel price — drives the fallback CTA. null when a price exists.
-  flightSearchUrl?: string | null;
   // When false (no origin resolved), the card hides the price chip entirely.
   pricingEnabled: boolean;
   // Other spots in the same destination cluster (e.g. Boca Grandi alongside
@@ -150,7 +156,7 @@ interface TrendingCardProps {
   siblings: string[];
 }
 
-function TrendingCard({ ranked, index, score, price, flightSearchUrl, pricingEnabled, siblings }: TrendingCardProps) {
+function TrendingCard({ ranked, index, score, price, pricingEnabled, siblings }: TrendingCardProps) {
   const skillLabel = getSkillLabel(ranked);
 
   // Average gust across the same forecast window as avgWindSpeedKts. We show
@@ -233,31 +239,14 @@ function TrendingCard({ ranked, index, score, price, flightSearchUrl, pricingEna
           </div>
         </div>
 
-        {pricingEnabled && (
+        {/* Flight cost only when we actually have one. No price (no bookable
+            Duffel inventory) → render nothing, no Skyscanner fallback. */}
+        {pricingEnabled && (price === undefined || price) && (
           <div className="mb-3">
             {price === undefined ? (
               <FlightPriceChip status="loading" size="sm" />
-            ) : price ? (
-              <FlightPriceChip status="price" price={price} size="sm" noLink />
-            ) : flightSearchUrl ? (
-              // No bookable Duffel price → Skyscanner search. A <button> (not an
-              // <a>) because the whole card is already a <Link> to the spot page
-              // and nested anchors are invalid; stopPropagation stops the card
-              // navigation from also firing on click.
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  window.open(flightSearchUrl, "_blank", "noopener,noreferrer");
-                }}
-                className="inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-0.5 text-xs font-medium text-primary hover:bg-surface-container-high transition-colors"
-              >
-                <span className="material-symbols-outlined text-[14px]">flight_takeoff</span>
-                Check Skyscanner →
-              </button>
             ) : (
-              <FlightPriceChip status="unavailable" size="sm" noLink />
+              <FlightPriceChip status="price" price={price} size="sm" noLink />
             )}
           </div>
         )}
@@ -309,19 +298,27 @@ export function TrendingSpots({
   // so the set stays stable while prices stream in — only the order + stars
   // below react to price.
   const eligible = useMemo(() => {
-    return spots
+    // Pure wind-quality stars (price-independent — same as the row below). A
+    // spot can hit 15+ kts but still score low from bad direction or few
+    // kiteable hours, so we rank by the score, not raw speed.
+    const scored = spots
       .filter((r) => r.avgWindSpeedKts >= MIN_TRENDING_WIND_KTS)
-      // Wind-speed alone isn't enough — a spot can hit 15+ kts but still score
-      // 0★ from bad direction or low kiteable hours. Trending = good for a
-      // trip, so drop zero-star results entirely.
-      .filter(
-        (r) =>
-          calculateWindValueScore({
-            avgWindKts: r.avgWindSpeedKts,
-            rideableHoursPct: kiteableHoursPct(r.forecast, 12),
-            kiteableDaysPct: r.kiteableDaysPct,
-          }).stars > 0,
-      );
+      .map((r) => ({
+        r,
+        stars: calculateWindValueScore({
+          avgWindKts: r.avgWindSpeedKts,
+          rideableHoursPct: kiteableHoursPct(r.forecast, 12),
+          kiteableDaysPct: r.kiteableDaysPct,
+        }).stars,
+      }))
+      .filter((x) => x.stars > 0)
+      .sort((a, b) => b.stars - a.stars);
+    // Keep only genuinely strong wind; fall back to the top few so the row is
+    // never empty.
+    const strong = scored.filter((x) => x.stars >= MIN_TRENDING_STARS);
+    const kept =
+      strong.length >= MIN_TRENDING_COUNT ? strong : scored.slice(0, MIN_TRENDING_COUNT);
+    return kept.map((x) => x.r);
   }, [spots]);
 
   // Batch-price the candidate set: one L2 read → concurrency-capped fallback →
@@ -337,7 +334,7 @@ export function TrendingSpots({
     }));
   }, [eligible, pricingEnabled, priceOrigin, depart, returnDate]);
 
-  const { prices, loading: pricesLoading } = useFlightPricesBatch(routes);
+  const { prices } = useFlightPricesBatch(routes);
 
   // Final ordering: fold the flight cost into the SAME wind-value formula used
   // across the app — windy + cheap = 5★, less windy + cheap = 4★ — and sort by
@@ -355,34 +352,19 @@ export function TrendingSpots({
               }),
             )
           : undefined;
+        // PURE wind quality — flight price is shown separately (the chip),
+        // never folded into the star. Keeps the homepage rating identical to
+        // the spot page (the world's best-wind spots read 5.0), and the sort
+        // stays stable as prices stream in (no reorder flicker).
         const score = calculateWindValueScore({
           avgWindKts: r.avgWindSpeedKts,
           rideableHoursPct: kiteableHoursPct(r.forecast, 12),
           kiteableDaysPct: r.kiteableDaysPct,
-          estimatedFlightCost: price ? parseFloat(price.amount) : undefined,
         }).stars;
-        // null price = Duffel has no bookable offer → offer a Skyscanner search.
-        const flightSearchUrl =
-          pricingEnabled && price === null
-            ? buildSkyscannerUrl(
-                priceOrigin!,
-                r.spot.nearestAirport,
-                depart!,
-                returnDate,
-              )
-            : null;
-        return { ranked: r, price, score, flightSearchUrl };
+        return { ranked: r, price, score };
       })
-      // Spots with a real flight price lead; no-price spots trail. Their score
-      // is wind-only (no cost to blend in), so ranking them against priced
-      // spots is apples-to-oranges — otherwise a windy-but-unbookable spot
-      // (e.g. St. François) shows an inflated 5★ at the front of the row.
-      .sort((a, b) => {
-        const aPriced = a.price ? 1 : 0;
-        const bPriced = b.price ? 1 : 0;
-        if (aPriced !== bPriced) return bPriced - aPriced;
-        return b.score - a.score;
-      });
+      // Best wind in the world leads, regardless of flight price/availability.
+      .sort((a, b) => b.score - a.score);
 
     // Collapse to one card per destination cluster (destinationId — the same
     // grouping /deals uses, e.g. Aruba's Fisherman's Hut + Boca Grandi). The
@@ -405,12 +387,12 @@ export function TrendingSpots({
     return out;
   }, [eligible, prices, pricingEnabled, priceOrigin, depart, returnDate]);
 
-  // Hold the row on a skeleton until BOTH wind (the `loading` prop) and, when
-  // pricing is enabled, the flight prices have fully resolved. Because cards
-  // only mount after this clears, `ranked` is computed once with every price
-  // present — the row appears already in final value order, instead of
-  // re-sorting on each of ~20 incremental price ticks (the old "flicker").
-  const holdForData = loading || (pricingEnabled && pricesLoading);
+  // Render the row as soon as live wind is in — NEVER block on flight prices.
+  // Prices stream into each card's chip (loading → price → hidden) so the row
+  // isn't held hostage to the slowest of ~20 cold Duffel calls (the old 30s
+  // hang). The pure-wind sort above is price-independent, so cards don't
+  // reshuffle as prices arrive.
+  const holdForData = useMinDuration(loading, 400);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -468,28 +450,20 @@ export function TrendingSpots({
           // width and holds min-h-[340px] so the loader centers and the page
           // below doesn't jump when cards swap in.
           <div className="w-full min-h-[340px] flex items-center justify-center px-6">
-            <ProgressBar
-              value={(() => {
-                const total = 1 + (pricingEnabled ? 1 : 0);
-                const done = (loading ? 0 : 1) + (pricingEnabled && !pricesLoading ? 1 : 0);
-                return done / total;
-              })()}
-              label="Finding live wind…"
-            />
+            <ProgressBar value={0.6} label="Finding live wind…" />
           </div>
         ) : ranked.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
             No spots at 15+ kts right now. Check back in a few hours.
           </div>
         ) : (
-          ranked.map(({ ranked: r, price, score, flightSearchUrl, siblings }, i) => (
+          ranked.map(({ ranked: r, price, score, siblings }, i) => (
             <TrendingCard
               key={r.spot.destinationId ?? r.spot.id}
               ranked={r}
               index={i}
               score={score}
               price={price}
-              flightSearchUrl={flightSearchUrl}
               pricingEnabled={pricingEnabled}
               siblings={siblings}
             />
