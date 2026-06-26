@@ -32,20 +32,27 @@ const RouteSchema = z.object({
 const BodySchema = z.object({
   routes: z.array(RouteSchema).max(100),
   currency: z.string().length(3).toUpperCase().default("USD"),
+  // Top-level Max Stops preference applied to every route in the batch.
+  // Only the nonstop tier (0) carves a separate cache row — see routeKey().
+  maxStops: z.coerce.number().int().min(0).max(2).optional(),
 });
 
 // Mirrors the client-side routeKey() in useFlightPricesBatch.ts so the
 // client can look up each result without re-deriving the mapping. Must stay
-// byte-for-byte identical (field order, separators, defaults).
-function clientRouteKey(r: {
-  origin: string;
-  destination: string;
-  depart: string;
-  returnDate?: string;
-  adults?: number;
-  currency?: string;
-}): string {
-  return [
+// byte-for-byte identical (field order, separators, defaults, ":NS" suffix
+// for the nonstop tier).
+function clientRouteKey(
+  r: {
+    origin: string;
+    destination: string;
+    depart: string;
+    returnDate?: string;
+    adults?: number;
+    currency?: string;
+  },
+  maxStops?: number,
+): string {
+  const base = [
     r.origin.toUpperCase(),
     r.destination.toUpperCase(),
     r.depart,
@@ -53,6 +60,7 @@ function clientRouteKey(r: {
     r.adults ?? 1,
     (r.currency ?? "").toUpperCase(),
   ].join(":");
+  return maxStops === 0 ? `${base}:NS` : base;
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -71,15 +79,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const { routes, currency } = parsed.data;
+  const { routes, currency, maxStops } = parsed.data;
 
   // Canonical cache lookup — rows are stored in USD; currency is NOT part of
-  // the key, so a EUR/GBP/CAD reader hits the same USD-warmed row.
+  // the key, so a EUR/GBP/CAD reader hits the same USD-warmed row. maxStops
+  // only carves a separate row for the nonstop tier (see routeKey()).
   const cacheRoutes: RouteKey[] = routes.map((r) => ({
     origin: r.origin,
     destination: r.destination,
     depart: r.depart,
     returnDate: r.returnDate,
+    maxStops: maxStops ?? null,
   }));
 
   const hits = await getCachedPricesBatch(cacheRoutes);
@@ -92,14 +102,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // without it, L2-cache-hit cards lost the median and mis-rendered the tier.
   const entries = await Promise.all(
     routes.map(async (r): Promise<[string, FlightPrice | null]> => {
-      const cacheKey = [
-        r.origin.toUpperCase(),
-        r.destination.toUpperCase(),
-        r.depart,
-        r.returnDate ?? "OW",
-      ].join("|");
+      const cacheKey =
+        [
+          r.origin.toUpperCase(),
+          r.destination.toUpperCase(),
+          r.depart,
+          r.returnDate ?? "OW",
+        ].join("|") + (maxStops === 0 ? "|NS" : "");
       const usd = hits.get(cacheKey);
-      if (!usd) return [clientRouteKey(r), null];
+      if (!usd) return [clientRouteKey(r, maxStops), null];
       const deal = await dealInfoFor(r.origin, r.destination, parseFloat(usd.amount));
       const display = await convertFlightPrice(
         { ...usd, median90d: deal.median90d ?? undefined },
@@ -112,7 +123,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         isDeal: deal.isDeal,
         discountPct: deal.discountPct,
       };
-      return [clientRouteKey(r), value];
+      return [clientRouteKey(r, maxStops), value];
     }),
   );
   const prices: Record<string, FlightPrice | null> = Object.fromEntries(entries);

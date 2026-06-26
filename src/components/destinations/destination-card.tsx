@@ -33,6 +33,9 @@ interface DestinationCardProps {
   returnDate: string | null;
   sortMode?: SortMode;
   maxPriceUsd?: number | null;
+  // Max Stops preference (0=nonstop, 1, 2, null=any). Threaded into the
+  // per-card useFlightPrice fallback and the /flights link.
+  maxStops?: number | null;
   ridePctOverride?: number | null;
   // Parent-injected price (batch). undefined = card fetches; null = parent
   // confirms unavailable; FlightPrice = use this.
@@ -66,6 +69,26 @@ function parseISO(iso: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+// Per-leg stops → a compact label. "Nonstop" only when both known legs are 0;
+// otherwise per-leg ("1 stop out · 2 stops return"), omitting a leg whose
+// count is undefined. Returns null when nothing is known.
+function stopWord(n: number): string {
+  return `${n} stop${n === 1 ? "" : "s"}`;
+}
+function formatStopsLabel(
+  outboundStops: number | undefined,
+  returnStops: number | undefined,
+): string | null {
+  if (outboundStops == null && returnStops == null) return null;
+  if (outboundStops === 0 && (returnStops === 0 || returnStops == null)) {
+    return "Nonstop";
+  }
+  const parts: string[] = [];
+  if (outboundStops != null) parts.push(`${stopWord(outboundStops)} out`);
+  if (returnStops != null) parts.push(`${stopWord(returnStops)} return`);
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
 // Display title for the card. Small-island countries (Aruba, Bonaire, Cape
 // Verde, etc.) use the country name; everywhere else uses the most common
 // `closestCity` among constituent spots, parentheticals stripped. See
@@ -83,6 +106,7 @@ export function DestinationCard({
   returnDate,
   sortMode,
   maxPriceUsd = null,
+  maxStops = null,
   ridePctOverride,
   injectedPrice,
   inBatch = false,
@@ -104,6 +128,7 @@ export function DestinationCard({
     destination: commercialAirport,
     depart,
     returnDate,
+    maxStops,
     spotId: hasInjected || inBatch ? undefined : destination.id,
   });
   const price = hasInjected ? injectedPrice : live.price;
@@ -175,6 +200,11 @@ export function DestinationCard({
   const priceCurrency = price?.currency ?? "";
   const priceAmount = price ? Math.round(parseFloat(price.amount)) : null;
 
+  // Per-leg stops label. "Nonstop" only when BOTH legs are nonstop; otherwise
+  // spell out each leg (omitting a leg whose stops we don't know). A round-trip
+  // showing only outbound=0 must NOT read "Nonstop" when the return has stops.
+  const stopsLabel = formatStopsLabel(price?.outboundStops, price?.returnStops);
+
   // First constituent spot with a transfer drives the badge.
   const transferSpot: KiteSpot | undefined = hasTransfer
     ? spots.find((r) => r.spot.transfer != null)?.spot
@@ -186,6 +216,7 @@ export function DestinationCard({
     params.set("destination", commercialAirport);
     if (depart) params.set("depart", depart);
     if (returnDate) params.set("return", returnDate);
+    if (maxStops != null) params.set("max_stops", String(maxStops));
     params.set("spot", best.spot.id);
     return `/flights?${params.toString()}`;
   })();
@@ -233,10 +264,14 @@ export function DestinationCard({
   const skyscannerHref = origin
     ? (() => {
         const route = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${commercialAirport.toLowerCase()}`;
-        if (!depart) return `${route}/`;
+        // Nonstop request → carry ?preferdirects=true so the clicked-through
+        // Skyscanner search matches the in-app nonstop filter. (Skyscanner has
+        // no max-1-stop flag, so 1/2/any link unfiltered.)
+        const suffix = maxStops === 0 ? "?preferdirects=true" : "";
+        if (!depart) return `${route}/${suffix}`;
         const fmt = (d: string) => d.slice(2).replace(/-/g, ""); // "2026-06-01" → "260601"
         const base = `${route}/${fmt(depart)}`;
-        return returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
+        return returnDate ? `${base}/${fmt(returnDate)}/${suffix}` : `${base}/${suffix}`;
       })()
     : null;
 
@@ -482,12 +517,28 @@ export function DestinationCard({
                   <span>
                     {origin} → {commercialAirport} · {tripDays}n
                   </span>
+                  {price && stopsLabel && (
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded-full border text-[9px] font-bold uppercase tracking-widest leading-none ${
+                        stopsLabel === "Nonstop"
+                          ? "bg-primary/15 border-primary/40 text-primary"
+                          : "bg-surface-dim/60 border-outline-variant/40 text-on-surface-variant"
+                      }`}
+                    >
+                      {stopsLabel}
+                    </span>
+                  )}
                   {price && (
                     <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-primary/15 border border-primary/40 text-[9px] font-bold uppercase tracking-widest text-primary leading-none">
                       {price.isRoundTrip ? "Round-trip" : "One-way"}
                     </span>
                   )}
                 </div>
+                {price?.stopsExceedFilter && (
+                  <span className="block text-[9px] text-on-surface-variant/70 italic mt-0.5 sm:text-right">
+                    no nonstop available
+                  </span>
+                )}
               </>
             ) : (
               <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">

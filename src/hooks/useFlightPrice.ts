@@ -15,6 +15,10 @@ interface UseFlightPriceOptions {
   // currency from the user's Profile > Preferences with an origin-airport
   // smart default — see useCurrency.
   currency?: string;
+  // Max Stops preference: 0=nonstop, 1, 2, or null/undefined=any. Sent as
+  // &max_stops= and folded into the effect deps so a nonstop request doesn't
+  // reuse a ≤1-stop result from a prior render.
+  maxStops?: number | null;
   // Optional PriceRegistry key. When set, the resolved price (or null on
   // unavailable) is broadcast to the registry so parent components can sort
   // on it. No-op when omitted or when no provider is mounted above the hook.
@@ -68,6 +72,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
         if (opts.returnDate) url.searchParams.set("return", opts.returnDate);
         url.searchParams.set("adults", String(opts.adults ?? 1));
         url.searchParams.set("currency", effectiveCurrency);
+        if (opts.maxStops != null) url.searchParams.set("max_stops", String(opts.maxStops));
 
         const res = await fetch(url.toString());
         if (cancelled) return;
@@ -101,6 +106,8 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
             isSplit: json.isSplit,
             isMock: json.reason === "mock",
             outboundStops: json.outboundStops,
+            returnStops: json.returnStops,
+            stopsExceedFilter: json.stopsExceedFilter,
             outboundDurationMin: json.outboundDurationMin,
             outboundDepartTime: json.outboundDepartTime,
             carrier: json.carrier,
@@ -135,6 +142,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
     opts.depart,
     opts.returnDate,
     opts.adults,
+    opts.maxStops,
     effectiveCurrency,
   ]);
 

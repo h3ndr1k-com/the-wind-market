@@ -168,6 +168,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const maxPriceUsd = searchParams.get("max_price")
     ? Number(searchParams.get("max_price"))
     : null;
+  // Max Stops preference: 0=nonstop, 1, 2, or null=any. Set in the home search
+  // Options and the FILTERS popover here. null when absent/blank.
+  const maxStops = searchParams.get("max_stops")
+    ? Number(searchParams.get("max_stops"))
+    : null;
   const waterConditions = (searchParams.get("water") || "")
     .split(",")
     .filter(Boolean) as WaterCondition[];
@@ -231,6 +236,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     (minWind != null ? 1 : 0) +
     (minRide != null ? 1 : 0) +
     (maxPriceUsd != null ? 1 : 0) +
+    (maxStops != null ? 1 : 0) +
     (waterConditions.length > 0 ? 1 : 0) +
     (skillLevels.length > 0 ? 1 : 0) +
     (destType !== "world" && destValue ? 1 : 0);
@@ -263,6 +269,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
     pushParams((p) => {
       if (value == null) p.delete("min_ride");
       else p.set("min_ride", String(value));
+    });
+  }
+
+  function setMaxStops(value: number | null) {
+    pushParams((p) => {
+      if (value == null) p.delete("max_stops");
+      else p.set("max_stops", String(value));
     });
   }
 
@@ -1018,7 +1031,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // with the batch for the 120/min rate limit and silently rendered "—" on
   // 429s. State + effect breaks the sortedSpots ↔ liftedPrices TDZ cycle.
   const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
-  const { prices: liftedPrices, loading: pricesLoading } = useFlightPricesBatch(priceRoutes);
+  const { prices: liftedPrices, loading: pricesLoading } = useFlightPricesBatch(priceRoutes, maxStops);
 
   // destinationId → representative (commercial-hub) IATA. Built once from the
   // pre-filter spot set so the routeKey lookups below resolve even before the
@@ -1058,6 +1071,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
             destination: airport,
             depart: c.depart,
             returnDate: c.returnDate,
+            maxStops,
           }),
         );
         const amount = fp ? parseFloat(fp.amount) : NaN;
@@ -1089,6 +1103,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     sportMode,
     liftedPrices,
     origin,
+    maxStops,
   ]);
 
   // Resolver: per-destination dates in flex, global fallback in fixed.
@@ -1146,6 +1161,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
         destination: representativeAirport(c.destination),
         depart: w.depart,
         returnDate: w.returnDate,
+        maxStops,
       });
       const fp = liftedPrices.get(k);
       if (!fp) continue;
@@ -1161,7 +1177,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       }
     }
     return m;
-  }, [activeSpots, liftedPrices, origin, windowForDestination]);
+  }, [activeSpots, liftedPrices, origin, windowForDestination, maxStops]);
 
   // OBS-02: log top-3 Wind Value stars on every wind data load.
   // Note: at this point liftedPrices may not have arrived yet, so the score
@@ -1374,6 +1390,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
         destination: singleSpotForFlex.nearestAirport,
         depart: opt.departISO,
         returnDate: opt.returnISO,
+        maxStops,
       });
       const v = liftedPrices.get(k);
       if (!v) return null;
@@ -1425,6 +1442,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     sortMode,
     liftedPrices,
     origin,
+    maxStops,
   ]);
 
   // Phase 03.3: aggregate per-spot ranking into per-destination cards.
@@ -1504,6 +1522,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
             destination: singleSpotForFlex.nearestAirport,
             depart: opt.departISO,
             returnDate: opt.returnISO,
+            maxStops,
           }),
         );
       }
@@ -1514,6 +1533,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
           destination: representativeAirport(r.destination),
           depart,
           returnDate,
+          maxStops,
         });
       });
     };
@@ -1528,6 +1548,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     isSingleSpotFlex,
     singleSpotForFlex,
     sortedSingleSpotOptions,
+    maxStops,
   ]);
 
   // target === 0 with an origin means routes aren't computed yet → not ready.
@@ -1998,6 +2019,21 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     })}
                   </FilterGroup>
 
+                  <FilterGroup label="Max stops">
+                    <select
+                      value={maxStops ?? ""}
+                      onChange={(e) =>
+                        setMaxStops(e.target.value ? Number(e.target.value) : null)
+                      }
+                      className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm font-medium text-on-surface outline-none focus:border-primary w-full"
+                    >
+                      <option value="">Any</option>
+                      <option value="0">Non-stop</option>
+                      <option value="1">1 stop</option>
+                      <option value="2">2 stops</option>
+                    </select>
+                  </FilterGroup>
+
                   <FilterGroup label="Water type">
                     {(["flat", "chop", "wave"] as const).map((cond) => (
                       <FilterChip
@@ -2050,6 +2086,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                             p.delete("min_wind");
                             p.delete("min_ride");
                             p.delete("max_price");
+                            p.delete("max_stops");
                             p.delete("water");
                             p.delete("skill");
                             p.delete("dest_type");
@@ -2141,6 +2178,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                       destination: singleSpotForFlex.nearestAirport,
                       depart: opt.departISO,
                       returnDate: opt.returnISO,
+                      maxStops,
                     })
                   : null;
                 const injected = k && liftedPrices.has(k)
@@ -2163,6 +2201,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     depart={opt.departISO}
                     returnDate={opt.returnISO}
                     maxPriceUsd={maxPriceUsd}
+                    maxStops={maxStops}
                     injectedPrice={injected}
                     inBatch={!!origin}
                     ridePctOverride={pct}
@@ -2183,6 +2222,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                       destination: representativeAirport(ranked.destination),
                       depart: w.depart,
                       returnDate: w.returnDate,
+                      maxStops,
                     })
                   : null;
                 const injected = k && liftedPrices.has(k)
@@ -2199,6 +2239,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     depart={w.depart}
                     returnDate={w.returnDate}
                     maxPriceUsd={maxPriceUsd}
+                    maxStops={maxStops}
                     injectedPrice={injected}
                     inBatch={!!origin}
                     ridePctOverride={ridePctOf(ranked.best)}

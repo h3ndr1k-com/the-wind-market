@@ -11,17 +11,21 @@ export interface PriceRoute {
   returnDate?: string | null;
   adults?: number;
   currency?: string;
+  // Max Stops preference: 0=nonstop, 1, 2, or null/undefined=any. Folded into
+  // the result-map key so a nonstop request doesn't read a ≤1-stop row.
+  maxStops?: number | null;
 }
 
-// Result-map key. Includes returnDate + adults (+ currency when set) so two
-// routes that share origin/destination/depart but differ on the trip window
-// or passenger count don't collide and overwrite each other's price. Mirrors
-// clientRouteKey() in /api/flights/prices/batch — keep the two in sync.
+// Result-map key. Includes returnDate + adults (+ currency/maxStops when set)
+// so two routes that share origin/destination/depart but differ on the trip
+// window, passenger count, or stops tier don't collide and overwrite each
+// other's price. The maxStops segment is appended only when 0 (nonstop) so
+// keys for the default tier stay identical to before.
 export function routeKey(
   r: Pick<PriceRoute, "origin" | "destination" | "depart"> &
-    Partial<Pick<PriceRoute, "returnDate" | "adults" | "currency">>,
+    Partial<Pick<PriceRoute, "returnDate" | "adults" | "currency" | "maxStops">>,
 ): string {
-  return [
+  const base = [
     r.origin.toUpperCase(),
     r.destination.toUpperCase(),
     r.depart,
@@ -29,6 +33,7 @@ export function routeKey(
     r.adults ?? 1,
     (r.currency ?? "").toUpperCase(),
   ].join(":");
+  return r.maxStops === 0 ? `${base}:NS` : base;
 }
 
 // Origins for which a background warm has already been triggered this session.
@@ -45,8 +50,8 @@ const warmTriggered = new Set<string>();
 const SPA_PRICE_TTL_MS = 10 * 60 * 1000;
 const spaPriceCache = new Map<string, { value: FlightPrice | null; cachedAt: number }>();
 
-function spaCacheKey(r: PriceRoute, currency: string): string {
-  return [
+function spaCacheKey(r: PriceRoute, currency: string, maxStops?: number | null): string {
+  const base = [
     r.origin.toUpperCase(),
     r.destination.toUpperCase(),
     r.depart,
@@ -54,6 +59,7 @@ function spaCacheKey(r: PriceRoute, currency: string): string {
     r.adults ?? 1,
     (r.currency ?? currency).toUpperCase(),
   ].join("|");
+  return maxStops === 0 ? `${base}|NS` : base;
 }
 
 function readSpaCache(key: string): FlightPrice | null | undefined {
@@ -75,8 +81,16 @@ interface UseFlightPricesBatchResult {
   loading: boolean;
 }
 
-export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatchResult {
+export function useFlightPricesBatch(
+  routes: PriceRoute[],
+  maxStops?: number | null,
+): UseFlightPricesBatchResult {
   const { currency: resolvedCurrency } = useCurrency();
+
+  // Tier-aware key helpers — fold the batch-level maxStops into every result-
+  // map / SPA-cache key so a nonstop request can't read a ≤1-stop row.
+  const rk = (r: PriceRoute) => routeKey({ ...r, maxStops });
+  const sck = (r: PriceRoute) => spaCacheKey(r, resolvedCurrency, maxStops);
 
   // Seed initial state from the SPA cache so re-navigating to /deals shows
   // cards instantly with no loader flicker. Only seeds keys present in the
@@ -84,8 +98,8 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
   const seedFromCache = (): Map<string, FlightPrice | null> => {
     const m = new Map<string, FlightPrice | null>();
     for (const r of routes) {
-      const cached = readSpaCache(spaCacheKey(r, resolvedCurrency));
-      if (cached !== undefined) m.set(routeKey(r), cached);
+      const cached = readSpaCache(sck(r));
+      if (cached !== undefined) m.set(rk(r), cached);
     }
     return m;
   };
@@ -107,9 +121,11 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
   // from the routes contents so we only refetch when something material
   // actually changed. resolvedCurrency is folded in so the sig flips when
   // the user picks a new currency in Profile > Preferences.
-  const sig = routes
-    .map((r) => `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? resolvedCurrency}`)
-    .join(",");
+  const sig =
+    `${maxStops ?? ""}#` +
+    routes
+      .map((r) => `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? resolvedCurrency}`)
+      .join(",");
 
   useEffect(() => {
     if (sig === lastKeyRef.current) return;
@@ -127,10 +143,10 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
     // also written back to pricesRef so the UI can render immediately.
     const queue: PriceRoute[] = [];
     for (const r of routes) {
-      const k = routeKey(r);
+      const k = rk(r);
       if (pricesRef.current.has(k) || inFlightRef.current.has(k)) continue;
 
-      const cached = readSpaCache(spaCacheKey(r, resolvedCurrency));
+      const cached = readSpaCache(sck(r));
       if (cached !== undefined) {
         const next = new Map(pricesRef.current);
         next.set(k, cached);
@@ -166,7 +182,7 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
       pricesRef.current = next;
       setPrices(next);
       // Persist into the module-level cache so back-navigation is instant.
-      writeSpaCache(spaCacheKey(route, resolvedCurrency), value);
+      writeSpaCache(sck(route), value);
     };
 
     // ── Phase 1: batch L2 read ───────────────────────────────────────────
@@ -204,6 +220,7 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
               adults: r.adults ?? 1,
             })),
             currency: resolvedCurrency,
+            ...(maxStops != null ? { maxStops } : {}),
           }),
         });
         if (!res.ok) throw new Error(`batch ${res.status}`);
@@ -212,7 +229,7 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
         };
         for (const r of chunk) {
           if (cancelled) break;
-          const ck = routeKey(r);
+          const ck = rk(r);
           const hit = json.prices[ck];
           if (hit) {
             commit(ck, hit, r);
@@ -231,7 +248,7 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
     };
 
     const processRoute = async (r: PriceRoute) => {
-      const key = routeKey(r);
+      const key = rk(r);
       inFlightRef.current.add(key);
       try {
         if (!r.origin || !r.destination || !r.depart) {
@@ -245,6 +262,7 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
         if (r.returnDate) url.searchParams.set("return", r.returnDate);
         url.searchParams.set("adults", String(r.adults ?? 1));
         url.searchParams.set("currency", r.currency ?? resolvedCurrency);
+        if (maxStops != null) url.searchParams.set("max_stops", String(maxStops));
 
         const res = await fetch(url.toString());
         const json = await res.json();
@@ -265,6 +283,8 @@ export function useFlightPricesBatch(routes: PriceRoute[]): UseFlightPricesBatch
             isSplit: json.isSplit,
             isMock: json.reason === "mock",
             outboundStops: json.outboundStops,
+            returnStops: json.returnStops,
+            stopsExceedFilter: json.stopsExceedFilter,
             outboundDurationMin: json.outboundDurationMin,
             outboundDepartTime: json.outboundDepartTime,
             carrier: json.carrier,
