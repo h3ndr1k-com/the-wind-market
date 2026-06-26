@@ -192,17 +192,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return idxs.length > 0 ? new Set(idxs) : undefined;
   }, [searchParams]);
 
-  // Human label for the active month filter, e.g. "May" or "May, Jun". Null
-  // when no months are pinned (default "any" → the peak-month-per-destination
-  // copy applies instead).
-  const monthFilterLabel = useMemo(() => {
-    if (!allowedMonthIdxs) return null;
-    return [...allowedMonthIdxs]
-      .sort((a, b) => a - b)
-      .map((i) => new Date(2000, i, 1).toLocaleString("en-US", { month: "short" }))
-      .join(", ");
-  }, [allowedMonthIdxs]);
-
   // Rideable threshold = the "what wind can I actually kite in?" floor used
   // by the kiteable-hours % math. Derived from the user's quiver (lowest-wind
   // kite they own) with a 15-kt fallback.
@@ -1495,17 +1484,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return sorted;
   }, [sortedSpots, sortMode, priceMap, dealInfoBySpotId, ridePctOf, minWind, minRide]);
 
-  // Distinct destination count used for the header "X destinations ranked"
-  // copy below. Reads from sortedSpots instead of sortedDestinations because
-  // we want the count before pagination/filter slicing.
-  const totalDestinationCount = useMemo(() => {
-    const set = new Set<string>();
-    for (const r of activeSpots) {
-      if (r.spot.destinationId) set.add(r.spot.destinationId);
-    }
-    return set.size;
-  }, [activeSpots]);
-
   // Hold the loader until both wind AND flight prices for the first
   // REVEAL_AFTER cards are in. Without this gate, cards reveal as soon as
   // wind lands and then visibly shuffle as flight prices stream in.
@@ -1745,25 +1723,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
               {departStr && returnStr ? (
                 <p className="text-on-surface-variant text-base md:text-lg mb-2">
                   {formatDisplayDate(departStr)} — {formatDisplayDate(returnStr)}
-                  <span className="text-outline ml-2">
+                  <span className="text-white ml-2">
                     · {tripDays} {tripDays === 1 ? "night" : "nights"}
                   </span>
                 </p>
               ) : null}
-
-              <p className="text-[10px] uppercase tracking-widest font-bold text-on-surface mb-7">
-                {loading
-                  ? "Loading…"
-                  : isSingleSpotFlex && singleSpotForFlex
-                    ? `${sortedSingleSpotOptions.length} date options for ${singleSpotForFlex.name} · next ${FLEX_HORIZON_MONTHS} months`
-                    : isFlexMode
-                      ? monthFilterLabel
-                        ? `${totalDestinationCount} destinations · best wind in ${monthFilterLabel}`
-                        : `${totalDestinationCount} destinations · each at its peak month in the next ${FLEX_HORIZON_MONTHS} months`
-                      : usingClimatology
-                        ? `${totalDestinationCount} destinations ranked by 3-year historical wind`
-                        : `${totalDestinationCount} destinations ranked by wind + value`}
-              </p>
 
               {/* Centered search-style airport input. White-ish surface
                   + larger touch target make it read as the primary
@@ -1793,9 +1757,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     </button>
                   )}
                 </div>
-                <p className="text-[10px] text-on-surface mt-2">
-                  Overrides your profile airport — useful when you&apos;re traveling.
-                </p>
               </div>
             </div>
           </div>
