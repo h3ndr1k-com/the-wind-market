@@ -25,6 +25,32 @@ export function buildSkyscannerUrl(
   return returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
 }
 
+// Origin-less Skyscanner fallback: links to the "cheap flights to {dest}"
+// landing page where the user picks their origin. Used by Trending when no
+// origin is resolved (no airport set + geolocation failed) so a best-wind card
+// still offers a real price path instead of a dead end.
+export function buildSkyscannerSearchUrl(destination: string): string {
+  return `https://www.skyscanner.net/transport/flights-to/${destination.toLowerCase()}/`;
+}
+
+// Travelpayouts (Aviasales) Data API returns a `link` that's a relative
+// Aviasales search path (e.g. "/searches/..."). Resolve it to an absolute URL
+// and stamp our affiliate marker so the click attributes to our account. The
+// marker is the same NEXT_PUBLIC_AFFILIATE_MARKER attribution ID used elsewhere
+// (not a secret). Link still works without it (no commission earned).
+export function wrapTravelpayoutsLink(link: string): string {
+  if (!link) return "";
+  const base = link.startsWith("http") ? link : `https://www.aviasales.com${link}`;
+  if (!FALLBACK_MARKER) return base;
+  try {
+    const url = new URL(base);
+    url.searchParams.set("marker", FALLBACK_MARKER);
+    return url.toString();
+  } catch {
+    return base;
+  }
+}
+
 export function buildBookingUrl(
   query: string,
   depart: string | null,

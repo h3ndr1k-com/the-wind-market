@@ -1420,3 +1420,113 @@ export function rankDestinations(
     return b.best.compositeScore - a.best.compositeScore;
   });
 }
+
+// ── Candidate selection (deal-engine Layer 1) ────────────────────────────────
+// Narrow ~410 spots to the top-N worth pricing, using ONLY cached wind +
+// great-circle distance. ZERO flight API calls. Distance is an INTERNAL ranking
+// signal — callers must never render distanceKm / estTravelHours / rankScore as
+// a price, cost, or estimate. See directives/search-deal-engine.md.
+
+// Distance → travel-time proxy. Without a real itinerary we approximate total
+// door-to-door time as great-circle ÷ cruise speed + a fixed overhead (taxi,
+// check-in, security, one transfer buffer). Tunable; documented in the directive.
+const CRUISE_KMH = 800;
+const FIXED_TRAVEL_OVERHEAD_H = 2;
+export const MAX_TRAVEL_HOURS = 12;
+// Same decay radius as rankSpotsForWindow's tripScore so "value" mode here and
+// the leaderboard agree on how hard distance is penalized.
+export const DISTANCE_DECAY_KM = 5000;
+// >1 connection is excluded once a real itinerary is known (Layer 2/3). In
+// Layer 1 numConnections is unknown, so the gate is a no-op there.
+export const MAX_CONNECTIONS_GATE = 1;
+
+export type CandidateSortMode = "value" | "wind";
+
+export interface OriginRef {
+  iata: string;
+  lat: number;
+  lon: number;
+}
+
+// Wind signal + connection info per spot, assembled by the caller from cached
+// climatology + forecast (e.g. mapped from rankSpotsForWindow output). Kept
+// minimal so the pure selection logic is unit-testable without the forecast
+// machinery.
+export interface CandidateSpot {
+  spot: KiteSpot;
+  kiteableDaysPct: number;   // 0..100, the wind signal
+  rideableDays: number;      // absolute kiteable-day count; 0 → hard-gated out
+  avgWindKts: number;        // wind strength, used as a tiebreak
+  numConnections?: number;   // known only after a real itinerary is fetched
+}
+
+export interface Candidate {
+  spot: KiteSpot;
+  kiteableDaysPct: number;
+  avgWindKts: number;
+  // INTERNAL signals — do not surface as price/cost/estimate.
+  distanceKm: number;
+  estTravelHours: number;
+  rankScore: number;
+  numConnections: number | null;
+}
+
+export function estimateTravelHours(distanceKm: number): number {
+  return distanceKm / CRUISE_KMH + FIXED_TRAVEL_OVERHEAD_H;
+}
+
+/**
+ * Pure hard-gate filter. Excludes a spot — regardless of wind — when it's over
+ * the travel-time gate, has zero rideable days, or (when a real itinerary is
+ * known) needs more than one connection. Deterministic; no API.
+ */
+export function applyHardGates(inputs: CandidateSpot[], origin: OriginRef): CandidateSpot[] {
+  return inputs.filter((c) => {
+    if (c.rideableDays <= 0) return false;
+    const distanceKm = haversineDistance(origin.lat, origin.lon, c.spot.lat, c.spot.lon);
+    if (estimateTravelHours(distanceKm) > MAX_TRAVEL_HOURS) return false;
+    if (c.numConnections != null && c.numConnections > MAX_CONNECTIONS_GATE) return false;
+    return true;
+  });
+}
+
+/**
+ * Select the top-N candidates worth pricing. "value" ranks wind × distance
+ * decay (a near, decent-wind spot beats a far, great-wind one); "wind" ignores
+ * distance entirely (surfaces far spots with the best wind). Stable + fully
+ * deterministic (tiebreaks on wind strength then spot id). ZERO flight calls.
+ */
+export function selectCandidates(
+  inputs: CandidateSpot[],
+  origin: OriginRef,
+  opts: { sortMode?: CandidateSortMode; n?: number } = {},
+): Candidate[] {
+  const sortMode = opts.sortMode ?? "value";
+  const n = opts.n ?? 25;
+
+  const gated = applyHardGates(inputs, origin);
+
+  const scored: Candidate[] = gated.map((c) => {
+    const distanceKm = haversineDistance(origin.lat, origin.lon, c.spot.lat, c.spot.lon);
+    const distanceMult = Math.exp(-distanceKm / DISTANCE_DECAY_KM);
+    const windScore = c.kiteableDaysPct;
+    const rankScore = sortMode === "wind" ? windScore : windScore * distanceMult;
+    return {
+      spot: c.spot,
+      kiteableDaysPct: c.kiteableDaysPct,
+      avgWindKts: c.avgWindKts,
+      distanceKm,
+      estTravelHours: estimateTravelHours(distanceKm),
+      rankScore,
+      numConnections: c.numConnections ?? null,
+    };
+  });
+
+  scored.sort((a, b) => {
+    if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore;
+    if (b.avgWindKts !== a.avgWindKts) return b.avgWindKts - a.avgWindKts;
+    return a.spot.id < b.spot.id ? -1 : a.spot.id > b.spot.id ? 1 : 0;
+  });
+
+  return scored.slice(0, n);
+}
