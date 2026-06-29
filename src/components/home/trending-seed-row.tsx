@@ -2,6 +2,7 @@ import { TrendingCard } from "@/components/home/trending-spots";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import type { TrendingEntry } from "@/lib/trending-snapshot";
 import { trendingEntriesToRankedSpots } from "@/lib/trending-snapshot";
+import { buildSkyscannerSearchUrl } from "@/lib/affiliate-links";
 
 // SSR-only seed for the Trending row. Renders the precomputed snapshot cards
 // into the initial HTML so the row is visible on first paint — WITHOUT the
@@ -54,6 +55,7 @@ export function TrendingSeedRow({ entries }: { entries: TrendingEntry[] }) {
               index={i}
               score={score}
               pricingEnabled={false}
+              skyscannerHref={buildSkyscannerSearchUrl(r.spot.nearestAirport)}
               siblings={[]}
             />
           );

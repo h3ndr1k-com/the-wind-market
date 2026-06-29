@@ -17,8 +17,10 @@ import {
   windScoreForWindow,
   isPlausibleKiteableHours,
   MIN_CLIMATOLOGY_HOURS_PER_DAY,
+  DISTANCE_DECAY_KM,
   type SpotBestMonth,
 } from "@/lib/scoring";
+import { getOriginRef, originRefFromCoords } from "@/lib/origin-coords";
 import { regionForCountry } from "@/lib/regions";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData, useWindDataPrefetch } from "@/hooks/useWindData";
@@ -35,7 +37,7 @@ import {
   representativeAirport,
 } from "@/lib/destinations";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
-import { monthAbbrevToIdx, findNearestAirport } from "@/lib/utils";
+import { monthAbbrevToIdx, findNearestAirport, haversineDistance } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useMinDuration } from "@/hooks/useMinDuration";
@@ -74,19 +76,16 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
 // Two-tier wind fetching:
 //  - Tier 1 (visible): live wind for the spots currently rendered (visibleCount)
 //  - Tier 2 (prefetch): background-fetched wind for the next climatology-ranked
-//    spots up to PREFETCH_LIMIT, so sort modes (Wind Only / Wind Value) can
+//    spots up to WIND_POOL_LIMIT, so sort modes (Wind Only / Wind Value) can
 //    surface a hidden champion before the user clicks Load more.
-// PREFETCH_LIMIT dropped to 50 to lighten initial INP / TBT — 150 spots of
-// background wind+price work was stealing main-thread time during first
-// hydration and competing with the visible-card batch. 50 is enough to surface
-// a sort-mode champion without "click Load more" friction, while keeping the
-// post-hydration window quiet. Raise once the centrally-fetched wind pipeline
-// (v2.0) makes the cost flat.
-// Trimmed from 50 → 12: the default /deals load now prices a hard-capped set
-// of destinations (one cached batch read), and "Load more" / sort-mode changes
-// page in the rest via PAGINATION_STRIDE. 50 fanned out ~50 live Duffel
-// fallbacks on a cold origin, which is what made /deals slow and price-less.
-const PREFETCH_LIMIT = 12;
+// WIND_POOL_LIMIT is the wind-forecast pool ceiling. Open-Meteo is free +
+// cached, so we fetch live wind for a WIDER set than we paginate/price — this
+// is what lets genuinely-windy spots that sit past the climatology top-12 (e.g.
+// nearby Caribbean trade-wind spots from YUL) surface into the top page. It is
+// DECOUPLED from the PAID Duffel price fan-out (still capped via BATCH_FLOOR):
+// the history that drove the old shared limit 150 → 50 → 12 was Duffel cost +
+// INP, not wind, so widening the wind-only pool doesn't reintroduce it.
+const WIND_POOL_LIMIT = 30;
 const PAGINATION_STRIDE = 10;
 // Default-view wind-quality floor: destinations whose displayed riding-time %
 // is below this are pushed past the first page so the default top-10 is always
@@ -146,10 +145,21 @@ function DealsClientInner({ spots }: DealsClientProps) {
     [location],
   );
   const origin = profileOrigin || geoOrigin || "";
+  // Resolve the DEPARTURE AIRPORT to coordinates so every distance signal
+  // (pool bias, trip-score decay, the nearest-first value sort) is anchored on
+  // where the user actually flies FROM — not their browser location. Prefer the
+  // curated origin table; fall back to nearest-hub from geolocation; null when
+  // neither is known (distance then disabled → graceful wind-only ranking).
+  const originRef = useMemo(
+    () =>
+      getOriginRef(origin) ??
+      (location ? originRefFromCoords(location.lat, location.lon) : null),
+    [origin, location],
+  );
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
   // Paginate results: start at PAGINATION_STRIDE, "Load more" reveals the
   // next stride. Wind data for the visible set is fetched eagerly; wind for
-  // climatology-ranked spots up to PREFETCH_LIMIT is fetched in the
+  // climatology-ranked spots up to WIND_POOL_LIMIT is fetched in the
   // background so sort modes can surface hidden champions.
   const [visibleCount, setVisibleCount] = useState<number>(PAGINATION_STRIDE);
 
@@ -502,7 +512,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // from the (size-capped) liveCandidates pool that actually gets clustered
   // and forecast-fetched. We compare visibleCount against this so the Load
   // more button stays clickable through every spot in the filter set, not
-  // just the first PREFETCH_LIMIT-worth.
+  // just the first WIND_POOL_LIMIT-worth.
   const filteredSpots = useMemo(() => {
     return spots.filter((spot) => {
       if (destType === "spot" && destValue && spot.id !== destValue) return false;
@@ -711,7 +721,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
 
   const liveCandidates = useMemo(() => {
     const filtered = filteredSpots;
-    const poolSize = Math.max(visibleCount, PREFETCH_LIMIT);
+    const poolSize = Math.max(visibleCount, WIND_POOL_LIMIT);
 
     // Flex branch: spots are already ranked by their own peak month over
     // FLEX_HORIZON_MONTHS (and gated against each spot's bestMonths in
@@ -732,7 +742,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // expresses "spots that could plausibly be windy this month" instead of
     // "top N by historical wind". Then sort by climatology so the strongest
     // historical candidates fetch first into Tier 1 / Tier 2. Then cap at
-    // PREFETCH_LIMIT to bound parallel fetches.
+    // WIND_POOL_LIMIT to bound parallel fetches.
     // Prefers 5-yr kiteableHoursByMonth (hours/day) when available; falls
     // back to legacy meanWindKtsByMonth for spots not yet enriched from the
     // scrape. Both gate on "is this spot plausibly kiteable this month?"
@@ -743,6 +753,25 @@ function DealsClientInner({ spots }: DealsClientProps) {
       return typeof kts === "number" && kts >= MIN_CLIMATOLOGY_KTS;
     });
     const climatologyRanked = rankSpotsByClimatology(climatologyEligible, month, sportMode);
+    // Distance-bias the windy pool toward the DEPARTURE AIRPORT so the live-
+    // forecast budget (WIND_POOL_LIMIT) goes to spots that are windy AND near,
+    // not only the globally-windiest far ones. windWeight comes from the
+    // climatology RANK POSITION (unit-free, 1→0) so the ~44 kts-fallback spots
+    // can't outrank hours-enriched spots via unit drift; distance decay reuses
+    // the shared DISTANCE_DECAY_KM. Pure wind order kept when origin is unknown.
+    const N = climatologyRanked.length;
+    const windyNear = originRef
+      ? climatologyRanked
+          .map((s, i) => {
+            const dm = Math.exp(
+              -haversineDistance(originRef.lat, originRef.lon, s.lat, s.lon) /
+                DISTANCE_DECAY_KM,
+            );
+            return { s, key: ((N - i) / N) * dm };
+          })
+          .sort((a, b) => b.key - a.key)
+          .map((x) => x.s)
+      : climatologyRanked;
     // Off-season / data-missing spots: append after the climatology cluster
     // so a kiter who keeps clicking Load more can paginate through every
     // spot in their filter set — not just the in-season ones. The eligible
@@ -750,9 +779,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // additive: it only affects ranks past the in-season tail.
     const eligibleIds = new Set(climatologyEligible.map((s) => s.id));
     const offSeason = filtered.filter((s) => !eligibleIds.has(s.id));
-    const allRanked = [...climatologyRanked, ...offSeason];
+    const allRanked = [...windyNear, ...offSeason];
     return allRanked.slice(0, poolSize);
-  }, [filteredSpots, flexSpotMonths, tripWindow, sportMode, visibleCount]);
+  }, [filteredSpots, flexSpotMonths, tripWindow, sportMode, visibleCount, originRef]);
 
   const candidateIds = useMemo(
     () => liveCandidates.map((s) => s.id),
@@ -803,13 +832,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
     [isFlexMode, candidateIds, visibleCount, inHorizonSpotIds],
   );
   // Tier 2 (prefetch): idle-priority fetch for climatology-ranked spots
-  // beyond what's visible, up to PREFETCH_LIMIT. Empty once the user has
+  // beyond what's visible, up to WIND_POOL_LIMIT. Empty once the user has
   // paginated past the prefetch ceiling. Also skipped in flex mode.
   const prefetchIds = useMemo(
     () =>
-      isFlexMode || visibleCount >= PREFETCH_LIMIT
+      isFlexMode || visibleCount >= WIND_POOL_LIMIT
         ? []
-        : candidateIds.slice(visibleCount, PREFETCH_LIMIT),
+        : candidateIds.slice(visibleCount, WIND_POOL_LIMIT),
     [isFlexMode, candidateIds, visibleCount],
   );
 
@@ -835,7 +864,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       forecasts,
       windWindow.start,
       windWindow.end,
-      location,
+      originRef ?? location,
       rideableThreshold
     );
     // If NOT A SINGLE SPOT has usable forecast data, that's a service-level
@@ -848,7 +877,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // click 'Load more' to see the remaining spots even if their wind isn't great.
     const filtered = ranked.filter((r) => (r.totalDays ?? 0) > 0);
     return { rankedSpots: filtered, forecastUnavailable: !anySpotHasData };
-  }, [liveCandidates, forecasts, windWindow, location, rideableThreshold]);
+  }, [liveCandidates, forecasts, windWindow, originRef, location, rideableThreshold]);
 
   // Live ranked spots keyed by spot id. Lets the flex climatology branch swap
   // in the REAL forecast for spots whose trip falls inside the 14-day horizon,
@@ -1249,13 +1278,28 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // but-pricey spot until its price loads, then re-ranks on next render.
     // sortValue is unclamped (deal boost can exceed 5★); ridePct is the wind
     // tiebreak so 84% beats 70% even though both saturate to 5★.
+    // Nearest-first multiplier: great-circle distance from the DEPARTURE
+    // AIRPORT, decayed with the shared DISTANCE_DECAY_KM. ×1 when origin is
+    // unknown (pure wind-deal order preserved).
+    const distanceMultOf = (s: RankedSpot): number =>
+      originRef
+        ? Math.exp(
+            -haversineDistance(originRef.lat, originRef.lon, s.spot.lat, s.spot.lon) /
+              DISTANCE_DECAY_KM,
+          )
+        : 1;
     const windValueOf = (s: RankedSpot): { sortValue: number; ridePct: number } => {
       const r = calculateWindDealScore({
         ridePct: ridePctOf(s),
         flightCost: priceOfSpot(s),
         discountPct: dealInfoBySpotId.get(s.spot.id)?.discountPct ?? 0,
       });
-      return { sortValue: r.sortValue, ridePct: r.ridePct };
+      // Fold distance into the value scalar so that among comparably windy/
+      // priced spots the closer one wins (Aruba > Oman from YUL), and a windy-
+      // but-far spot can't ride raw wind into the top slots. The page-1 wind
+      // FLOOR (below) still guarantees the top page is all genuinely windy;
+      // distance only orders WITHIN that gated set.
+      return { sortValue: r.sortValue * distanceMultOf(s), ridePct: r.ridePct };
     };
 
     // Pre-comparator: spots in countries without viable commercial routing
@@ -1364,7 +1408,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // searchParams ref is stable per navigation so referencing it is enough
     // to re-sort when filters change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSpots, sortMode, ridePctOf, liftedPrices, origin, priceMap, dealInfoBySpotId]);
+  }, [activeSpots, sortMode, ridePctOf, liftedPrices, origin, originRef, priceMap, dealInfoBySpotId]);
 
   // Single-spot flex: sort the per-window options by current sortMode.
   // Each option's price is looked up via liftedPrices using routeKey
@@ -1501,6 +1545,32 @@ function DealsClientInner({ spots }: DealsClientProps) {
     }
     return sorted;
   }, [sortedSpots, sortMode, priceMap, dealInfoBySpotId, ridePctOf, minWind, minRide]);
+
+  // How many leading destinations clear the wind floor. sortedDestinations is
+  // already strong-first (the partition above), so this is the length of the
+  // strong run. Full length when the floor doesn't apply (explicit wind filter
+  // or Best-Deal), so those views are never page-1-clamped.
+  const strongCount = useMemo(() => {
+    if (minWind != null || minRide != null || sortMode === "bestPrice") {
+      return sortedDestinations.length;
+    }
+    let n = 0;
+    for (const r of sortedDestinations) {
+      if (ridePctOf(r.best) >= DEALS_DEFAULT_WIND_FLOOR_PCT) n++;
+    }
+    return n;
+  }, [sortedDestinations, minWind, minRide, sortMode, ridePctOf]);
+
+  // Hard page-1 wind floor: until the user pages past the first stride, render
+  // only the strong-wind destinations — so a sub-floor spot (e.g. 40% riding
+  // time) can never fill a top slot when fewer than a full page clear the
+  // floor. Marginal spots reveal on the first "Load more" (and stay reachable;
+  // the Load-more button keys off filteredSpots.length, not this). Bypassed
+  // when nothing clears the floor so the page is never blank.
+  const pageLimit = useMemo(() => {
+    if (visibleCount > PAGINATION_STRIDE || strongCount === 0) return visibleCount;
+    return Math.min(visibleCount, strongCount);
+  }, [visibleCount, strongCount]);
 
   // Hold the loader until both wind AND flight prices for the first
   // REVEAL_AFTER cards are in. Without this gate, cards reveal as soon as
@@ -2209,7 +2279,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 );
               })
             ) : (
-              sortedDestinations.slice(0, visibleCount).map((ranked, i) => {
+              sortedDestinations.slice(0, pageLimit).map((ranked, i) => {
                 // Per-destination window: flex → this destination's own
                 // best month; fixed → the global trip window. Used for
                 // BOTH the routeKey lookup AND the card props — they
@@ -2273,7 +2343,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                   Load more
                 </button>
                 <span className="text-[10px] uppercase tracking-widest text-outline">
-                  {Math.min(visibleCount, total)} of {total} {unitLabel}
+                  {Math.min(isSingleSpotFlex ? visibleCount : pageLimit, total)} of {total} {unitLabel}
                 </span>
               </div>
             );
