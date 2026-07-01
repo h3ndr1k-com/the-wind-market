@@ -13,7 +13,7 @@ import {
   kiteableHoursPct,
   findSpotsBestMonths,
   enumerateMonthOptionsForSpot,
-  enumerateWeeklyWindowsForSpot,
+  flexCandidateWindows,
   windScoreForWindow,
   isPlausibleKiteableHours,
   MIN_CLIMATOLOGY_HOURS_PER_DAY,
@@ -588,24 +588,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
     );
   }, [isFlexMode, filteredSpots, flexTripLen, allowedMonthIdxs, FLEX_HORIZON_MONTHS]);
 
-  // Per-destination CANDIDATE departure days for the cluster's top spot. DAILY
-  // (every weekday, not just Saturdays) so the cheapest day to fly can be a
-  // Wednesday — the leaderboard prices these and picks the cheapest-with-best-
-  // wind one (see bestWindowByDestination). Floor is low (a couple of days, not
-  // MIN_ADVANCE_DAYS) so near-term in-month days are candidates too: that's how
-  // a short-haul trip inside the 14-day forecast gets priced and wind-scored on
-  // LIVE data. Far-month searches are naturally all >30 days out regardless.
-  // Element 0 is the pre-price fallback window: the earliest in-month day in the
-  // common (single-month) case; the windiest-climatology day if the month filter
-  // had to be relaxed (enumerate sorts by hours desc, and relaxed = multi-month).
-  const FLEX_CANDIDATE_HORIZON = 180;
-  const FLEX_CANDIDATE_FLOOR = 2;
-  const FLEX_MAX_CANDIDATES = 31;
-  // Pricing tiers (Duffel = one paid call per day, no calendar endpoint): the
-  // top DAILY_TIER_N destinations by wind get EVERY candidate day priced (true
-  // cheapest day); the rest get every FLEX_SAMPLE_STEP-th day (cheap estimate).
-  const DAILY_TIER_N = 8;
-  const FLEX_SAMPLE_STEP = 3;
+  // Per-destination CANDIDATE trip windows for the cluster's top spot: ≤3
+  // weekly (Saturday) windows spread across the destination's peak month, via
+  // the shared flexCandidateWindows helper. SAME helper the warm-prices cron
+  // uses (see warm-windows.ts) so priced-set === warm-set → every card is a
+  // warm-cache hit on load, not a live Duffel fan-out. Weekly step gives real
+  // price spread (3 consecutive days barely differ) and aligns with the cron's
+  // Saturday anchor. No global month filter ("any") → this destination's
+  // recommended peak month only.
   const candidateWindowsByDestination = useMemo(() => {
     const m = new Map<
       string,
@@ -615,37 +605,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
     for (const entry of flexSpotMonths) {
       const destId = entry.spot.destinationId ?? entry.spot.id;
       if (m.has(destId)) continue;
-      // No global month filter ("any") → scan THIS destination's recommended
-      // peak month only, not all 6 months. Keeps the daily candidate set to ~1
-      // month of days (bounded fan-out) and keeps candidates in-season.
       const monthFilter = allowedMonthIdxs ?? new Set([entry.monthIdx]);
-      let days = enumerateWeeklyWindowsForSpot(
-        entry.spot,
-        FLEX_CANDIDATE_HORIZON,
-        flexTripLen,
-        MIN_CLIMATOLOGY_HOURS,
-        monthFilter,
-        FLEX_CANDIDATE_FLOOR,
-        1, // daily step — any weekday, not just Saturdays
-      );
-      // Targeted month out of season / fully in the past for this spot → relax
-      // the month filter so a bookable in-season day still exists to price,
-      // rather than dead-ending on a Skyscanner deep-link with no price to rank.
-      if (days.length === 0) {
-        days = enumerateWeeklyWindowsForSpot(
-          entry.spot,
-          FLEX_CANDIDATE_HORIZON,
-          flexTripLen,
-          MIN_CLIMATOLOGY_HOURS,
-          undefined,
-          FLEX_CANDIDATE_FLOOR,
-          1,
-        );
-      }
-      // enumerate sorts by climatology hours desc; within a single month every
-      // day ties, so the slice keeps the earliest days of the month. Cap at one
-      // month of days to bound the fan-out.
-      const windows = days.slice(0, FLEX_MAX_CANDIDATES).map((w) => ({
+      const days = flexCandidateWindows(entry.spot, monthFilter, flexTripLen);
+      const windows = days.map((w) => ({
         depart: w.departISO,
         returnDate: w.returnISO,
         hoursPerDay: w.hoursPerDay,
@@ -694,20 +656,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     }
     return m;
   }, [candidateWindowsByDestination]);
-
-  // The destinations that get FULL daily pricing — top DAILY_TIER_N by wind.
-  // Derived from flexSpotMonths (price-independent) so the set doesn't churn as
-  // prices stream in and re-sort the leaderboard, which would thrash the batch.
-  const dailyTierDestIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (!flexSpotMonths) return ids;
-    for (const e of flexSpotMonths) {
-      const id = e.spot.destinationId ?? e.spot.id;
-      ids.add(id);
-      if (ids.size >= DAILY_TIER_N) break;
-    }
-    return ids;
-  }, [flexSpotMonths, DAILY_TIER_N]);
 
   const liveCandidates = useMemo(() => {
     const filtered = filteredSpots;
@@ -1641,19 +1589,15 @@ function DealsClientInner({ spots }: DealsClientProps) {
         .slice(0, Math.max(visibleCount, BATCH_FLOOR))
         .flatMap((r) => {
           const destination = representativeAirport(r.destination);
-          // Flex mode: fan out candidate DAYS so bestWindowByDestination can
-          // pick the cheapest-with-best-wind one. Tiered to bound Duffel spend
-          // (one paid call per day, no calendar endpoint): the top tier prices
-          // EVERY candidate day; everyone else prices a sampled subset. The
-          // tier set + candidate days are both price-INDEPENDENT, so the route
-          // list stays stable as prices stream in — no refetch loop.
+          // Flex mode: fan out the ≤3 candidate windows so
+          // bestWindowByDestination can pick the cheapest-with-best-wind one.
+          // Every destination prices ALL its candidates — the set is ≤3 and
+          // price-INDEPENDENT, so the route list stays stable as prices stream
+          // in (no refetch loop) and matches the warmed L2 keys.
           // Fixed mode (no candidates): the single global trip window.
           const candidates = candidateWindowsByDestination.get(r.destination.id);
           if (candidates && candidates.length > 0) {
-            const picked = dailyTierDestIds.has(r.destination.id)
-              ? candidates
-              : candidates.filter((_, i) => i % FLEX_SAMPLE_STEP === 0);
-            return picked.map((c) => ({
+            return candidates.map((c) => ({
               origin,
               destination,
               depart: c.depart,
@@ -1696,8 +1640,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     sortedDestinations,
     origin,
     candidateWindowsByDestination,
-    dailyTierDestIds,
-    FLEX_SAMPLE_STEP,
     effectiveDepart,
     effectiveReturn,
     visibleCount,
