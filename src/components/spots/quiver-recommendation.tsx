@@ -32,38 +32,48 @@ interface QuiverRecommendationProps {
   hoursNoun?: string;
 }
 
-// Reference sizing tables for a 70 kg rider. Linearly scales by weight/70 to
-// produce per-rider optimal sizes for an arbitrary weight.
+// Reference sizing tables for a 70 kg intermediate freeride rider.
+// Interpolated from manufacturer-anchored sizing-tables.ts data (65kg and 75kg buckets).
+// Linearly scales by weight/70 to produce per-rider optimal sizes for arbitrary weight.
+// Formula: for each [wind, size], the 70kg size = 65kg_size + 0.5*(75kg_size - 65kg_size)
+//
+// Kite sizing (high end of bracket for freeride/twin-tip):
+//   65kg: 12:[11,13] 16:[8,10] 20:[7,8] 25:[5,7] 30:[4,6]
+//   75kg: 12:[12,14] 16:[9,11] 20:[8,9] 25:[6,8] 30:[5,7]
+//   70kg (interpolated): 12:13.5 16:9.5 20:8.5 25:6.5 30:5.5
+//
+// Wing sizing (single per-band size from mfr charts):
+//   65kg: 12:5.0 16:4.5 20:4.0 25:3.5 30:3.0
+//   75kg: 12:5.5 16:5.0 20:4.5 25:4.0 30:3.5
+//   70kg (interpolated): 12:5.25 16:4.75 20:4.25 25:3.75 30:3.25
+//
+// Windsurf sail sizing (freeride planing):
+//   65kg: 12:6.5 16:5.8 20:5.2 25:4.5 30:4.0
+//   75kg: 12:7.5 16:6.5 20:5.8 25:5.0 30:4.5
+//   70kg (interpolated): 12:7.0 16:6.15 20:5.5 25:4.75 30:4.25
+
 const KITE_TABLE_70KG: [number, number][] = [
-  [12, 15],
-  [15, 12],
-  [19, 10],
-  [22, 9],
-  [25, 8],
-  [28, 7],
-  [32, 6],
-  [36, 5],
+  [12, 13.5],
+  [16, 9.5],
+  [20, 8.5],
+  [25, 6.5],
+  [30, 5.5],
 ];
 
 const WING_TABLE_70KG: [number, number][] = [
-  [12, 7],
-  [15, 6],
-  [18, 5],
-  [22, 4.5],
-  [25, 4],
-  [30, 3.5],
-  [35, 3],
+  [12, 5.25],
+  [16, 4.75],
+  [20, 4.25],
+  [25, 3.75],
+  [30, 3.25],
 ];
 
 const WINDSURF_TABLE_70KG: [number, number][] = [
-  [10, 8.5],
-  [13, 7.5],
-  [16, 6.5],
-  [20, 5.8],
-  [24, 5.3],
-  [28, 4.7],
-  [32, 4.2],
-  [36, 3.7],
+  [12, 7.0],
+  [16, 6.15],
+  [20, 5.5],
+  [25, 4.75],
+  [30, 4.25],
 ];
 
 const TABLES: Record<SportMode, [number, number][]> = {
