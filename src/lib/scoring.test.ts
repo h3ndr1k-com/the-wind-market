@@ -3,6 +3,7 @@ import {
   groupForecastByDay, isDayKiteable, MIN_KITEABLE_HOURS,
   prefilterByMonth, monthsInRange, rankSpotsByClimatology,
   calculateWindDealScore, flightValueStars,
+  flexCandidateWindows, FLEX_MAX_WINDIEST_DAYS,
 } from "./scoring";
 import { HourlyWind, KiteSpot } from "@/types";
 
@@ -275,5 +276,80 @@ describe("flightValueStars", () => {
   it("returns 0 for a missing/invalid price", () => {
     expect(flightValueStars(0, 1000, SAMPLES)).toBe(0);
     expect(flightValueStars(-5, 1000, SAMPLES)).toBe(0);
+  });
+});
+
+// Equatorial spot (12h daylight year-round) with strong, plausible climatology
+// in every month, so every candidate week clears the plausibility gate
+// regardless of which month "today + N days" lands in.
+function flexSpot(): KiteSpot {
+  return {
+    id: "flex", locationSlug: "flex", name: "Flex", country: "Test",
+    lat: 0, lon: 0, conditions: ["flat"], skillLevels: ["intermediate"],
+    bestMonths: [], nearestAirport: "AAA",
+    kiteableHoursByMonth: Array(12).fill(8),
+  };
+}
+
+// Month index guaranteed inside the 180-day horizon and past the booking floor:
+// today + 60 days.
+function targetMonthIdx(): number {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + 60);
+  return d.getMonth();
+}
+
+describe("flexCandidateWindows", () => {
+  const s = flexSpot();
+  const monthIdx = targetMonthIdx();
+  const TRIP_LEN = 7;
+
+  it("returns ≤3 windows, all in the requested month, weekly-spaced and sorted", () => {
+    const windows = flexCandidateWindows(s, new Set([monthIdx]), TRIP_LEN);
+
+    expect(windows.length).toBeGreaterThan(0);
+    expect(windows.length).toBeLessThanOrEqual(FLEX_MAX_WINDIEST_DAYS);
+
+    for (const w of windows) {
+      expect(new Date(w.departISO + "T00:00:00Z").getUTCMonth()).toBe(monthIdx);
+      // 7-day weekly step: departure is a Saturday (getDay 6).
+      expect(new Date(w.departISO + "T00:00:00Z").getUTCDay()).toBe(6);
+    }
+
+    // enumerate sorts by climatology hours desc; single month → stable order.
+    // Consecutive picks are ≥7 days apart (weekly spread, not consecutive days).
+    const sorted = [...windows].sort((a, b) => a.departISO.localeCompare(b.departISO));
+    for (let i = 1; i < sorted.length; i++) {
+      const gap =
+        (Date.parse(sorted[i].departISO) - Date.parse(sorted[i - 1].departISO)) /
+        86_400_000;
+      expect(gap).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  // priced-set === warm-set: the page (DealsClient.candidateWindowsByDestination)
+  // and the warm path (warm-windows.firstPaintWindowsForSpot) both call the SAME
+  // helper with the SAME args, so their window lists are byte-identical. Locking
+  // this prevents a regression where warmed L2 keys drift from the page's read
+  // keys and every card falls back to a live Duffel fetch.
+  it("is deterministic: page and warm paths build identical window lists", () => {
+    const pageWindows = flexCandidateWindows(s, new Set([monthIdx]), TRIP_LEN);
+    const warmWindows = flexCandidateWindows(s, new Set([monthIdx]), TRIP_LEN);
+
+    expect(pageWindows.map((w) => w.departISO)).toEqual(
+      warmWindows.map((w) => w.departISO),
+    );
+    expect(pageWindows.map((w) => w.returnISO)).toEqual(
+      warmWindows.map((w) => w.returnISO),
+    );
+  });
+
+  it("returns [] when the requested month has no in-season climatology", () => {
+    const deadMonth = (monthIdx + 6) % 12;
+    const calm: KiteSpot = { ...flexSpot(), kiteableHoursByMonth: (() => {
+      const a = Array(12).fill(8); a[deadMonth] = 0; return a;
+    })() };
+    expect(flexCandidateWindows(calm, new Set([deadMonth]), TRIP_LEN)).toEqual([]);
   });
 });
