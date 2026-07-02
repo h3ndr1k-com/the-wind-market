@@ -10,10 +10,12 @@ import { getSpotImage } from "@/lib/spot-images";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { StarRating } from "@/components/ui/star-rating";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
-import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlightPricesBatch";
+import { useDealPrices } from "@/hooks/useDealPrices";
+import type { RoutePrice } from "@/lib/pricing";
 import { directionVerdict } from "@/lib/direction";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { ProgressBar } from "@/components/ui/progress-bar";
+import { buildSkyscannerUrl, buildSkyscannerSearchUrl } from "@/lib/affiliate-links";
 
 interface TrendingSpotsProps {
   spots: RankedSpot[];
@@ -138,28 +140,56 @@ function getSkillLabel(spot: RankedSpot): string {
   return "Beginner";
 }
 
+// Adapt the deal-engine RoutePrice to the FlightPrice shape FlightPriceChip
+// renders. Only the display fields matter here (amount + currency); the chip
+// ignores the booking-only fields.
+function chipPrice(rp: RoutePrice): FlightPrice {
+  return {
+    amount: String(rp.currentValue ?? 0),
+    currency: rp.currency,
+    isRoundTrip: true,
+    deepLinkUrl: rp.deepLink ?? "",
+    flightOfferId: "",
+    lastTicketingDate: null,
+  };
+}
+
 interface TrendingCardProps {
   ranked: RankedSpot;
   index: number;
   // Blended wind×price Wind Value stars, computed by the parent (so the row
   // sort and the badge agree). Wind-only when no price is available.
   score: number;
-  // undefined = price still loading; null = no flight found; FlightPrice = found.
-  price?: FlightPrice | null;
-  // Skyscanner deep link for when `price` is null — set by the parent from
-  // the batch hook's `deepLinks` map. null/undefined when there's genuinely
-  // nothing to offer (e.g. a transient API error, no fallback withheld).
-  deepLinkUrl?: string | null;
-  // When false (no origin resolved), the card hides the price chip entirely.
+  // undefined = price still loading; RoutePrice = resolved (may be
+  // priceUnavailable, in which case the card shows the Skyscanner CTA).
+  price?: RoutePrice;
+  // Fixed trip window, forwarded to the spot page link so it prices the same
+  // dates the card showed (the card-link previously dropped these).
+  depart?: string | null;
+  returnDate?: string | null;
+  // Gates the deal-engine pricing path. true = origin resolved, real prices
+  // stream in (loading chip → price). false = no origin → no API calls; the card
+  // shows the origin-less Skyscanner CTA instead.
   pricingEnabled: boolean;
+  // Skyscanner fallback URL for this card. Route-specific when an origin is
+  // known (origin→dest), origin-less "flights to {dest}" otherwise. Shown
+  // whenever there's no real Duffel price (no inventory, or no origin) so every
+  // card always offers a working price path.
+  skyscannerHref: string;
   // Other spots in the same destination cluster (e.g. Boca Grandi alongside
   // Fisherman's Hut for Aruba). Listed on the card so one card covers the
   // whole place instead of one card per spot.
   siblings: string[];
 }
 
-export function TrendingCard({ ranked, index, score, price, deepLinkUrl, pricingEnabled, siblings }: TrendingCardProps) {
+export function TrendingCard({ ranked, index, score, price, depart, returnDate, pricingEnabled, skyscannerHref, siblings }: TrendingCardProps) {
   const skillLabel = getSkillLabel(ranked);
+
+  // Forward the trip window so the spot page can price the same dates. Without
+  // this the spot page had no depart param and showed no from-origin price.
+  const spotHref = depart
+    ? `/spots/${ranked.spot.id}?depart=${depart}${returnDate ? `&return=${returnDate}` : ""}`
+    : `/spots/${ranked.spot.id}`;
 
   // Average gust across the same forecast window as avgWindSpeedKts. We show
   // the avg, not the peak, so the number stays comparable to the sustained-
@@ -173,7 +203,7 @@ export function TrendingCard({ ranked, index, score, price, deepLinkUrl, pricing
 
   return (
     <Link
-      href={`/spots/${ranked.spot.id}`}
+      href={spotHref}
       className="spotlight-hover w-[280px] md:w-[320px] shrink-0 h-[440px] glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
     >
       <div className="relative h-40 w-full bg-surface-container-low">
@@ -241,39 +271,41 @@ export function TrendingCard({ ranked, index, score, price, deepLinkUrl, pricing
           </div>
         </div>
 
-        {/* Flight cost when we have one. No price but a Skyscanner fallback
-            link → honest "no live fare data" caption + working CTA, so the
-            card never just goes silent on a no-inventory route (e.g. small
-            regional airports Duffel has no offers for). Genuinely nothing
-            (no price, no fallback — e.g. a transient API error) → render
-            nothing, matching the previous behavior for that one case. */}
-        {pricingEnabled && (
-          <>
-            {price === undefined && (
-              <div className="mb-3">
-                <FlightPriceChip status="loading" size="sm" />
-              </div>
-            )}
-            {price && (
-              <div className="mb-3">
-                <FlightPriceChip status="price" price={price} size="sm" noLink />
-              </div>
-            )}
-            {price === null && deepLinkUrl && (
-              <div className="mb-3">
-                <p className="text-[10px] text-on-surface-variant/70 mb-1">
-                  No live fare data for this route
-                </p>
-                <FlightPriceChip
-                  status="unavailable"
-                  unavailableDeepLink={deepLinkUrl}
-                  size="sm"
-                  noLink
-                />
-              </div>
-            )}
-          </>
-        )}
+        {/* Every card carries a price path. Real Duffel price → chip. Still
+            pricing (origin known, route in flight) → loading chip. Otherwise
+            (no inventory, or no origin) → Skyscanner CTA so the card is never a
+            dead end. The CTA is a button, not an <a>, because the whole card is
+            already a <Link> and nested anchors are invalid — same window.open
+            pattern as destination-card. */}
+        <div className="mb-3 flex items-center gap-2 flex-wrap">
+          {price && !price.priceUnavailable && price.currentValue != null ? (
+            <>
+              <FlightPriceChip status="price" price={chipPrice(price)} size="sm" noLink />
+              {price.isDeal && price.baselineValue != null && (
+                <span className="text-[10px] text-on-surface-variant">
+                  usually{" "}
+                  <span className="line-through">
+                    {price.currency} {Math.round(price.baselineValue)}
+                  </span>
+                </span>
+              )}
+            </>
+          ) : pricingEnabled && price === undefined ? (
+            <FlightPriceChip status="loading" size="sm" />
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                window.open(skyscannerHref, "_blank", "noopener,noreferrer");
+              }}
+              className="inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 text-xs hover:bg-surface-container-high transition-colors cursor-pointer"
+            >
+              <span className="text-primary font-medium">Find flights on Skyscanner →</span>
+            </button>
+          )}
+        </div>
 
         <div className="flex items-center justify-between pt-4 border-t border-outline-variant/20">
           <div className="flex items-baseline gap-1">
@@ -345,20 +377,19 @@ export function TrendingSpots({
     return kept.map((x) => x.r);
   }, [spots]);
 
-  // Batch-price the candidate set: one L2 read → concurrency-capped fallback →
-  // 10-min SPA cache → background warm. This is the cost-safe path the old
-  // per-card useFlightPrice lacked (it fired ~20 parallel requests per land).
-  const routes = useMemo<PriceRoute[]>(() => {
-    if (!pricingEnabled) return [];
-    return eligible.map((r) => ({
-      origin: priceOrigin!,
-      destination: r.spot.nearestAirport,
-      depart: depart!,
-      returnDate: returnDate ?? undefined,
-    }));
-  }, [eligible, pricingEnabled, priceOrigin, depart, returnDate]);
-
-  const { prices, deepLinks } = useFlightPricesBatch(routes);
+  // Price the candidate set via the deal engine (cache → Travelpayouts → Duffel
+  // getLiveOffer). Stable across navigation (SPA cache + flight_prices L2) and
+  // free of the split-one-way inflation the old per-route Duffel path produced.
+  const dests = useMemo(
+    () => (pricingEnabled ? [...new Set(eligible.map((r) => r.spot.nearestAirport))] : []),
+    [eligible, pricingEnabled],
+  );
+  const { prices } = useDealPrices({
+    origin: pricingEnabled ? priceOrigin : null,
+    dests,
+    depart: depart ?? null,
+    returnDate,
+  });
 
   // Final ordering: fold the flight cost into the SAME wind-value formula used
   // across the app — windy + cheap = 5★, less windy + cheap = 4★ — and sort by
@@ -366,18 +397,9 @@ export function TrendingSpots({
   const ranked = useMemo(() => {
     const scored = eligible
       .map((r) => {
-        // Same route key drives both lookups so the price and its fallback
-        // link can never disagree about which route they're describing.
-        const key = pricingEnabled
-          ? routeKey({
-              origin: priceOrigin!,
-              destination: r.spot.nearestAirport,
-              depart: depart!,
-              returnDate: returnDate ?? undefined,
-            })
-          : null;
-        const price = key ? prices.get(key) : undefined;
-        const deepLinkUrl = key ? (deepLinks.get(key) ?? null) : null;
+        const price = pricingEnabled
+          ? prices.get(r.spot.nearestAirport.toUpperCase())
+          : undefined;
         // PURE wind quality — flight price is shown separately (the chip),
         // never folded into the star. Keeps the homepage rating identical to
         // the spot page (the world's best-wind spots read 5.0), and the sort
@@ -387,7 +409,7 @@ export function TrendingSpots({
           rideableHoursPct: kiteableHoursPct(r.forecast, 12),
           kiteableDaysPct: r.kiteableDaysPct,
         }).stars;
-        return { ranked: r, price, deepLinkUrl, score };
+        return { ranked: r, price, score };
       })
       // Best wind in the world leads, regardless of flight price/availability.
       .sort((a, b) => b.score - a.score);
@@ -411,7 +433,7 @@ export function TrendingSpots({
       }
     }
     return out;
-  }, [eligible, prices, deepLinks, pricingEnabled, priceOrigin, depart, returnDate]);
+  }, [eligible, prices, pricingEnabled]);
 
   // Render the row as soon as live wind is in — NEVER block on flight prices.
   // Prices stream into each card's chip (loading → price → hidden) so the row
@@ -489,15 +511,21 @@ export function TrendingSpots({
             No spots at 15+ kts right now. Check back in a few hours.
           </div>
         ) : (
-          ranked.map(({ ranked: r, price, deepLinkUrl, score, siblings }, i) => (
+          ranked.map(({ ranked: r, price, score, siblings }, i) => (
             <TrendingCard
               key={r.spot.destinationId ?? r.spot.id}
               ranked={r}
               index={i}
               score={score}
               price={price}
-              deepLinkUrl={deepLinkUrl}
+              depart={depart}
+              returnDate={returnDate}
               pricingEnabled={pricingEnabled}
+              skyscannerHref={
+                priceOrigin && depart
+                  ? buildSkyscannerUrl(priceOrigin, r.spot.nearestAirport, depart, returnDate)
+                  : buildSkyscannerSearchUrl(r.spot.nearestAirport)
+              }
               siblings={siblings}
             />
           ))

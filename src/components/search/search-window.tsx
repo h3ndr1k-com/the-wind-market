@@ -69,6 +69,13 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
       const stored = localStorage.getItem(FILTERS_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored) as Partial<SearchFilters>;
+        // FLEX: phase 2 — flexible dates are disabled. Coerce any persisted flex
+        // state back to fixed so returning users land on a working search.
+        if (parsed.dateMode === "flex") {
+          parsed.dateMode = "fixed";
+          parsed.flexMonths = [];
+          parsed.tripLength = null;
+        }
         // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration: localStorage isn't available during render, so the canonical Next.js pattern is to mirror it into state on mount.
         setFilters((prev) => ({ ...prev, ...parsed }));
       }
