@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind } from "@/types";
+import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind, Region } from "@/types";
 import {
   rankSpotsForWindow,
   rankSpotsByClimatology,
@@ -87,13 +87,19 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
 // page in the rest via PAGINATION_STRIDE. 50 fanned out ~50 live Duffel
 // fallbacks on a cold origin, which is what made /deals slow and price-less.
 const PREFETCH_LIMIT = 12;
-const PAGINATION_STRIDE = 10;
+const PAGINATION_STRIDE = 5;
 // Default-view wind-quality floor: destinations whose displayed riding-time %
 // is below this are pushed past the first page so the default top-10 is always
 // genuinely windy (a cheap, mediocre-wind spot can't ride a high wind-per-dollar
 // score into the top slots). They stay reachable via "Load more". Bypassed when
 // the user sets an explicit min-wind / min-ride filter.
 const DEALS_DEFAULT_WIND_FLOOR_PCT = 60;
+// Hard visibility floor for the wind-led discovery views: a spot whose kiteable
+// % is below this is not a "best wind for your money" result and is dropped from
+// the list entirely (not just demoted) — an 18–27% spot padding the page was the
+// top complaint. Kept below DEALS_DEFAULT_WIND_FLOOR_PCT so the 40–60% band still
+// shows, just after the strong spots. Bypassed when the user sets their own bar.
+const DEALS_MIN_VISIBLE_WIND_PCT = 40;
 // Pool selection floor: spots below these thresholds are guaranteed off-season
 // for the trip month — not worth a live-forecast fetch. Replaces the old
 // slot-cap that left global-discovery spots (Cancun, Tarifa, Brazil, Cape
@@ -114,6 +120,21 @@ export function DealsClient(props: DealsClientProps) {
     </PriceRegistryProvider>
   );
 }
+
+// Same 9-region list as search-window.tsx's header destination picker —
+// duplicated (not imported) because that file also defines it locally;
+// keep both in sync with the Region union in src/types/index.ts.
+const REGIONS: Region[] = [
+  "North America",
+  "Caribbean",
+  "Central America",
+  "South America",
+  "Europe",
+  "Africa",
+  "Middle East",
+  "Asia",
+  "Oceania",
+];
 
 // Comfortable (not just flyable) minimum wind per kite size.
 // Used to personalise rideableThreshold when the user has saved gear.
@@ -276,6 +297,21 @@ function DealsClientInner({ spots }: DealsClientProps) {
     pushParams((p) => {
       if (value == null) p.delete("max_stops");
       else p.set("max_stops", String(value));
+    });
+  }
+
+  // Destination scope — mirrors the search-window picker (type + value pair)
+  // so the same URL params (dest_type/dest) work whichever control set them.
+  function setDestination(type: string, value: string) {
+    pushParams((p) => {
+      if (type === "world") {
+        p.delete("dest_type");
+        p.delete("dest");
+        return;
+      }
+      p.set("dest_type", type);
+      if (value) p.set("dest", value);
+      else p.delete("dest");
     });
   }
 
@@ -493,6 +529,21 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const isoDate = (d: Date) => d.toISOString().slice(0, 10);
   const effectiveDepart = departStr || isoDate(tripWindow.start);
   const effectiveReturn = returnStr || isoDate(tripWindow.end);
+
+  // Options for the destination filter's Country/Spot selects. Same
+  // derivation as search-window.tsx's header picker so both controls list
+  // identical values.
+  const countries = useMemo(
+    () => [...new Set(spots.map((s) => s.country))].sort(),
+    [spots],
+  );
+  const spotNames = useMemo(
+    () =>
+      spots
+        .map((s) => ({ id: s.id, name: s.name, country: s.country }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [spots],
+  );
 
   // Pre-selection: apply hard filters (destination + water + skill) to the
   // full spot list BEFORE picking candidates, climatology-rank what's left,
@@ -1401,7 +1452,18 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // spot-level wins with destination-level price lookups.
   const sortedDestinations = useMemo(() => {
     const aggregated = aggregateSpotsByDestination(sortedSpots);
-    const list = [...aggregated];
+    // Dedupe destinations that resolve to the SAME commercial hub — they'd
+    // otherwise render as two cards showing the identical flight/price (e.g.
+    // Bonaire's spots route via AUA, so Bonaire + Aruba are literally the same
+    // YUL→AUA flight). Keep the higher-ranked one (aggregated already follows
+    // the user's sort), drop the same-hub duplicate.
+    const seenHub = new Set<string>();
+    const list = aggregated.filter((d) => {
+      const hub = representativeAirport(d.destination);
+      if (seenHub.has(hub)) return false;
+      seenHub.add(hub);
+      return true;
+    });
     let sorted = list;
     if (sortMode === "bestPrice") {
       const discountOf = (id: string): number | null => {
@@ -1439,13 +1501,21 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // for "Best Deal" — there a cheap sub-floor spot IS the point and should be
     // free to rank.
     if (minWind == null && minRide == null && sortMode !== "bestPrice") {
+      // strong (≥60%) first, then decent (≥40%); genuinely low-wind spots
+      // (<40%) are dropped entirely so they never pad the visible list — this
+      // also kills the proximity-rescue that pulled nearby low-wind spots (e.g.
+      // Îles-de-la-Madeleine) into the top slots when flight prices were null.
       const strong: typeof sorted = [];
-      const weak: typeof sorted = [];
+      const decent: typeof sorted = [];
       for (const r of sorted) {
-        if (ridePctOf(r.best) >= DEALS_DEFAULT_WIND_FLOOR_PCT) strong.push(r);
-        else weak.push(r);
+        const rp = ridePctOf(r.best);
+        if (rp >= DEALS_DEFAULT_WIND_FLOOR_PCT) strong.push(r);
+        else if (rp >= DEALS_MIN_VISIBLE_WIND_PCT) decent.push(r);
       }
-      return [...strong, ...weak];
+      const survivors = [...strong, ...decent];
+      // Safety net: if too few clear the floor (thin-forecast dates), fall back
+      // to the full sorted list rather than render a near-empty page.
+      return survivors.length >= 3 ? survivors : sorted;
     }
     return sorted;
   }, [sortedSpots, sortMode, priceMap, dealInfoBySpotId, ridePctOf, minWind, minRide]);
@@ -1579,14 +1649,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
         }))
         .sort((a, b) => a.depart.localeCompare(b.depart));
     } else {
-      // Fetch prices for at least 30 destinations upfront so bestPrice + windValue
-      // sort have enough non-null prices to rank meaningfully. Phase 03.3 keys
-      // routes by representativeAirport (the destination's commercial hub)
-      // instead of per-spot nearestAirport, which collapses duplicates (Aruba
-      // was previously fetching FUE twice for two spots clustered to AUA).
-      const BATCH_FLOOR = 30;
+      // Fetch prices only for the currently visible destinations. When the user
+      // clicks "Load more" the effect re-fires with a larger visibleCount.
       next = sortedDestinations
-        .slice(0, Math.max(visibleCount, BATCH_FLOOR))
+        .slice(0, visibleCount)
         .flatMap((r) => {
           const destination = representativeAirport(r.destination);
           // Flex mode: fan out the ≤3 candidate windows so
@@ -1806,6 +1872,61 @@ function DealsClientInner({ spots }: DealsClientProps) {
                   <div className="sm:hidden flex justify-center -mt-1 mb-1">
                     <div className="w-10 h-1 rounded-full bg-outline-variant/60" />
                   </div>
+
+                  {/* Destination scope — same dest_type/dest URL params the
+                      header search bar's picker writes, so either control
+                      can set/clear it. Value select swaps options based on
+                      the chosen type; World has no second select. */}
+                  <FilterGroup label="Destination">
+                    <div className="flex flex-col gap-2 w-full">
+                      <select
+                        value={destType}
+                        onChange={(e) => setDestination(e.target.value, "")}
+                        className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm font-medium text-on-surface outline-none focus:border-primary w-full"
+                      >
+                        <option value="world">Worldwide</option>
+                        <option value="region">Region</option>
+                        <option value="country">Country</option>
+                        <option value="spot">Spot</option>
+                      </select>
+                      {destType === "region" && (
+                        <select
+                          value={destValue}
+                          onChange={(e) => setDestination("region", e.target.value)}
+                          className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary w-full"
+                        >
+                          <option value="">Any region</option>
+                          {REGIONS.map((r) => (
+                            <option key={r} value={r}>{r}</option>
+                          ))}
+                        </select>
+                      )}
+                      {destType === "country" && (
+                        <select
+                          value={destValue}
+                          onChange={(e) => setDestination("country", e.target.value)}
+                          className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary w-full"
+                        >
+                          <option value="">Any country</option>
+                          {countries.map((c) => (
+                            <option key={c} value={c}>{c}</option>
+                          ))}
+                        </select>
+                      )}
+                      {destType === "spot" && (
+                        <select
+                          value={destValue}
+                          onChange={(e) => setDestination("spot", e.target.value)}
+                          className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary w-full"
+                        >
+                          <option value="">Any spot</option>
+                          {spotNames.map((s) => (
+                            <option key={s.id} value={s.id}>{s.name} ({s.country})</option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  </FilterGroup>
 
                   {/* Trip dates with flex duration chips */}
                   <FilterGroup label="Trip dates">
@@ -2196,14 +2317,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
               read from the SAME visible-vs-total relationship so the
               button never shows "10 of 10" before disappearing. */}
           {(() => {
-            const total = isSingleSpotFlex
-              ? sortedSingleSpotOptions.length
-              : Math.max(sortedDestinations.length, filteredSpots.length);
-            const unitLabel = isSingleSpotFlex ? "dates" : "spots";
+            // hasMore must count what's actually RENDERED (destinations in
+            // regular mode, date windows in single-spot flex) — never the
+            // pre-aggregation spot set, which stayed > visibleCount forever and
+            // showed a Load More that revealed nothing ("10 of 414 spots").
             const hasMore = isSingleSpotFlex
               ? sortedSingleSpotOptions.length > visibleCount
-              : filteredSpots.length > visibleCount ||
-                sortedDestinations.length > visibleCount;
+              : sortedDestinations.length > visibleCount;
             if (!hasMore) return null;
             return (
               <div className="flex flex-col items-center gap-2 mt-8">
@@ -2214,9 +2334,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
                   <span className="material-symbols-outlined text-base">expand_more</span>
                   Load more
                 </button>
-                <span className="text-[10px] uppercase tracking-widest text-outline">
-                  {Math.min(visibleCount, total)} of {total} {unitLabel}
-                </span>
               </div>
             );
           })()}
