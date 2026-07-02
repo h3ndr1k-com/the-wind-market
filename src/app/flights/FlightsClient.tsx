@@ -79,6 +79,10 @@ export function FlightsClient() {
         : null;
   const durationLabel = formatDuration(price?.outboundDurationMin);
   const departTime = formatTime(price?.outboundDepartTime);
+  const arrivalTime = formatTime(price?.outboundArrivalTime);
+  const returnDurationLabel = formatDuration(price?.returnDurationMin);
+  const returnDepartTimeLabel = formatTime(price?.returnDepartTime);
+  const returnArrivalTimeLabel = formatTime(price?.returnArrivalTime);
   const departDayLabel = formatDate(depart);
   const returnDayLabel = formatDate(returnDate);
 
@@ -238,7 +242,7 @@ export function FlightsClient() {
                     <span className="text-xs uppercase tracking-widest font-bold text-on-surface-variant block mb-3">
                       Outbound · {departDayLabel ?? depart}
                     </span>
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-2 gap-4">
                       <div>
                         <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
                           Stops
@@ -267,18 +271,29 @@ export function FlightsClient() {
                           {departTime ?? "—"}
                         </span>
                       </div>
+                      <div>
+                        <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
+                          Arrives
+                        </span>
+                        <span className="text-lg font-bold text-on-surface">
+                          {arrivalTime ?? "—"}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Return leg — we now capture the inbound slice's stops (RT
-                      offer slices[1], or the split-fallback inbound one-way).
-                      Carrier/timing are still finalized at booking. */}
+                  {/* Return leg — captures the inbound slice's stops + timing
+                      (RT offer slices[1], or the split-fallback inbound
+                      one-way). Carrier is still finalized at booking: for a
+                      split offer the return leg can be a different airline
+                      than the outbound, and true round-trips don't extract
+                      the inbound marketing_carrier today. */}
                   {price.isRoundTrip && returnDayLabel && (
                     <div className="border-t border-white/15 pt-5">
                       <span className="text-xs uppercase tracking-widest font-bold text-on-surface-variant block mb-3">
                         Return · {returnDayLabel}
                       </span>
-                      <div className="grid grid-cols-3 gap-4 mb-3">
+                      <div className="grid grid-cols-2 gap-4 mb-3">
                         <div>
                           <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
                             Stops
@@ -291,10 +306,34 @@ export function FlightsClient() {
                             {returnStopsLabel ?? "—"}
                           </span>
                         </div>
+                        <div>
+                          <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
+                            Duration
+                          </span>
+                          <span className="text-lg font-bold text-on-surface">
+                            {returnDurationLabel ?? "—"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
+                            Departs
+                          </span>
+                          <span className="text-lg font-bold text-on-surface">
+                            {returnDepartTimeLabel ?? "—"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
+                            Arrives
+                          </span>
+                          <span className="text-lg font-bold text-on-surface">
+                            {returnArrivalTimeLabel ?? "—"}
+                          </span>
+                        </div>
                       </div>
                       <p className="text-sm text-on-surface">
-                        Round-trip price includes the return leg. Carrier and
-                        timing finalized at booking.
+                        Round-trip price includes the return leg. Carrier
+                        finalized at booking.
                       </p>
                     </div>
                   )}

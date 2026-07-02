@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildSkyscannerUrl, sliceStops } from "./flight-api";
+import { buildSkyscannerUrl, sliceStops, sliceEndpoints } from "./flight-api";
 
 describe("buildSkyscannerUrl", () => {
   it("builds a round-trip path without a nonstop flag by default", () => {
@@ -58,5 +58,36 @@ describe("sliceStops", () => {
 
   it("counts a 3-segment slice as 2 stops", () => {
     expect(sliceStops({ segments: [{}, {}, {}] })).toBe(2);
+  });
+});
+
+describe("sliceEndpoints", () => {
+  it("returns undefined depart/arrival for an undefined slice", () => {
+    expect(sliceEndpoints(undefined)).toEqual({ departTime: undefined, arrivalTime: undefined });
+  });
+
+  it("returns undefined depart/arrival for a slice with no segments", () => {
+    expect(sliceEndpoints({ segments: [] })).toEqual({ departTime: undefined, arrivalTime: undefined });
+  });
+
+  it("takes depart from the first segment and arrival from the only segment on a nonstop", () => {
+    const slice = { segments: [{ departing_at: "2026-09-01T16:16:00Z", arriving_at: "2026-09-01T22:37:00Z" }] };
+    expect(sliceEndpoints(slice)).toEqual({
+      departTime: "2026-09-01T16:16:00Z",
+      arrivalTime: "2026-09-01T22:37:00Z",
+    });
+  });
+
+  it("takes depart from the FIRST segment and arrival from the LAST segment on a connection — not the layover", () => {
+    const slice = {
+      segments: [
+        { departing_at: "2026-09-01T16:16:00Z", arriving_at: "2026-09-01T20:21:00Z" }, // YUL -> PHL (layover)
+        { departing_at: "2026-09-01T21:05:00Z", arriving_at: "2026-09-01T22:37:00Z" }, // PHL -> BZE (final)
+      ],
+    };
+    expect(sliceEndpoints(slice)).toEqual({
+      departTime: "2026-09-01T16:16:00Z",
+      arrivalTime: "2026-09-01T22:37:00Z",
+    });
   });
 });
