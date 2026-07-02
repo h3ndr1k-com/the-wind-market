@@ -146,8 +146,10 @@ interface TrendingCardProps {
   score: number;
   // undefined = price still loading; null = no flight found; FlightPrice = found.
   price?: FlightPrice | null;
-  // Skyscanner search URL, set by the parent only when there's no bookable
-  // Duffel price — drives the fallback CTA. null when a price exists.
+  // Skyscanner deep link for when `price` is null — set by the parent from
+  // the batch hook's `deepLinks` map. null/undefined when there's genuinely
+  // nothing to offer (e.g. a transient API error, no fallback withheld).
+  deepLinkUrl?: string | null;
   // When false (no origin resolved), the card hides the price chip entirely.
   pricingEnabled: boolean;
   // Other spots in the same destination cluster (e.g. Boca Grandi alongside
@@ -156,7 +158,7 @@ interface TrendingCardProps {
   siblings: string[];
 }
 
-export function TrendingCard({ ranked, index, score, price, pricingEnabled, siblings }: TrendingCardProps) {
+export function TrendingCard({ ranked, index, score, price, deepLinkUrl, pricingEnabled, siblings }: TrendingCardProps) {
   const skillLabel = getSkillLabel(ranked);
 
   // Average gust across the same forecast window as avgWindSpeedKts. We show
@@ -239,16 +241,38 @@ export function TrendingCard({ ranked, index, score, price, pricingEnabled, sibl
           </div>
         </div>
 
-        {/* Flight cost only when we actually have one. No price (no bookable
-            Duffel inventory) → render nothing, no Skyscanner fallback. */}
-        {pricingEnabled && (price === undefined || price) && (
-          <div className="mb-3">
-            {price === undefined ? (
-              <FlightPriceChip status="loading" size="sm" />
-            ) : (
-              <FlightPriceChip status="price" price={price} size="sm" noLink />
+        {/* Flight cost when we have one. No price but a Skyscanner fallback
+            link → honest "no live fare data" caption + working CTA, so the
+            card never just goes silent on a no-inventory route (e.g. small
+            regional airports Duffel has no offers for). Genuinely nothing
+            (no price, no fallback — e.g. a transient API error) → render
+            nothing, matching the previous behavior for that one case. */}
+        {pricingEnabled && (
+          <>
+            {price === undefined && (
+              <div className="mb-3">
+                <FlightPriceChip status="loading" size="sm" />
+              </div>
             )}
-          </div>
+            {price && (
+              <div className="mb-3">
+                <FlightPriceChip status="price" price={price} size="sm" noLink />
+              </div>
+            )}
+            {price === null && deepLinkUrl && (
+              <div className="mb-3">
+                <p className="text-[10px] text-on-surface-variant/70 mb-1">
+                  No live fare data for this route
+                </p>
+                <FlightPriceChip
+                  status="unavailable"
+                  unavailableDeepLink={deepLinkUrl}
+                  size="sm"
+                  noLink
+                />
+              </div>
+            )}
+          </>
         )}
 
         <div className="flex items-center justify-between pt-4 border-t border-outline-variant/20">
@@ -334,7 +358,7 @@ export function TrendingSpots({
     }));
   }, [eligible, pricingEnabled, priceOrigin, depart, returnDate]);
 
-  const { prices } = useFlightPricesBatch(routes);
+  const { prices, deepLinks } = useFlightPricesBatch(routes);
 
   // Final ordering: fold the flight cost into the SAME wind-value formula used
   // across the app — windy + cheap = 5★, less windy + cheap = 4★ — and sort by
@@ -342,16 +366,18 @@ export function TrendingSpots({
   const ranked = useMemo(() => {
     const scored = eligible
       .map((r) => {
-        const price = pricingEnabled
-          ? prices.get(
-              routeKey({
-                origin: priceOrigin!,
-                destination: r.spot.nearestAirport,
-                depart: depart!,
-                returnDate: returnDate ?? undefined,
-              }),
-            )
-          : undefined;
+        // Same route key drives both lookups so the price and its fallback
+        // link can never disagree about which route they're describing.
+        const key = pricingEnabled
+          ? routeKey({
+              origin: priceOrigin!,
+              destination: r.spot.nearestAirport,
+              depart: depart!,
+              returnDate: returnDate ?? undefined,
+            })
+          : null;
+        const price = key ? prices.get(key) : undefined;
+        const deepLinkUrl = key ? (deepLinks.get(key) ?? null) : null;
         // PURE wind quality — flight price is shown separately (the chip),
         // never folded into the star. Keeps the homepage rating identical to
         // the spot page (the world's best-wind spots read 5.0), and the sort
@@ -361,7 +387,7 @@ export function TrendingSpots({
           rideableHoursPct: kiteableHoursPct(r.forecast, 12),
           kiteableDaysPct: r.kiteableDaysPct,
         }).stars;
-        return { ranked: r, price, score };
+        return { ranked: r, price, deepLinkUrl, score };
       })
       // Best wind in the world leads, regardless of flight price/availability.
       .sort((a, b) => b.score - a.score);
@@ -385,7 +411,7 @@ export function TrendingSpots({
       }
     }
     return out;
-  }, [eligible, prices, pricingEnabled, priceOrigin, depart, returnDate]);
+  }, [eligible, prices, deepLinks, pricingEnabled, priceOrigin, depart, returnDate]);
 
   // Render the row as soon as live wind is in — NEVER block on flight prices.
   // Prices stream into each card's chip (loading → price → hidden) so the row
@@ -427,7 +453,7 @@ export function TrendingSpots({
           <p className="text-sm text-on-surface-variant mt-1">
             {priceOrigin
               ? `15+ kt wind right now · flights from ${priceOrigin}${originIsGuess ? " (auto)" : ""}`
-              : "15+ kt wind right now · set your airport for flight prices"}
+              : "15+ kt wind right now · Add your airport to get prices"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -463,13 +489,14 @@ export function TrendingSpots({
             No spots at 15+ kts right now. Check back in a few hours.
           </div>
         ) : (
-          ranked.map(({ ranked: r, price, score, siblings }, i) => (
+          ranked.map(({ ranked: r, price, deepLinkUrl, score, siblings }, i) => (
             <TrendingCard
               key={r.spot.destinationId ?? r.spot.id}
               ranked={r}
               index={i}
               score={score}
               price={price}
+              deepLinkUrl={deepLinkUrl}
               pricingEnabled={pricingEnabled}
               siblings={siblings}
             />

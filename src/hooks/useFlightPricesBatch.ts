@@ -78,6 +78,12 @@ function writeSpaCache(key: string, value: FlightPrice | null) {
 
 interface UseFlightPricesBatchResult {
   prices: Map<string, FlightPrice | null>;
+  // Skyscanner fallback link for routes that resolved to null (no bookable
+  // Duffel price) — additive, not merged into `prices`, so existing consumers
+  // that only destructure `prices` are unaffected. Only populated by the
+  // per-route fallback (the only path that ever receives a deepLinkUrl); a
+  // route resolved from the batch L2 read is always a real price, never null.
+  deepLinks: Map<string, string | null>;
   loading: boolean;
 }
 
@@ -105,6 +111,8 @@ export function useFlightPricesBatch(
   };
 
   const [prices, setPrices] = useState<Map<string, FlightPrice | null>>(seedFromCache);
+  const [deepLinks, setDeepLinks] = useState<Map<string, string | null>>(new Map());
+  const deepLinksRef = useRef<Map<string, string | null>>(deepLinks);
   const [pending, setPending] = useState(0);
   const lastKeyRef = useRef<string>("");
   // Mirror of `prices` accessible inside effects/workers without re-running on
@@ -134,6 +142,8 @@ export function useFlightPricesBatch(
     if (!routes.length) {
       setPrices(new Map());
       pricesRef.current = new Map();
+      setDeepLinks(new Map());
+      deepLinksRef.current = new Map();
       setPending(0);
       return;
     }
@@ -176,13 +186,28 @@ export function useFlightPricesBatch(
     // the next effect's dedup filter saw the old map and re-queued routes
     // whose setPrices was still in React's update queue. Symptom on /deals:
     // AUA fetched 5x in 20s.
-    const commit = (key: string, value: FlightPrice | null, route: PriceRoute) => {
+    // deepLink is only ever passed alongside a null price (see processRoute) —
+    // omitted (undefined) for successful prices and for the two paths that
+    // never see a server response (missing-field early-out, network catch),
+    // where we genuinely have nothing to offer.
+    const commit = (
+      key: string,
+      value: FlightPrice | null,
+      route: PriceRoute,
+      deepLink?: string | null,
+    ) => {
       const next = new Map(pricesRef.current);
       next.set(key, value);
       pricesRef.current = next;
       setPrices(next);
       // Persist into the module-level cache so back-navigation is instant.
       writeSpaCache(sck(route), value);
+      if (deepLink !== undefined) {
+        const nextLinks = new Map(deepLinksRef.current);
+        nextLinks.set(key, deepLink);
+        deepLinksRef.current = nextLinks;
+        setDeepLinks(nextLinks);
+      }
     };
 
     // ── Phase 1: batch L2 read ───────────────────────────────────────────
@@ -272,6 +297,7 @@ export function useFlightPricesBatch(
         // the next sig change to re-fetch — root cause of the rate-limit
         // cascade on /deals.
         let price: FlightPrice | null = null;
+        let fallbackDeepLink: string | null = null;
         if (res.ok && json.amount != null) {
           price = {
             amount: String(json.amount),
@@ -294,8 +320,14 @@ export function useFlightPricesBatch(
             isDeal: !!json.isDeal,
             discountPct: json.discountPct ?? 0,
           };
+        } else if (res.ok) {
+          // No bookable price — the server still gives us a Skyscanner deep
+          // link for most reasons (no_results, too_far_out, no_source); only
+          // api_error withholds it (transient, better to retry than offer a
+          // stale fallback). See src/app/api/flights/price/route.ts.
+          fallbackDeepLink = json.deepLinkUrl ?? null;
         }
-        commit(key, price, r);
+        commit(key, price, r, fallbackDeepLink);
       } catch {
         commit(key, null, r);
       } finally {
@@ -352,5 +384,5 @@ export function useFlightPricesBatch(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 
-  return { prices, loading: pending > 0 };
+  return { prices, deepLinks, loading: pending > 0 };
 }

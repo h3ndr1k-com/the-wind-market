@@ -53,7 +53,35 @@ export function FlightPriceChip({
       unavailableDeepLink &&
       ALLOWED_DOMAINS.some((d) => unavailableDeepLink.startsWith(d));
 
-    if (isSafeUrl && !noLink) {
+    if (isSafeUrl && noLink) {
+      // Rendered inside another interactive element (e.g. a card-wide <Link>)
+      // — a real <a> here would nest inside that outer anchor, invalid HTML
+      // that breaks click routing (same reason the `price` status below uses
+      // noLink). A clickable span with explicit navigation keeps the CTA
+      // working without the nesting bug.
+      return (
+        <span
+          role="link"
+          tabIndex={0}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            window.open(unavailableDeepLink, "_blank", "noopener,noreferrer");
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            e.preventDefault();
+            e.stopPropagation();
+            window.open(unavailableDeepLink, "_blank", "noopener,noreferrer");
+          }}
+          className={`inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 ${sizeClass} text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer ${className}`}
+        >
+          <span className="text-primary font-medium">Find flights on Skyscanner →</span>
+        </span>
+      );
+    }
+
+    if (isSafeUrl) {
       return (
         <a
           href={unavailableDeepLink}
