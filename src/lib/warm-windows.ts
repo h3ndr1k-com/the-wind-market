@@ -7,18 +7,17 @@
 // warmed keys and every card cascades into a live Duffel fetch, surfacing
 // "Find on Skyscanner" everywhere instead of a cached price.
 //
-// This replicates DealsClient's candidateWindowsByDestination element-0 for the
-// no-global-month-filter default:
-//   findSpotsBestMonths(spots, 6, 7, 2) → per destination cluster representative,
-//   enumerate(spot, 180, 7, 2, {peakMonth}, floor=2, step=1)[0]
-// The constants below MUST stay equal to DealsClient's FLEX_HORIZON_MONTHS (6,
-// no month filter), FLEX_DEFAULT_TRIP_LEN (7), MIN_CLIMATOLOGY_HOURS (2), and
-// FLEX_CANDIDATE_FLOOR (2). If you change them on the page, change them here.
+// This delegates to flexCandidateWindows (lib/scoring.ts) — the SAME helper
+// DealsClient's candidateWindowsByDestination uses — so the warmed set is
+// provably identical to the priced set. Per destination cluster representative
+// it emits up to FLEX_MAX_WINDIEST_DAYS windows: the ≤3 weekly (Saturday)
+// windows spread across the spot's peak month. Cluster dedup mirrors the page
+// (first findSpotsBestMonths entry per destinationId wins).
 
 import { KITE_SPOTS } from "@/lib/spots-data";
 import {
   findSpotsBestMonths,
-  enumerateWeeklyWindowsForSpot,
+  flexCandidateWindows,
   MIN_CLIMATOLOGY_HOURS_PER_DAY,
 } from "@/lib/scoring";
 import { buildDestinations, representativeAirport } from "@/lib/destinations";
@@ -26,8 +25,6 @@ import type { KiteSpot } from "@/types";
 
 const FLEX_HORIZON_MONTHS = 6;
 const TRIP_LEN = 7;
-const CANDIDATE_FLOOR = 2;
-const CANDIDATE_HORIZON = 180;
 
 export interface DestWarmWindow {
   destination: string; // representative (commercial-hub) IATA — matches deals routeKey
@@ -35,40 +32,21 @@ export interface DestWarmWindow {
   returnDate: string;
 }
 
-// DealsClient's element-0 candidate window for one spot: the windiest bookable
-// day in the spot's peak month (enumerate sorts by hours desc; within a single
-// month every day ties, so this is the earliest in-season bookable day),
-// relaxing the month filter only if the peak month yields nothing bookable.
-function firstPaintWindowForSpot(
+// DealsClient's candidate windows for one spot: the ≤3 weekly windows in the
+// spot's peak month, via the shared helper. Empty when the peak month has no
+// bookable in-season window — caller supplies the entry-window fallback.
+function firstPaintWindowsForSpot(
   spot: KiteSpot,
   monthIdx: number,
-): { depart: string; returnDate: string } | null {
-  let days = enumerateWeeklyWindowsForSpot(
-    spot,
-    CANDIDATE_HORIZON,
-    TRIP_LEN,
-    MIN_CLIMATOLOGY_HOURS_PER_DAY,
-    new Set([monthIdx]),
-    CANDIDATE_FLOOR,
-    1, // daily step — any weekday, mirrors the page's candidate scan
-  );
-  if (days.length === 0) {
-    days = enumerateWeeklyWindowsForSpot(
-      spot,
-      CANDIDATE_HORIZON,
-      TRIP_LEN,
-      MIN_CLIMATOLOGY_HOURS_PER_DAY,
-      undefined,
-      CANDIDATE_FLOOR,
-      1,
-    );
-  }
-  const w = days[0];
-  return w ? { depart: w.departISO, returnDate: w.returnISO } : null;
+): Array<{ depart: string; returnDate: string }> {
+  return flexCandidateWindows(spot, new Set([monthIdx]), TRIP_LEN).map((w) => ({
+    depart: w.departISO,
+    returnDate: w.returnISO,
+  }));
 }
 
-// Top-N destination clusters by peak wind, each with the first-paint window the
-// /deals default view reads. Deduped by destination cluster (first
+// Top-N destination clusters by peak wind, each with the ≤3 first-paint windows
+// the /deals default view reads. Deduped by destination cluster (first
 // findSpotsBestMonths entry per destinationId wins — identical to the page's
 // candidateWindowsByDestination), so warming these guarantees a cache hit.
 export function dealsFirstPaintWindows(
@@ -91,11 +69,18 @@ export function dealsFirstPaintWindows(
     if (!dest) continue;
     const iata = representativeAirport(dest).toUpperCase().trim();
     if (!iata) continue;
-    const w = firstPaintWindowForSpot(e.spot, e.monthIdx);
-    if (!w) continue;
     seen.add(destId);
-    out.push({ destination: iata, depart: w.depart, returnDate: w.returnDate });
-    if (out.length >= topN) break;
+    // Match the page's fallback: no bookable in-season window → warm the
+    // entry's single peak-month window so the card's default read still hits.
+    const windows = firstPaintWindowsForSpot(e.spot, e.monthIdx);
+    const emitted =
+      windows.length > 0
+        ? windows
+        : [{ depart: e.departISO, returnDate: e.returnISO }];
+    for (const w of emitted) {
+      out.push({ destination: iata, depart: w.depart, returnDate: w.returnDate });
+    }
+    if (seen.size >= topN) break;
   }
   return out;
 }

@@ -197,7 +197,11 @@ export async function GET(request: Request): Promise<NextResponse> {
         returnStops: display.returnStops,
         stopsExceedFilter: display.stopsExceedFilter,
         outboundDurationMin: display.outboundDurationMin,
+        returnDurationMin: display.returnDurationMin,
         outboundDepartTime: display.outboundDepartTime,
+        outboundArrivalTime: display.outboundArrivalTime,
+        returnDepartTime: display.returnDepartTime,
+        returnArrivalTime: display.returnArrivalTime,
         carrier: display.carrier,
         carrierIata: display.carrierIata,
         // Phase 3 booking handle. Live fetch — id is fresh; lastTicketingDate is

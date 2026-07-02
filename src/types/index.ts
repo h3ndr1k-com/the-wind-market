@@ -295,7 +295,11 @@ export interface FlightPrice {
   outboundStops?: number;             // 0 = nonstop, 1 = one stop, etc.
   returnStops?: number;               // stops on the inbound/return slice (round-trips only)
   outboundDurationMin?: number;       // total outbound duration in minutes
+  returnDurationMin?: number;         // total return-leg duration in minutes (round-trips only)
   outboundDepartTime?: string;        // ISO timestamp of first segment departure
+  outboundArrivalTime?: string;       // ISO timestamp of last segment arrival
+  returnDepartTime?: string;          // ISO timestamp of return leg's first segment departure
+  returnArrivalTime?: string;         // ISO timestamp of return leg's last segment arrival
   carrier?: string;                   // marketing carrier name, e.g. "Air Canada"
   carrierIata?: string;               // 2-letter IATA, e.g. "AC"
   // true when no fare met the requested max-stops cap and we fell back to the

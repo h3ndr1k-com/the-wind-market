@@ -683,6 +683,33 @@ export function enumerateWeeklyWindowsForSpot(
   return out.sort((a, b) => b.hoursPerDay - a.hoursPerDay);
 }
 
+export const FLEX_MAX_WINDIEST_DAYS = 3;
+const FLEX_CANDIDATE_HORIZON_DAYS = 180;
+const FLEX_CANDIDATE_FLOOR_DAYS = 2;
+
+// The ≤N candidate trip windows /deals flex prices for a destination's month(s).
+// SINGLE SOURCE for both the page and the warm-prices cron so priced-set ===
+// warm-set (no cache miss). Weekly (Saturday) step spreads the N windows across
+// the month and aligns with the cron's Saturday-anchored warm. Returns [] when
+// the month has no bookable in-season window — caller supplies a peak-month
+// fallback.
+export function flexCandidateWindows(
+  spot: KiteSpot,
+  monthFilter: Set<number>,
+  tripLenDays: number,
+  maxWindows: number = FLEX_MAX_WINDIEST_DAYS,
+): WeeklyWindow[] {
+  return enumerateWeeklyWindowsForSpot(
+    spot,
+    FLEX_CANDIDATE_HORIZON_DAYS,
+    tripLenDays,
+    MIN_CLIMATOLOGY_HOURS_PER_DAY,
+    monthFilter,
+    FLEX_CANDIDATE_FLOOR_DAYS,
+    7, // weekly (Saturday) — spread + warm-cron aligned
+  ).slice(0, maxWindows);
+}
+
 /**
  * Live wind score for ONE specific trip window: the % of the window's days
  * that are kiteable, computed from the actual forecast (not climatology).

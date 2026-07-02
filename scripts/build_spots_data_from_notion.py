@@ -100,9 +100,9 @@ def parse_iata(airport_field: str) -> str:
 
 
 def parse_existing_climatology(ts_path: Path) -> dict[str, dict[str, Any]]:
-    """Parse existing spots-data.ts to extract (bestMonths, kiteableHoursByMonth)
-    per slug. We re-emit these for any spot whose slug matches Notion, so the
-    climatology survives a Notion-driven rebuild.
+    """Parse existing spots-data.ts to extract (bestMonths, kiteableHoursByMonth, meanWindKtsByMonth,
+    description, destinationId, nearestAirport, transfer) per slug. We re-emit these for any
+    spot whose slug matches Notion, so they survive a Notion-driven rebuild.
     """
     if not ts_path.exists():
         return {}
@@ -111,10 +111,13 @@ def parse_existing_climatology(ts_path: Path) -> dict[str, dict[str, Any]]:
     id_re = re.compile(r'\bid:\s*"([^"]+)"')
     best_months_re = re.compile(r"bestMonths:\s*(\[[^\]]*\])")
     kite_hrs_re = re.compile(r"kiteableHoursByMonth:\s*(\[[^\]]*\])")
+    mean_wind_re = re.compile(r"meanWindKtsByMonth:\s*(\[[^\]]*\])")
     # description field is hand-written and absent from Notion — preserve it
     # forward so we don't lose curated copy on every sync. Handles both
     # escaped quotes and basic Unicode.
     description_re = re.compile(r'description:\s*("(?:\\.|[^"\\])*")')
+    dest_id_re = re.compile(r'destinationId:\s*"([^"]+)"')
+    airport_re = re.compile(r'nearestAirport:\s*"([^"]+)"')
 
     matches = list(id_re.finditer(text))
     result: dict[str, dict[str, Any]] = {}
@@ -124,6 +127,7 @@ def parse_existing_climatology(ts_path: Path) -> dict[str, dict[str, Any]]:
         block = text[start:end]
         slug = m.group(1)
         entry: dict[str, Any] = {}
+        
         bm = best_months_re.search(block)
         if bm:
             try:
@@ -136,14 +140,147 @@ def parse_existing_climatology(ts_path: Path) -> dict[str, dict[str, Any]]:
                 entry["kiteableHoursByMonth"] = json.loads(kh.group(1))
             except json.JSONDecodeError:
                 pass
+        mw = mean_wind_re.search(block)
+        if mw:
+            try:
+                entry["meanWindKtsByMonth"] = json.loads(mw.group(1))
+            except json.JSONDecodeError:
+                pass
         dm = description_re.search(block)
         if dm:
             try:
                 entry["description"] = json.loads(dm.group(1))
             except json.JSONDecodeError:
                 pass
+        di = dest_id_re.search(block)
+        if di:
+            entry["destinationId"] = di.group(1)
+        ap = airport_re.search(block)
+        if ap:
+            entry["nearestAirport"] = ap.group(1)
+            
+        # extract transfer block
+        transfer_start = block.find("transfer: {")
+        if transfer_start != -1:
+            brace_count = 0
+            transfer_end = -1
+            for idx in range(transfer_start + len("transfer: {"), len(block)):
+                if block[idx] == "{":
+                    brace_count += 1
+                elif block[idx] == "}":
+                    if brace_count == 0:
+                        transfer_end = idx + 1
+                        break
+                    else:
+                        brace_count -= 1
+            if transfer_end != -1:
+                entry["transfer_raw"] = block[transfer_start:transfer_end]
+                
         result[slug] = entry
     return result
+
+
+def clean_spot_name(name: str, country: str, closest_city: str | None) -> str:
+    name = name.strip()
+    
+    # Specific overrides
+    overrides = {
+        "Wrightsville (Sullivan's Island), SC": "Wrightsville Beach",
+        "Canary Islands - Fuerteventura (Rene Egli School and Coralejo)": "Fuerteventura",
+        "Canary Islands - Gran Canaria (Vargas)": "Vargas (Gran Canaria)",
+        "Sydney (Dolls Point)": "Dolls Point",
+        "Sydney(Long Reef Beach)": "Long Reef Beach",
+        "Auckland(Glendowie Sandspit)": "Glendowie Sandspit",
+        "Melbourne (St Kilda Marina)": "St Kilda Marina",
+        "Brisbane (Brighton kitebeach)": "Brighton Kitebeach",
+        "San Francisco (Ocean beach)": "Ocean Beach",
+        "San Antonio Oeste (Las Grutas Rio Negro)": "Las Grutas",
+        "Montevideo - Playa La Estacada": "Playa La Estacada",
+        "Stella Maris (Salvador de Bahia)": "Stella Maris",
+        "Barra da Tijuca (Rio de Janeiro)": "Barra da Tijuca",
+        "Campeche (Florianopolis)": "Campeche",
+        "Comodoro Rivadavia (Rada Tilly)": "Rada Tilly",
+        "Cumbuco (Ceara)": "Cumbuco",
+        "El Nuro (Cabo Blanco)": "El Nuro",
+        "Puerto Velero (Santa Veronica)": "Puerto Velero",
+        "San Juan (Punta Las Marias)": "Punta Las Marias",
+        "South Coast (La Parguera)": "La Parguera",
+        "Bulgarian Black Sea (Sozopol)": "Sozopol",
+        "Romanian Black Sea (Constanța)": "Constanța",
+        "Romanian Black Sea (Constan\u021ba)": "Constanța",
+        "Corsica (Porto Pollo)": "Porto Pollo",
+        "Gott Bay (Tiree Island)": "Gott Bay",
+        "Hanko (Finland)": "Hanko",
+        "Liepāja (Latvia)": "Liepāja",
+        "Liep\u0101ja (Latvia)": "Liepāja",
+        "Kos (Marmari)": "Marmari",
+        "Lefkada (Vassiliki)": "Vassiliki",
+        "Lefkada (Vassiliki) Greece": "Vassiliki",
+        "Antofagasta (La Riconada)": "La Rinconada",
+        "Chaguaramas (Trinidad)": "Chaguaramas",
+        "Hood River (Gorge) OR": "Hood River",
+        "Mar del Plata (Pinamar)": "Pinamar",
+        "Northwest (Jobos)": "Jobos",
+        "Oahu (Kailua)": "Kailua",
+        "Pigeon Point (Tobaggo)": "Pigeon Point",
+        "Pirangi (Natal)": "Pirangi",
+        "Brac (Bol)": "Bol",
+        "Kyushu (Itoshima / Fukuoka)": "Itoshima",
+        "Tokyo / Kanagawa (Zushi)": "Zushi",
+        "Boracay / White Beach (Willys Rock)": "White Beach",
+        "Boracay / Tambisaan Beach (Crocodile)": "Tambisaan Beach",
+        "Boracay / Bulabog Beach": "Bulabog Beach",
+        "Boracay / Puka Beach": "Puka Beach",
+        "Koh Samui / Chaweng Beach": "Chaweng Beach",
+        "Koh Samui / Lamai Beach": "Lamai Beach",
+        "Koh Samui / Samui Orchid Kitebeach": "Samui Orchid",
+        "Kho Pha Ngan / Thong Sala Beach": "Thong Sala Beach",
+        "Phuket / Bang Tao Beach": "Bang Tao Beach",
+        "Arillas Beach / Corfu": "Arillas Beach",
+        "Naxos / Glyfada": "Glyfada",
+        "Ulcinj / Ada Bojana": "Ada Bojana",
+        "Magong / Longmen Beach": "Longmen Beach",
+        "Masirah Island / Gazebo": "Gazebo",
+        "Masirah Island / Ras Jazirat": "Ras Jazirat",
+        "Masirah Island / Sur Masirah": "Sur Masirah",
+        "Phu Quy Island / Lagoon": "Phu Quy Lagoon",
+        "Phu Quy Island / Skate Park": "Phu Quy Skate Park",
+        "Sardinia - Porto Botte": "Porto Botte",
+        "Sardinia - Porto Pollo": "Porto Pollo",
+        "Sicily - Mondello": "Mondello",
+        "Cocos (Keeling) Islands": "Cocos Islands",
+    }
+    
+    if name in overrides:
+        return overrides[name]
+        
+    # Check if we have an exact match in unicode/escaped formats
+    for k, v in overrides.items():
+        if k.encode('unicode_escape') == name.encode('unicode_escape'):
+            return v
+            
+    # Generic regex-based rules if not overridden
+    # Rule 1: A (B) where B is country/state/etc. -> A
+    m = re.match(r'^([^(]+)\s*\(([^)]+)\)$', name)
+    if m:
+        a, b = m.group(1).strip(), m.group(2).strip()
+        if b.lower() in [country.lower(), "finland", "latvia", "greece", "turkey", "spain", "france", "italy", "vietnam", "thailand", "japan", "brazil", "argentina", "chile", "usa", "canada", "mexico"]:
+            return a
+        if len(b) < len(a) and len(b) > 3:
+            return b
+            
+    # Rule 2: A / B -> B
+    if " / " in name:
+        parts = name.split(" / ")
+        return parts[-1].strip()
+        
+    # Rule 3: A - B or A – B or A — B -> B
+    for sep in [" - ", " – ", " — "]:
+        if sep in name:
+            parts = name.split(sep)
+            return parts[-1].strip()
+            
+    return name
 
 
 def parse_notion_row(row: dict[str, str]) -> dict[str, Any] | None:
@@ -177,9 +314,10 @@ def parse_notion_row(row: dict[str, str]) -> dict[str, Any] | None:
         key=skill_order.index,
     )
 
-    name = (row.get("Name") or "").strip()
     country = (row.get("Country") or "").strip() or "Unknown"
     closest_city = (row.get("Closest City") or "").strip() or None
+    raw_name = (row.get("Name") or "").strip()
+    name = clean_spot_name(raw_name, country, closest_city)
     continent_raw = (row.get("Continent") or "").strip().lower()
     continent = CONTINENT_MAP.get(continent_raw)
 
@@ -212,7 +350,13 @@ def emit_ts(spots: list[dict[str, Any]], csv_path: Path, climatology: dict[str, 
         carried = climatology.get(s["id"], {})
         best_months = carried.get("bestMonths", [])
         kite_hrs = carried.get("kiteableHoursByMonth")
+        mean_wind = carried.get("meanWindKtsByMonth")
         description = carried.get("description")
+        dest_id = carried.get("destinationId")
+        transfer_raw = carried.get("transfer_raw")
+        
+        # Preserve nearestAirport override if transfer or custom destinationId is present
+        nearest_airport = carried.get("nearestAirport", s["nearestAirport"]) if (transfer_raw or dest_id) else s["nearestAirport"]
 
         out.append("  {")
         out.append(f"    id: {json.dumps(s['id'])},")
@@ -224,13 +368,27 @@ def emit_ts(spots: list[dict[str, Any]], csv_path: Path, climatology: dict[str, 
         out.append(f"    conditions: {json.dumps(s['conditions'])},")
         out.append(f"    skillLevels: {json.dumps(s['skillLevels'])},")
         out.append(f"    bestMonths: {json.dumps(best_months)},")
-        out.append(f"    nearestAirport: {json.dumps(s['nearestAirport'])},")
+        out.append(f"    nearestAirport: {json.dumps(nearest_airport)},")
+        if dest_id:
+            out.append(f"    destinationId: {json.dumps(dest_id)},")
+        if transfer_raw:
+            transfer_lines = transfer_raw.strip().splitlines()
+            for line in transfer_lines:
+                line_stripped = line.strip()
+                if line_stripped.startswith("transfer:"):
+                    out.append("    transfer: {")
+                elif line_stripped in ("}", "},"):
+                    out.append("    },")
+                else:
+                    out.append(f"      {line_stripped}")
         if description:
             out.append(f"    description: {json.dumps(description, ensure_ascii=False)},")
         if s.get("closestCity"):
             out.append(f"    closestCity: {json.dumps(s['closestCity'])},")
         if s.get("continent"):
             out.append(f"    continent: {json.dumps(s['continent'])},")
+        if mean_wind is not None:
+            out.append(f"    meanWindKtsByMonth: {json.dumps(mean_wind)},")
         if kite_hrs is not None:
             out.append(f"    kiteableHoursByMonth: {json.dumps(kite_hrs)},")
         out.append("  },")

@@ -475,7 +475,7 @@ export function TrendingSpots({
           <p className="text-sm text-on-surface-variant mt-1">
             {priceOrigin
               ? `15+ kt wind right now · flights from ${priceOrigin}${originIsGuess ? " (auto)" : ""}`
-              : "15+ kt wind right now · set your airport for flight prices"}
+              : "15+ kt wind right now · Add your airport to get prices"}
           </p>
         </div>
         <div className="flex gap-2">

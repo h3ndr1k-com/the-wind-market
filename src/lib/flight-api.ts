@@ -51,6 +51,11 @@ const FLIGHT_CACHE_NULL_TTL = 24 * 60 * 60 * 1000; // 24h — no inventory won't
 // hiccup blanks the deals page for the rest of the day. 5min lets the
 // circuit breaker absorb a burst without trapping the user past recovery.
 const FLIGHT_CACHE_ERROR_TTL = 5 * 60 * 1000; //  5m — transient; retry quickly
+// Null result with reason="rate_limited" → 45s TTL. A 429 means Duffel is
+// throttling us, not that the route has no inventory — blanking it for 5 min
+// (api_error) left the whole deals page priceless after one burst. 45s lets the
+// next visit re-quote once the burst clears.
+const FLIGHT_CACHE_RATELIMIT_TTL = 45 * 1000; // 45s — throttled; recover fast
 
 // Hard booking horizon — 6 months. Beyond this, airline inventory is
 // sparse and prices are placeholder-high. Return a Skyscanner deep-link
@@ -59,9 +64,12 @@ const MAX_ADVANCE_DAYS = 180;
 
 function ttlFor(entry: CachedEntry, departDate: string): number {
   if (entry.result !== null) return cacheTtlMs(departDate);
+  if (entry.reason === "rate_limited") return FLIGHT_CACHE_RATELIMIT_TTL;
   if (entry.reason === "api_error") return FLIGHT_CACHE_ERROR_TTL;
   return FLIGHT_CACHE_NULL_TTL;
 }
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 // Monotonically increasing call counter for OBS-01 logging.
 let callCount = 0;
@@ -122,6 +130,19 @@ export function sliceStops(
   return n > 0 ? n - 1 : undefined;
 }
 
+// Depart = first segment's departure; arrival = LAST segment's arrival (not
+// the first) so a connecting itinerary reports the final touchdown, not the
+// first leg's arrival at the connection airport.
+export function sliceEndpoints(
+  slice: { segments?: Array<{ departing_at?: string; arriving_at?: string }> } | undefined,
+): { departTime?: string; arrivalTime?: string } {
+  const segments = slice?.segments ?? [];
+  return {
+    departTime: segments[0]?.departing_at,
+    arrivalTime: segments[segments.length - 1]?.arriving_at,
+  };
+}
+
 // --- Mock price generator ---
 // Deterministic per route — same query returns the same mock price.
 // Used only when no real provider is configured (Duffel/SerpAPI keys missing
@@ -162,6 +183,20 @@ function generateMockPrice(
   // Pick a believable departure time between 06:00 and 22:00
   const hour = 6 + (seed % 16);
   const departIso = `${depart}T${String(hour).padStart(2, "0")}:${String((seed * 3) % 60).padStart(2, "0")}:00Z`;
+  const arrivalMs = new Date(departIso).getTime() + durationMin * 60_000;
+  const arrivalIso = new Date(arrivalMs).toISOString();
+
+  // Same deterministic-seed shape for the return leg, offset so it doesn't
+  // look identical to the outbound (different hour, slightly different stops).
+  const returnStops = seed % 4 === 0 ? 0 : seed % 3 === 0 ? 2 : 1;
+  const returnDurationMin = 300 + ((seed * 11) % 540);
+  const returnHour = 6 + ((seed * 5) % 16);
+  const returnDepartIso = returnDate
+    ? `${returnDate}T${String(returnHour).padStart(2, "0")}:${String((seed * 9) % 60).padStart(2, "0")}:00Z`
+    : undefined;
+  const returnArrivalIso = returnDepartIso
+    ? new Date(new Date(returnDepartIso).getTime() + returnDurationMin * 60_000).toISOString()
+    : undefined;
 
   return {
     amount,
@@ -174,6 +209,15 @@ function generateMockPrice(
     outboundStops: stops,
     outboundDurationMin: durationMin,
     outboundDepartTime: departIso,
+    outboundArrivalTime: arrivalIso,
+    ...(returnDate
+      ? {
+          returnStops,
+          returnDurationMin,
+          returnDepartTime: returnDepartIso,
+          returnArrivalTime: returnArrivalIso,
+        }
+      : {}),
     carrier: carrier.name,
     carrierIata: carrier.iata,
   };
@@ -223,30 +267,47 @@ async function duffelSearch(
   });
 
   // return_offers=true returns offers inline so we don't need a second call.
-  const res = await fetch(
-    `${DUFFEL_BASE_URL}/air/offer_requests?return_offers=true`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "Accept-Encoding": "gzip",
-        Authorization: `Bearer ${DUFFEL_TOKEN}`,
-        "Duffel-Version": DUFFEL_VERSION,
+  // Duffel throttles bursts (429) and occasionally 5xxs; retry a few times with
+  // jittered backoff (honoring Retry-After) so a transient throttle resolves
+  // in-request instead of caching an empty result and blanking the card.
+  const MAX_ATTEMPTS = 3;
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(
+      `${DUFFEL_BASE_URL}/air/offer_requests?return_offers=true`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "Accept-Encoding": "gzip",
+          Authorization: `Bearer ${DUFFEL_TOKEN}`,
+          "Duffel-Version": DUFFEL_VERSION,
+        },
+        body,
       },
-      body,
-    },
-  );
+    );
 
-  if (!res.ok) {
-    throw new Error(`Duffel API returned ${res.status}`);
+    if (res.ok) {
+      const json = (await res.json()) as { data?: { offers?: DuffelOffer[] } };
+      const offers = json.data?.offers ?? [];
+      // Duffel doesn't guarantee cheapest-first — sort by total_amount ascending.
+      offers.sort((a, b) => parseFloat(a.total_amount) - parseFloat(b.total_amount));
+      return offers;
+    }
+
+    const retryable = res.status === 429 || res.status >= 500;
+    if (!retryable || attempt >= MAX_ATTEMPTS) {
+      throw new Error(`Duffel API returned ${res.status}`);
+    }
+    // Honor Retry-After (seconds) when Duffel sends it; else exponential
+    // backoff + jitter, capped so a single request never hangs too long.
+    const ra = Number(res.headers.get("retry-after"));
+    const waitMs =
+      Number.isFinite(ra) && ra > 0
+        ? Math.min(ra * 1000, 2000)
+        : Math.min(200 * 2 ** (attempt - 1), 1200) + Math.floor(Math.random() * 150);
+    await sleep(waitMs);
   }
-
-  const json = (await res.json()) as { data?: { offers?: DuffelOffer[] } };
-  const offers = json.data?.offers ?? [];
-  // Duffel doesn't guarantee cheapest-first — sort by total_amount ascending.
-  offers.sort((a, b) => parseFloat(a.total_amount) - parseFloat(b.total_amount));
-  return offers;
 }
 
 // Round-trip offer sets smaller than this are treated as untrustworthy. Duffel
@@ -459,6 +520,9 @@ export async function fetchCheapestPrice(
       rtCount: number;
       rtOffers: DuffelOffer[];
       splitReturnStops?: number;
+      splitReturnDepartTime?: string;
+      splitReturnArrivalTime?: string;
+      splitReturnDurationMin?: number;
     }> => {
       const rtSlices: DuffelSlice[] = [
         { origin, destination, departure_date: depart, max_connections: cap },
@@ -472,6 +536,9 @@ export async function fetchCheapestPrice(
       let chosen: DuffelOffer | null = rtOffers[0] ?? null;
       let usedSplit = false;
       let splitReturnStops: number | undefined;
+      let splitReturnDepartTime: string | undefined;
+      let splitReturnArrivalTime: string | undefined;
+      let splitReturnDurationMin: number | undefined;
 
       // One-way-split fallback. Duffel builds round-trips only from a carrier
       // serving BOTH legs, so thin destinations come back empty or carrier-
@@ -498,8 +565,12 @@ export async function fetchCheapestPrice(
             if (splitTotal < rtMin) {
               usedSplit = true;
               // The inbound one-way's single slice IS the return leg — capture
-              // its stops before discarding the rest of the inbound offer.
+              // its stops/timing before discarding the rest of the inbound offer.
               splitReturnStops = sliceStops(inn.slices?.[0]);
+              const innEndpoints = sliceEndpoints(inn.slices?.[0]);
+              splitReturnDepartTime = innEndpoints.departTime;
+              splitReturnArrivalTime = innEndpoints.arrivalTime;
+              splitReturnDurationMin = parseDurationToMinutes(inn.slices?.[0]?.duration);
               // Synthetic offer: split total carried on the outbound leg's
               // metadata (the carrier/stops/duration the cards show reflect the
               // outbound). flightOfferId is the outbound id only — booking (v3)
@@ -514,11 +585,28 @@ export async function fetchCheapestPrice(
         }
       }
 
-      return { chosen, usedSplit, rtCount, rtOffers, splitReturnStops };
+      return {
+        chosen,
+        usedSplit,
+        rtCount,
+        rtOffers,
+        splitReturnStops,
+        splitReturnDepartTime,
+        splitReturnArrivalTime,
+        splitReturnDurationMin,
+      };
     };
 
-    let { chosen, usedSplit, rtCount, rtOffers, splitReturnStops } =
-      await searchAtCap(effectiveCap);
+    let {
+      chosen,
+      usedSplit,
+      rtCount,
+      rtOffers,
+      splitReturnStops,
+      splitReturnDepartTime,
+      splitReturnArrivalTime,
+      splitReturnDurationMin,
+    } = await searchAtCap(effectiveCap);
 
     // Filter-else-label: nonstop was requested but the route has none. Rather
     // than dead-end on a Skyscanner deep-link, retry once at the default ≤1-stop
@@ -528,7 +616,16 @@ export async function fetchCheapestPrice(
     if (!chosen && maxStops != null && effectiveCap < 1) {
       const retry = await searchAtCap(1);
       if (retry.chosen) {
-        ({ chosen, usedSplit, rtCount, rtOffers, splitReturnStops } = retry);
+        ({
+          chosen,
+          usedSplit,
+          rtCount,
+          rtOffers,
+          splitReturnStops,
+          splitReturnDepartTime,
+          splitReturnArrivalTime,
+          splitReturnDurationMin,
+        } = retry);
         stopsExceedFilter = true;
       }
     }
@@ -575,12 +672,22 @@ export async function fetchCheapestPrice(
     const segments = outbound?.segments ?? [];
     const outboundStops = segments.length > 0 ? segments.length - 1 : undefined;
     const outboundDurationMin = parseDurationToMinutes(outbound?.duration);
-    const outboundDepartTime = segments[0]?.departing_at;
+    const outboundEndpoints = sliceEndpoints(outbound);
+    const outboundDepartTime = outboundEndpoints.departTime;
+    const outboundArrivalTime = outboundEndpoints.arrivalTime;
     const marketing = segments[0]?.marketing_carrier;
-    // Return-leg stops. On a true round-trip offer it's slices[1]; on a split
-    // offer the synthetic `chosen` only carries the outbound, so we use the
-    // inbound one-way's stops captured during the split.
+    // Return-leg stops/timing. On a true round-trip offer it's slices[1]; on a
+    // split offer the synthetic `chosen` only carries the outbound, so we use
+    // the inbound one-way's data captured during the split.
     const returnStops = usedSplit ? splitReturnStops : sliceStops(cheapest.slices?.[1]);
+    const returnDurationMin = usedSplit
+      ? splitReturnDurationMin
+      : parseDurationToMinutes(cheapest.slices?.[1]?.duration);
+    const returnEndpoints = usedSplit
+      ? { departTime: splitReturnDepartTime, arrivalTime: splitReturnArrivalTime }
+      : sliceEndpoints(cheapest.slices?.[1]);
+    const returnDepartTime = returnEndpoints.departTime;
+    const returnArrivalTime = returnEndpoints.arrivalTime;
 
     // Duffel honors the request body's `currency` field as a *preference*,
     // not a guarantee. Some carriers (e.g., British Airways on transatlantic)
@@ -619,7 +726,11 @@ export async function fetchCheapestPrice(
       outboundStops,
       returnStops,
       outboundDurationMin,
+      returnDurationMin,
       outboundDepartTime,
+      outboundArrivalTime,
+      returnDepartTime,
+      returnArrivalTime,
       carrier: marketing?.name ?? cheapest.owner?.name,
       carrierIata: marketing?.iata_code ?? cheapest.owner?.iata_code,
     };
@@ -647,10 +758,13 @@ export async function fetchCheapestPrice(
         ` cache_hit=false error="${errorMsg}" latency_ms=${latencyMs}`
     );
 
-    // Cache the error to prevent retry storms (FLAPI-05)
+    // Cache the error to prevent retry storms (FLAPI-05). A 429 (Duffel
+    // throttling us) gets a distinct reason + short TTL so it recovers in ~45s
+    // instead of blanking the route for the full 5-min api_error window.
+    const rateLimited = /\b429\b/.test(errorMsg);
     FLIGHT_CACHE.set(cacheKey, {
       result: null,
-      reason: "api_error",
+      reason: rateLimited ? "rate_limited" : "api_error",
       fetchedAt: now,
     });
 
