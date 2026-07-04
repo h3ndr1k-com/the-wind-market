@@ -1211,23 +1211,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return m;
   }, [activeSpots, liftedPrices, origin, windowForDestination, maxStops]);
 
-  // OBS-02: log top-3 Wind Value stars on every wind data load.
-  // Note: at this point liftedPrices may not have arrived yet, so the score
-  // is wind-only until prices resolve. Logged here for the before/after
-  // comparison; sort below re-computes once prices arrive.
-  useEffect(() => {
-    if (rankedSpots.length === 0) return;
-    const top3 = rankedSpots.slice(0, 3);
-    top3.forEach((s, i) => {
-      const ridePct =
-        s.forecast.length > 0 ? kiteableHoursPct(s.forecast, rideableThreshold) : 0;
-      const score = calculateWindDealScore({ ridePct, flightCost: null });
-      console.log(
-        `[deals][OBS-02] rank=${i + 1} spot=${s.spot.name} windScore=${s.windScore} ridePct=${ridePct} windValueStars=${score.displayStars}`
-      );
-    });
-  }, [rankedSpots, rideableThreshold]);
-
   // Riding-time % per spot — single source of truth for both the sort and
   // the per-card `ridePctOverride`. Without this hoist, the sort and the
   // displayed stars could disagree and the visible list would jump
