@@ -8,12 +8,28 @@ import { findNearestAirport, haversineDistance } from "@/lib/utils";
 const STORAGE_KEY = "kite_origin_airport";
 const LEGACY_CLEARED_KEY = "kite_origin_airport_cleared";
 const GEO_ATTEMPTED_KEY = "kite_geo_origin_attempted";
+const USER_CLEARED_KEY = "kite_origin_user_cleared";
 const PARAM_KEY = "origin";
 const IATA_RE = /^[A-Z]{2,3}$/;
 // Don't auto-pick an airport that's absurdly far from the user — the hub list
 // is sparse, so a user in a gap could otherwise be assigned a hub 1000s of km
 // away. Beyond this, leave origin empty so they choose manually.
 const GEO_MAX_KM = 1500;
+
+// Session-scoped "the user explicitly emptied the field" flag. Blocks the
+// geolocation auto-pick from snapping a "nearest hub" back into an
+// intentionally empty input — including on fresh mounts after navigation,
+// where a per-instance ref would reset and useGeolocation's sessionStorage
+// cache would hand the effect a location immediately. Cleared when the user
+// commits a real airport; expires with the session so geo defaults return
+// on the next visit.
+function userClearedThisSession(): boolean {
+  try {
+    return sessionStorage.getItem(USER_CLEARED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 function readLocalStorage(): string {
   if (typeof window === "undefined") return "";
@@ -82,7 +98,7 @@ export function useOriginAirport(): {
   // and adopt it (persisted so it sticks across pages and survives reloads).
   // Guarded by GEO_MAX_KM so a user in a coverage gap isn't handed a far hub.
   useEffect(() => {
-    if (!mounted || origin || !location) return;
+    if (!mounted || origin || !location || userClearedThisSession()) return;
     const airport = findNearestAirport(location.lat, location.lon);
     const dist = haversineDistance(location.lat, location.lon, airport.lat, airport.lon);
     if (dist <= GEO_MAX_KM && IATA_RE.test(airport.code)) {
@@ -99,9 +115,15 @@ export function useOriginAirport(): {
       setOriginState(upper);
 
       try {
+        // Committing a real airport re-enables geo defaults; clearing to empty
+        // (the autocomplete's X on the home bar routes here) marks it
+        // user-cleared so the geo effect won't refill it, on this page or after
+        // navigation.
         if (upper) {
+          sessionStorage.removeItem(USER_CLEARED_KEY);
           localStorage.setItem(STORAGE_KEY, upper);
         } else {
+          sessionStorage.setItem(USER_CLEARED_KEY, "1");
           // Empty input → reset to profile default. The hook re-reads profile
           // on next mount; here we just drop the override so the fallback wins.
           localStorage.removeItem(STORAGE_KEY);
@@ -123,10 +145,15 @@ export function useOriginAirport(): {
   const clearOrigin = useCallback(() => {
     try {
       localStorage.removeItem(STORAGE_KEY);
+      // Suppress both refill paths for the rest of the session: the geo
+      // effect (USER_CLEARED_KEY) and a fresh geolocation prompt
+      // (GEO_ATTEMPTED_KEY). A per-instance ref wouldn't survive navigation.
+      sessionStorage.setItem(USER_CLEARED_KEY, "1");
+      sessionStorage.setItem(GEO_ATTEMPTED_KEY, "1");
     } catch {}
-    // Re-read so that the profile.homeAirport fallback re-hydrates the field
-    // immediately. "Clear" means "reset to profile default", not "empty".
-    setOriginState(readLocalStorage());
+    // "Clear" empties the field so the user can type a new airport. It must NOT
+    // re-hydrate the profile/nearest default — that read as "the X did nothing".
+    setOriginState("");
 
     const params = new URLSearchParams(searchParams.toString());
     params.delete(PARAM_KEY);

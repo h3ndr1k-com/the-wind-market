@@ -40,3 +40,12 @@ export function getSpotImage(spotId?: string | null): string {
   if (!spotId) return PLACEHOLDER;
   return MANUAL_OVERRIDES[spotId] ?? GENERATED[spotId]?.url ?? PLACEHOLDER;
 }
+
+// Absolute version for contexts that can't use a relative path — OpenGraph/
+// Twitter card images and JSON-LD both require a fully-qualified URL. Local
+// hero photos are stored as "/images/spots/..." (relative); remote-sourced
+// entries (Wikimedia, Google Maps) and PLACEHOLDER are already absolute.
+export function getSpotImageAbsolute(spotId: string | null | undefined, siteUrl: string): string {
+  const url = getSpotImage(spotId);
+  return url.startsWith("http") ? url : `${siteUrl}${url}`;
+}

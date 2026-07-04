@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMinDuration } from "@/hooks/useMinDuration";
 import Link from "next/link";
 import Image from "next/image";
@@ -39,6 +39,11 @@ const MIN_TRENDING_WIND_KTS = 15;
 // than an empty rail.
 const MIN_TRENDING_STARS = 3.5;
 const MIN_TRENDING_COUNT = 6;
+// Cards rendered (and priced) up front. Scrolling toward the end of the row
+// reveals the next page — keeps first paint light and cuts the initial
+// flight-price fan-out to the cards the user can actually see.
+const INITIAL_VISIBLE = 5;
+const PAGE_SIZE = 5;
 
 // Onshore/offshore depends on which way the BEACH FACES, not on absolute
 // compass direction. SPOT_DIRECTIONS holds the shoreNormalDeg + usable arc
@@ -377,49 +382,24 @@ export function TrendingSpots({
     return kept.map((x) => x.r);
   }, [spots]);
 
-  // Price the candidate set via the deal engine (cache → Travelpayouts → Duffel
-  // getLiveOffer). Stable across navigation (SPA cache + flight_prices L2) and
-  // free of the split-one-way inflation the old per-route Duffel path produced.
-  const dests = useMemo(
-    () => (pricingEnabled ? [...new Set(eligible.map((r) => r.spot.nearestAirport))] : []),
-    [eligible, pricingEnabled],
-  );
-  const { prices } = useDealPrices({
-    origin: pricingEnabled ? priceOrigin : null,
-    dests,
-    depart: depart ?? null,
-    returnDate,
-  });
-
-  // Final ordering: fold the flight cost into the SAME wind-value formula used
-  // across the app — windy + cheap = 5★, less windy + cheap = 4★ — and sort by
-  // it. Re-orders as prices arrive (two-phase, like the wind data itself).
-  const ranked = useMemo(() => {
+  // Wind-only ordering + destination clustering. PURE wind quality drives
+  // both the star and the sort (matches the spot page; cards never reshuffle
+  // as prices stream in). Collapses to one card per destination cluster
+  // (destinationId — the same grouping /deals uses, e.g. Aruba's Fisherman's
+  // Hut + Boca Grandi): best-scoring spot is the headline, the rest ride
+  // along as `siblings`.
+  const clustered = useMemo(() => {
     const scored = eligible
-      .map((r) => {
-        const price = pricingEnabled
-          ? prices.get(r.spot.nearestAirport.toUpperCase())
-          : undefined;
-        // PURE wind quality — flight price is shown separately (the chip),
-        // never folded into the star. Keeps the homepage rating identical to
-        // the spot page (the world's best-wind spots read 5.0), and the sort
-        // stays stable as prices stream in (no reorder flicker).
-        const score = calculateWindValueScore({
+      .map((r) => ({
+        ranked: r,
+        score: calculateWindValueScore({
           avgWindKts: r.avgWindSpeedKts,
           rideableHoursPct: kiteableHoursPct(r.forecast, 12),
           kiteableDaysPct: r.kiteableDaysPct,
-        }).stars;
-        return { ranked: r, price, score };
-      })
-      // Best wind in the world leads, regardless of flight price/availability.
+        }).stars,
+      }))
       .sort((a, b) => b.score - a.score);
 
-    // Collapse to one card per destination cluster (destinationId — the same
-    // grouping /deals uses, e.g. Aruba's Fisherman's Hut + Boca Grandi). The
-    // best-scoring spot is the headline; the rest of the cluster ride along as
-    // `siblings` so the row shows one Aruba card listing both spots instead of
-    // two near-identical cards (same country, same flight). Falls back to
-    // spot.id when a spot has no cluster, so unclustered spots stay distinct.
     const byDest = new Map<string, number>();
     const out: Array<(typeof scored)[number] & { siblings: string[] }> = [];
     for (const e of scored) {
@@ -433,7 +413,55 @@ export function TrendingSpots({
       }
     }
     return out;
-  }, [eligible, prices, pricingEnabled]);
+  }, [eligible]);
+
+  // Paged reveal: 5 cards up front, +5 as the user scrolls toward the end of
+  // the row. Prices are only requested for revealed cards.
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
+
+  // New spot set (sport toggle, seed→live swap) restarts pagination — carrying
+  // a scrolled-up count over would price a fresh 15-route batch in one shot.
+  // Set-state-during-render is React's documented "adjust state when props
+  // change" pattern; it re-renders before children paint.
+  const clusterIdsKey = clustered
+    .map((e) => e.ranked.spot.destinationId ?? e.ranked.spot.id)
+    .join(",");
+  const [prevClusterIdsKey, setPrevClusterIdsKey] = useState(clusterIdsKey);
+  if (prevClusterIdsKey !== clusterIdsKey) {
+    setPrevClusterIdsKey(clusterIdsKey);
+    setVisibleCount(INITIAL_VISIBLE);
+  }
+
+  const visible = useMemo(
+    () => clustered.slice(0, visibleCount),
+    [clustered, visibleCount],
+  );
+
+  // Price the VISIBLE cards via the deal engine (cache → Travelpayouts →
+  // Duffel getLiveOffer). Stable across navigation (SPA cache + flight_prices
+  // L2) and free of the split-one-way inflation the old per-route Duffel path
+  // produced. Revealing more cards extends `dests`; useDealPrices dedupes
+  // already-resolved and in-flight routes, so only the new ones fetch.
+  const dests = useMemo(
+    () => (pricingEnabled ? [...new Set(visible.map((e) => e.ranked.spot.nearestAirport))] : []),
+    [visible, pricingEnabled],
+  );
+  const { prices } = useDealPrices({
+    origin: pricingEnabled ? priceOrigin : null,
+    dests,
+    depart: depart ?? null,
+    returnDate,
+  });
+
+  // Merge streamed prices into the visible slice.
+  const ranked = useMemo(() => {
+    return visible.map((e) => ({
+      ...e,
+      price: pricingEnabled
+        ? prices.get(e.ranked.spot.nearestAirport.toUpperCase())
+        : undefined,
+    }));
+  }, [visible, prices, pricingEnabled]);
 
   // Render the row as soon as live wind is in — NEVER block on flight prices.
   // Prices stream into each card's chip (loading → price → hidden) so the row
@@ -447,6 +475,32 @@ export function TrendingSpots({
   // the seeded cards in place once live wind/prices land.
   const minHeldLoading = useMinDuration(loading, 400);
   const holdForData = minHeldLoading && ranked.length === 0;
+
+  // Reveal the next page as the user scrolls toward the end of the row.
+  // Scroll-gated on purpose: an IntersectionObserver sentinel intersects on
+  // mount for wide viewports (5 cards fit on screen) and would silently price
+  // page 2 up front. Exception: when the row isn't scrollable at all
+  // (ultra-wide, everything fits), scrolling can never trigger — auto-fill is
+  // correct there. `advanced` restricts each effect run to one page; the
+  // visibleCount dep re-arms it after the new cards render.
+  const hasMore = visibleCount < clustered.length;
+  useEffect(() => {
+    const row = scrollContainerRef.current;
+    if (!row || !hasMore) return;
+    let advanced = false;
+    const maybeAdvance = () => {
+      if (advanced) return;
+      const unscrollable = row.scrollWidth <= row.clientWidth;
+      const nearEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 400;
+      if (unscrollable || (row.scrollLeft > 8 && nearEnd)) {
+        advanced = true;
+        setVisibleCount((c) => Math.min(c + PAGE_SIZE, clustered.length));
+      }
+    };
+    maybeAdvance();
+    row.addEventListener("scroll", maybeAdvance, { passive: true });
+    return () => row.removeEventListener("scroll", maybeAdvance);
+  }, [hasMore, clustered.length, visibleCount]);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {

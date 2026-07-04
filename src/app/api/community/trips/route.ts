@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "invalid_query" }, { status: 400 });
   }
-  const { spotId, userId, recent } = parsed.data;
+  const { spotId, userId } = parsed.data;
 
   const supabase = makeClient(request);
 

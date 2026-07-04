@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
@@ -13,12 +14,16 @@ interface AddTripButtonProps {
   destinationId?: string | null;
 }
 
+// From local Y/M/D, NOT toISOString(): the picker returns local midnight, and
+// converting through UTC shifts any user east of Greenwich to the previous day.
 function toIsoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
 }
 
 export function AddTripButton({ spotId, destinationId }: AddTripButtonProps) {
-  const { user } = useProfile();
+  const { user, mounted } = useProfile();
   const router = useRouter();
   const createTrip = useCreateTrip();
 
@@ -40,6 +45,10 @@ export function AddTripButton({ spotId, destinationId }: AddTripButtonProps) {
   }, [open]);
 
   function onClick() {
+    // Ignore taps until auth resolution completes — `user` is transiently null
+    // while useProfile resolves, and bouncing a signed-in user to /login here
+    // was exactly that window.
+    if (!mounted) return;
     if (!user) {
       router.push(`/login?next=/spots/${spotId}`);
       return;
@@ -84,9 +93,12 @@ export function AddTripButton({ spotId, destinationId }: AddTripButtonProps) {
         Add this trip
       </button>
 
-      {open && (
+      {/* Portaled to body: rendered inline, the equal-z BottomNav (later DOM
+          sibling of <main>) wins the stacking tie and covers the action row
+          on mobile. z-[130] clears the nav (50) and profile banner (120). */}
+      {open && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-6"
+          className="fixed inset-0 z-[130] bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
@@ -178,7 +190,8 @@ export function AddTripButton({ spotId, destinationId }: AddTripButtonProps) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

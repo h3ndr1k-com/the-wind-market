@@ -1,5 +1,6 @@
 import type { KiteSpot, KiteLocation } from "@/types";
 import type { JsonLdNode } from "@/components/seo/json-ld";
+import { getSpotImageAbsolute } from "@/lib/spot-images";
 
 // Strip any trailing slash so concatenated paths never produce "//spots/..".
 export const SITE_URL = (
@@ -83,6 +84,7 @@ export function spotSchema(spot: KiteSpot, overview?: string | null): JsonLdNode
       name: spot.name,
       description,
       url: `${SITE_URL}/spots/${spot.id}`,
+      image: getSpotImageAbsolute(spot.id, SITE_URL),
       touristType: "Kitesurfing, wing foiling, windsurfing",
       address: {
         "@type": "PostalAddress",

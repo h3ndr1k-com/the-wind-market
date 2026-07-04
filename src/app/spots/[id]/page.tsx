@@ -7,7 +7,8 @@ import { getLocationBySlug } from "@/lib/locations-data-helpers";
 import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { SpotDetail } from "@/components/spots/spot-detail";
 import { JsonLd } from "@/components/seo/json-ld";
-import { spotSchema } from "@/lib/seo";
+import { spotSchema, SITE_URL } from "@/lib/seo";
+import { getSpotImageAbsolute } from "@/lib/spot-images";
 import { getSpotOverview } from "@/lib/spot-content";
 import { getAllSpots } from "@/lib/spots-db";
 import { getGuidesBySpotId } from "@/lib/guides";
@@ -38,11 +39,12 @@ export async function generateMetadata({
   if (!spot) return {};
   const title = `${spot.name}, ${spot.country}`;
   const description = `${spot.name} kite spot in ${spot.country} — wind forecast, riding conditions, flight prices, and where to stay.`;
+  const image = getSpotImageAbsolute(spot.id, SITE_URL);
   return {
     title,
     description,
-    openGraph: { title, description, type: "article" },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: { title, description, type: "article", images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
     alternates: { canonical: `/spots/${spot.id}` },
   };
 }

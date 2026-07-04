@@ -81,7 +81,14 @@ function useCachedTrips(cacheKey: string | null, url: string | null) {
     if (!cacheKey) return;
     const fn = () => {
       const hit = cache.get(cacheKey);
-      setTrips(hit ? hit.data : []);
+      // Cache miss = invalidate() just dropped this key. Refetch instead of
+      // blanking state — passive listeners (e.g. RidersHereSoon next to
+      // AddTripButton) otherwise render empty until a full remount.
+      if (hit) {
+        setTrips(hit.data);
+      } else {
+        void refetch();
+      }
     };
     let set = listeners.get(cacheKey);
     if (!set) {
@@ -92,7 +99,7 @@ function useCachedTrips(cacheKey: string | null, url: string | null) {
     return () => {
       set?.delete(fn);
     };
-  }, [cacheKey]);
+  }, [cacheKey, refetch]);
 
   return { trips, loading, error, refetch };
 }

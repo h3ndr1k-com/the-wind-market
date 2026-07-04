@@ -38,11 +38,21 @@ function writeLS(store: PersistedStore) {
   }
 }
 
+// A cache entry with no usable forecasts is an artifact of a past outage
+// (the API used to 200 with all-empty arrays, which then sat in localStorage
+// for 30 min). Treat as a miss and purge, so recovery is one navigation away.
+function hasUsableData(map: Map<string, HourlyWind[]>): boolean {
+  for (const hourly of map.values()) {
+    if (hourly.length > 0) return true;
+  }
+  return false;
+}
+
 function getCached(key: string): Map<string, HourlyWind[]> | null {
   // Memory hit
   const memEntry = spaCache.get(key);
   if (memEntry) {
-    if (Date.now() - memEntry.fetchedAt > SPA_CACHE_TTL_MS) {
+    if (Date.now() - memEntry.fetchedAt > SPA_CACHE_TTL_MS || !hasUsableData(memEntry.data)) {
       spaCache.delete(key);
     } else {
       return memEntry.data;
@@ -53,12 +63,12 @@ function getCached(key: string): Map<string, HourlyWind[]> | null {
   const ls = readLS();
   const entry = ls[key];
   if (!entry) return null;
-  if (Date.now() - entry.fetchedAt > SPA_CACHE_TTL_MS) {
+  const map = new Map<string, HourlyWind[]>(Object.entries(entry.forecasts));
+  if (Date.now() - entry.fetchedAt > SPA_CACHE_TTL_MS || !hasUsableData(map)) {
     delete ls[key];
     writeLS(ls);
     return null;
   }
-  const map = new Map<string, HourlyWind[]>(Object.entries(entry.forecasts));
   spaCache.set(key, { data: map, fetchedAt: entry.fetchedAt });
   return map;
 }
@@ -144,8 +154,19 @@ export function useWindData(spotIds: string[]) {
     fetchWindChunks(spotIds, signal)
       .then((map) => {
         if (signal.cancelled) return;
-        setCached(idsKey, map, Date.now());
-        setForecasts(map);
+        // Strip empty per-spot arrays: a spot with no data should read as
+        // "missing" (climatology/seed fills in), not as a real zero-wind
+        // forecast. All empty → treat as an outage: keep whatever is showing
+        // (seed or previous data), surface the error, and cache nothing.
+        const usable = new Map(
+          Array.from(map.entries()).filter(([, hourly]) => hourly.length > 0),
+        );
+        if (usable.size === 0) {
+          setError("wind_unavailable");
+          return;
+        }
+        setCached(idsKey, usable, Date.now());
+        setForecasts(usable);
       })
       .catch((err) => {
         if (signal.cancelled) return;

@@ -1,7 +1,7 @@
 "use client";
 
-import { CommunityUser } from "@/lib/community-data.mock";
 import { KITE_SPOTS } from "@/lib/spots-data";
+import type { Rider } from "@/types";
 import { UserAvatar } from "./user-avatar";
 
 const SKILL_COLORS: Record<string, string> = {
@@ -11,12 +11,12 @@ const SKILL_COLORS: Record<string, string> = {
 };
 
 interface UserCardProps {
-  user: CommunityUser;
+  user: Rider;
 }
 
 export function UserCard({ user }: UserCardProps) {
-  const topSpots = user.spotsVisited
-    .slice(0, 3)
+  const name = user.displayName ?? "Rider";
+  const topSpots = user.recentSpotIds
     .map((id) => KITE_SPOTS.find((s) => s.id === id))
     .filter(Boolean);
 
@@ -24,67 +24,80 @@ export function UserCard({ user }: UserCardProps) {
     <div className="glass-card rounded-2xl p-5 hover:bg-surface-container-high/30 transition-all duration-300">
       {/* Header */}
       <div className="flex items-start gap-3 mb-4">
-        <UserAvatar name={user.name} size="lg" />
+        <UserAvatar name={name} url={user.avatarUrl ?? undefined} size="lg" />
         <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-0.5">
-            <span className="font-bold text-on-surface truncate">{user.name}</span>
-            <span
-              className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${SKILL_COLORS[user.skillLevel]}`}
-            >
-              {user.skillLevel}
-            </span>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-on-surface-variant/60">
-            <span className="material-symbols-outlined text-[14px]">location_on</span>
-            {user.homeBase}
-          </div>
-        </div>
-      </div>
-
-      {/* Bio */}
-      <p className="text-xs text-on-surface-variant leading-relaxed mb-4 line-clamp-2">
-        {user.bio}
-      </p>
-
-      {/* Stats */}
-      <div className="flex items-center gap-4 mb-4">
-        <div className="flex items-center gap-1.5">
-          <span className="material-symbols-outlined text-[16px] text-primary">explore</span>
-          <span className="text-xs text-on-surface-variant">
-            <span className="font-bold text-on-surface">{user.spotsVisited.length}</span> spots
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="material-symbols-outlined text-[16px] text-tertiary">sailing</span>
-          <span className="text-xs text-on-surface-variant">
-            <span className="font-bold text-on-surface">{user.sessionsCount}</span> sessions
-          </span>
-        </div>
-      </div>
-
-      {/* Top spots */}
-      <div className="pt-3 border-t border-outline-variant/10">
-        <span className="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant/50 font-bold">
-          Recent Spots
-        </span>
-        <div className="flex flex-wrap gap-1.5 mt-2">
-          {topSpots.map((spot) =>
-            spot ? (
+          {/* Wrap, don't truncate: in the 3-col grid the badge squeezed names
+              down to a single letter. */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-0.5">
+            <span className="font-bold text-on-surface">{name}</span>
+            {user.skillLevel && (
               <span
-                key={spot.id}
-                className="text-[11px] bg-surface-container rounded-full px-2.5 py-1 text-on-surface-variant"
+                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${SKILL_COLORS[user.skillLevel] ?? ""}`}
               >
-                {spot.name}
+                {user.skillLevel}
               </span>
-            ) : null
+            )}
+          </div>
+          {user.homeBase && (
+            <div className="flex items-center gap-1 text-xs text-on-surface-variant/60">
+              <span className="material-symbols-outlined text-[14px]">location_on</span>
+              {user.homeBase}
+            </div>
           )}
         </div>
       </div>
 
-      {/* Connect button */}
-      <button className="w-full mt-4 py-2 rounded-xl border border-primary/30 text-primary text-xs font-medium hover:bg-primary/10 transition-colors">
-        Connect
-      </button>
+      {/* Bio */}
+      {user.bio && (
+        <p className="text-xs text-on-surface-variant leading-relaxed mb-4 line-clamp-2">
+          {user.bio}
+        </p>
+      )}
+
+      {/* Stats */}
+      {(user.reviewCount > 0 || user.upcomingTripCount > 0) && (
+        <div className="flex items-center gap-4 mb-4">
+          {user.reviewCount > 0 && (
+            <div className="flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px] text-primary">rate_review</span>
+              <span className="text-xs text-on-surface-variant">
+                <span className="font-bold text-on-surface">{user.reviewCount}</span>{" "}
+                review{user.reviewCount === 1 ? "" : "s"}
+              </span>
+            </div>
+          )}
+          {user.upcomingTripCount > 0 && (
+            <div className="flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px] text-tertiary">flight_takeoff</span>
+              <span className="text-xs text-on-surface-variant">
+                <span className="font-bold text-on-surface">{user.upcomingTripCount}</span>{" "}
+                upcoming trip{user.upcomingTripCount === 1 ? "" : "s"}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Recent spots */}
+      {topSpots.length > 0 && (
+        <div className="pt-3 border-t border-outline-variant/10">
+          <span className="text-[10px] uppercase tracking-[0.2em] text-on-surface-variant/50 font-bold">
+            Recent Spots
+          </span>
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {topSpots.map((spot) =>
+              spot ? (
+                <span
+                  key={spot.id}
+                  className="text-[11px] bg-surface-container rounded-full px-2.5 py-1 text-on-surface-variant"
+                >
+                  {spot.name}
+                </span>
+              ) : null
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

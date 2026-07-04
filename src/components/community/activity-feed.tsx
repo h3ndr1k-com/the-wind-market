@@ -9,8 +9,8 @@ const INITIAL_COUNT = 8;
 const LOAD_MORE_COUNT = 5;
 
 export function ActivityFeed() {
-  const { trips, loading: tripsLoading } = useRecentTrips();
-  const { reviews, loading: reviewsLoading } = useRecentReviews();
+  const { trips, loading: tripsLoading, error: tripsError } = useRecentTrips();
+  const { reviews, loading: reviewsLoading, error: reviewsError } = useRecentReviews();
   const [visibleCount, setVisibleCount] = useState(INITIAL_COUNT);
 
   const merged: ActivityItem[] = useMemo(() => {
@@ -29,6 +29,9 @@ export function ActivityFeed() {
   const visible = merged.slice(0, visibleCount);
   const hasMore = visibleCount < merged.length;
   const loading = tripsLoading || reviewsLoading;
+  // Distinguish "fetch failed" from "genuinely no activity" — swallowing the
+  // error rendered the friendly empty state over a broken feed.
+  const error = tripsError || reviewsError;
 
   return (
     <section>
@@ -60,7 +63,13 @@ export function ActivityFeed() {
         </div>
       )}
 
-      {!loading && merged.length === 0 && (
+      {!loading && error && merged.length === 0 && (
+        <div className="text-center py-8 text-error text-xs">
+          Couldn&apos;t load the feed. Check your connection and try again.
+        </div>
+      )}
+
+      {!loading && !error && merged.length === 0 && (
         <div className="text-center py-12 text-on-surface-variant/50 text-sm">
           No activity yet. Be the first to plan a trip or write a review.
         </div>
