@@ -77,6 +77,7 @@ import { regionForCountry } from "@/lib/regions";
 import { formatTransferLabel, relatedSpots } from "@/lib/destinations";
 import { RidersHereSoon } from "@/components/community/riders-here-soon";
 import { AddTripButton } from "@/components/community/add-trip-button";
+import { SpotReviews } from "@/components/community/spot-reviews";
 
 // "12.04°N" / "68.26°W" — short, signed-axis-letter form so the
 // coordinate line under the spot name reads naturally for non-engineers.
@@ -1326,6 +1327,12 @@ export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailP
               <AddTripButton spotId={spot.id} destinationId={spot.destinationId ?? null} />
             </div>
           </div>
+
+          {/* Rider reviews for THIS spot. Same component the community page
+              uses, pinned to this spot (no picker). Reviews live where the
+              booking decision happens — the community tab is the aggregate
+              view, this is the point of use. */}
+          <SpotReviews spotId={spot.id} />
 
           {/* Been-here feedback prompt — gathers low-friction signal from
               users who actually rode the spot. Dedicated Tally form (separate
