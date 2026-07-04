@@ -1,12 +1,17 @@
-# Keeps the L2 (Supabase) wind-forecast cache hot. The app's warm-wind route
-# exists for Vercel Cron, but the Hobby plan caps us at 2 daily crons (both
-# taken: alerts + warm-prices) — so GitHub Actions drives this one instead.
+# Keeps the L2 (Supabase) wind-forecast cache hot by fetching Open-Meteo
+# from the RUNNER and writing through the service-role key (scripts/warm-wind.mjs).
+#
+# Why not call the app's /api/cron/warm-wind endpoint? Two dead ends, both
+# hit on 2026-07-03: Vercel Hobby caps crons at 2/day (taken by alerts +
+# warm-prices), and Open-Meteo throttles Vercel's shared egress IPs so hard
+# that a full warm from a Vercel function wrote zero rows in 5 minutes.
+# GitHub runners get fresh IPs and finish the same fan-out in under a minute.
 #
 # Cadence: cache TTL is 30 min; */25 keeps it from ever fully expiring.
 # GitHub schedules can lag a few minutes under load — the stale-L2 fallback
 # in wind-api.ts covers those gaps.
 #
-# Requires the CRON_SECRET repo secret to match Vercel's CRON_SECRET env var.
+# Requires repo secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 
 name: warm-wind
 on:
@@ -17,22 +22,16 @@ on:
 jobs:
   warm:
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 15
     steps:
-      - name: Warm wind forecast cache (chunked)
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Warm wind forecast cache
         env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          set -euo pipefail
-          # 416 spots in 3 chunks — one full-set call 504'd against the
-          # function timeout when the whole cache was cold.
-          for offset in 0 140 280; do
-            code=$(curl -s -o /tmp/warm.json -w "%{http_code}" --max-time 290 \
-              -H "Authorization: Bearer ${CRON_SECRET}" \
-              "https://www.thewindmarket.com/api/cron/warm-wind?offset=${offset}&limit=140")
-            cat /tmp/warm.json; echo
-            if [ "$code" != "200" ]; then
-              echo "warm-wind chunk offset=${offset} failed with HTTP $code" >&2
-              exit 1
-            fi
-          done
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx tsx scripts/warm-wind.mjs
