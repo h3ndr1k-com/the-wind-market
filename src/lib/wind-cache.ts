@@ -87,7 +87,10 @@ export async function getCachedWindForecasts(
 // degraded data, never write them back to the cache.
 export async function getStaleWindForecasts(
   spotIds: string[],
-  maxAgeMs = 24 * 60 * 60 * 1000,
+  // 48h: sized to ride out a multi-day upstream incident (Open-Meteo's
+  // forecast API was down for most of 2026-07-03). A 40-hour-old 14-day
+  // forecast is still far more useful to a trip planner than an empty page.
+  maxAgeMs = 48 * 60 * 60 * 1000,
 ): Promise<Map<string, HourlyWind[]>> {
   const out = new Map<string, HourlyWind[]>();
   if (spotIds.length === 0) return out;
