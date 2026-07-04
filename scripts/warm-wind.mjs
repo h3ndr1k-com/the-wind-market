@@ -5,52 +5,66 @@
 // Run via:  npx tsx scripts/warm-wind.mjs
 // Env:      NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 //
-// Why not the /api/cron/warm-wind endpoint? Open-Meteo throttles by IP under
-// sustained fan-out, and Vercel's shared egress is effectively always in that
-// state (a full warm from a Vercel function wrote zero rows in 5 minutes,
-// 2026-07-03). Runner IPs get throttled too on a bad day — hence the paced
-// retry passes below plus the fresh-skip: every completed spot is skipped on
-// the next pass AND the next scheduled run, so warming converges even when a
-// single pass can't finish. L2 TTL is 3h with a 24h stale fallback, so a
-// couple of failed runs never surface to users.
+// Success is measured against the DATABASE (rows with a future expires_at),
+// never against fetchAllWindForecasts' return value — the stale-L2 fallback
+// inside it fills failed spots with old data, which made a run where
+// Open-Meteo was fully down (2026-07-03 incident) report 416/416 "warmed"
+// while writing zero rows. The DB count can't be fooled.
+//
+// Why not the /api/cron/warm-wind endpoint? Vercel Hobby caps crons at
+// 2/day, and Vercel egress is the worst-served IP pool for Open-Meteo.
+// Runner + retry passes + fresh-skip converge across scheduled runs; the
+// 48h stale fallback in wind-api covers upstream incidents.
 
+import { createClient } from "@supabase/supabase-js";
 import { KITE_SPOTS } from "../src/lib/spots-data.ts";
 import { fetchAllWindForecasts } from "../src/lib/wind-api.ts";
 
 const RETRY_PASSES = 2;
 const RETRY_COOLDOWN_MS = 90_000;
 
-function unwarmed(results) {
-  return KITE_SPOTS.filter((s) => (results.get(s.id)?.length ?? 0) === 0);
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+);
+
+async function freshSpotIds() {
+  const { data, error } = await supabase
+    .from("wind_forecast_cache")
+    .select("spot_id")
+    .gt("expires_at", new Date().toISOString());
+  if (error) throw new Error(`fresh-count query failed: ${error.message}`);
+  return new Set((data ?? []).map((r) => r.spot_id));
 }
 
 const startedAt = Date.now();
-const results = await fetchAllWindForecasts(KITE_SPOTS);
+let fresh = await freshSpotIds();
 
-let remaining = unwarmed(results);
-for (let pass = 1; pass <= RETRY_PASSES && remaining.length > 0; pass++) {
-  console.log(`pass ${pass}: ${remaining.length} spots still cold, cooling down ${RETRY_COOLDOWN_MS / 1000}s…`);
-  await new Promise((r) => setTimeout(r, RETRY_COOLDOWN_MS));
-  const retry = await fetchAllWindForecasts(remaining);
-  for (const [id, hourly] of retry) {
-    if (hourly.length > 0) results.set(id, hourly);
+for (let pass = 0; pass <= RETRY_PASSES; pass++) {
+  const remaining = KITE_SPOTS.filter((s) => !fresh.has(s.id));
+  if (remaining.length === 0) break;
+  if (pass > 0) {
+    console.log(`pass ${pass}: ${remaining.length} spots still cold, cooling down ${RETRY_COOLDOWN_MS / 1000}s…`);
+    await new Promise((r) => setTimeout(r, RETRY_COOLDOWN_MS));
   }
-  remaining = unwarmed(results);
+  await fetchAllWindForecasts(remaining);
+  fresh = await freshSpotIds();
 }
 
-const succeeded = KITE_SPOTS.length - remaining.length;
+const succeeded = KITE_SPOTS.filter((s) => fresh.has(s.id)).length;
 console.log(
   JSON.stringify({
     attempted: KITE_SPOTS.length,
-    succeeded,
-    failed: remaining.length,
+    freshInDb: succeeded,
+    failed: KITE_SPOTS.length - succeeded,
     durationMs: Date.now() - startedAt,
   }),
 );
 
-// Tolerate stragglers (out-of-grid points, transient upstream blips); fail
-// the run only when warming substantially didn't happen.
+// Tolerate stragglers (out-of-grid points, transient blips); fail the run
+// when warming substantially didn't happen — e.g. an upstream outage. The
+// 2h schedule keeps retrying; the stale fallback keeps the site serving.
 if (succeeded < KITE_SPOTS.length * 0.9) {
-  console.error(`warm-wind: only ${succeeded}/${KITE_SPOTS.length} spots warmed`);
+  console.error(`warm-wind: only ${succeeded}/${KITE_SPOTS.length} spots fresh in DB`);
   process.exit(1);
 }
