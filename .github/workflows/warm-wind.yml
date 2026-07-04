@@ -5,24 +5,26 @@
 # hit on 2026-07-03: Vercel Hobby caps crons at 2/day (taken by alerts +
 # warm-prices), and Open-Meteo throttles Vercel's shared egress IPs so hard
 # that a full warm from a Vercel function wrote zero rows in 5 minutes.
-# GitHub runners get fresh IPs and finish the same fan-out in under a minute.
 #
-# Cadence: cache TTL is 30 min; */25 keeps it from ever fully expiring.
-# GitHub schedules can lag a few minutes under load — the stale-L2 fallback
-# in wind-api.ts covers those gaps.
+# Cadence: L2 TTL is 3h; every 2h keeps it from expiring while staying under
+# Open-Meteo's per-IP burst limits (runner IPs get throttled too — the script
+# does paced retry passes and skips already-fresh spots, so consecutive runs
+# converge even when one pass can't finish). The 24h stale fallback in
+# wind-api.ts covers any fully-missed runs. Minute offset dodges the
+# top-of-hour GH scheduler congestion.
 #
 # Requires repo secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 
 name: warm-wind
 on:
   schedule:
-    - cron: "*/25 * * * *"
+    - cron: "17 */2 * * *"
   workflow_dispatch: {}
 
 jobs:
   warm:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
