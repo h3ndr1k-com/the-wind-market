@@ -69,12 +69,10 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
       const stored = localStorage.getItem(FILTERS_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored) as Partial<SearchFilters>;
-        // FLEX: phase 2 — flexible dates are disabled. Coerce any persisted flex
-        // state back to fixed so returning users land on a working search.
-        if (parsed.dateMode === "flex") {
-          parsed.dateMode = "fixed";
-          parsed.flexMonths = [];
-          parsed.tripLength = null;
+        // Flex state persists again (single-month mode). Old multi-month
+        // selections from before the scope cut collapse to their first month.
+        if (parsed.dateMode === "flex" && (parsed.flexMonths?.length ?? 0) > 1) {
+          parsed.flexMonths = [parsed.flexMonths![0]];
         }
         // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration: localStorage isn't available during render, so the canonical Next.js pattern is to mirror it into state on mount.
         setFilters((prev) => ({ ...prev, ...parsed }));
@@ -156,14 +154,17 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
     router.push(`/deals?${params.toString()}`);
   }
 
+  // Flex is always searchable: month defaults to "any", trip length to 7
+  // (the /deals default). Requiring tripLength here left the search button
+  // silently dead after picking a month.
   const canSearch = filters.dateMode === "flex"
-    ? !!filters.tripLength
+    ? true
     : !!filters.departDate && !!filters.returnDate;
 
   // Single-line summary shown on the "When" trigger so the bar stays clean.
   const dateSummary = useMemo(() => {
     if (filters.dateMode === "flex") {
-      const tl = filters.tripLength ? `${filters.tripLength} days` : "set trip length";
+      const tl = `${filters.tripLength ?? 7} days`;
       if (filters.flexMonths.length === 0) return `Flexible · any month · ${tl}`;
       const labels = [...filters.flexMonths].sort((a, b) => a - b).map(monthIdxToAbbrev);
       return `Flexible · ${labels.join(", ")} · ${tl}`;
