@@ -3,7 +3,11 @@ import { z } from "zod";
 import { getSpotsByIds } from "@/lib/spots-db";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 
-export const revalidate = 1800; // 30 minutes
+// Deliberately NOT using route-level `revalidate`: it would cache partial or
+// degraded payloads server-side for the full window regardless of the
+// Cache-Control we set per response. Freshness layering lives in wind-api
+// (L1 memory → L2 Supabase → per-URL fetch cache) where completeness is known.
+export const dynamic = "force-dynamic";
 
 // 50 = enough for the homepage to show an extensive list of top spots
 // With BATCH_SIZE=5 in wind-api this is ~2s worst case, well under Open-Meteo's per-minute budget.
@@ -42,7 +46,9 @@ export async function GET(request: Request) {
     // it never hits this route, so trimming here is safe.
     // Saves ~35% of the JSON payload (removes 2 of 6 fields per hourly entry).
     const data: Record<string, unknown> = {};
+    let populated = 0;
     forecasts.forEach((hourly, spotId) => {
+      if (hourly.length > 0) populated += 1;
       data[spotId] = hourly.map(({ time, windSpeedKts, windDirectionDeg, gustSpeedKts }) => ({
         time,
         windSpeedKts,
@@ -51,14 +57,27 @@ export async function GET(request: Request) {
       }));
     });
 
+    // Everything empty = upstream outage with no stale fallback available.
+    // 503 + no-store: clients show their error state and retry soon, instead
+    // of disk-caching a dead payload for 30 minutes (which froze the homepage
+    // on "Forecast service unavailable" long after the outage ended).
+    if (populated === 0) {
+      return NextResponse.json(
+        { error: "forecast_unavailable" },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
+    const allPopulated = populated === parsed.data.spotIds.length;
     return NextResponse.json({ forecasts: data }, {
       headers: {
-        // Browser: serve from cache for 30 min, then revalidate in background for
-        // another 30 min. Wind forecasts update on ~hourly cadence at the source,
-        // and the L2 Supabase cache itself has a 30-min TTL — anything below
-        // matches that floor. Repeat homepage visits now hit disk cache in <50ms
-        // instead of waiting on a fresh /api/wind round-trip.
-        "Cache-Control": "public, max-age=1800, stale-while-revalidate=1800",
+        // Full result: browser-cache 30 min + 30 min SWR (wind updates ~hourly
+        // at the source; L2 TTL is the 30-min floor). Partial result (some
+        // spots failed even after stale fallback): keep it short so the gaps
+        // refill on the next visit rather than sticking for half an hour.
+        "Cache-Control": allPopulated
+          ? "public, max-age=1800, stale-while-revalidate=1800"
+          : "public, max-age=120",
       },
     });
   } catch (error) {

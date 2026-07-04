@@ -73,6 +73,42 @@ export async function getCachedWindForecasts(
   }
 }
 
+// Stale-tolerant batch read: ignores expires_at and accepts anything fetched
+// within maxAgeMs (default 24h). Disaster fallback for when Open-Meteo is
+// down or rate-limiting — a 6-hour-old forecast is far more useful than an
+// empty row and a "forecast unavailable" screen. Callers must treat these as
+// degraded data, never write them back to the cache.
+export async function getStaleWindForecasts(
+  spotIds: string[],
+  maxAgeMs = 24 * 60 * 60 * 1000,
+): Promise<Map<string, HourlyWind[]>> {
+  const out = new Map<string, HourlyWind[]>();
+  if (spotIds.length === 0) return out;
+  try {
+    const supabase = createServiceClient();
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select("spot_id, payload, fetched_at")
+      .in("spot_id", spotIds);
+    if (error) {
+      console.warn(`[wind-cache] stale_read_error count=${spotIds.length} msg=${error.message}`);
+      return out;
+    }
+    const cutoff = Date.now() - maxAgeMs;
+    for (const row of data ?? []) {
+      const r = row as { spot_id: string; payload: HourlyWind[]; fetched_at: string };
+      const fetchedAt = new Date(r.fetched_at).getTime();
+      if (Number.isNaN(fetchedAt) || fetchedAt < cutoff) continue;
+      if (Array.isArray(r.payload) && r.payload.length > 0) out.set(r.spot_id, r.payload);
+    }
+    return out;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "unknown";
+    console.warn(`[wind-cache] stale_read_exception count=${spotIds.length} msg=${msg}`);
+    return out;
+  }
+}
+
 export async function setCachedWindForecast(
   spotId: string,
   hourly: HourlyWind[],

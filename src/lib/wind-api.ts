@@ -1,19 +1,41 @@
 import { KiteSpot, HourlyWind, OpenMeteoResponse, OpenMeteoMarineResponse } from "@/types";
 import {
   getCachedWindForecasts,
+  getStaleWindForecasts,
   setCachedWindForecast,
 } from "@/lib/wind-cache";
 
-// Three-layer cache:
+// Two-layer cache:
 // 1. In-memory Map below: free same-instance reuse (back-to-back requests
 //    on a warm Vercel function). Lost on cold start.
 // 2. Supabase L2 cache (wind-cache.ts): survives cold starts; warmed by
-//    the /api/cron/warm-wind cron every 30 min. Per-spot granularity.
-// 3. Next.js data cache via `fetch(..., { next: { revalidate: 1800 } })`
-//    in fetchSpotForecast: per-URL granularity, last-resort save before
-//    a true Open-Meteo round-trip.
-const CACHE = new Map<string, { data: Map<string, HourlyWind[]>; timestamp: number }>();
+//    the warm-wind cron (GitHub Actions, every 25 min). Per-spot granularity.
+//
+// Deliberately NOT using the Next.js data cache (`next: { revalidate }`) on
+// the Open-Meteo fetches: it silently served multi-day-old responses (a
+// stale dev fetch-cache entry got written through to L2 as "fresh" during a
+// warm run), and its TTL duplicated what L1/L2 already guarantee. Freshness
+// has exactly one source of truth now: the two layers above.
+const CACHE = new Map<string, { data: Map<string, HourlyWind[]>; timestamp: number; complete: boolean }>();
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
+// Incomplete results (some spots empty after a failed fan-out) are only
+// reused briefly — enough to absorb a request burst, short enough that the
+// next real visitor retries instead of staring at a 30-min-cached outage.
+const INCOMPLETE_CACHE_TTL = 2 * 60 * 1000;
+
+// Upstream latency guards. Open-Meteo normally answers in <1s; when it's
+// degraded, an unbounded await turned /api/wind into a 20s+ hang. Better to
+// abort fast and serve the stale-L2 fallback.
+const FORECAST_TIMEOUT_MS = 8000;
+const MARINE_TIMEOUT_MS = 5000;
+
+function isComplete(data: Map<string, HourlyWind[]>, spots: KiteSpot[]): boolean {
+  return spots.every((s) => (data.get(s.id)?.length ?? 0) > 0);
+}
+
+function cacheTtlFor(entry: { timestamp: number; complete: boolean }): number {
+  return entry.complete ? CACHE_TTL : INCOMPLETE_CACHE_TTL;
+}
 
 /**
  * Picks the best-resolution Open-Meteo model for a given lat/lon.
@@ -44,6 +66,19 @@ function selectModel(lat: number, lon: number): string {
   // Everywhere else (incl. UK/Ireland, Atlantic coast, Canary Islands, Americas):
   // ECMWF — more accurate than ICON-EU for maritime climates, solid globally.
   return "ecmwf_ifs025";
+}
+
+// Sanity check that a forecast actually starts near "now". Open-Meteo always
+// returns from the current day, so a payload whose first hour is >48h old
+// came from some cache layer gone wrong — writing it to L2 as fresh poisoned
+// the app with days-old wind once (dev fetch-cache incident, 2026-07-03).
+// Times are spot-local without zone info; the ±1-day slack covers that.
+function isFreshPayload(wind: HourlyWind[]): boolean {
+  const first = wind[0]?.time;
+  if (!first) return false;
+  const start = new Date(`${first.slice(0, 10)}T00:00:00Z`).getTime();
+  if (Number.isNaN(start)) return false;
+  return Date.now() - start < 48 * 60 * 60 * 1000;
 }
 
 function parseResponse(response: OpenMeteoResponse): HourlyWind[] {
@@ -92,7 +127,10 @@ async function fetchMarineByTime(
   lon: number
 ): Promise<Map<string, { seaTempC?: number; waveHeightM?: number }> | null> {
   try {
-    const res = await fetch(buildMarineUrl(lat, lon), { next: { revalidate: 1800 } });
+    const res = await fetch(buildMarineUrl(lat, lon), {
+      cache: "no-store",
+      signal: AbortSignal.timeout(MARINE_TIMEOUT_MS),
+    });
     if (!res.ok) return null;
     const data: OpenMeteoMarineResponse = await res.json();
     const { time, sea_surface_temperature, wave_height } = data.hourly ?? {};
@@ -123,10 +161,8 @@ async function fetchSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
   let wind: HourlyWind[] | null = null;
   try {
     const res = await fetch(buildForecastUrl(spot.lat, spot.lon, preferred), {
-      // Next.js data cache: per-URL response cache that survives lambda
-      // cold starts. 30-min TTL matches the in-memory Map below; the two
-      // layers together give fast same-instance hits AND fast cold starts.
-      next: { revalidate: 1800 },
+      cache: "no-store",
+      signal: AbortSignal.timeout(FORECAST_TIMEOUT_MS),
     });
     if (res.ok) {
       const data: OpenMeteoResponse = await res.json();
@@ -142,7 +178,8 @@ async function fetchSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
 
   if (!wind) {
     const res = await fetch(buildForecastUrl(spot.lat, spot.lon, null), {
-      next: { revalidate: 1800 },
+      cache: "no-store",
+      signal: AbortSignal.timeout(FORECAST_TIMEOUT_MS),
     });
     if (!res.ok) {
       throw new Error(`Open-Meteo request failed for ${spot.name}: ${res.status}`);
@@ -169,6 +206,9 @@ async function fetchBatch(spots: KiteSpot[]): Promise<Map<string, HourlyWind[]>>
   const promises = spots.map(async (spot) => {
     try {
       const forecast = await fetchSpotForecast(spot);
+      if (!isFreshPayload(forecast)) {
+        throw new Error(`stale payload (starts ${forecast[0]?.time ?? "empty"})`);
+      }
       results.set(spot.id, forecast);
     } catch (err) {
       console.error(`Failed to fetch forecast for ${spot.name}:`, err instanceof Error ? err.message : "Unknown error");
@@ -199,7 +239,7 @@ export async function fetchCachedWindForecasts(
 ): Promise<Map<string, HourlyWind[]>> {
   const cacheKey = spots.map((s) => s.id).sort().join(",");
   const cached = CACHE.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+  if (cached && Date.now() - cached.timestamp < cacheTtlFor(cached)) {
     return cached.data;
   }
 
@@ -214,7 +254,13 @@ export async function fetchCachedWindForecasts(
   }
 
   // Seed L1 so repeat renders on the same warm instance skip the L2 round-trip.
-  CACHE.set(cacheKey, { data: results, timestamp: Date.now() });
+  // Marked incomplete when spots are missing so fetchAllWindForecasts (same
+  // key space) doesn't treat a partial SSG read as a fresh full result.
+  CACHE.set(cacheKey, {
+    data: results,
+    timestamp: Date.now(),
+    complete: isComplete(results, spots),
+  });
   return results;
 }
 
@@ -223,7 +269,7 @@ export async function fetchAllWindForecasts(
 ): Promise<Map<string, HourlyWind[]>> {
   const cacheKey = spots.map((s) => s.id).sort().join(",");
   const cached = CACHE.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+  if (cached && Date.now() - cached.timestamp < cacheTtlFor(cached)) {
     return cached.data;
   }
 
@@ -264,6 +310,29 @@ export async function fetchAllWindForecasts(
     }
   }
 
-  CACHE.set(cacheKey, { data: allResults, timestamp: Date.now() });
+  // Disaster fallback: spots the live fan-out couldn't fill (Open-Meteo down,
+  // rate-limited, or timed out) get their most recent expired L2 entry instead
+  // of an empty array. A stale forecast beats "Forecast service unavailable";
+  // NOT written back to L2 so it can't masquerade as fresh.
+  const failedIds = spots
+    .filter((s) => (allResults.get(s.id)?.length ?? 0) === 0)
+    .map((s) => s.id);
+  if (failedIds.length > 0) {
+    const stale = await getStaleWindForecasts(failedIds);
+    for (const [spotId, hourly] of stale) {
+      allResults.set(spotId, hourly);
+    }
+    if (stale.size > 0) {
+      console.warn(
+        `[wind-api] stale_fallback served=${stale.size}/${failedIds.length} spots`,
+      );
+    }
+  }
+
+  CACHE.set(cacheKey, {
+    data: allResults,
+    timestamp: Date.now(),
+    complete: isComplete(allResults, spots),
+  });
   return allResults;
 }

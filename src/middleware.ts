@@ -16,6 +16,10 @@ const PUBLIC_ROUTES = [
   "/wind",   // focused wind page (forecast + by-month) — public content like /spots
   "/api/wind",
   "/api/flights",
+  // Community reads must work for anon visitors — /community is public and its
+  // client fetches these. Writes stay safe: every POST/PATCH handler checks
+  // getUser() itself (401) and RLS enforces ownership underneath.
+  "/api/community",
   "/api/alerts",
   "/api/cron",
   "/api/auth",
@@ -65,6 +69,38 @@ function isServiceRoute(pathname: string): boolean {
   );
 }
 
+// Short-lived memo of positively-validated auth cookies. getUser() costs a
+// network round-trip to Supabase (cross-region: project is us-west-2, edge
+// mostly isn't) on EVERY gated page view — the single biggest TTFB line item
+// for signed-in users. A cookie string validated in the last 60s is trusted
+// without re-validating; any cookie change (refresh, sign-out) changes the
+// key and forces a real check. Tokens live 1h, so 60s of trust is safe, and
+// the skipped session-refresh happens on the next cache miss or API call.
+const VALIDATED_TTL_MS = 60_000;
+const VALIDATED_MAX_ENTRIES = 1000;
+const validatedCookies = new Map<string, number>();
+
+function authCookieSig(request: NextRequest): string {
+  return request.cookies
+    .getAll()
+    .filter((c) => c.name.includes("-auth-token"))
+    .map((c) => `${c.name}=${c.value}`)
+    .join(";");
+}
+
+function recentlyValidated(sig: string): boolean {
+  const at = validatedCookies.get(sig);
+  return at !== undefined && Date.now() - at < VALIDATED_TTL_MS;
+}
+
+function markValidated(sig: string) {
+  if (validatedCookies.size >= VALIDATED_MAX_ENTRIES) {
+    const oldest = validatedCookies.keys().next().value;
+    if (oldest !== undefined) validatedCookies.delete(oldest);
+  }
+  validatedCookies.set(sig, Date.now());
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -84,6 +120,33 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/callback";
     return NextResponse.redirect(url);
+  }
+
+  // Fast path: public content pages (spots, deals, community, wind, blog…)
+  // need no auth decision at all, so skip the Supabase getUser() round-trip —
+  // it added its full network latency to TTFB on EVERY page view, including
+  // CDN-static pages. Only /login and /welcome among public routes need the
+  // user (authed visitors get bounced off them below), so they fall through.
+  // Session-cookie refresh still happens on every gated page and API call,
+  // which any signed-in session hits constantly — nothing expires from this.
+  if (
+    isPublicRoute(pathname) &&
+    pathname !== "/login" &&
+    pathname !== "/welcome"
+  ) {
+    return NextResponse.next({ request });
+  }
+
+  // Recently-validated session → skip the Supabase round-trip entirely.
+  const cookieSig = authCookieSig(request);
+  if (cookieSig && recentlyValidated(cookieSig)) {
+    if (pathname === "/login" || pathname === "/welcome") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next({ request });
   }
 
   // Build a mutable response so the session-refresh setAll handler can
@@ -127,6 +190,10 @@ export async function middleware(request: NextRequest) {
   // they "sign in," land back on /login because the icon points there
   // during the auth-loading window, then sign in again.
   if (user) {
+    // Remember the (possibly refreshed) cookie set so the next minute of
+    // navigation skips validation. Read from the request — setAll forwards
+    // refreshed cookies onto it.
+    markValidated(authCookieSig(request));
     if (pathname === "/login" || pathname === "/welcome") {
       const url = request.nextUrl.clone();
       url.pathname = "/";
