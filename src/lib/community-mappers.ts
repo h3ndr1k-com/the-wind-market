@@ -1,5 +1,8 @@
 import type {
   CompassDirection,
+  Conversation,
+  ConversationStatus,
+  Message,
   PublicProfile,
   Review,
   SkillLevel,
@@ -48,7 +51,7 @@ interface ReviewRow {
   public_profiles?: PublicProfileRow | PublicProfileRow[] | null;
 }
 
-function pickProfile(
+export function pickProfile(
   raw: PublicProfileRow | PublicProfileRow[] | null | undefined,
 ): PublicProfile | undefined {
   if (!raw) return undefined;
@@ -76,6 +79,54 @@ export function tripFromRow(row: TripRow): Trip {
     note: row.note,
     createdAt: row.created_at,
     profile: pickProfile(row.public_profiles),
+  };
+}
+
+export interface ConversationRow {
+  id: string;
+  user_a: string;
+  user_b: string;
+  initiated_by: string;
+  status: string;
+  last_message_at: string | null;
+  last_message_preview: string | null;
+  last_message_sender_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MessageRow {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  body: string;
+  read_at: string | null;
+  created_at: string;
+}
+
+export function conversationFromRow(row: ConversationRow): Conversation {
+  return {
+    id: row.id,
+    userA: row.user_a,
+    userB: row.user_b,
+    initiatedBy: row.initiated_by,
+    status: row.status as ConversationStatus,
+    lastMessageAt: row.last_message_at,
+    lastMessagePreview: row.last_message_preview,
+    lastMessageSenderId: row.last_message_sender_id,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function messageFromRow(row: MessageRow): Message {
+  return {
+    id: row.id,
+    conversationId: row.conversation_id,
+    senderId: row.sender_id,
+    body: row.body,
+    readAt: row.read_at,
+    createdAt: row.created_at,
   };
 }
 

@@ -4,16 +4,18 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ThemeSwitch } from "@/components/ui/theme-switch-button";
 import { useProfile } from "@/hooks/useProfile";
+import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { GlobalSearchModal } from "@/components/search/global-search-modal";
 
 interface TopNavProps {
-  activeTab?: "explore" | "favorites" | "community" | "blog" | "profile";
+  activeTab?: "explore" | "favorites" | "community" | "blog" | "profile" | "messages";
 }
 
 export function TopNav({ activeTab = "explore" }: TopNavProps) {
   // `user` is used only for the alert-dot decoration on the profile icon —
   // NOT for the link target (that's always /profile; middleware gates it).
   const { profile, setProfile, mounted, user } = useProfile();
+  const unread = useUnreadCount();
   const [alertOpen, setAlertOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -122,6 +124,25 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         >
           <span className="material-symbols-outlined text-xl! sm:text-2xl!">search</span>
         </button>
+
+        {/* Messages — desktop only; mobile reaches it via the bottom-nav tab */}
+        <Link
+          href="/messages"
+          aria-label={unread > 0 ? `Messages — ${unread} unread` : "Messages"}
+          className={`hidden md:inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full active:bg-surface-container-high transition-colors ${
+            activeTab === "messages"
+              ? "text-primary"
+              : "text-on-surface-variant hover:text-primary"
+          }`}
+        >
+          {/* Icon-font spans can't be badged directly — wrap them. */}
+          <span className="relative">
+            <span className="material-symbols-outlined text-xl! sm:text-2xl!">forum</span>
+            {unread > 0 && (
+              <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-surface-dim" />
+            )}
+          </span>
+        </Link>
 
         {/* Alert bell */}
         <div className="relative" ref={popoverRef}>

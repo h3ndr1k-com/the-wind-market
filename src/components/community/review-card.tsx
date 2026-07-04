@@ -68,12 +68,17 @@ export function ReviewCard({ review, showSpotName = true }: ReviewCardProps) {
     <div className="glass-card rounded-2xl p-5 hover:bg-surface-container-high/30 transition-all duration-300">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-3">
-          <UserAvatar name={displayName} url={avatarUrl} size="md" />
+          <Link href={`/riders/${review.userId}`} className="shrink-0">
+            <UserAvatar name={displayName} url={avatarUrl} size="md" />
+          </Link>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-medium text-sm text-on-surface">
+              <Link
+                href={`/riders/${review.userId}`}
+                className="font-medium text-sm text-on-surface hover:text-primary transition-colors"
+              >
                 {displayName}
-              </span>
+              </Link>
               {skill && (
                 <span
                   className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${SKILL_COLORS[skill]}`}
