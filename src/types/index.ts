@@ -226,6 +226,14 @@ export interface PublicProfile {
   bio: string | null;
 }
 
+// A public profile enriched with community activity, for the Riders tab.
+// Counts are computed server-side from spot_reviews / public user_trips.
+export interface Rider extends PublicProfile {
+  reviewCount: number;
+  upcomingTripCount: number;
+  recentSpotIds: string[];
+}
+
 export type TripVisibility = "public" | "followers" | "private";
 
 export interface Trip {
@@ -450,8 +458,3 @@ export interface CreateUserAlertInput {
   priceThresholdUsd: number | null;
   minWindValueStars: number | null;
 }
-
-// Community fixtures — re-exported from mock module so legacy components
-// importing these types from @/types keep type-checking. The runtime data
-// still lives in @/lib/community-data (which shims to community-data.mock).
-export type { ActivityFeedItem, SpotReview, CommunityUser, ActivityType } from "@/lib/community-data.mock";

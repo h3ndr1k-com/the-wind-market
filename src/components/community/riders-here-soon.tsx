@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
 import { useSpotTrips } from "@/hooks/useTrips";
-import { useProfile } from "@/hooks/useProfile";
 import { UserAvatar } from "./user-avatar";
 
 interface RidersHereSoonProps {
@@ -25,14 +24,16 @@ function formatDateRange(start: string, end: string): string {
 
 export function RidersHereSoon({ spotId }: RidersHereSoonProps) {
   const { trips, loading } = useSpotTrips(spotId);
-  const { user } = useProfile();
+  // Trip data here is already public (RLS: visibility='public' only), so the
+  // +N overflow just expands the list inline — the old anchor pointed at an
+  // id that never existed, and gating public data behind /login helped nobody.
+  const [expanded, setExpanded] = useState(false);
 
   if (loading && trips.length === 0) return null;
   if (trips.length === 0) return null;
 
   const visible = trips.slice(0, MAX_AVATARS);
   const overflow = Math.max(0, trips.length - visible.length);
-  const overflowHref = user ? `#riders-list-${spotId}` : `/login?next=/spots/${spotId}`;
 
   return (
     <section className="rounded-2xl border border-outline-variant/40 bg-surface-container/50 px-4 sm:px-5 py-4">
@@ -59,18 +60,20 @@ export function RidersHereSoon({ spotId }: RidersHereSoonProps) {
             </div>
           ))}
           {overflow > 0 && (
-            <Link
-              href={overflowHref}
+            <button
+              type="button"
+              onClick={() => setExpanded((e) => !e)}
+              aria-expanded={expanded}
               className="w-10 h-10 rounded-full ring-2 ring-surface bg-surface-container-high text-xs font-bold text-on-surface flex items-center justify-center hover:bg-primary/15 hover:text-primary transition-colors"
             >
-              +{overflow}
-            </Link>
+              {expanded ? "−" : `+${overflow}`}
+            </button>
           )}
         </div>
       </div>
 
       <ul className="mt-3 flex flex-col gap-1 text-xs text-on-surface-variant">
-        {visible.slice(0, 3).map((trip) => (
+        {(expanded ? trips : visible.slice(0, 3)).map((trip) => (
           <li key={trip.id} className="flex items-center gap-2">
             <span className="font-medium text-on-surface">
               {trip.profile?.displayName ?? "A rider"}

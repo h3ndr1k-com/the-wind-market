@@ -36,14 +36,16 @@ function SignInBanner() {
 
 export function CommunityClient() {
   const [activeTab, setActiveTab] = useState<SectionTab>("feed");
-  const { user } = useProfile();
+  const { user, mounted } = useProfile();
 
   return (
     <div className="min-h-screen flex flex-col">
       <TopNav activeTab="community" />
 
       <main className="pt-24 pb-32 flex-1">
-        {!user && <SignInBanner />}
+        {/* Wait for auth resolution — `user` is transiently null on load, and
+            the banner flashed at every signed-in visitor without `mounted`. */}
+        {mounted && !user && <SignInBanner />}
         <CommunityHero activeTab={activeTab} onTabChange={setActiveTab} />
 
         {/* Mobile: show active tab only */}

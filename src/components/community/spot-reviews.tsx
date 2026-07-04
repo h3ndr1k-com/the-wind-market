@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSpotReviews, useCreateReview } from "@/hooks/useReviews";
 import { useProfile } from "@/hooks/useProfile";
 import { KITE_SPOTS } from "@/lib/spots-data";
@@ -21,8 +22,20 @@ export function SpotReviews({ spotId: fixedSpotId }: SpotReviewsProps) {
   const activeSpotId = fixedSpotId ?? pickedSpot;
   const [sortBy, setSortBy] = useState<SortOption>("recent");
   const [composing, setComposing] = useState(false);
+  const { user, mounted } = useProfile();
 
   const { reviews, loading, error, refetch } = useSpotReviews(activeSpotId);
+
+  // Gate BEFORE the composer opens. Checking auth only at submit let an anon
+  // user write a full review, then threw it away on the login redirect.
+  function onWriteClick() {
+    if (!mounted) return;
+    if (!user) {
+      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+      return;
+    }
+    setComposing(true);
+  }
 
   const sorted = useMemo(() => {
     const arr = [...reviews];
@@ -120,7 +133,7 @@ export function SpotReviews({ spotId: fixedSpotId }: SpotReviewsProps) {
 
           <button
             type="button"
-            onClick={() => setComposing(true)}
+            onClick={onWriteClick}
             className="w-full mt-6 py-3 rounded-xl bg-primary text-on-primary font-medium text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
           >
             <span className="material-symbols-outlined text-[18px]">edit</span>
@@ -158,7 +171,12 @@ function ReviewComposer({ spotId, onClose, onSuccess }: ReviewComposerProps) {
   const createReview = useCreateReview();
 
   const [rating, setRating] = useState(5);
-  const [visitDate, setVisitDate] = useState(() => new Date().toISOString().slice(0, 10));
+  // Local Y/M/D, not toISOString(): UTC conversion defaults users east of
+  // Greenwich to yesterday around midnight.
+  const [visitDate, setVisitDate] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [windKts, setWindKts] = useState<string>("");
@@ -204,9 +222,12 @@ function ReviewComposer({ spotId, onClose, onSuccess }: ReviewComposerProps) {
     }
   }
 
-  return (
+  // Portaled to body: rendered inline, the equal-z BottomNav (later DOM
+  // sibling) wins the stacking tie and covers the action row on mobile.
+  // z-[130] clears the nav (50) and profile banner (120).
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-6"
+      className="fixed inset-0 z-[130] bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -370,6 +391,7 @@ function ReviewComposer({ spotId, onClose, onSuccess }: ReviewComposerProps) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

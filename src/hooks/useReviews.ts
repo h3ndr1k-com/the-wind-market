@@ -88,7 +88,13 @@ function useCachedReviews(cacheKey: string | null, url: string | null) {
     if (!cacheKey) return;
     const fn = () => {
       const hit = cache.get(cacheKey);
-      setReviews(hit ? hit.data : []);
+      // Cache miss = invalidate() just dropped this key. Refetch instead of
+      // blanking state so passive listeners don't render empty until remount.
+      if (hit) {
+        setReviews(hit.data);
+      } else {
+        void refetch();
+      }
     };
     let set = listeners.get(cacheKey);
     if (!set) {
@@ -99,7 +105,7 @@ function useCachedReviews(cacheKey: string | null, url: string | null) {
     return () => {
       set?.delete(fn);
     };
-  }, [cacheKey]);
+  }, [cacheKey, refetch]);
 
   return { reviews, loading, error, refetch };
 }
