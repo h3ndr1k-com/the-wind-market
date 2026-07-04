@@ -54,11 +54,6 @@
     "title": "antofagasta-la-riconada",
     "url": "/images/spots/antofagasta-la-riconada.jpg"
   },
-  "apani-punta-pene": {
-    "source": "notion-cover",
-    "title": "apani-punta-pene",
-    "url": "/images/spots/apani-punta-pene.jpg"
-  },
   "aqtau-kust": {
     "source": "notion-cover",
     "title": "aqtau-kust",
@@ -84,11 +79,6 @@
     "title": "atlantis",
     "url": "/images/spots/atlantis.jpg"
   },
-  "auckland-glendowie-sandspit": {
-    "source": "notion-cover",
-    "title": "auckland-glendowie-sandspit",
-    "url": "/images/spots/auckland-glendowie-sandspit.webp"
-  },
   "bac-binh": {
     "source": "notion-cover",
     "title": "bac-binh",
@@ -113,11 +103,6 @@
     "source": "notion-cover",
     "title": "bali-sanur",
     "url": "/images/spots/bali-sanur.jpg"
-  },
-  "bamfield-bc": {
-    "source": "notion-cover",
-    "title": "bamfield-bc",
-    "url": "/images/spots/bamfield-bc.jpg"
   },
   "barkers-beach": {
     "source": "notion-cover",
@@ -219,15 +204,10 @@
     "title": "brisbane-brighton-kitebeach",
     "url": "/images/spots/brisbane-brighton-kitebeach.jpg"
   },
-  "british-virgin-islands": {
-    "source": "notion-cover",
-    "title": "british-virgin-islands",
-    "url": "/images/spots/british-virgin-islands.jpg"
-  },
   "bucerias": {
     "source": "notion-cover",
     "title": "bucerias",
-    "url": "/images/spots/bucerias.png"
+    "url": "/images/spots/bucerias.jpg"
   },
   "buzios": {
     "source": "notion-cover",
@@ -237,12 +217,7 @@
   "byron-bay-belongil": {
     "source": "notion-cover",
     "title": "byron-bay-belongil",
-    "url": "/images/spots/byron-bay-belongil.png"
-  },
-  "cabarete": {
-    "source": "notion-cover",
-    "title": "cabarete",
-    "url": "/images/spots/cabarete.jpg"
+    "url": "/images/spots/byron-bay-belongil.jpg"
   },
   "camber-sands": {
     "source": "notion-cover",
@@ -304,11 +279,6 @@
     "title": "capo-miseno",
     "url": "/images/spots/capo-miseno.jpg"
   },
-  "carilo": {
-    "source": "notion-cover",
-    "title": "carilo",
-    "url": "/images/spots/carilo.jpg"
-  },
   "carnasa-island": {
     "source": "notion-cover",
     "title": "carnasa-island",
@@ -331,7 +301,7 @@
   },
   "cayo-santa-maria": {
     "source": "wikimedia",
-    "title": "Cayo Santa María",
+    "title": "Cayo Santa Mar\u00eda",
     "url": "/images/spots/cayo-santa-maria.jpg"
   },
   "cebu-philippines": {
@@ -382,7 +352,7 @@
   "christchurch-kairaki-beach": {
     "source": "notion-cover",
     "title": "christchurch-kairaki-beach",
-    "url": "/images/spots/christchurch-kairaki-beach.png"
+    "url": "/images/spots/christchurch-kairaki-beach.jpg"
   },
   "clover-point-bc": {
     "source": "notion-cover",
@@ -422,7 +392,7 @@
   "constanta-romania": {
     "source": "notion-cover",
     "title": "constanta-romania",
-    "url": "/images/spots/constanta-romania.png"
+    "url": "/images/spots/constanta-romania.jpg"
   },
   "cordova-bay-bc": {
     "source": "notion-cover",
@@ -474,11 +444,6 @@
     "title": "dakar-senegal",
     "url": "/images/spots/dakar-senegal.png"
   },
-  "dansui-river": {
-    "source": "notion-cover",
-    "title": "dansui-river",
-    "url": "/images/spots/dansui-river.webp"
-  },
   "de-panne": {
     "source": "notion-cover",
     "title": "de-panne",
@@ -494,11 +459,6 @@
     "title": "dollymount",
     "url": "/images/spots/dollymount.jpg"
   },
-  "dominica": {
-    "source": "notion-cover",
-    "title": "dominica",
-    "url": "/images/spots/dominica.jpg"
-  },
   "dunkerke": {
     "source": "notion-cover",
     "title": "dunkerke",
@@ -508,11 +468,6 @@
     "source": "notion-cover",
     "title": "durban",
     "url": "/images/spots/durban.jpg"
-  },
-  "durrat": {
-    "source": "notion-cover",
-    "title": "durrat",
-    "url": "/images/spots/durrat.jpg"
   },
   "eilat-kite-beach": {
     "source": "notion-cover",
@@ -672,7 +627,7 @@
   "grenada": {
     "source": "notion-cover",
     "title": "grenada",
-    "url": "/images/spots/grenada.png"
+    "url": "/images/spots/grenada.jpg"
   },
   "guincho": {
     "source": "notion-cover",
@@ -693,11 +648,6 @@
     "source": "notion-cover",
     "title": "hel",
     "url": "/images/spots/hel.jpg"
-  },
-  "henne-strand": {
-    "source": "notion-cover",
-    "title": "henne-strand",
-    "url": "/images/spots/henne-strand.jpg"
   },
   "hokkaido-japan": {
     "source": "notion-cover",
@@ -739,11 +689,6 @@
     "title": "hvide-sande",
     "url": "/images/spots/hvide-sande.webp"
   },
-  "ijmuiden-and-wijk-aan-zee": {
-    "source": "notion-cover",
-    "title": "ijmuiden-and-wijk-aan-zee",
-    "url": "/images/spots/ijmuiden-and-wijk-aan-zee.png"
-  },
   "iles-de-boucherville-qc": {
     "source": "notion-cover",
     "title": "iles-de-boucherville-qc",
@@ -779,11 +724,6 @@
     "title": "isole-dello-stagnone",
     "url": "/images/spots/isole-dello-stagnone.jpg"
   },
-  "jbeil": {
-    "source": "notion-cover",
-    "title": "jbeil",
-    "url": "/images/spots/jbeil.png"
-  },
   "jebel-ali-beach": {
     "source": "notion-cover",
     "title": "jebel-ali-beach",
@@ -808,11 +748,6 @@
     "source": "notion-cover",
     "title": "jinsan",
     "url": "/images/spots/jinsan.jpg"
-  },
-  "jiyeh": {
-    "source": "notion-cover",
-    "title": "jiyeh",
-    "url": "/images/spots/jiyeh.jpg"
   },
   "jupiter-fl": {
     "source": "notion-cover",
@@ -868,11 +803,6 @@
     "source": "notion-cover",
     "title": "kos-greece",
     "url": "/images/spots/kos-greece.jpg"
-  },
-  "kremasti": {
-    "source": "notion-cover",
-    "title": "kremasti",
-    "url": "/images/spots/kremasti.png"
   },
   "kuatan-pantai-pelindong": {
     "source": "notion-cover",
@@ -972,7 +902,7 @@
   "littlehampton-beach": {
     "source": "notion-cover",
     "title": "littlehampton-beach",
-    "url": "/images/spots/littlehampton-beach.png"
+    "url": "/images/spots/littlehampton-beach.jpg"
   },
   "lombok-indonesia": {
     "source": "notion-cover",
@@ -1029,11 +959,6 @@
     "title": "marseille",
     "url": "/images/spots/marseille.jpg"
   },
-  "masirah-island-gazebo": {
-    "source": "notion-cover",
-    "title": "masirah-island-gazebo",
-    "url": "/images/spots/masirah-island-gazebo.jpg"
-  },
   "masirah-island-ras-jazirat": {
     "source": "notion-cover",
     "title": "masirah-island-ras-jazirat",
@@ -1067,7 +992,7 @@
   "meeru-island": {
     "source": "notion-cover",
     "title": "meeru-island",
-    "url": "/images/spots/meeru-island.png"
+    "url": "/images/spots/meeru-island.jpg"
   },
   "melbourne-st-kilda-marina": {
     "source": "notion-cover",
@@ -1154,11 +1079,6 @@
     "title": "noordwijk",
     "url": "/images/spots/noordwijk.jpg"
   },
-  "nootka-island": {
-    "source": "notion-cover",
-    "title": "nootka-island",
-    "url": "/images/spots/nootka-island.jpg"
-  },
   "nordemey": {
     "source": "wikimedia",
     "title": "Norderney",
@@ -1167,7 +1087,7 @@
   "north-frigate-bay": {
     "source": "notion-cover",
     "title": "north-frigate-bay",
-    "url": "/images/spots/north-frigate-bay.png"
+    "url": "/images/spots/north-frigate-bay.jpg"
   },
   "northwest-jobos": {
     "source": "notion-cover",
@@ -1253,11 +1173,6 @@
     "source": "notion-cover",
     "title": "peljesac",
     "url": "/images/spots/peljesac.jpg"
-  },
-  "penhors": {
-    "source": "notion-cover",
-    "title": "penhors",
-    "url": "/images/spots/penhors.webp"
   },
   "peniche": {
     "source": "notion-cover",
@@ -1384,11 +1299,6 @@
     "title": "rabigh",
     "url": "/images/spots/rabigh.jpg"
   },
-  "rak": {
-    "source": "notion-cover",
-    "title": "rak",
-    "url": "/images/spots/rak.png"
-  },
   "ras-al-hadd-lagoon": {
     "source": "notion-cover",
     "title": "ras-al-hadd-lagoon",
@@ -1408,11 +1318,6 @@
     "source": "notion-cover",
     "title": "ras-sudr",
     "url": "/images/spots/ras-sudr.jpg"
-  },
-  "remeileh": {
-    "source": "notion-cover",
-    "title": "remeileh",
-    "url": "/images/spots/remeileh.jpg"
   },
   "rhodes": {
     "source": "notion-cover",
@@ -1592,7 +1497,7 @@
   "sicily-mondello": {
     "source": "notion-cover",
     "title": "sicily-mondello",
-    "url": "/images/spots/sicily-mondello.png"
+    "url": "/images/spots/sicily-mondello.jpg"
   },
   "sicily-puzziteddu": {
     "source": "notion-cover",
@@ -1662,17 +1567,12 @@
   "st-peter-ordings": {
     "source": "notion-cover",
     "title": "st-peter-ordings",
-    "url": "/images/spots/st-peter-ordings.png"
+    "url": "/images/spots/st-peter-ordings.jpg"
   },
   "st-timothy-beach-qc": {
     "source": "notion-cover",
     "title": "st-timothy-beach-qc",
     "url": "/images/spots/st-timothy-beach-qc.webp"
-  },
-  "st-vincent": {
-    "source": "notion-cover",
-    "title": "st-vincent",
-    "url": "/images/spots/st-vincent.jpg"
   },
   "stavanger": {
     "source": "notion-cover",
@@ -1824,11 +1724,6 @@
     "title": "weston-super-mare",
     "url": "/images/spots/weston-super-mare.jpg"
   },
-  "willows-beach-bc": {
-    "source": "notion-cover",
-    "title": "willows-beach-bc",
-    "url": "/images/spots/willows-beach-bc.webp"
-  },
   "wollongong-beach": {
     "source": "notion-cover",
     "title": "wollongong-beach",
@@ -1847,7 +1742,7 @@
   "yas-island-yas-abu-dhabi": {
     "source": "notion-cover",
     "title": "yas-island-yas-abu-dhabi",
-    "url": "/images/spots/yas-island-yas-abu-dhabi.png"
+    "url": "/images/spots/yas-island-yas-abu-dhabi.jpg"
   },
   "yilan-neibi-beach": {
     "source": "notion-cover",
@@ -1863,10 +1758,5 @@
     "source": "notion-cover",
     "title": "zandvoort",
     "url": "/images/spots/zandvoort.jpg"
-  },
-  "zanzibar": {
-    "source": "notion-cover",
-    "title": "zanzibar",
-    "url": "/images/spots/zanzibar.png"
   }
 }

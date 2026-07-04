@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-06-29T14:13:47.996Z",
+  "generatedAt": "2026-07-03T15:03:17.498Z",
   "version": 1,
   "byMonth": {
     "1": [
@@ -39,7 +39,7 @@
       {
         "destinationId": "pos",
         "headlineSpotId": "chaguaramas-trinidad",
-        "name": "Chaguaramas (Trinidad)",
+        "name": "Chaguaramas",
         "country": "Trinidad and Tobago",
         "nearestAirport": "POS",
         "siblingNames": [],
@@ -61,7 +61,7 @@
       {
         "destinationId": "fln",
         "headlineSpotId": "campeche-florianopolis",
-        "name": "Campeche (Florianopolis)",
+        "name": "Campeche",
         "country": "Brazil",
         "nearestAirport": "FLN",
         "siblingNames": [],
@@ -94,7 +94,7 @@
       {
         "destinationId": "anf",
         "headlineSpotId": "antofagasta-la-riconada",
-        "name": "Antofagasta (La Riconada)",
+        "name": "La Rinconada",
         "country": "Chile",
         "nearestAirport": "ANF",
         "siblingNames": [],
@@ -149,7 +149,7 @@
       {
         "destinationId": "tab",
         "headlineSpotId": "pigeon-point-tobaggo",
-        "name": "Pigeon Point (Tobaggo)",
+        "name": "Pigeon Point",
         "country": "Trinidad and Tobago",
         "nearestAirport": "TAB",
         "siblingNames": [],
@@ -206,7 +206,7 @@
       {
         "destinationId": "tab",
         "headlineSpotId": "pigeon-point-tobaggo",
-        "name": "Pigeon Point (Tobaggo)",
+        "name": "Pigeon Point",
         "country": "Trinidad and Tobago",
         "nearestAirport": "TAB",
         "siblingNames": [],
@@ -250,7 +250,7 @@
       {
         "destinationId": "bqn",
         "headlineSpotId": "northwest-jobos",
-        "name": "Northwest (Jobos)",
+        "name": "Jobos",
         "country": "Puerto Rico",
         "nearestAirport": "BQN",
         "siblingNames": [],
@@ -441,7 +441,7 @@
       {
         "destinationId": "tab",
         "headlineSpotId": "pigeon-point-tobaggo",
-        "name": "Pigeon Point (Tobaggo)",
+        "name": "Pigeon Point",
         "country": "Trinidad and Tobago",
         "nearestAirport": "TAB",
         "siblingNames": [],
@@ -667,7 +667,7 @@
       {
         "destinationId": "mvd_1",
         "headlineSpotId": "montevideo-playa-la-estacada",
-        "name": "Montevideo - Playa La Estacada",
+        "name": "Playa La Estacada",
         "country": "Uruguay",
         "nearestAirport": "MVD",
         "siblingNames": [],
@@ -680,7 +680,7 @@
       {
         "destinationId": "mvd_1",
         "headlineSpotId": "montevideo-playa-la-estacada",
-        "name": "Montevideo - Playa La Estacada",
+        "name": "Playa La Estacada",
         "country": "Uruguay",
         "nearestAirport": "MVD",
         "siblingNames": [],
@@ -691,7 +691,7 @@
       {
         "destinationId": "tab",
         "headlineSpotId": "pigeon-point-tobaggo",
-        "name": "Pigeon Point (Tobaggo)",
+        "name": "Pigeon Point",
         "country": "Trinidad and Tobago",
         "nearestAirport": "TAB",
         "siblingNames": [],
@@ -702,7 +702,7 @@
       {
         "destinationId": "bqn",
         "headlineSpotId": "south-coast-la-parguera",
-        "name": "South Coast (La Parguera)",
+        "name": "La Parguera",
         "country": "Puerto Rico",
         "nearestAirport": "BQN",
         "siblingNames": [],
@@ -911,7 +911,7 @@
       {
         "destinationId": "tab",
         "headlineSpotId": "pigeon-point-tobaggo",
-        "name": "Pigeon Point (Tobaggo)",
+        "name": "Pigeon Point",
         "country": "Trinidad and Tobago",
         "nearestAirport": "TAB",
         "siblingNames": [],
@@ -1050,11 +1050,11 @@
       {
         "destinationId": "bqn",
         "headlineSpotId": "northwest-jobos",
-        "name": "Northwest (Jobos)",
+        "name": "Jobos",
         "country": "Puerto Rico",
         "nearestAirport": "BQN",
         "siblingNames": [
-          "South Coast (La Parguera)"
+          "La Parguera"
         ],
         "windValueStars": 4.6,
         "kiteableHoursPerDay": 9.46,
@@ -1173,7 +1173,7 @@
       {
         "destinationId": "fln",
         "headlineSpotId": "campeche-florianopolis",
-        "name": "Campeche (Florianopolis)",
+        "name": "Campeche",
         "country": "Brazil",
         "nearestAirport": "FLN",
         "siblingNames": [],
@@ -1396,7 +1396,7 @@
       {
         "destinationId": "anf",
         "headlineSpotId": "antofagasta-la-riconada",
-        "name": "Antofagasta (La Riconada)",
+        "name": "La Rinconada",
         "country": "Chile",
         "nearestAirport": "ANF",
         "siblingNames": [],
@@ -1530,7 +1530,7 @@
       {
         "destinationId": "ssa",
         "headlineSpotId": "stella-maris-salvador-de-bahia",
-        "name": "Stella Maris (Salvador de Bahia)",
+        "name": "Stella Maris",
         "country": "Brazil",
         "nearestAirport": "SSA",
         "siblingNames": [],
@@ -1543,7 +1543,7 @@
       {
         "destinationId": "cag",
         "headlineSpotId": "sardinia-porto-botte",
-        "name": "Sardinia - Porto Botte",
+        "name": "Porto Botte",
         "country": "Italy",
         "nearestAirport": "CAG",
         "siblingNames": [],
@@ -1576,7 +1576,7 @@
       {
         "destinationId": "anf",
         "headlineSpotId": "antofagasta-la-riconada",
-        "name": "Antofagasta (La Riconada)",
+        "name": "La Rinconada",
         "country": "Chile",
         "nearestAirport": "ANF",
         "siblingNames": [],
@@ -1587,7 +1587,7 @@
       {
         "destinationId": "ssa",
         "headlineSpotId": "stella-maris-salvador-de-bahia",
-        "name": "Stella Maris (Salvador de Bahia)",
+        "name": "Stella Maris",
         "country": "Brazil",
         "nearestAirport": "SSA",
         "siblingNames": [],
@@ -1733,22 +1733,22 @@
         "meanWindKts": 18
       },
       {
-        "destinationId": "anf",
-        "headlineSpotId": "antofagasta-la-riconada",
-        "name": "Antofagasta (La Riconada)",
-        "country": "Chile",
-        "nearestAirport": "ANF",
+        "destinationId": "ccc",
+        "headlineSpotId": "cayo-guillermo",
+        "name": "Cayo Guillermo",
+        "country": "Cuba",
+        "nearestAirport": "CCC",
         "siblingNames": [],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9.29,
         "meanWindKts": 18
       },
       {
-        "destinationId": "ccc",
-        "headlineSpotId": "cayo-guillermo",
-        "name": "Cayo Guillermo",
-        "country": "Cuba",
-        "nearestAirport": "CCC",
+        "destinationId": "anf",
+        "headlineSpotId": "antofagasta-la-riconada",
+        "name": "La Rinconada",
+        "country": "Chile",
+        "nearestAirport": "ANF",
         "siblingNames": [],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9.29,
@@ -1823,7 +1823,7 @@
       {
         "destinationId": "ssa",
         "headlineSpotId": "stella-maris-salvador-de-bahia",
-        "name": "Stella Maris (Salvador de Bahia)",
+        "name": "Stella Maris",
         "country": "Brazil",
         "nearestAirport": "SSA",
         "siblingNames": [],
@@ -1880,7 +1880,7 @@
       {
         "destinationId": "fln",
         "headlineSpotId": "campeche-florianopolis",
-        "name": "Campeche (Florianopolis)",
+        "name": "Campeche",
         "country": "Brazil",
         "nearestAirport": "FLN",
         "siblingNames": [],
@@ -1957,13 +1957,13 @@
       {
         "destinationId": "usm",
         "headlineSpotId": "kho-pha-ngan-thong-sala-beach",
-        "name": "Kho Pha Ngan / Thong Sala Beach",
+        "name": "Thong Sala Beach",
         "country": "Thailand",
         "nearestAirport": "USM",
         "siblingNames": [
-          "Koh Samui / Chaweng Beach",
-          "Koh Samui / Lamai Beach",
-          "Koh Samui / Samui Orchid Kitebeach"
+          "Chaweng Beach",
+          "Lamai Beach",
+          "Samui Orchid"
         ],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9.08,
@@ -2027,7 +2027,7 @@
       {
         "destinationId": "ssa",
         "headlineSpotId": "stella-maris-salvador-de-bahia",
-        "name": "Stella Maris (Salvador de Bahia)",
+        "name": "Stella Maris",
         "country": "Brazil",
         "nearestAirport": "SSA",
         "siblingNames": [],
