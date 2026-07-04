@@ -12,7 +12,14 @@
 import type { HourlyWind } from "@/types";
 import { createServiceClient } from "@/lib/supabase/server";
 
-const TTL_MS = 30 * 60 * 1000; // 30 minutes — matches wind-api L1
+// 3 hours. Was 30 min, but that freshness bought nothing — the product is
+// trip planning on 14-day forecasts, where 3h staleness is invisible — and it
+// cost everything: keeping 416 spots fresh at 30-min TTL needs a fan-out
+// cadence that Open-Meteo's per-IP burst throttling won't sustain from
+// Vercel, GitHub runners, OR a residential IP (all three got limited on
+// 2026-07-03). At 3h + a 2h warm cadence the call volume stays under the
+// radar. The 24h stale fallback in wind-api covers missed warms.
+const TTL_MS = 3 * 60 * 60 * 1000;
 const TABLE = "wind_forecast_cache";
 
 export async function getCachedWindForecast(
