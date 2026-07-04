@@ -19,7 +19,11 @@ import { KITE_SPOTS } from "@/lib/spots-data";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+// 300s (Fluid Compute ceiling on Hobby): warming the full 416-spot set from
+// Vercel exceeded the old 60s cap — the GH Actions run 504'd mid-fan-out.
+// The workflow also chunks via offset/limit so no single call needs the full
+// set, but the headroom keeps a slow-Open-Meteo day from killing a chunk.
+export const maxDuration = 300;
 
 function authorized(request: NextRequest): boolean {
   const secret = process.env.CRON_SECRET;
@@ -35,9 +39,13 @@ async function handle(request: NextRequest): Promise<NextResponse> {
 
   const startedAt = Date.now();
   const url = new URL(request.url);
+  // offset/limit window into the spot list so callers can chunk the warm
+  // across multiple requests, each comfortably inside the function timeout.
   const limitParam = url.searchParams.get("limit");
+  const offsetParam = url.searchParams.get("offset");
   const userLimit = limitParam ? Math.max(0, parseInt(limitParam, 10) || 0) : null;
-  const spots = userLimit ? KITE_SPOTS.slice(0, userLimit) : KITE_SPOTS;
+  const offset = offsetParam ? Math.max(0, parseInt(offsetParam, 10) || 0) : 0;
+  const spots = KITE_SPOTS.slice(offset, userLimit ? offset + userLimit : undefined);
 
   let succeeded = 0;
   let failed = 0;

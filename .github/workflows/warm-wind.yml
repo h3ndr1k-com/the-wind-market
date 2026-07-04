@@ -17,18 +17,22 @@ on:
 jobs:
   warm:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 16
     steps:
-      - name: Warm wind forecast cache
+      - name: Warm wind forecast cache (chunked)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
-          code=$(curl -s -o /tmp/warm.json -w "%{http_code}" --max-time 240 \
-            -H "Authorization: Bearer ${CRON_SECRET}" \
-            "https://www.thewindmarket.com/api/cron/warm-wind")
-          cat /tmp/warm.json
-          if [ "$code" != "200" ]; then
-            echo "warm-wind failed with HTTP $code" >&2
-            exit 1
-          fi
+          # 416 spots in 3 chunks — one full-set call 504'd against the
+          # function timeout when the whole cache was cold.
+          for offset in 0 140 280; do
+            code=$(curl -s -o /tmp/warm.json -w "%{http_code}" --max-time 290 \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              "https://www.thewindmarket.com/api/cron/warm-wind?offset=${offset}&limit=140")
+            cat /tmp/warm.json; echo
+            if [ "$code" != "200" ]; then
+              echo "warm-wind chunk offset=${offset} failed with HTTP $code" >&2
+              exit 1
+            fi
+          done
