@@ -1,65 +1,104 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { useProfile } from "@/hooks/useProfile";
 import type { ConversationSummary } from "@/types";
 
-// Total unread across the user's conversations, for the nav badge.
-// Cheap: one summary fetch, then realtime INSERTs (RLS-scoped to own
-// conversations) trigger a refetch.
+// Total unread across the user's conversations, for the nav badges.
+//
+// TopNav and BottomNav both mount this hook on every page, so the fetch and
+// the realtime channel live at module scope behind a refcount — two hook
+// instances share one subscription. (Two instances each calling
+// supabase.channel("unread:<id>") would get the SAME topic back and the
+// second .on() after subscribe() throws.)
+
+let count = 0;
+let channel: RealtimeChannel | null = null;
+let channelUserId: string | null = null;
+let refs = 0;
+const listeners = new Set<() => void>();
+
+function emit(next: number) {
+  count = next;
+  for (const fn of listeners) fn();
+}
+
+function subscribeStore(onChange: () => void) {
+  listeners.add(onChange);
+  return () => listeners.delete(onChange);
+}
+
+function getSnapshot() {
+  return count;
+}
+
+async function refetch() {
+  try {
+    const res = await fetch("/api/messages/conversations", { credentials: "include" });
+    if (!res.ok) return;
+    const json = await res.json();
+    const total = ((json.data ?? []) as ConversationSummary[]).reduce(
+      (sum, c) => sum + c.unreadCount,
+      0,
+    );
+    emit(total);
+  } catch {
+    // badge is a decoration — never surface errors
+  }
+}
+
+function acquire(userId: string) {
+  refs++;
+  if (channel && channelUserId === userId) return;
+
+  const supabase = createBrowserSupabaseClient();
+  if (channel) supabase.removeChannel(channel);
+  channelUserId = userId;
+  channel = supabase
+    .channel(`unread:${userId}`)
+    .on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "messages" },
+      () => refetch(),
+    )
+    .on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "messages" },
+      () => refetch(),
+    )
+    .subscribe((status) => {
+      // Initial load rides the subscribe callback: the count is only
+      // trustworthy once the stream is live, and realtime-unavailable
+      // still gets one fetch plus a focus-refresh fallback.
+      if (status === "SUBSCRIBED") {
+        refetch();
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        refetch();
+        window.addEventListener("focus", refetch, { once: true });
+      }
+    });
+}
+
+function release() {
+  refs--;
+  if (refs > 0 || !channel) return;
+  createBrowserSupabaseClient().removeChannel(channel);
+  channel = null;
+  channelUserId = null;
+  emit(0);
+}
+
 export function useUnreadCount() {
   const { user, mounted } = useProfile();
-  const [unread, setUnread] = useState(0);
-
-  const refetch = useCallback(async () => {
-    try {
-      const res = await fetch("/api/messages/conversations", { credentials: "include" });
-      if (!res.ok) return;
-      const json = await res.json();
-      const total = ((json.data ?? []) as ConversationSummary[]).reduce(
-        (sum, c) => sum + c.unreadCount,
-        0,
-      );
-      setUnread(total);
-    } catch {
-      // badge is a decoration — never surface errors
-    }
-  }, []);
+  const unread = useSyncExternalStore(subscribeStore, getSnapshot, () => 0);
 
   useEffect(() => {
     if (!mounted || !user) return;
-
-    const supabase = createBrowserSupabaseClient();
-    const channel = supabase
-      .channel(`unread:${user.id}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages" },
-        () => refetch(),
-      )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "messages" },
-        () => refetch(),
-      )
-      .subscribe((status) => {
-        // Initial load rides the subscribe callback: the count is only
-        // trustworthy once the stream is live (no gap between fetch and
-        // subscription), and realtime-unavailable still gets one fetch
-        // plus a focus-refresh fallback.
-        if (status === "SUBSCRIBED") {
-          refetch();
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          refetch();
-          window.addEventListener("focus", refetch, { once: true });
-        }
-      });
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [mounted, user, refetch]);
+    acquire(user.id);
+    return release;
+  }, [mounted, user]);
 
   return unread;
 }
