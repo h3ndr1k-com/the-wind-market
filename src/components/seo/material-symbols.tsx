@@ -26,6 +26,9 @@ export function MaterialSymbols({ href }: { href: string }) {
       rel="preload"
       as="style"
       href={href}
+      // Icons are decoration, text is the LCP — never let this fetch compete
+      // with the body/headline font downloads on a constrained connection.
+      fetchPriority="low"
       onLoad={(e) => {
         e.currentTarget.rel = "stylesheet";
       }}
