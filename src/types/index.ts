@@ -267,6 +267,41 @@ export interface Review {
   profile?: PublicProfile;
 }
 
+// --- Messaging (1:1 request-to-message DMs) ---
+
+export type ConversationStatus = "pending" | "accepted" | "declined";
+
+export interface Conversation {
+  id: string;
+  userA: string;            // canonical: userA < userB
+  userB: string;
+  initiatedBy: string;
+  status: ConversationStatus;
+  lastMessageAt: string | null;
+  lastMessagePreview: string | null;
+  lastMessageSenderId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Message {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  body: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+// Inbox row: the conversation from the current user's perspective.
+export interface ConversationSummary {
+  conversation: Conversation;
+  otherParticipant: PublicProfile;
+  unreadCount: number;
+  isRequest: boolean;       // pending and I am the recipient → Accept/Decline
+  iAmRequester: boolean;
+}
+
 export type SeasonLabel = "Prime" | "Shoulder" | "Off Season";
 
 export interface SixMonthOpportunity {

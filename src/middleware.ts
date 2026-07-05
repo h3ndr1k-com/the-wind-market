@@ -10,9 +10,10 @@ const PUBLIC_ROUTES = [
   "/spots",
   "/locations",
   "/community",
+  "/riders",  // public rider profiles — shareable like /spots; API under /api/community
   "/deals",
   "/destinations",
-  "/guides",
+  "/blog",   // SEO content — must be crawlable/public (was missing; /guides merged in)
   "/wind",   // focused wind page (forecast + by-month) — public content like /spots
   "/api/wind",
   "/api/flights",

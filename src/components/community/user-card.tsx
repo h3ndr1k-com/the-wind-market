@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import type { Rider } from "@/types";
 import { UserAvatar } from "./user-avatar";
@@ -21,7 +22,10 @@ export function UserCard({ user }: UserCardProps) {
     .filter(Boolean);
 
   return (
-    <div className="glass-card rounded-2xl p-5 hover:bg-surface-container-high/30 transition-all duration-300">
+    <Link
+      href={`/riders/${user.userId}`}
+      className="block glass-card rounded-2xl p-5 hover:bg-surface-container-high/30 transition-all duration-300"
+    >
       {/* Header */}
       <div className="flex items-start gap-3 mb-4">
         <UserAvatar name={name} url={user.avatarUrl ?? undefined} size="lg" />
@@ -98,6 +102,6 @@ export function UserCard({ user }: UserCardProps) {
           </div>
         </div>
       )}
-    </div>
+    </Link>
   );
 }

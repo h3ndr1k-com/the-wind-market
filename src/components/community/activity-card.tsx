@@ -49,11 +49,18 @@ export function ActivityCard({ activity }: ActivityCardProps) {
     return (
       <div className="glass-card rounded-2xl p-4 hover:bg-surface-container-high/30 transition-all duration-300">
         <div className="flex gap-3">
-          <UserAvatar name={name} url={trip.profile?.avatarUrl ?? undefined} size="md" />
+          <Link href={`/riders/${trip.userId}`} className="shrink-0">
+            <UserAvatar name={name} url={trip.profile?.avatarUrl ?? undefined} size="md" />
+          </Link>
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2 mb-1">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="font-medium text-sm text-on-surface truncate">{name}</span>
+                <Link
+                  href={`/riders/${trip.userId}`}
+                  className="font-medium text-sm text-on-surface truncate hover:text-primary transition-colors"
+                >
+                  {name}
+                </Link>
                 <span className="material-symbols-outlined text-[14px] text-on-surface-variant/60">
                   flight_takeoff
                 </span>
@@ -101,11 +108,18 @@ export function ActivityCard({ activity }: ActivityCardProps) {
   return (
     <div className="glass-card rounded-2xl p-4 hover:bg-surface-container-high/30 transition-all duration-300">
       <div className="flex gap-3">
-        <UserAvatar name={name} url={review.profile?.avatarUrl ?? undefined} size="md" />
+        <Link href={`/riders/${review.userId}`} className="shrink-0">
+          <UserAvatar name={name} url={review.profile?.avatarUrl ?? undefined} size="md" />
+        </Link>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2 mb-1">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-medium text-sm text-on-surface truncate">{name}</span>
+              <Link
+                href={`/riders/${review.userId}`}
+                className="font-medium text-sm text-on-surface truncate hover:text-primary transition-colors"
+              >
+                {name}
+              </Link>
               <span className="material-symbols-outlined text-[14px] text-on-surface-variant/60">
                 rate_review
               </span>

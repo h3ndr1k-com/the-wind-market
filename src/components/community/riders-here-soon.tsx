@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useSpotTrips } from "@/hooks/useTrips";
 import { UserAvatar } from "./user-avatar";
@@ -51,13 +52,18 @@ export function RidersHereSoon({ spotId }: RidersHereSoonProps) {
       <div className="flex items-center gap-2 flex-wrap">
         <div className="flex -space-x-2">
           {visible.map((trip) => (
-            <div key={trip.id} className="ring-2 ring-surface rounded-full" title={trip.profile?.displayName ?? "Rider"}>
+            <Link
+              key={trip.id}
+              href={`/riders/${trip.userId}`}
+              className="ring-2 ring-surface rounded-full"
+              title={trip.profile?.displayName ?? "Rider"}
+            >
               <UserAvatar
                 name={trip.profile?.displayName ?? "Rider"}
                 url={trip.profile?.avatarUrl ?? undefined}
                 size="md"
               />
-            </div>
+            </Link>
           ))}
           {overflow > 0 && (
             <button
@@ -75,9 +81,12 @@ export function RidersHereSoon({ spotId }: RidersHereSoonProps) {
       <ul className="mt-3 flex flex-col gap-1 text-xs text-on-surface-variant">
         {(expanded ? trips : visible.slice(0, 3)).map((trip) => (
           <li key={trip.id} className="flex items-center gap-2">
-            <span className="font-medium text-on-surface">
+            <Link
+              href={`/riders/${trip.userId}`}
+              className="font-medium text-on-surface hover:text-primary transition-colors"
+            >
               {trip.profile?.displayName ?? "A rider"}
-            </span>
+            </Link>
             <span className="text-on-surface-variant/70">
               · {formatDateRange(trip.dateStart, trip.dateEnd)}
             </span>
