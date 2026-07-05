@@ -43,14 +43,19 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
     ((!user && !hasCompleted) || (!!user && !profile.name));
 
   useEffect(() => {
+    // Until profile resolution completes, leave the attribute alone: the
+    // inline head script (layout.tsx themeScript) already reserved banner
+    // space BEFORE first paint from localStorage. Removing it here during
+    // the not-yet-mounted window and re-adding it seconds later pushed the
+    // whole page down — the 0.18 CLS measured on /deals mobile.
+    if (!mounted) return;
     const root = document.documentElement;
     if (showBanner) {
       root.setAttribute("data-profile-banner", "true");
     } else {
       root.removeAttribute("data-profile-banner");
     }
-    return () => root.removeAttribute("data-profile-banner");
-  }, [showBanner]);
+  }, [showBanner, mounted]);
 
   return (
     <>
