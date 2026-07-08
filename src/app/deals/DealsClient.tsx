@@ -39,6 +39,8 @@ import {
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { monthAbbrevToIdx, findNearestAirport, haversineDistance } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
+import { AdBannerStrip } from "@/components/ui/ad-banner";
+import { activeBanner } from "@/lib/ads-config";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useMinDuration } from "@/hooks/useMinDuration";
 import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
@@ -208,6 +210,12 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const maxStops = searchParams.get("max_stops")
     ? Number(searchParams.get("max_stops"))
     : null;
+  // Max flight duration (hours), one-way. Set in the same Options popover
+  // (search-window.tsx). null=no cap — filtered per-card in destination-card.tsx
+  // against the real outboundDurationMin/returnDurationMin once priced.
+  const maxDurationHrs = searchParams.get("max_dur")
+    ? Number(searchParams.get("max_dur"))
+    : null;
   const waterConditions = (searchParams.get("water") || "")
     .split(",")
     .filter(Boolean) as WaterCondition[];
@@ -272,6 +280,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     (minRide != null ? 1 : 0) +
     (maxPriceUsd != null ? 1 : 0) +
     (maxStops != null ? 1 : 0) +
+    (maxDurationHrs != null ? 1 : 0) +
     (waterConditions.length > 0 ? 1 : 0) +
     (skillLevels.length > 0 ? 1 : 0) +
     (destType !== "world" && destValue ? 1 : 0);
@@ -1865,6 +1874,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
           </div>
         </section>
 
+        {activeBanner && <AdBannerStrip banner={activeBanner} />}
+
         {/* Sort + Filters row — single row containing sort modes + an
             interactive Filters popover. The "Get notified" button moved
             out (will become a global popup later); active filters are
@@ -2339,6 +2350,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     returnDate={opt.returnISO}
                     maxPriceUsd={maxPriceUsd}
                     maxStops={maxStops}
+                    maxDurationHrs={maxDurationHrs}
                     injectedPrice={injected}
                     inBatch={!!origin}
                     ridePctOverride={pct}
@@ -2377,6 +2389,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     returnDate={w.returnDate}
                     maxPriceUsd={maxPriceUsd}
                     maxStops={maxStops}
+                    maxDurationHrs={maxDurationHrs}
                     injectedPrice={injected}
                     inBatch={!!origin}
                     ridePctOverride={ridePctOf(ranked.best)}

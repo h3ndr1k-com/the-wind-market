@@ -130,6 +130,15 @@ export function sliceStops(
   return n > 0 ? n - 1 : undefined;
 }
 
+// Duffel's max_connections request param isn't a hard guarantee — offers
+// exceeding the requested cap have been observed coming back anyway (worst
+// slice's real segment count > cap). This re-checks every slice client-side
+// so an explicit user cap (e.g. "1 stop max") is actually enforced rather
+// than trusting the request param alone.
+function offerWithinCap(offer: { slices?: Array<{ segments?: Array<unknown> }> }, cap: number): boolean {
+  return (offer.slices ?? []).every((s) => (sliceStops(s) ?? 0) <= cap);
+}
+
 // Depart = first segment's departure; arrival = LAST segment's arrival (not
 // the first) so a connecting itinerary reports the final touchdown, not the
 // first leg's arrival at the connection airport.
@@ -245,7 +254,7 @@ type DuffelSlice = {
   origin: string;
   destination: string;
   departure_date: string;
-  max_connections: number;
+  max_connections?: number;
 };
 
 // One Duffel offer_request → cheapest-first list of offers. Throws on non-2xx
@@ -334,17 +343,22 @@ export async function fetchCheapestPrice(
   cachedAt: string;
   stale: boolean;
 }> {
-  // Per-slice connection cap. null (no preference) keeps today's anti-junk
-  // default of ≤1 stop; an explicit preference is clamped to Duffel's sane
-  // 0–2 range. Duffel's max_connections enforces this per leg, so we never
-  // hand-filter offers by stop count.
-  const effectiveCap = maxStops == null ? 1 : Math.max(0, Math.min(2, maxStops));
-  // Nonstop results must not bleed into the default (≤1-stop) tier, so the
-  // L1 key gets a "|NS" suffix only when nonstop was requested. Every other
-  // cap (1/2/null) shares the default tier — byte-identical to the old key.
+  // Per-slice connection cap. null (no preference) means uncapped — Duffel
+  // returns its natural cheapest-first list, including 2+-stop itineraries,
+  // and the real per-offer stop count is what the UI honestly labels. An
+  // explicit preference (0/1/2) is clamped to Duffel's sane range and sent
+  // as max_connections, so we never hand-filter offers by stop count.
+  const effectiveCap =
+    maxStops == null ? undefined : Math.max(0, Math.min(2, maxStops));
+  // Three cache tiers, since null/0/1/2 now produce genuinely different
+  // results: bare key = uncapped (the common "no preference" case), "|NS" =
+  // nonstop, "|CAP1"/"|CAP2" = explicit stops cap. Must stay byte-identical
+  // to flight-cache.ts's routeKey() and useFlightPricesBatch.ts's cache key.
+  const cacheKeySuffix =
+    effectiveCap === 0 ? "|NS" : effectiveCap != null ? `|CAP${effectiveCap}` : "";
   const cacheKey =
     buildCacheKey(origin, destination, depart, returnDate, adults, currency) +
-    (effectiveCap === 0 ? "|NS" : "");
+    cacheKeySuffix;
   const now = Date.now();
   const cached = FLIGHT_CACHE.get(cacheKey);
 
@@ -513,7 +527,7 @@ export async function fetchCheapestPrice(
     // inbound one-way's stops (its only slice IS the return leg) — otherwise
     // the split path discards the inbound metadata entirely.
     const searchAtCap = async (
-      cap: number,
+      cap: number | undefined,
     ): Promise<{
       chosen: DuffelOffer | null;
       usedSplit: boolean;
@@ -531,7 +545,12 @@ export async function fetchCheapestPrice(
         rtSlices.push({ origin: destination, destination: origin, departure_date: returnDate, max_connections: cap });
       }
 
-      const rtOffers = await duffelSearch(rtSlices, adults, currency);
+      // Duffel's max_connections is request-side only — re-filter client-side
+      // (offerWithinCap) since offers exceeding the requested cap have been
+      // observed coming back anyway.
+      const rtOffersRaw = await duffelSearch(rtSlices, adults, currency);
+      const rtOffers =
+        cap != null ? rtOffersRaw.filter((o) => offerWithinCap(o, cap)) : rtOffersRaw;
       const rtCount = rtOffers.length;
       let chosen: DuffelOffer | null = rtOffers[0] ?? null;
       let usedSplit = false;
@@ -549,10 +568,12 @@ export async function fetchCheapestPrice(
       // (429, 503) just leaves the round-trip result intact.
       if (returnDate && rtCount < MIN_RT_OFFERS_FOR_TRUST) {
         try {
-          const [outOffers, inOffers] = await Promise.all([
+          const [outOffersRaw, inOffersRaw] = await Promise.all([
             duffelSearch([{ origin, destination, departure_date: depart, max_connections: cap }], adults, currency),
             duffelSearch([{ origin: destination, destination: origin, departure_date: returnDate, max_connections: cap }], adults, currency),
           ]);
+          const outOffers = cap != null ? outOffersRaw.filter((o) => offerWithinCap(o, cap)) : outOffersRaw;
+          const inOffers = cap != null ? inOffersRaw.filter((o) => offerWithinCap(o, cap)) : inOffersRaw;
           const out = outOffers[0];
           const inn = inOffers[0];
           // Only sum legs priced in the same currency — mixing e.g. USD+CAD
@@ -613,7 +634,7 @@ export async function fetchCheapestPrice(
     // cap and label the result so the card reads honestly ("no nonstop
     // available"). Only fires when a cap was actually set and unmet.
     let stopsExceedFilter = false;
-    if (!chosen && maxStops != null && effectiveCap < 1) {
+    if (!chosen && effectiveCap != null && effectiveCap < 1) {
       const retry = await searchAtCap(1);
       if (retry.chosen) {
         ({

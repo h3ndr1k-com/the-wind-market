@@ -341,6 +341,9 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       (new Date(route.depart + "T12:00:00Z").getTime() - Date.now()) / 86_400_000;
     if (daysOut > MAX_ADVANCE_DAYS) continue;
     try {
+      // No maxStops arg → warms the uncapped tier (the common "no
+      // preference" case), so most /deals visitors hit a cheapest-first
+      // real price instead of an artificially ≤1-stop-capped one.
       const result = await fetchCheapestPrice(
         route.origin,
         route.destination,

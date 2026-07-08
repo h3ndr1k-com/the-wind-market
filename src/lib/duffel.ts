@@ -32,6 +32,10 @@ export const DUFFEL_CONFIGURED = DUFFEL_IS_LIVE;
 // timeout must comfortably exceed it (Duffel async requests can run long).
 const SUPPLIER_TIMEOUT_MS = 8000;
 const HTTP_TIMEOUT_MS = 130_000;
+// NOTE: hardcoded, no caller-supplied override — same "unset=capped" bug
+// fixed in flight-api.ts's effectiveCap (getLiveOffer has no maxStops param
+// at all today). Fix alongside scoring.ts's MAX_CONNECTIONS_GATE and
+// pricing.ts's filter when /api/search is wired to a live UI.
 const MAX_CONNECTIONS = 1;
 
 export interface LiveOffer {

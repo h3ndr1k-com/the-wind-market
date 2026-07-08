@@ -1465,6 +1465,10 @@ export const MAX_TRAVEL_HOURS = 12;
 export const DISTANCE_DECAY_KM = 5000;
 // >1 connection is excluded once a real itinerary is known (Layer 2/3). In
 // Layer 1 numConnections is unknown, so the gate is a no-op there.
+// NOTE: same "unset preference silently becomes ≤1 stop" bug that was fixed
+// in flight-api.ts's fetchCheapestPrice (see effectiveCap there) — this gate
+// and pricing.ts's mirror of it need the same fix (a caller-supplied cap
+// instead of this fixed constant) whenever /api/search is wired to a live UI.
 export const MAX_CONNECTIONS_GATE = 1;
 
 export type CandidateSortMode = "value" | "wind";

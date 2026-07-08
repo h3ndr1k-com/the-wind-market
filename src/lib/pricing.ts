@@ -227,5 +227,8 @@ export async function priceCandidates(
     })
     // Connection hard gate — drop priced itineraries needing >1 connection.
     // A null numConnections (price unavailable) is kept and surfaced honestly.
+    // NOTE: same "unset=capped" bug fixed in flight-api.ts's effectiveCap —
+    // fix this alongside scoring.ts's MAX_CONNECTIONS_GATE when /api/search
+    // is wired to a live UI.
     .filter((r) => r.numConnections == null || r.numConnections <= MAX_CONNECTIONS_GATE);
 }
