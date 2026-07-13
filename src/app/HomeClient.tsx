@@ -20,6 +20,8 @@ import { Footer } from "@/components/layout/footer";
 import { HeroSection } from "@/components/home/hero-section";
 import { TrendingSpots } from "@/components/home/trending-spots";
 import { PriceRegistryProvider } from "@/contexts/price-registry";
+import { AdBannerStrip } from "@/components/ui/ad-banner";
+import { activeBanner } from "@/lib/ads-config";
 
 // SilkBackground runs a canvas + requestAnimationFrame loop that competes with
 // LCP rasterization on mobile. Lazy-loaded with ssr:false so it never blocks
@@ -193,6 +195,8 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
           returnDate={effectiveReturn}
         />
         <ClimatologyExplorer spots={spots} />
+
+        {activeBanner && <AdBannerStrip banner={activeBanner} />}
       </main>
 
       <Footer />

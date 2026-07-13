@@ -1874,8 +1874,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
           </div>
         </section>
 
-        {activeBanner && <AdBannerStrip banner={activeBanner} />}
-
         {/* Sort + Filters row — single row containing sort modes + an
             interactive Filters popover. The "Get notified" button moved
             out (will become a global popup later); active filters are
@@ -2528,6 +2526,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
             </div>
           )}
         </div>
+
+        {activeBanner && <AdBannerStrip banner={activeBanner} />}
       </main>
 
       <Footer />
