@@ -191,11 +191,16 @@ export default function RootLayout({
         <SpeedInsights />
         {GA_ID && (
           <>
+            {/* afterInteractive, not lazyOnload: gtag.js is already async so it
+                never blocks LCP, and afterInteractive fires reliably right
+                after hydration. lazyOnload waits for full browser idle, which
+                a page with constant background polling (deals price fetches)
+                can defer indefinitely — under-counting short sessions. */}
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
-              strategy="lazyOnload"
+              strategy="afterInteractive"
             />
-            <Script id="ga4" strategy="lazyOnload">
+            <Script id="ga4" strategy="afterInteractive">
               {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
