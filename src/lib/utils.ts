@@ -35,6 +35,17 @@ export function formatDate(date: Date): string {
   });
 }
 
+// YYYY-MM-DD from a LOCAL Date's calendar day. Never use
+// toISOString().slice(0, 10) for route keys or trip windows: it converts to
+// UTC first, which shifts local-midnight dates to the previous day in UTC+
+// timezones — a Dublin browser then builds Friday keys that never match the
+// Saturday keys the UTC servers warm into the L2 price cache.
+export function ymdLocal(d: Date): string {
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
 // 3-letter lowercase month abbreviations. Source of truth for the
 // `months=jan,feb,mar` URL param on /deals + the flex-mode chip strip in
 // search-window.tsx. Index = monthIdx (0=Jan..11=Dec) so direct array

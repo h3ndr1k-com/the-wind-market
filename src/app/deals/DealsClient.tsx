@@ -37,7 +37,7 @@ import {
   representativeAirport,
 } from "@/lib/destinations";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
-import { monthAbbrevToIdx, findNearestAirport, haversineDistance } from "@/lib/utils";
+import { monthAbbrevToIdx, findNearestAirport, haversineDistance, ymdLocal } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
@@ -88,11 +88,11 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
 // the history that drove the old shared limit 150 → 50 → 12 was Duffel cost +
 // INP, not wind, so widening the wind-only pool doesn't reintroduce it.
 const WIND_POOL_LIMIT = 30;
-// 5-then-Load More (not 10): pricing is the expensive part of first paint, and
-// showing 5 real, already-priced deals beats showing 10 with half still
-// spinning. Load More pages in the next 5 and only fetches prices for that
-// batch — see the lazy-price wiring around visibleCount below.
-const PAGINATION_STRIDE = 5;
+// 10-then-Load More: the reveal gate below holds the loader until EVERY
+// visible card's price has settled, so a 10-card first page never renders
+// half-spinning. Load More pages in the next 10 and only fetches prices for
+// that batch — see the lazy-price wiring around visibleCount below.
+const PAGINATION_STRIDE = 10;
 // Default-view wind-quality floor: destinations whose displayed riding-time %
 // is below this are pushed past the first page so the default top-10 is always
 // genuinely windy (a cheap, mediocre-wind spot can't ride a high wind-per-dollar
@@ -171,7 +171,16 @@ function DealsClientInner({ spots }: DealsClientProps) {
     () => (location ? findNearestAirport(location.lat, location.lon).code : null),
     [location],
   );
-  const origin = profileOrigin || geoOrigin || "";
+  // ?from=DUB in a shared /deals link must also price flights for a visitor
+  // with no stored origin and no geolocation — without this the page shows
+  // "Deals for DUB" (display uses the same param) but never fetches a single
+  // price. Only trusted when it resolves against the curated airport table.
+  const paramOrigin = useMemo(() => {
+    const raw = (searchParams.get("from") || "").trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(raw)) return null;
+    return CITY_AIRPORTS.some((a) => a.iata.toUpperCase() === raw) ? raw : null;
+  }, [searchParams]);
+  const origin = profileOrigin || paramOrigin || geoOrigin || "";
   // Resolve the DEPARTURE AIRPORT to coordinates so every distance signal
   // (pool bias, trip-score decay, the nearest-first value sort) is anchored on
   // where the user actually flies FROM — not their browser location. Prefer the
@@ -442,12 +451,15 @@ function DealsClientInner({ spots }: DealsClientProps) {
 
   // Memoize Date objects so they're stable across renders — without this,
   // tripWindow's deps change every render and downstream useMemos rebuild.
+  // "T00:00:00" pins the parse to LOCAL midnight — bare "YYYY-MM-DD" parses
+  // as UTC midnight, which is the previous local day in UTC- timezones, so
+  // month/day reads off these Dates drifted a day for e.g. Montreal users.
   const departDate = useMemo(
-    () => (departStr ? new Date(departStr) : null),
+    () => (departStr ? new Date(departStr + "T00:00:00") : null),
     [departStr]
   );
   const returnDate = useMemo(
-    () => (returnStr ? new Date(returnStr) : null),
+    () => (returnStr ? new Date(returnStr + "T00:00:00") : null),
     [returnStr]
   );
 
@@ -549,9 +561,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // would otherwise bail on the missing depart and silently render "—" on
   // every card. Falling back to tripWindow keeps prices flowing — same
   // window the wind ranking already uses, so the price + wind data agree.
-  const isoDate = (d: Date) => d.toISOString().slice(0, 10);
-  const effectiveDepart = departStr || isoDate(tripWindow.start);
-  const effectiveReturn = returnStr || isoDate(tripWindow.end);
+  const effectiveDepart = departStr || ymdLocal(tripWindow.start);
+  const effectiveReturn = returnStr || ymdLocal(tripWindow.end);
 
   // Options for the destination filter's Country/Spot selects. Same
   // derivation as search-window.tsx's header picker so both controls list
@@ -716,20 +727,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     }
     return m;
   }, [flexSpotMonths]);
-
-  // destinationId → earliest candidate departure (ISO min). Price-independent.
-  // Used to rank in-horizon flex spots on their EXACT trip window rather than
-  // the generic 2-week horizon, so a calm trip can't be rescued by windy days
-  // elsewhere in the forecast.
-  const earliestDepartByDest = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const [destId, cands] of candidateWindowsByDestination) {
-      let earliest: string | null = null;
-      for (const c of cands) if (earliest === null || c.depart < earliest) earliest = c.depart;
-      if (earliest) m.set(destId, earliest);
-    }
-    return m;
-  }, [candidateWindowsByDestination]);
 
   const liveCandidates = useMemo(() => {
     const filtered = filteredSpots;
@@ -900,6 +897,48 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return m;
   }, [rankedSpots]);
 
+  // destinationId → the ONE candidate window the destination is scored on:
+  // best wind signal across its own candidate windows (live windScoreForWindow
+  // where the window sits inside the forecast horizon, climatology hours/day
+  // scaled to 0-100 otherwise — same blend bestWindowByDestination uses).
+  // Price- and origin-independent. Stars, the 40% floor, the advertised
+  // month badge, and the pre-price date lookup must all read THIS window;
+  // scoring the earliest window while advertising the windiest let a card
+  // say "TYPICAL SEP · EPIC" yet carry (and be floored on) an 8% July live
+  // score — the Jobos-tops-DUB bug.
+  const flexStarWindowByDest = useMemo(() => {
+    const m = new Map<string, { depart: string; returnDate: string }>();
+    if (!flexSpotMonths) return m;
+    for (const e of flexSpotMonths) {
+      const destId = e.spot.destinationId ?? e.spot.id;
+      if (m.has(destId)) continue;
+      const cands = candidateWindowsByDestination.get(destId);
+      if (!cands || cands.length === 0) continue;
+      const full = forecasts?.get(e.spot.id) ?? [];
+      let best = cands[0];
+      let bestSignal = -1;
+      for (const c of cands) {
+        const live = windScoreForWindow(
+          full, c.depart, flexTripLen, e.spot.id, rideableThreshold, sportMode,
+        );
+        const signal = live != null ? live : Math.min(100, (c.hoursPerDay / 10) * 100);
+        if (signal > bestSignal) {
+          bestSignal = signal;
+          best = c;
+        }
+      }
+      m.set(destId, { depart: best.depart, returnDate: best.returnDate });
+    }
+    return m;
+  }, [
+    flexSpotMonths,
+    candidateWindowsByDestination,
+    forecasts,
+    flexTripLen,
+    rideableThreshold,
+    sportMode,
+  ]);
+
   // Climatology fallback for trips past the 16-day live-forecast horizon.
   // Synthesizes a RankedSpot[] from each spot's `kiteableHoursByMonth` array
   // (10-year historical hours/day with wind ≥ 15 kt, 0-24 scale).
@@ -939,18 +978,18 @@ function DealsClientInner({ spots }: DealsClientProps) {
           // reported bug). Beyond the horizon, climatology is all we have.
           const live = liveById.get(e.spot.id);
           if (inHorizonSpotIds.has(e.spot.id) && live && (live.totalDays ?? 0) > 0) {
-            // Rank on the EXACT recommended trip window (earliest candidate day,
-            // price-independent for stable sorting), NOT the generic today+3..+15
+            // Rank on the destination's STARRED window (best candidate, price-
+            // independent for stable sorting), NOT the generic today+3..+15
             // live window — otherwise windy days OUTSIDE the trip could rescue a
             // calm trip. Clip the forecast to the window and recompute ALL wind
             // fields from it, so the sort, ridePctOf (reads .forecast), filters,
             // and tiebreaks every use trip-window numbers, not the generic ones.
             const destId = e.spot.destinationId ?? e.spot.id;
-            const depart = earliestDepartByDest.get(destId) ?? e.departISO;
+            const depart = flexStarWindowByDest.get(destId)?.depart ?? e.departISO;
             const full = forecasts?.get(e.spot.id) ?? [];
             const endD = new Date(depart + "T00:00:00");
             endD.setDate(endD.getDate() + Math.max(0, flexTripLen - 1));
-            const endStr = endD.toISOString().slice(0, 10);
+            const endStr = ymdLocal(endD);
             const clipped = full.filter((h) => {
               const d = h.time.split("T")[0];
               return d >= depart && d <= endStr;
@@ -1034,7 +1073,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     liveById,
     inHorizonSpotIds,
     forecasts,
-    earliestDepartByDest,
+    flexStarWindowByDest,
     flexTripLen,
     rideableThreshold,
     sportMode,
@@ -1072,7 +1111,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // with the batch for the 120/min rate limit and silently rendered "—" on
   // 429s. State + effect breaks the sortedSpots ↔ liftedPrices TDZ cycle.
   const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
-  const { prices: liftedPrices, loading: pricesLoading } = useFlightPricesBatch(priceRoutes, maxStops);
+  const { prices: liftedPrices, loading: pricesLoading, settled: pricesSettled } = useFlightPricesBatch(priceRoutes, maxStops);
 
   // destinationId → representative (commercial-hub) IATA. Built once from the
   // pre-filter spot set so the routeKey lookups below resolve even before the
@@ -1160,13 +1199,18 @@ function DealsClientInner({ spots }: DealsClientProps) {
     (destId: string): { depart: string; returnDate: string } => {
       const best = bestWindowByDestination.get(destId);
       if (best) return best;
+      // Pre-price fallback: the STARRED window (same one the card's wind %
+      // and floor were computed on), so advertised dates = scored dates
+      // until real prices pick the ROI winner above.
+      const starred = flexStarWindowByDest.get(destId);
+      if (starred) return starred;
       const candidates = candidateWindowsByDestination.get(destId);
       if (candidates && candidates.length > 0) {
         return { depart: candidates[0].depart, returnDate: candidates[0].returnDate };
       }
       return { depart: effectiveDepart, returnDate: effectiveReturn };
     },
-    [bestWindowByDestination, candidateWindowsByDestination, effectiveDepart, effectiveReturn],
+    [bestWindowByDestination, flexStarWindowByDest, candidateWindowsByDestination, effectiveDepart, effectiveReturn],
   );
 
   // PriceRegistry subscription: per-card useFlightPrice calls (in DestinationCard)
@@ -1219,23 +1263,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     }
     return m;
   }, [activeSpots, liftedPrices, origin, windowForDestination, maxStops]);
-
-  // OBS-02: log top-3 Wind Value stars on every wind data load.
-  // Note: at this point liftedPrices may not have arrived yet, so the score
-  // is wind-only until prices resolve. Logged here for the before/after
-  // comparison; sort below re-computes once prices arrive.
-  useEffect(() => {
-    if (rankedSpots.length === 0) return;
-    const top3 = rankedSpots.slice(0, 3);
-    top3.forEach((s, i) => {
-      const ridePct =
-        s.forecast.length > 0 ? kiteableHoursPct(s.forecast, rideableThreshold) : 0;
-      const score = calculateWindDealScore({ ridePct, flightCost: null });
-      console.log(
-        `[deals][OBS-02] rank=${i + 1} spot=${s.spot.name} windScore=${s.windScore} ridePct=${ridePct} windValueStars=${score.displayStars}`
-      );
-    });
-  }, [rankedSpots, rideableThreshold]);
 
   // Riding-time % per spot — single source of truth for both the sort and
   // the per-card `ridePctOverride`. Without this hoist, the sort and the
@@ -1570,9 +1597,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
         else if (rp >= DEALS_MIN_VISIBLE_WIND_PCT) decent.push(r);
       }
       const survivors = [...strong, ...decent];
-      // Safety net: if too few clear the floor (thin-forecast dates), fall back
-      // to the full sorted list rather than render a near-empty page.
-      return survivors.length >= 3 ? survivors : sorted;
+      // Safety net: only when NOTHING clears the floor does the raw sorted
+      // list render (page never blank). Any nonzero survivor set stands on
+      // its own — falling back at <3 let priced sub-40% spots outrank
+      // strong-wind destinations whose prices hadn't settled.
+      return survivors.length > 0 ? survivors : sorted;
     }
     return sorted;
   }, [sortedSpots, sortMode, priceMap, dealInfoBySpotId, ridePctOf, minWind, minRide]);
@@ -1592,6 +1621,21 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return n;
   }, [sortedDestinations, minWind, minRide, sortMode, ridePctOf]);
 
+  // OBS-02: log the top-3 of the list the page actually RENDERS, with the
+  // same ridePct the cards display. Logging any upstream pool here makes the
+  // console contradict the page — which misdirected a ranking-bug hunt once.
+  // Prices may not have arrived yet, so the score is wind-only until they do.
+  useEffect(() => {
+    if (sortedDestinations.length === 0) return;
+    sortedDestinations.slice(0, 3).forEach((r, i) => {
+      const ridePct = Math.round(ridePctOf(r.best));
+      const score = calculateWindDealScore({ ridePct, flightCost: null });
+      console.log(
+        `[deals][OBS-02] rank=${i + 1} spot=${r.best.spot.name} windScore=${r.best.windScore} ridePct=${ridePct} windValueStars=${score.displayStars}`
+      );
+    });
+  }, [sortedDestinations, ridePctOf]);
+
   // Hard page-1 wind floor: until the user pages past the first stride, render
   // only the strong-wind destinations — so a sub-floor spot (e.g. 40% riding
   // time) can never fill a top slot when fewer than a full page clear the
@@ -1603,77 +1647,53 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return Math.min(visibleCount, strongCount);
   }, [visibleCount, strongCount]);
 
-  // Hold the loader until both wind AND flight prices for the first
-  // REVEAL_AFTER cards are in. Without this gate, cards reveal as soon as
-  // wind lands and then visibly shuffle as flight prices stream in.
-  // We gate on the first 5 (not all visibleCount=10) so the page reveals
-  // ~50% faster on rate-limited Duffel runs — the remaining 5 prices fill
-  // in below the fold without the user feeling stuck on the loader.
-  const REVEAL_AFTER = 5;
-  // Count how many of the first REVEAL_AFTER prices have landed (not just
-  // whether all of them have). The count drives the progress bar — each price
-  // streams in independently, so it's a genuinely granular load signal.
+  // Hold the loader until wind AND every visible card's flight price has
+  // settled (a real price or an explicit no-price null). Progress counts
+  // settled routes out of priceRoutes — the exact set the batch hook fetches
+  // for the visible slice. That set is price-INDEPENDENT (visible slice ×
+  // candidate windows), so the bar is monotonic within a trip context;
+  // keying off the *sorted* list instead would regress as prices reshuffle it.
   const priceProgress = useMemo(() => {
     if (!origin) return { done: 0, target: 0 }; // no origin = no flight calls
-    const keysFor = (): string[] => {
-      if (isSingleSpotFlex && singleSpotForFlex) {
-        return sortedSingleSpotOptions.slice(0, REVEAL_AFTER).map((opt) =>
-          routeKey({
-            origin,
-            destination: singleSpotForFlex.nearestAirport,
-            depart: opt.departISO,
-            returnDate: opt.returnISO,
-            maxStops,
-          }),
-        );
-      }
-      return sortedDestinations.slice(0, REVEAL_AFTER).map((r) => {
-        const { depart, returnDate } = windowForDestination(r.destination.id);
-        return routeKey({
-          origin,
-          destination: representativeAirport(r.destination),
-          depart,
-          returnDate,
-          maxStops,
-        });
-      });
-    };
-    const keys = keysFor();
+    const keys = priceRoutes.map((r) => routeKey({ ...r, maxStops }));
     const done = keys.filter((k) => liftedPrices.has(k)).length;
     return { done, target: keys.length };
-  }, [
-    sortedDestinations,
-    origin,
-    windowForDestination,
-    liftedPrices,
-    isSingleSpotFlex,
-    singleSpotForFlex,
-    sortedSingleSpotOptions,
-    maxStops,
-  ]);
+  }, [origin, priceRoutes, liftedPrices, maxStops]);
 
-  // target === 0 with an origin means routes aren't computed yet → not ready.
+  // target === 0 with an origin normally means priceRoutes hasn't been
+  // computed yet → not ready. Escape hatch: when the result lists themselves
+  // are empty there are no prices to wait for — without it the loader would
+  // spin forever instead of showing the empty state.
+  const noPriceableResults =
+    sortedDestinations.length === 0 && sortedSingleSpotOptions.length === 0;
+  // All keys committed is NOT enough: batch misses commit null from the
+  // fallback pool while the hook's bounded retry pass is still pending —
+  // `settled` covers the whole pipeline. The !pricesLoading disjunct handles
+  // the SPA-warm-renavigation edge where a superseded run's in-flight fetches
+  // deliver the last commits without ever settling the new sig.
+  const allKeysDone =
+    priceProgress.target > 0 && priceProgress.done === priceProgress.target;
   const firstNPricesReady = !origin
     ? true
-    : priceProgress.target > 0 && priceProgress.done === priceProgress.target;
+    : noPriceableResults
+      ? true
+      : allKeysDone && (pricesSettled || !pricesLoading);
 
-  // Real load progress (0–1): wind landing is one milestone, each of the first
-  // REVEAL_AFTER prices is another. Reflects data actually arriving, not a clock.
+  // Real load progress (0–1): wind landing is one milestone, each visible
+  // route's price is another. Reflects data actually arriving, not a clock.
   const loadProgress = useMemo(() => {
     const total = 1 + priceProgress.target; // wind + price milestones
     const done = (loading ? 0 : 1) + priceProgress.done;
     return total > 0 ? done / total : 0;
   }, [loading, priceProgress.done, priceProgress.target]);
 
-  // Gate on wind + the first REVEAL_AFTER prices only. `pricesLoading` would
-  // hold us until the whole 30-route batch settled — we don't need that;
-  // the remaining prices fill in below the fold without blocking the reveal.
+  // Gate on wind + every visible route's price (the batched priceRoutes set).
   //
   // TRIP-CONTEXT LATCH: once the gate first opens (loader becomes hideable),
   // stay open until the user changes fundamental trip context (airport,
   // dates, sport mode). Within a given context the latch prevents flicker —
   // `loading` from useWindData resets to true when visibleIds churns and
-  // `firstNPricesReady` flips false as the top-5 identity reshuffles, and
+  // `firstNPricesReady` flips false when Load More grows priceRoutes, and
   // neither is a real "you're waiting" signal worth surfacing twice.
   // Across context changes the trip is materially different: wind + price
   // batches refire from scratch, so re-arm the latch and show the loader
@@ -2306,7 +2326,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
               <div className="min-h-[480px] flex items-center justify-center px-6">
                 <div className="w-full max-w-sm">
                   <ProgressBar
-                    value={loadProgress}
+                    // Hold at 97% while the retry pass is still recovering
+                    // rate-limited prices — 100% with a spinner-less wait
+                    // reads as frozen.
+                    value={Math.min(loadProgress, firstNPricesReady ? 1 : 0.97)}
                     label="Finding the best wind for your money…"
                   />
                 </div>
@@ -2416,9 +2439,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
               ? sortedSingleSpotOptions.length
               : sortedDestinations.length;
             const unitLabel = isSingleSpotFlex ? "dates" : "spots";
+            // Compare against pageLimit, not visibleCount: the page-1 wind
+            // floor can clamp the render below visibleCount (pageLimit =
+            // strongCount), and decent-band survivors past the clamp must
+            // keep a Load More to be reachable at all.
             const hasMore = isSingleSpotFlex
               ? sortedSingleSpotOptions.length > visibleCount
-              : sortedDestinations.length > visibleCount;
+              : sortedDestinations.length > pageLimit;
             if (!hasMore) return null;
             return (
               <div className="flex flex-col items-center gap-2 mt-8">
@@ -2466,10 +2493,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
                   start.setDate(start.getDate() + 3);
                   const end = new Date(start);
                   end.setDate(end.getDate() + 7);
-                  const iso = (d: Date) => d.toISOString().slice(0, 10);
                   pushParams((p) => {
-                    p.set("depart", iso(start));
-                    p.set("return", iso(end));
+                    p.set("depart", ymdLocal(start));
+                    p.set("return", ymdLocal(end));
                     p.set("date_mode", "fixed");
                   });
                 }}

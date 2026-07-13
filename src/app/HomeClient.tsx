@@ -9,7 +9,7 @@ import {
   trendingEntriesToRankedSpots,
   type TrendingEntry,
 } from "@/lib/trending-snapshot";
-import { findNearestAirport } from "@/lib/utils";
+import { findNearestAirport, ymdLocal } from "@/lib/utils";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -84,7 +84,7 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() + 30);
-    return d.toISOString().slice(0, 10);
+    return ymdLocal(d);
   }, [departStr]);
 
   const effectiveReturn = useMemo(() => {
@@ -92,7 +92,7 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() + 37);
-    return d.toISOString().slice(0, 10);
+    return ymdLocal(d);
   }, [returnStr]);
 
   // Pick the month to rank for: effective depart so climatology rank matches

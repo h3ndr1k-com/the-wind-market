@@ -5,7 +5,7 @@ import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { directionVerdict, directionMultiplier } from "@/lib/direction";
 import { regionForCountry } from "@/lib/regions";
 import type { Destination, RankedDestination } from "@/lib/destinations";
-import { hourFromTime, haversineDistance, clamp, degreesToCardinal } from "@/lib/utils";
+import { hourFromTime, haversineDistance, clamp, degreesToCardinal, ymdLocal } from "@/lib/utils";
 
 export interface DayForecast {
   date: string; // "YYYY-MM-DD"
@@ -570,8 +570,8 @@ export function enumerateMonthOptionsForSpot(
       year: yr,
       hoursPerDay: hours,
       monthName: MONTH_NAMES[mIdx],
-      departISO: depart.toISOString().slice(0, 10),
-      returnISO: ret.toISOString().slice(0, 10),
+      departISO: ymdLocal(depart),
+      returnISO: ymdLocal(ret),
       daysAhead,
     });
   }
@@ -670,8 +670,8 @@ export function enumerateWeeklyWindowsForSpot(
     ret.setDate(ret.getDate() + tripLenDays);
 
     out.push({
-      departISO: depart.toISOString().slice(0, 10),
-      returnISO: ret.toISOString().slice(0, 10),
+      departISO: ymdLocal(depart),
+      returnISO: ymdLocal(ret),
       monthIdx: mIdx,
       year: depart.getFullYear(),
       hoursPerDay: hours,
@@ -736,7 +736,7 @@ export function windScoreForWindow(
   const lastDay = new Date(start);
   lastDay.setDate(lastDay.getDate() + Math.max(0, tripLenDays - 1));
   const startStr = departISO;
-  const lastStr = lastDay.toISOString().slice(0, 10);
+  const lastStr = ymdLocal(lastDay);
 
   const windowHourly = hourly.filter((h) => {
     const d = h.time.split("T")[0];
@@ -816,8 +816,8 @@ export function saturdayWindowsInMonth(
     const ret = new Date(d);
     ret.setDate(ret.getDate() + tripLenDays);
     out.push({
-      departISO: d.toISOString().slice(0, 10),
-      returnISO: ret.toISOString().slice(0, 10),
+      departISO: ymdLocal(d),
+      returnISO: ymdLocal(ret),
     });
     d.setDate(d.getDate() + 7);
   }
@@ -963,8 +963,8 @@ export function findSpotsBestMonths(
       year: bestYear,
       hoursPerDay: bestScore,
       monthName: MONTH_NAMES[bestIdx],
-      departISO: depart.toISOString().slice(0, 10),
-      returnISO: ret.toISOString().slice(0, 10),
+      departISO: ymdLocal(depart),
+      returnISO: ymdLocal(ret),
       daysAhead,
     });
   }
