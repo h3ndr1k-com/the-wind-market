@@ -47,10 +47,13 @@ interface HomeClientProps {
   initialMonth: number; // 1-12, the month initialTrending was computed for
 }
 
-// TrendingSpots renders the top 20. Fetching 50 wasted ~1.2s on cold cache
-// (extra batches × 200ms throttle in /api/wind), and 20 is plenty for a
-// horizontally-scrolled row.
-const TOP_N_LIVE = 20;
+// Live-wind candidate pool feeding TrendingSpots. The row shows the 10
+// windiest RIGHT NOW, drawn from this pool ranked live — so the pool has to
+// be a few multiples of 10 for "worldwide" to mean something and for
+// destination clustering to still leave ≥10 after collapse. 40 balances that
+// against /api/wind cost (50 wasted ~1.2s on cold cache; 40 stays under that
+// and the fetch is client-side Phase 2, so it never blocks LCP).
+const TOP_N_LIVE = 40;
 
 export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientProps) {
   const { location, requestLocation } = useGeolocation();
@@ -155,7 +158,10 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
     return rankSpotsForWindow(top, forecasts, now, end, location, 15, sportMode);
   }, [climatologyRanked, forecasts, location, sportMode, seededSpots]);
 
-  const trendingSpots = rankedSpots.slice(0, 20);
+  // Pass the whole live-ranked pool through; TrendingSpots owns the wind
+  // floor, clustering, and the 10-card cap. Re-slicing to 20 here would
+  // starve the clustering headroom that keeps the row at 10.
+  const trendingSpots = rankedSpots.slice(0, TOP_N_LIVE);
 
   // Only show the loader on a TRUE cold start — no live wind AND no snapshot
   // seed to render. With a seed present the row paints its cards immediately
