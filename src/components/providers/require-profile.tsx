@@ -44,13 +44,18 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const root = document.documentElement;
+    // Until profile resolution completes, keep the pre-hydration reserve
+    // exactly as the layout.tsx themeScript guessed it. showBanner is false
+    // while !mounted, so syncing it here stripped the reserve on hydration
+    // and re-added it when the profile resolved — two 76px whole-page
+    // bounces, 0.18 CLS on /deals, and a visible flicker.
+    if (!mounted) return;
     if (showBanner) {
       root.setAttribute("data-profile-banner", "true");
     } else {
       root.removeAttribute("data-profile-banner");
     }
-    return () => root.removeAttribute("data-profile-banner");
-  }, [showBanner]);
+  }, [mounted, showBanner]);
 
   return (
     <>
