@@ -7,7 +7,6 @@ import { getLocationBySlug } from "@/lib/locations-data-helpers";
 import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { SpotDetail } from "@/components/spots/spot-detail";
 import { JsonLd } from "@/components/seo/json-ld";
-import { TravelpayoutsPixel } from "@/components/seo/travelpayouts-pixel";
 import { spotSchema, SITE_URL } from "@/lib/seo";
 import { getSpotImageAbsolute } from "@/lib/spot-images";
 import { getSpotOverview } from "@/lib/spot-content";
@@ -67,7 +66,6 @@ export default async function SpotPage({
 
   return (
     <Suspense>
-      <TravelpayoutsPixel />
       <JsonLd data={spotSchema(spot, overview)} />
       <SpotDetail spot={spot} hourly={hourly} location={location} />
       {relatedGuides.length > 0 && (

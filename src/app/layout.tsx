@@ -7,6 +7,7 @@ import { SportModeProvider } from "@/components/providers/sport-mode-provider";
 import { ProfileProvider } from "@/hooks/useProfile";
 import { RequireProfile } from "@/components/providers/require-profile";
 import { AuthHashRedirect } from "@/components/auth/auth-hash-redirect";
+import { TravelpayoutsPixel } from "@/components/providers/travelpayouts-pixel";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -44,8 +45,12 @@ const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 // by scripts/check-icon-names.mjs (predev/prebuild), which regex-rewrites the
 // `icon_names=...` segment in this file — keep this a literal string here.
 // Loaded non-render-blocking via <MaterialSymbols> (see that component).
+// Axes pinned to a STATIC instance (24,400,0,0): nothing in the app sets
+// font-variation-settings, and the full variable ranges made the woff2 96KB
+// vs ~14KB static — it competed with the text fonts for 4G bandwidth and
+// pushed the simulated text-LCP out by seconds.
 const MATERIAL_SYMBOLS_HREF =
-  "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=account_circle,add,add_circle,add_road,air,apartment,arrow_back,arrow_forward,arrow_outward,calendar_month,calendar_today,chat_bubble,check_circle,chevron_left,chevron_right,close,cloud_off,dark_mode,date_range,delete,directions_boat,directions_bus,directions_car,dynamic_feed,edit,error,event,event_busy,event_repeat,expand_less,expand_more,explore,favorite,filter_alt_off,flight,flight_class,flight_takeoff,forum,groups,history,home,hotel,insights,kitesurfing,language,light_mode,local_offer,location_on,login,logout,mail,map,navigation,north_east,notifications,notifications_active,open_in_new,payments,person,phone,photo_camera,pin_drop,place,progress_activity,public,rate_review,refresh,rocket_launch,route,rss_feed,sailing,save,savings,search,send,settings,share,snooze,speed,star,star_half,sunny,thumb_up,travel_explore,trending_up,tune,warning,waves,zoom_in,zoom_out&display=swap";
+  "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=account_circle,add,add_circle,add_road,air,apartment,arrow_back,arrow_forward,arrow_outward,calendar_month,calendar_today,chat_bubble,check_circle,chevron_left,chevron_right,close,cloud_off,dark_mode,date_range,delete,directions_boat,directions_bus,directions_car,dynamic_feed,edit,error,event,event_busy,event_repeat,expand_less,expand_more,explore,favorite,filter_alt_off,flight,flight_class,flight_takeoff,forum,groups,history,home,hotel,insights,kitesurfing,language,light_mode,local_offer,location_on,login,logout,mail,map,navigation,north_east,notifications,notifications_active,open_in_new,payments,person,phone,photo_camera,pin_drop,place,progress_activity,public,rate_review,refresh,rocket_launch,route,rss_feed,sailing,save,savings,search,send,settings,share,snooze,speed,star,star_half,sunny,thumb_up,travel_explore,trending_up,tune,warning,waves,zoom_in,zoom_out&display=swap";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -150,9 +155,9 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        {/* Travelpayouts pixel moved OFF the global layout to the flight-
-            conversion pages (see TravelpayoutsPixel) — it cost ~13s of mobile
-            main-thread time and dragged the homepage Lighthouse score down. */}
+        {/* Travelpayouts pixel moved out of <head>: it cost 12.7s of mobile
+            main-thread eval on the critical path (Lighthouse, 2026-07-05).
+            Now idle-injected after load by <TravelpayoutsPixel/> in <body>. */}
         {/* Establish the Google Fonts connections up front so the icon-font
             fetch isn't delayed by a cold TLS handshake. gstatic needs
             crossOrigin because the woff2 is a CORS request. */}
@@ -187,6 +192,7 @@ export default function RootLayout({
         </ThemeProvider>
         <Analytics />
         <SpeedInsights />
+        <TravelpayoutsPixel />
         {GA_ID && (
           <>
             {/* afterInteractive, not lazyOnload: gtag.js is already async so it
