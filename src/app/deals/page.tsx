@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getAllSpots } from "@/lib/spots-db";
 import { DealsClient } from "./DealsClient";
+import { TravelpayoutsPixel } from "@/components/seo/travelpayouts-pixel";
 
 export const metadata: Metadata = {
   title: "Kite Trip Deals — Best Wind for Your Money",
@@ -58,8 +59,11 @@ export default async function DealsPage() {
   const spots = await getAllSpots();
 
   return (
-    <Suspense fallback={<DealsShell />}>
-      <DealsClient spots={spots} />
-    </Suspense>
+    <>
+      <TravelpayoutsPixel />
+      <Suspense fallback={<DealsShell />}>
+        <DealsClient spots={spots} />
+      </Suspense>
+    </>
   );
 }

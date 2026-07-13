@@ -150,11 +150,9 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        {/* Travelpayouts (Aviasales) affiliate verification + tracking pixel.
-            A real <script> in <head> — NOT next/script, which only emitted a
-            <link rel=preload> the Travelpayouts verifier can't detect. Account
-            531465. Must be DEPLOYED to the live domain to pass verification. */}
-        <script async src="https://emrldco.com/NTMxNDY1.js?t=531465"></script>
+        {/* Travelpayouts pixel moved OFF the global layout to the flight-
+            conversion pages (see TravelpayoutsPixel) — it cost ~13s of mobile
+            main-thread time and dragged the homepage Lighthouse score down. */}
         {/* Establish the Google Fonts connections up front so the icon-font
             fetch isn't delayed by a cold TLS handshake. gstatic needs
             crossOrigin because the woff2 is a CORS request. */}
