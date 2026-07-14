@@ -16,8 +16,13 @@
 //                     return=+7 days   (only when peak month ≠ today's month)
 //   total        ≈ origins × destinations × ~1.5 windows. Hard cap = 200.
 //
-// Be polite to Duffel: 200ms delay between requests. With 200 routes × 200ms
-// that's ~40s of pacing, comfortably inside the 60s Vercel function timeout.
+// Execution: stalest-first (no cache row → expired → oldest fetched_at), so
+// every run continues where coverage is thinnest — self-rotating, no cursor
+// state. Lookups run at concurrency 2 (polite to Duffel) and stop launching
+// once TIME_BUDGET_MS elapses, leaving headroom inside maxDuration=60 to
+// flush writes and respond. Routes not attempted are reported in the
+// response (skippedForTime / remaining), never silently dropped — the next
+// hourly run picks them up.
 
 import { NextRequest, NextResponse } from "next/server";
 import { KITE_SPOTS } from "@/lib/spots-data";
@@ -32,11 +37,20 @@ import type { KiteSpot } from "@/types";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const FALLBACK_ORIGINS = ["JFK", "AMS", "LHR", "CDG", "MIA", "YUL"];
+// Known user markets. Always unioned into the origin set (beta_signups
+// origins first, these fill the remaining MAX_ORIGINS slots) so real markets
+// like DUB get warmed even when no beta signup recorded that airport.
+const FALLBACK_ORIGINS = ["JFK", "AMS", "LHR", "CDG", "MIA", "YUL", "DUB"];
 const MAX_ORIGINS = 10;
 const TOP_SPOTS_PER_MONTH = 30;
 const HARD_ROUTE_CAP = 200;
-const REQUEST_DELAY_MS = 200;
+// Stop launching new Duffel lookups after this much wall clock — leaves
+// ~15s inside maxDuration=60 to finish in-flight lookups, flush the L2
+// writes, and return the summary JSON instead of getting killed mid-run.
+const TIME_BUDGET_MS = 45_000;
+// Two lookups in flight at a time. Duffel lookups take 5-15s each; serial
+// execution only got through ~15-20 routes before the 60s kill.
+const WARM_CONCURRENCY = 2;
 // Match the horizon cap in flight-api.ts — don't burn Duffel quota on dates
 // past airline inventory loading.
 const MAX_ADVANCE_DAYS = 180;
@@ -57,10 +71,6 @@ function authorized(request: NextRequest): boolean {
   return request.headers.get("x-vercel-cron") === "1";
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function formatYmd(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
@@ -72,8 +82,8 @@ function addDays(d: Date, days: number): Date {
 }
 
 // Pulls distinct home airports from the profiles table if it exists, then
-// from beta_signups (which is what we actually have in beta). Falls back to
-// the hardcoded list when neither yields any results. Capped at MAX_ORIGINS.
+// from beta_signups (which is what we actually have in beta), then unions in
+// FALLBACK_ORIGINS to fill remaining slots. Capped at MAX_ORIGINS.
 async function resolveOrigins(): Promise<string[]> {
   try {
     const supabase = createServiceClient();
@@ -107,7 +117,12 @@ async function resolveOrigins(): Promise<string[]> {
       }
     }
 
-    if (seen.size === 0) return FALLBACK_ORIGINS.slice(0, MAX_ORIGINS);
+    // Union fallback markets in AFTER user origins — beta signups claim
+    // MAX_ORIGINS slots first, known markets (incl. DUB) fill the rest.
+    for (const iata of FALLBACK_ORIGINS) {
+      if (seen.size >= MAX_ORIGINS) break;
+      seen.add(iata);
+    }
     return Array.from(seen).slice(0, MAX_ORIGINS);
   } catch (err) {
     console.warn(
@@ -216,58 +231,65 @@ function dedupePlan(routes: RoutePlan[]): RoutePlan[] {
   return out;
 }
 
-// Phase 03.6 HIST-05: read recency of every candidate route from the L2
-// flight_price_cache and return them sorted least-recently-warmed first.
-// Routes with no cache entry sort first (epoch=0). When WARM_CACHE_ROUTE_CAP
-// caps the per-run plan, this guarantees eventual coverage across runs.
-async function sortByLeastRecentlyWarmed(
-  candidates: RoutePlan[],
-): Promise<RoutePlan[]> {
+function planKey(r: RoutePlan): string {
+  return routeKey({
+    origin: r.origin,
+    destination: r.destination,
+    depart: r.depart,
+    returnDate: r.returnDate,
+    currency: "USD",
+  });
+}
+
+// Stalest-first ordering — the self-rotating cursor. Reads the L2 cache
+// state for every candidate key and sorts:
+//   tier 0: no cache row at all         (thinnest coverage — warm first)
+//   tier 1: row exists but expired      (users currently see null)
+//   tier 2: live row, oldest fetched_at (refresh last)
+// Within a tier ties break by fetched_at, and the sort is stable, so among
+// never-cached routes the builder's homepage-first order still wins. Each
+// run naturally continues where the previous one left off — no cursor state.
+async function sortStalestFirst(candidates: RoutePlan[]): Promise<RoutePlan[]> {
   if (candidates.length === 0) return candidates;
   try {
     const supabase = createServiceClient();
-    const keys = candidates.map((r) =>
-      routeKey({
-        origin: r.origin,
-        destination: r.destination,
-        depart: r.depart,
-        returnDate: r.returnDate,
-        currency: "USD",
-      }),
-    );
-    // Single round-trip — fetch fetched_at for all candidate keys.
-    const { data, error } = await supabase
-      .from("flight_price_cache")
-      .select("route_key, fetched_at")
-      .in("route_key", keys);
-    if (error) {
-      console.warn(`[warm-prices] recency_lookup_error msg=${error.message}`);
-      return candidates;
+    const keys = candidates.map(planKey);
+    const now = Date.now();
+    const meta = new Map<string, { fetchedAt: number; expired: boolean }>();
+    // Chunk the .in() reads — expanded mode can plan ~3k keys, too long for
+    // one query string. A few round-trips of 200 keys is still cheap.
+    const CHUNK = 200;
+    for (let i = 0; i < keys.length; i += CHUNK) {
+      const { data, error } = await supabase
+        .from("flight_price_cache")
+        .select("route_key, fetched_at, expires_at")
+        .in("route_key", keys.slice(i, i + CHUNK));
+      if (error) {
+        console.warn(`[warm-prices] recency_lookup_error msg=${error.message}`);
+        return candidates;
+      }
+      for (const row of data ?? []) {
+        const r = row as {
+          route_key: string;
+          fetched_at: string;
+          expires_at: string;
+        };
+        const expiresAt = new Date(r.expires_at).getTime();
+        meta.set(r.route_key, {
+          fetchedAt: new Date(r.fetched_at).getTime() || 0,
+          expired: Number.isNaN(expiresAt) || expiresAt <= now,
+        });
+      }
     }
-    const recencyMap = new Map<string, number>();
-    for (const row of data ?? []) {
-      const r = row as { route_key: string; fetched_at: string };
-      recencyMap.set(r.route_key, new Date(r.fetched_at).getTime());
-    }
-    return [...candidates].sort((a, b) => {
-      const ak = routeKey({
-        origin: a.origin,
-        destination: a.destination,
-        depart: a.depart,
-        returnDate: a.returnDate,
-        currency: "USD",
-      });
-      const bk = routeKey({
-        origin: b.origin,
-        destination: b.destination,
-        depart: b.depart,
-        returnDate: b.returnDate,
-        currency: "USD",
-      });
-      const aTime = recencyMap.get(ak) ?? 0;
-      const bTime = recencyMap.get(bk) ?? 0;
-      return aTime - bTime;
+    const decorated = candidates.map((route, i) => {
+      const m = meta.get(keys[i]);
+      const tier = !m ? 0 : m.expired ? 1 : 2;
+      return { route, tier, fetchedAt: m?.fetchedAt ?? 0 };
     });
+    decorated.sort(
+      (a, b) => a.tier - b.tier || a.fetchedAt - b.fetchedAt,
+    );
+    return decorated.map((d) => d.route);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
     console.warn(`[warm-prices] recency_lookup_exception msg=${msg}`);
@@ -311,15 +333,12 @@ async function handle(request: NextRequest): Promise<NextResponse> {
         candidates.push({ origin, destination: dest, depart: departIso, returnDate: returnIso });
       }
     }
-    // Rotation: order by least-recently-warmed first. Routes never warmed
-    // come first (fetched_at = epoch). The flight_price_cache.fetched_at
-    // column is our recency signal.
-    fullPlan = await sortByLeastRecentlyWarmed(candidates);
+    fullPlan = candidates;
   } else {
     // Homepage-critical routes FIRST (all origins × top-20 depart-month dests,
     // X window), then the broader /deals plan. Dedupe keeps the earlier
-    // (homepage) copy, so the cap always covers every origin's homepage before
-    // spending budget on /deals breadth or peak-season Z windows.
+    // (homepage) copy — with the stable stalest-first sort below, homepage
+    // routes still win ties among never-cached routes.
     const homepagePlan = buildHomepagePlan(
       origins,
       resolveHomepageDestinations(today),
@@ -328,60 +347,93 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     const dealsPlan = buildDealsPlan(origins, TOP_SPOTS_PER_MONTH);
     fullPlan = dedupePlan([...homepagePlan, ...dealsPlan]);
   }
+
+  // Drop routes beyond the 6-month horizon before sorting — airline inventory
+  // isn't loaded yet, so Duffel errors or returns placeholder-high prices.
+  const horizonLimit = Date.now() + MAX_ADVANCE_DAYS * 86_400_000;
+  const inHorizon = fullPlan.filter(
+    (r) => new Date(r.depart + "T12:00:00Z").getTime() <= horizonLimit,
+  );
+  const skippedHorizon = fullPlan.length - inHorizon.length;
+
+  // Self-rotating cursor: never-cached → expired → oldest live rows. Sorted
+  // BEFORE the cap, so the cap slices off the freshest routes, not a fixed
+  // tail — successive runs walk the whole plan without any stored state.
+  fullPlan = await sortStalestFirst(inHorizon);
   const plan = fullPlan.slice(0, effectiveLimit);
 
-  let succeeded = 0;
+  let nextIndex = 0;
+  let attempted = 0;
+  let written = 0;
   let failed = 0;
 
-  for (let i = 0; i < plan.length; i++) {
-    const route = plan[i];
-    // Skip routes beyond the 6-month horizon — airline inventory not loaded
-    // yet, so Duffel either errors or returns placeholder-high prices.
-    const daysOut =
-      (new Date(route.depart + "T12:00:00Z").getTime() - Date.now()) / 86_400_000;
-    if (daysOut > MAX_ADVANCE_DAYS) continue;
-    try {
-      const result = await fetchCheapestPrice(
-        route.origin,
-        route.destination,
-        route.depart,
-        route.returnDate,
-        1,
-        "USD",
-      );
-      if (result.price) {
-        const key: RouteKey = {
-          origin: route.origin,
-          destination: route.destination,
-          depart: route.depart,
-          returnDate: route.returnDate,
-          // Cron always warms in USD — must be in the key so reads in USD hit.
-          currency: "USD",
-        };
-        await setCachedPrice(key, result.price);
-        succeeded += 1;
-      } else {
-        // Empty result (no_results, no_source, api_error) — counts as failed
-        // for the summary so we can see how many routes Duffel didn't price.
+  // Time-boxed worker pool. Each worker claims the next route unless the
+  // budget is spent; no inter-request pacing — WARM_CONCURRENCY=2 is the
+  // politeness bound (flight-api.ts additionally rate-limits Duffel calls).
+  async function worker(): Promise<void> {
+    while (Date.now() - startedAt < TIME_BUDGET_MS && nextIndex < plan.length) {
+      const route = plan[nextIndex++];
+      attempted += 1;
+      try {
+        // No maxStops arg → warms the uncapped tier (the common "no
+        // preference" case), so most /deals visitors hit a cheapest-first
+        // real price instead of an artificially ≤1-stop-capped one.
+        const result = await fetchCheapestPrice(
+          route.origin,
+          route.destination,
+          route.depart,
+          route.returnDate,
+          1,
+          "USD",
+        );
+        if (result.price) {
+          const key: RouteKey = {
+            origin: route.origin,
+            destination: route.destination,
+            depart: route.depart,
+            returnDate: route.returnDate,
+            // Cron always warms in USD — must be in the key so reads in USD hit.
+            currency: "USD",
+          };
+          await setCachedPrice(key, result.price);
+          written += 1;
+        } else {
+          // Empty result (no_results, no_source, api_error) — counts as failed
+          // for the summary so we can see how many routes Duffel didn't price.
+          failed += 1;
+        }
+      } catch (err) {
         failed += 1;
+        console.warn(
+          `[warm-prices] route_failed origin=${route.origin} dest=${route.destination} depart=${route.depart} msg=${err instanceof Error ? err.message : "unknown"}`,
+        );
       }
-    } catch (err) {
-      failed += 1;
-      console.warn(
-        `[warm-prices] route_failed origin=${route.origin} dest=${route.destination} depart=${route.depart} msg=${err instanceof Error ? err.message : "unknown"}`,
-      );
     }
-    // Polite delay between calls — skip after the last one.
-    if (i < plan.length - 1) await sleep(REQUEST_DELAY_MS);
   }
 
+  await Promise.all(
+    Array.from({ length: WARM_CONCURRENCY }, () => worker()),
+  );
+
+  const skippedForTime = plan.length - attempted;
+  const remaining = fullPlan.length - attempted;
+
+  console.log(
+    `[warm-prices] done planned=${plan.length} attempted=${attempted} written=${written} failed=${failed} skippedForTime=${skippedForTime} remaining=${remaining} ms=${Date.now() - startedAt}`,
+  );
+
   return NextResponse.json({
-    attempted: plan.length,
-    succeeded,
-    failed,
-    skipped: fullPlan.length - plan.length, // rotation backlog for next run
+    planned: plan.length, // this run's capped plan
+    plannedTotal: fullPlan.length, // full in-horizon candidate pool
+    attempted, // lookups actually launched before the time budget hit
+    written, // L2 rows upserted
+    failed, // Duffel returned nothing / errored
+    skippedForTime, // planned but not attempted — time budget exhausted
+    skippedHorizon, // dropped pre-sort: depart beyond MAX_ADVANCE_DAYS
+    remaining, // backlog left for the next run (never silently truncated)
     durationMs: Date.now() - startedAt,
-    plannedTotal: fullPlan.length,
+    timeBudgetMs: TIME_BUDGET_MS,
+    concurrency: WARM_CONCURRENCY,
     origins: origins.length,
     expanded,
     cap: effectiveLimit,

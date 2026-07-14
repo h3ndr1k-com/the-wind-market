@@ -32,6 +32,12 @@ const FlightQuerySchema = z.object({
   // User's Max Stops preference: 0=nonstop, 1, 2, or absent=any (server caps
   // any/null at ≤1 stop as the anti-junk default — see fetchCheapestPrice).
   max_stops: z.coerce.number().int().min(0).max(2).optional(),
+  // fast=1: cold-cascade lookup — single RT search, no split-fallback pair,
+  // tight retry budget. Set by useFlightPricesBatch's per-route fallback.
+  fast: z.enum(["0", "1"]).optional(),
+  // retry=1: the client's single post-settle retry pass. Bypasses the L1
+  // `rate_limited` negative-cache entry so the retry actually reaches Duffel.
+  retry: z.enum(["0", "1"]).optional(),
 });
 
 export async function GET(request: Request): Promise<NextResponse> {
@@ -65,6 +71,8 @@ export async function GET(request: Request): Promise<NextResponse> {
     currency,
     max_stops: maxStops,
   } = parsed.data;
+  const fast = parsed.data.fast === "1";
+  const bypassRateLimitedCache = parsed.data.retry === "1";
 
   // 3. Rate limit check — must run before ANY external API call (RATE-02, RATE-03)
   const rateCheck = checkRateLimit(ip);
@@ -144,6 +152,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       adults,
       "USD", // fetch canonical USD; convert to the display `currency` below
       maxStops ?? null,
+      { fast, bypassRateLimitedCache },
     );
 
     // L2 write-through. Fire-and-forget — never block the user response on a

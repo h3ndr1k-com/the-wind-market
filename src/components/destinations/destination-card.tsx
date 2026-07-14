@@ -36,6 +36,10 @@ interface DestinationCardProps {
   // Max Stops preference (0=nonstop, 1, 2, null=any). Threaded into the
   // per-card useFlightPrice fallback and the /flights link.
   maxStops?: number | null;
+  // Max one-way flight duration (hours), null=no cap. Checked post-price
+  // against outboundDurationMin/returnDurationMin — duration isn't a Duffel
+  // search param, so this is a pure display-side filter, not a fetch cap.
+  maxDurationHrs?: number | null;
   ridePctOverride?: number | null;
   // Parent-injected price (batch). undefined = card fetches; null = parent
   // confirms unavailable; FlightPrice = use this.
@@ -107,6 +111,7 @@ export function DestinationCard({
   sortMode,
   maxPriceUsd = null,
   maxStops = null,
+  maxDurationHrs = null,
   ridePctOverride,
   injectedPrice,
   inBatch = false,
@@ -194,6 +199,16 @@ export function DestinationCard({
   if (maxPriceUsd != null && origin) {
     if (unavailable) return null;
     if (price && parseFloat(price.amount) > maxPriceUsd) return null;
+  }
+
+  if (maxDurationHrs != null && origin) {
+    if (unavailable) return null;
+    const maxMin = maxDurationHrs * 60;
+    // Unknown duration doesn't fail the filter — same "don't punish missing
+    // data" rule as formatStopsLabel's handling of unknown stops.
+    const outOk = price?.outboundDurationMin == null || price.outboundDurationMin <= maxMin;
+    const retOk = price?.returnDurationMin == null || price.returnDurationMin <= maxMin;
+    if (price && !(outOk && retOk)) return null;
   }
 
   const dateRange = formatDateRange(depart, returnDate);

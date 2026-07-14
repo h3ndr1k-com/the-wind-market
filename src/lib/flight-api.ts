@@ -71,6 +71,36 @@ function ttlFor(entry: CachedEntry, departDate: string): number {
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
+// --- In-process Duffel concurrency semaphore ---
+// A cold /deals origin fans ~26 route misses into per-route lookups; each
+// route is 1-3 Duffel searches. Unbounded, that burst blows through Duffel's
+// ~120/min budget and everything 429s. Capping concurrent searches at 3
+// paces the burst so retry budgets survive. The slot is held across a
+// search's 429 backoff on purpose — while Duffel throttles us, in-flight
+// pacing should slow down too. NOTE: this bounds per-instance only (module
+// state; each serverless instance gets its own cap) — fine at current scale.
+const DUFFEL_MAX_CONCURRENT = 3;
+let duffelActiveCount = 0;
+const duffelSlotWaiters: Array<() => void> = [];
+
+async function acquireDuffelSlot(): Promise<void> {
+  if (duffelActiveCount < DUFFEL_MAX_CONCURRENT) {
+    duffelActiveCount++;
+    return;
+  }
+  await new Promise<void>((resolve) => duffelSlotWaiters.push(resolve));
+  // Slot was handed off directly by releaseDuffelSlot — count already ours.
+}
+
+function releaseDuffelSlot(): void {
+  const next = duffelSlotWaiters.shift();
+  if (next) {
+    next(); // transfer the slot without decrementing
+  } else {
+    duffelActiveCount--;
+  }
+}
+
 // Monotonically increasing call counter for OBS-01 logging.
 let callCount = 0;
 
@@ -128,6 +158,15 @@ export function sliceStops(
 ): number | undefined {
   const n = slice?.segments?.length ?? 0;
   return n > 0 ? n - 1 : undefined;
+}
+
+// Duffel's max_connections request param isn't a hard guarantee — offers
+// exceeding the requested cap have been observed coming back anyway (worst
+// slice's real segment count > cap). This re-checks every slice client-side
+// so an explicit user cap (e.g. "1 stop max") is actually enforced rather
+// than trusting the request param alone.
+function offerWithinCap(offer: { slices?: Array<{ segments?: Array<unknown> }> }, cap: number): boolean {
+  return (offer.slices ?? []).every((s) => (sliceStops(s) ?? 0) <= cap);
 }
 
 // Depart = first segment's departure; arrival = LAST segment's arrival (not
@@ -245,7 +284,7 @@ type DuffelSlice = {
   origin: string;
   destination: string;
   departure_date: string;
-  max_connections: number;
+  max_connections?: number;
 };
 
 // One Duffel offer_request → cheapest-first list of offers. Throws on non-2xx
@@ -254,6 +293,7 @@ async function duffelSearch(
   slices: DuffelSlice[],
   adults: number,
   currency: string,
+  fast = false,
 ): Promise<DuffelOffer[]> {
   const body = JSON.stringify({
     data: {
@@ -270,43 +310,53 @@ async function duffelSearch(
   // Duffel throttles bursts (429) and occasionally 5xxs; retry a few times with
   // jittered backoff (honoring Retry-After) so a transient throttle resolves
   // in-request instead of caching an empty result and blanking the card.
-  const MAX_ATTEMPTS = 3;
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch(
-      `${DUFFEL_BASE_URL}/air/offer_requests?return_offers=true`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          "Accept-Encoding": "gzip",
-          Authorization: `Bearer ${DUFFEL_TOKEN}`,
-          "Duffel-Version": DUFFEL_VERSION,
+  // Fast mode (cold-cascade lookups): at most 1 retry with a short jittered
+  // backoff (≤2s) — the client owns the second chance via its 4s retry pass.
+  const maxAttempts = fast ? 2 : 3;
+  await acquireDuffelSlot();
+  try {
+    for (let attempt = 1; ; attempt++) {
+      const res = await fetch(
+        `${DUFFEL_BASE_URL}/air/offer_requests?return_offers=true`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "Accept-Encoding": "gzip",
+            Authorization: `Bearer ${DUFFEL_TOKEN}`,
+            "Duffel-Version": DUFFEL_VERSION,
+          },
+          body,
         },
-        body,
-      },
-    );
+      );
 
-    if (res.ok) {
-      const json = (await res.json()) as { data?: { offers?: DuffelOffer[] } };
-      const offers = json.data?.offers ?? [];
-      // Duffel doesn't guarantee cheapest-first — sort by total_amount ascending.
-      offers.sort((a, b) => parseFloat(a.total_amount) - parseFloat(b.total_amount));
-      return offers;
-    }
+      if (res.ok) {
+        const json = (await res.json()) as { data?: { offers?: DuffelOffer[] } };
+        const offers = json.data?.offers ?? [];
+        // Duffel doesn't guarantee cheapest-first — sort by total_amount ascending.
+        offers.sort((a, b) => parseFloat(a.total_amount) - parseFloat(b.total_amount));
+        return offers;
+      }
 
-    const retryable = res.status === 429 || res.status >= 500;
-    if (!retryable || attempt >= MAX_ATTEMPTS) {
-      throw new Error(`Duffel API returned ${res.status}`);
+      const retryable = res.status === 429 || res.status >= 500;
+      if (!retryable || attempt >= maxAttempts) {
+        throw new Error(`Duffel API returned ${res.status}`);
+      }
+      // Honor Retry-After (seconds) when Duffel sends it; else exponential
+      // backoff + jitter, capped so a single request never hangs too long.
+      const ra = Number(res.headers.get("retry-after"));
+      const waitMs = fast
+        ? Number.isFinite(ra) && ra > 0
+          ? Math.min(ra * 1000, 2000)
+          : 600 + Math.floor(Math.random() * 900)
+        : Number.isFinite(ra) && ra > 0
+          ? Math.min(ra * 1000, 2000)
+          : Math.min(200 * 2 ** (attempt - 1), 1200) + Math.floor(Math.random() * 150);
+      await sleep(waitMs);
     }
-    // Honor Retry-After (seconds) when Duffel sends it; else exponential
-    // backoff + jitter, capped so a single request never hangs too long.
-    const ra = Number(res.headers.get("retry-after"));
-    const waitMs =
-      Number.isFinite(ra) && ra > 0
-        ? Math.min(ra * 1000, 2000)
-        : Math.min(200 * 2 ** (attempt - 1), 1200) + Math.floor(Math.random() * 150);
-    await sleep(waitMs);
+  } finally {
+    releaseDuffelSlot();
   }
 }
 
@@ -319,6 +369,22 @@ async function duffelSearch(
 // one-ways and take whichever total is cheaper.
 const MIN_RT_OFFERS_FOR_TRUST = 8;
 
+// Lookup tuning for the cold-cascade path (/deals per-route fallback).
+// fast: single RT search only (no split-fallback pair), tighter retry budget
+//   inside duffelSearch. Trade-off: a fast result on a thin route may miss the
+//   cheaper one-way-split total — the warm cron / a later normal lookup
+//   overwrites the cache row with the split-checked price.
+// bypassRateLimitedCache: treat an L1 `rate_limited` negative entry (45s TTL)
+//   as a miss. The client's single 4s retry pass sets this — without it, the
+//   retry would just read back the negative entry cached by its own first
+//   attempt and never reach Duffel. Deliberately keyed to the retry (not to
+//   fast in general) so ordinary refresh spam still gets storm protection;
+//   the concurrency semaphore bounds whatever does get through.
+export interface FetchPriceOptions {
+  fast?: boolean;
+  bypassRateLimitedCache?: boolean;
+}
+
 // --- Main exported function ---
 export async function fetchCheapestPrice(
   origin: string,
@@ -328,25 +394,39 @@ export async function fetchCheapestPrice(
   adults: number,
   currency: string,
   maxStops: number | null = null,
+  opts: FetchPriceOptions = {},
 ): Promise<{
   price: FlightPrice | null;
   reason?: string;
   cachedAt: string;
   stale: boolean;
 }> {
-  // Per-slice connection cap. null (no preference) keeps today's anti-junk
-  // default of ≤1 stop; an explicit preference is clamped to Duffel's sane
-  // 0–2 range. Duffel's max_connections enforces this per leg, so we never
-  // hand-filter offers by stop count.
-  const effectiveCap = maxStops == null ? 1 : Math.max(0, Math.min(2, maxStops));
-  // Nonstop results must not bleed into the default (≤1-stop) tier, so the
-  // L1 key gets a "|NS" suffix only when nonstop was requested. Every other
-  // cap (1/2/null) shares the default tier — byte-identical to the old key.
+  // Per-slice connection cap. null (no preference) means uncapped — Duffel
+  // returns its natural cheapest-first list, including 2+-stop itineraries,
+  // and the real per-offer stop count is what the UI honestly labels. An
+  // explicit preference (0/1/2) is clamped to Duffel's sane range and sent
+  // as max_connections, so we never hand-filter offers by stop count.
+  const effectiveCap =
+    maxStops == null ? undefined : Math.max(0, Math.min(2, maxStops));
+  // Three cache tiers, since null/0/1/2 now produce genuinely different
+  // results: bare key = uncapped (the common "no preference" case), "|NS" =
+  // nonstop, "|CAP1"/"|CAP2" = explicit stops cap. Must stay byte-identical
+  // to flight-cache.ts's routeKey() and useFlightPricesBatch.ts's cache key.
+  const cacheKeySuffix =
+    effectiveCap === 0 ? "|NS" : effectiveCap != null ? `|CAP${effectiveCap}` : "";
   const cacheKey =
     buildCacheKey(origin, destination, depart, returnDate, adults, currency) +
-    (effectiveCap === 0 ? "|NS" : "");
+    cacheKeySuffix;
   const now = Date.now();
-  const cached = FLIGHT_CACHE.get(cacheKey);
+  let cached = FLIGHT_CACHE.get(cacheKey);
+  if (
+    cached &&
+    opts.bypassRateLimitedCache &&
+    cached.result === null &&
+    cached.reason === "rate_limited"
+  ) {
+    cached = undefined; // retry pass: go back to Duffel despite the 45s hold
+  }
 
   if (cached && now - cached.fetchedAt < ttlFor(cached, depart)) {
     const ttl = ttlFor(cached, depart);
@@ -513,7 +593,7 @@ export async function fetchCheapestPrice(
     // inbound one-way's stops (its only slice IS the return leg) — otherwise
     // the split path discards the inbound metadata entirely.
     const searchAtCap = async (
-      cap: number,
+      cap: number | undefined,
     ): Promise<{
       chosen: DuffelOffer | null;
       usedSplit: boolean;
@@ -531,7 +611,12 @@ export async function fetchCheapestPrice(
         rtSlices.push({ origin: destination, destination: origin, departure_date: returnDate, max_connections: cap });
       }
 
-      const rtOffers = await duffelSearch(rtSlices, adults, currency);
+      // Duffel's max_connections is request-side only — re-filter client-side
+      // (offerWithinCap) since offers exceeding the requested cap have been
+      // observed coming back anyway.
+      const rtOffersRaw = await duffelSearch(rtSlices, adults, currency, opts.fast);
+      const rtOffers =
+        cap != null ? rtOffersRaw.filter((o) => offerWithinCap(o, cap)) : rtOffersRaw;
       const rtCount = rtOffers.length;
       let chosen: DuffelOffer | null = rtOffers[0] ?? null;
       let usedSplit = false;
@@ -546,13 +631,17 @@ export async function fetchCheapestPrice(
       // thin, search each leg independently and take the cheaper of {round-trip
       // total, cheapest-out + cheapest-in}. Gated on rtCount so only the routes
       // that need it pay the two extra Duffel calls. Best-effort: a leg failing
-      // (429, 503) just leaves the round-trip result intact.
-      if (returnDate && rtCount < MIN_RT_OFFERS_FOR_TRUST) {
+      // (429, 503) just leaves the round-trip result intact. Skipped entirely
+      // in fast mode — the cold cascade needs "a price" over "the split-optimal
+      // price", and the extra pair per route is what blew the Duffel budget.
+      if (returnDate && !opts.fast && rtCount < MIN_RT_OFFERS_FOR_TRUST) {
         try {
-          const [outOffers, inOffers] = await Promise.all([
+          const [outOffersRaw, inOffersRaw] = await Promise.all([
             duffelSearch([{ origin, destination, departure_date: depart, max_connections: cap }], adults, currency),
             duffelSearch([{ origin: destination, destination: origin, departure_date: returnDate, max_connections: cap }], adults, currency),
           ]);
+          const outOffers = cap != null ? outOffersRaw.filter((o) => offerWithinCap(o, cap)) : outOffersRaw;
+          const inOffers = cap != null ? inOffersRaw.filter((o) => offerWithinCap(o, cap)) : inOffersRaw;
           const out = outOffers[0];
           const inn = inOffers[0];
           // Only sum legs priced in the same currency — mixing e.g. USD+CAD
@@ -613,7 +702,7 @@ export async function fetchCheapestPrice(
     // cap and label the result so the card reads honestly ("no nonstop
     // available"). Only fires when a cap was actually set and unmet.
     let stopsExceedFilter = false;
-    if (!chosen && maxStops != null && effectiveCap < 1) {
+    if (!chosen && effectiveCap != null && effectiveCap < 1) {
       const retry = await searchAtCap(1);
       if (retry.chosen) {
         ({
@@ -639,7 +728,7 @@ export async function fetchCheapestPrice(
     console.log(
       `[duffel] quote call#=${callId} origin=${origin} dest=${destination}` +
         ` depart=${depart} return=${returnDate ?? "OW"} pax=${adults} cabin=economy currency=${currency}` +
-        ` cap=${effectiveCap} exceeded=${stopsExceedFilter}` +
+        ` cap=${effectiveCap} exceeded=${stopsExceedFilter} fast=${!!opts.fast}` +
         ` rt_offers=${rtCount} rt_min=${rtAmts.length ? Math.min(...rtAmts).toFixed(2) : "—"}` +
         ` rt_max=${rtAmts.length ? Math.max(...rtAmts).toFixed(2) : "—"} split=${usedSplit}` +
         ` chosen=${chosen ? parseFloat(chosen.total_amount).toFixed(2) : "—"} latency_ms=${latencyMs}`,

@@ -1,6 +1,7 @@
 "use client";
 
 import { buildSkyscannerUrl } from "@/lib/affiliate-links";
+import { ymdLocal } from "@/lib/utils";
 
 interface FlightCTAProps {
   from: string;
@@ -10,7 +11,7 @@ interface FlightCTAProps {
 function plusDays(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return ymdLocal(d);
 }
 
 export function FlightCTA({ from, to }: FlightCTAProps) {

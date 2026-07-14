@@ -19,8 +19,9 @@ export interface PriceRoute {
 // Result-map key. Includes returnDate + adults (+ currency/maxStops when set)
 // so two routes that share origin/destination/depart but differ on the trip
 // window, passenger count, or stops tier don't collide and overwrite each
-// other's price. The maxStops segment is appended only when 0 (nonstop) so
-// keys for the default tier stay identical to before.
+// other's price. Three stops tiers: null/undefined = uncapped (bare key),
+// 0 = nonstop (":NS"), 1/2 = explicit cap (":CAP1"/":CAP2"). Must stay in
+// sync with flight-api.ts's cacheKeySuffix and flight-cache.ts's routeKey.
 export function routeKey(
   r: Pick<PriceRoute, "origin" | "destination" | "depart"> &
     Partial<Pick<PriceRoute, "returnDate" | "adults" | "currency" | "maxStops">>,
@@ -33,7 +34,9 @@ export function routeKey(
     r.adults ?? 1,
     (r.currency ?? "").toUpperCase(),
   ].join(":");
-  return r.maxStops === 0 ? `${base}:NS` : base;
+  if (r.maxStops === 0) return `${base}:NS`;
+  if (r.maxStops === 1 || r.maxStops === 2) return `${base}:CAP${r.maxStops}`;
+  return base;
 }
 
 // Origins for which a background warm has already been triggered this session.
@@ -59,7 +62,9 @@ function spaCacheKey(r: PriceRoute, currency: string, maxStops?: number | null):
     r.adults ?? 1,
     (r.currency ?? currency).toUpperCase(),
   ].join("|");
-  return maxStops === 0 ? `${base}|NS` : base;
+  if (maxStops === 0) return `${base}|NS`;
+  if (maxStops === 1 || maxStops === 2) return `${base}|CAP${maxStops}`;
+  return base;
 }
 
 function readSpaCache(key: string): FlightPrice | null | undefined {
@@ -85,6 +90,10 @@ interface UseFlightPricesBatchResult {
   // route resolved from the batch L2 read is always a real price, never null.
   deepLinks: Map<string, string | null>;
   loading: boolean;
+  // True once the CURRENT routes-set's full pipeline (batch → fallback pool →
+  // bounded retry pass) has completed. Unlike `loading`, never false-positive
+  // during the pre-retry delay.
+  settled: boolean;
 }
 
 export function useFlightPricesBatch(
@@ -114,6 +123,11 @@ export function useFlightPricesBatch(
   const [deepLinks, setDeepLinks] = useState<Map<string, string | null>>(new Map());
   const deepLinksRef = useRef<Map<string, string | null>>(deepLinks);
   const [pending, setPending] = useState(0);
+  // Sig of the last routes-set whose FULL pipeline (batch → fallback pool →
+  // bounded retry pass) ran to completion. `settled` is the only signal that
+  // survives the retry-pass delay — `loading`/key-presence both look "done"
+  // during it. Sig-keyed so a routes change flips it false automatically.
+  const [settledSig, setSettledSig] = useState<string | null>(null);
   const lastKeyRef = useRef<string>("");
   // Mirror of `prices` accessible inside effects/workers without re-running on
   // every Map mutation. Used to dedupe the queue against already-resolved
@@ -145,6 +159,7 @@ export function useFlightPricesBatch(
       setDeepLinks(new Map());
       deepLinksRef.current = new Map();
       setPending(0);
+      setSettledSig(sig);
       return;
     }
 
@@ -171,15 +186,29 @@ export function useFlightPricesBatch(
 
     if (queue.length === 0) {
       setPending(inFlightRef.current.size);
+      // Every route already resolved (SPA cache / pricesRef): this routes-set
+      // is final. With fetches still in flight from a superseded run, their
+      // commits land independently — consumers gate on loading for those.
+      if (inFlightRef.current.size === 0) setSettledSig(sig);
       return;
     }
 
     let cancelled = false;
-    setPending((n) => n + queue.length);
+    // Absolute, not additive: a cancelled run's unclaimed routes (and a retry
+    // bump interrupted mid-delay) never decrement, so accumulating here would
+    // ratchet `pending` upward across sig changes and stick `loading` true.
+    // True outstanding work right now = superseded runs' in-flight fetches
+    // (each decrements in its finally) + this run's queue.
+    setPending(inFlightRef.current.size + queue.length);
 
     // Concurrency-limited worker pool. 6 workers balances L2-cache hits
     // (instant) against fresh Duffel calls under their burst threshold.
     const CONCURRENCY = 6;
+    // Pause before the single retry pass — long enough for Duffel's throttle
+    // window to breathe, short enough that cards fill in while the user is
+    // still looking at the page. (Server-side 45s rate_limited negative-cache
+    // entries are bypassed via retry=1, so 4s is genuinely enough.)
+    const RETRY_PASS_DELAY_MS = 4000;
 
     // commit() updates pricesRef SYNCHRONOUSLY before scheduling the React
     // re-render. Without this, the ref lagged behind during sig storms —
@@ -272,13 +301,17 @@ export function useFlightPricesBatch(
       await Promise.all(chunks.map(fetchChunk));
     };
 
-    const processRoute = async (r: PriceRoute) => {
+    // Returns true when the route settled null for a retryable reason (our
+    // 429, a 503 flight_api_unavailable from 429-exhaustion/upstream 5xx, or
+    // an L1 rate_limited/api_error negative-cache hit) — NEVER for a genuine
+    // no_results. Feeds the single bounded retry pass below.
+    const processRoute = async (r: PriceRoute, isRetry = false): Promise<boolean> => {
       const key = rk(r);
       inFlightRef.current.add(key);
       try {
         if (!r.origin || !r.destination || !r.depart) {
           commit(key, null, r);
-          return;
+          return false;
         }
         const url = new URL("/api/flights/price", window.location.origin);
         url.searchParams.set("origin", r.origin.toUpperCase());
@@ -288,6 +321,12 @@ export function useFlightPricesBatch(
         url.searchParams.set("adults", String(r.adults ?? 1));
         url.searchParams.set("currency", r.currency ?? resolvedCurrency);
         if (maxStops != null) url.searchParams.set("max_stops", String(maxStops));
+        // These per-route calls ARE the cold cascade — fast mode (single RT
+        // search, tight retry budget) keeps a 26-route burst inside Duffel's
+        // rate budget. retry=1 tells the server to bypass its 45s rate_limited
+        // negative-cache entry so the retry pass actually reaches Duffel.
+        url.searchParams.set("fast", "1");
+        if (isRetry) url.searchParams.set("retry", "1");
 
         const res = await fetch(url.toString());
         const json = await res.json();
@@ -298,6 +337,7 @@ export function useFlightPricesBatch(
         // cascade on /deals.
         let price: FlightPrice | null = null;
         let fallbackDeepLink: string | null = null;
+        let retryable = false;
         if (res.ok && json.amount != null) {
           price = {
             amount: String(json.amount),
@@ -326,10 +366,20 @@ export function useFlightPricesBatch(
           // api_error withholds it (transient, better to retry than offer a
           // stale fallback). See src/app/api/flights/price/route.ts.
           fallbackDeepLink = json.deepLinkUrl ?? null;
+          // L1 negative-cache echoes of a throttle/transient failure are worth
+          // one more shot; no_results/too_far_out/no_source are final.
+          retryable = json.reason === "rate_limited" || json.reason === "api_error";
+        } else {
+          // 503 = flight_api_unavailable (Duffel retries exhausted — usually
+          // 429s on a cold burst); 429 = our own per-IP limiter. Both transient.
+          retryable = res.status === 503 || res.status === 429;
         }
         commit(key, price, r, fallbackDeepLink);
+        return retryable && price === null;
       } catch {
+        // Network failure — no status/reason to distinguish, don't retry.
         commit(key, null, r);
+        return false;
       } finally {
         inFlightRef.current.delete(key);
         setPending((n) => Math.max(0, n - 1));
@@ -363,19 +413,81 @@ export function useFlightPricesBatch(
         }).catch(() => {});
       }
 
+      // Breadth-first over destinations: price the FIRST window of every
+      // destination before any destination's second window. When Duffel
+      // throttles mid-burst (observed budget ≈ 10-15 searches/min), the
+      // successes that land before the 429 wall then cover ~every destination
+      // card instead of 3 windows × 3-4 destinations. Measured on a cold DUB
+      // burst: sequential order priced 4/10 destinations before throttling;
+      // the same success count interleaved covers 10/10.
+      const byDest = new Map<string, PriceRoute[]>();
+      for (const r of batchFallbackQueue) {
+        const d = r.destination.toUpperCase();
+        const list = byDest.get(d);
+        if (list) list.push(r);
+        else byDest.set(d, [r]);
+      }
+      const interleaved: PriceRoute[] = [];
+      for (let i = 0; interleaved.length < batchFallbackQueue.length; i++) {
+        for (const list of byDest.values()) {
+          if (list[i]) interleaved.push(list[i]);
+        }
+      }
+      batchFallbackQueue.length = 0;
+      batchFallbackQueue.push(...interleaved);
+
+      // ── Phase 2: per-route fallback pool ─────────────────────────────────
+      // Routes that settle null for a transient reason (429/503/negative-cache
+      // echo) collect into retryQueue for ONE bounded retry pass — after the
+      // whole pool settles, wait ~4s for Duffel's throttle window to clear,
+      // then re-fetch just those routes (fast=1&retry=1) through the same
+      // pool. No loops beyond that single pass; genuine no_results never retry.
+      const retryQueue: PriceRoute[] = [];
+      const workers: Promise<void>[] = [];
       for (
         let i = 0;
         i < Math.min(CONCURRENCY, batchFallbackQueue.length);
         i++
       ) {
-        (async () => {
-          while (!cancelled) {
-            const r = batchFallbackQueue.shift();
-            if (!r) return;
-            await processRoute(r);
-          }
-        })();
+        workers.push(
+          (async () => {
+            while (!cancelled) {
+              const r = batchFallbackQueue.shift();
+              if (!r) return;
+              const retryable = await processRoute(r);
+              if (retryable) retryQueue.push(r);
+            }
+          })(),
+        );
       }
+      await Promise.all(workers);
+      if (cancelled) return;
+      if (retryQueue.length === 0) {
+        setSettledSig(sig);
+        return;
+      }
+
+      // Bump pending BEFORE the delay: `loading` must stay true across the
+      // pause or the page's reveal gate sees a settled-looking lull (all keys
+      // committed, pending 0) and opens mid-retry.
+      setPending((n) => n + retryQueue.length);
+      await new Promise((resolve) => setTimeout(resolve, RETRY_PASS_DELAY_MS));
+      if (cancelled) return;
+
+      const retryWorkers: Promise<void>[] = [];
+      for (let i = 0; i < Math.min(CONCURRENCY, retryQueue.length); i++) {
+        retryWorkers.push(
+          (async () => {
+            while (!cancelled) {
+              const r = retryQueue.shift();
+              if (!r) return;
+              await processRoute(r, true);
+            }
+          })(),
+        );
+      }
+      await Promise.all(retryWorkers);
+      if (!cancelled) setSettledSig(sig);
     })();
 
     return () => {
@@ -384,5 +496,5 @@ export function useFlightPricesBatch(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 
-  return { prices, deepLinks, loading: pending > 0 };
+  return { prices, deepLinks, loading: pending > 0, settled: settledSig === sig };
 }

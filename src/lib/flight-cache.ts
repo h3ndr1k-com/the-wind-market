@@ -43,10 +43,10 @@ export interface RouteKey {
   destination: string;
   depart: string;
   returnDate?: string;
-  // Stops tier. Only `0` (nonstop) carves a separate cache row ("|NS" segment);
-  // 1 / 2 / null / undefined all share the default ≤1-stop tier and produce a
-  // key byte-identical to today's — so every existing daily-warmed row stays
-  // valid. See routeKey() and fetchCheapestPrice's effectiveCap.
+  // Stops tier. null/undefined = uncapped (bare key, the common "no
+  // preference" case); 0 = nonstop ("|NS"); 1/2 = explicit stops cap
+  // ("|CAP1"/"|CAP2"). Must stay byte-identical to flight-api.ts's
+  // effectiveCap/cacheKeySuffix and useFlightPricesBatch.ts's cache key.
   maxStops?: number | null;
   // IGNORED — kept only for caller compatibility. The cache is CANONICAL: every
   // row is stored in USD and converted to the reader's display currency at the
@@ -78,16 +78,17 @@ export function cacheTtlMs(departDate: string): number {
 export function routeKey(r: RouteKey): string {
   // Canonical key — deliberately NO currency segment (see RouteKey.currency).
   // Stored payloads are always USD; readers convert at the API boundary.
-  // The "|NS" segment is appended ONLY for the nonstop tier (maxStops===0);
-  // 1/2/null/undefined append nothing, keeping the key identical to the
-  // pre-stops version so warmed default-tier rows still hit.
+  // Three tiers: bare key = uncapped (null/undefined maxStops), "|NS" =
+  // nonstop (maxStops===0), "|CAP1"/"|CAP2" = explicit stops cap.
   const base = [
     r.origin.toUpperCase(),
     r.destination.toUpperCase(),
     r.depart,
     r.returnDate ?? "OW",
   ].join("|");
-  return r.maxStops === 0 ? `${base}|NS` : base;
+  if (r.maxStops === 0) return `${base}|NS`;
+  if (r.maxStops === 1 || r.maxStops === 2) return `${base}|CAP${r.maxStops}`;
+  return base;
 }
 
 export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {

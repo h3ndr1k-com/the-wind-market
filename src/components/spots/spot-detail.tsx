@@ -8,6 +8,7 @@ import { KiteSpot, KiteLocation, HourlyWind, FlightPrice } from "@/types";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { getSpotImage } from "@/lib/spot-images";
 import { getSpotOverview } from "@/lib/spot-content";
+import { ymdLocal } from "@/lib/utils";
 import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
@@ -226,12 +227,12 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
   const fallbackDepart = (() => {
     const d = new Date();
     d.setDate(d.getDate() + 30);
-    return d.toISOString().slice(0, 10);
+    return ymdLocal(d);
   })();
   const fallbackReturn = (() => {
     const d = new Date();
     d.setDate(d.getDate() + 37);
-    return d.toISOString().slice(0, 10);
+    return ymdLocal(d);
   })();
   const alertDepart = departStr ?? fallbackDepart;
   const alertReturn = returnStr ?? fallbackReturn;

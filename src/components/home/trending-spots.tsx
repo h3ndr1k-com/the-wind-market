@@ -38,11 +38,14 @@ const MIN_TRENDING_WIND_KTS = 15;
 // emptying on a globally calm day — we'd rather show a few merely-good spots
 // than an empty rail.
 const MIN_TRENDING_STARS = 3.5;
-const MIN_TRENDING_COUNT = 6;
+// The row shows the top 10 windiest spots worldwide right now. 15+ kt / 3.5★
+// spots lead; on a globally calmer day the row backfills to 10 with the
+// next-windiest rather than showing a short 4-5 card rail.
+const MIN_TRENDING_COUNT = 10;
 // Cards rendered (and priced) up front. Scrolling toward the end of the row
 // reveals the next page — keeps first paint light and cuts the initial
 // flight-price fan-out to the cards the user can actually see.
-const INITIAL_VISIBLE = 5;
+const INITIAL_VISIBLE = 10;
 const PAGE_SIZE = 5;
 
 // Onshore/offshore depends on which way the BEACH FACES, not on absolute
@@ -361,9 +364,10 @@ export function TrendingSpots({
   const eligible = useMemo(() => {
     // Pure wind-quality stars (price-independent — same as the row below). A
     // spot can hit 15+ kts but still score low from bad direction or few
-    // kiteable hours, so we rank by the score, not raw speed.
+    // kiteable hours, so we rank by the score, not raw speed. NOTE: no 15-kt
+    // prefilter here — scored holds every spot with a non-zero score so the
+    // backfill below can reach past the strong tier to fill the row.
     const scored = spots
-      .filter((r) => r.avgWindSpeedKts >= MIN_TRENDING_WIND_KTS)
       .map((r) => ({
         r,
         stars: calculateWindValueScore({
@@ -374,11 +378,20 @@ export function TrendingSpots({
       }))
       .filter((x) => x.stars > 0)
       .sort((a, b) => b.stars - a.stars);
-    // Keep only genuinely strong wind; fall back to the top few so the row is
-    // never empty.
-    const strong = scored.filter((x) => x.stars >= MIN_TRENDING_STARS);
-    const kept =
-      strong.length >= MIN_TRENDING_COUNT ? strong : scored.slice(0, MIN_TRENDING_COUNT);
+    // Lead with genuinely strong wind (15+ kt AND 3.5★+). When fewer than
+    // MIN_TRENDING_COUNT clear that bar — a globally calm day — backfill from
+    // the next-windiest by score so the row still shows a full 10 rather than
+    // a stubby 4-5 card rail. The strong spots always sort first (higher
+    // stars), so backfill only ever appends behind them.
+    const strong = scored.filter(
+      (x) => x.stars >= MIN_TRENDING_STARS && x.r.avgWindSpeedKts >= MIN_TRENDING_WIND_KTS,
+    );
+    // When enough spots clear the strong bar, show only those (weak spots stay
+    // off the row). Otherwise return the FULL scored list — not a 10-cap — so
+    // destination clustering below still leaves ≥ INITIAL_VISIBLE cards after
+    // sibling spots (e.g. Aruba's Boca Grandi + Fishermen's Bay) collapse. The
+    // 10-card cap is applied post-cluster via visibleCount, not here.
+    const kept = strong.length >= MIN_TRENDING_COUNT ? strong : scored;
     return kept.map((x) => x.r);
   }, [spots]);
 
@@ -528,8 +541,8 @@ export function TrendingSpots({
           <h3 className="text-3xl font-headline font-bold">Trending Spots</h3>
           <p className="text-sm text-on-surface-variant mt-1">
             {priceOrigin
-              ? `15+ kt wind right now · flights from ${priceOrigin}${originIsGuess ? " (auto)" : ""}`
-              : "15+ kt wind right now · Add your airport to get prices"}
+              ? `The windiest spots worldwide right now · flights from ${priceOrigin}${originIsGuess ? " (auto)" : ""}`
+              : "The windiest spots worldwide right now · Add your airport to get prices"}
           </p>
         </div>
         <div className="flex gap-2">

@@ -39,8 +39,8 @@ const BodySchema = z.object({
 
 // Mirrors the client-side routeKey() in useFlightPricesBatch.ts so the
 // client can look up each result without re-deriving the mapping. Must stay
-// byte-for-byte identical (field order, separators, defaults, ":NS" suffix
-// for the nonstop tier).
+// byte-for-byte identical (field order, separators, defaults, three stops
+// tiers: bare = uncapped, ":NS" = nonstop, ":CAP1"/":CAP2" = explicit cap).
 function clientRouteKey(
   r: {
     origin: string;
@@ -60,7 +60,9 @@ function clientRouteKey(
     r.adults ?? 1,
     (r.currency ?? "").toUpperCase(),
   ].join(":");
-  return maxStops === 0 ? `${base}:NS` : base;
+  if (maxStops === 0) return `${base}:NS`;
+  if (maxStops === 1 || maxStops === 2) return `${base}:CAP${maxStops}`;
+  return base;
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -102,13 +104,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // without it, L2-cache-hit cards lost the median and mis-rendered the tier.
   const entries = await Promise.all(
     routes.map(async (r): Promise<[string, FlightPrice | null]> => {
+      const cacheKeySuffix =
+        maxStops === 0 ? "|NS" : maxStops === 1 || maxStops === 2 ? `|CAP${maxStops}` : "";
       const cacheKey =
         [
           r.origin.toUpperCase(),
           r.destination.toUpperCase(),
           r.depart,
           r.returnDate ?? "OW",
-        ].join("|") + (maxStops === 0 ? "|NS" : "");
+        ].join("|") + cacheKeySuffix;
       const usd = hits.get(cacheKey);
       if (!usd) return [clientRouteKey(r, maxStops), null];
       const deal = await dealInfoFor(r.origin, r.destination, parseFloat(usd.amount));
