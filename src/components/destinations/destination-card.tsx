@@ -248,6 +248,9 @@ export function DestinationCard({
     if (returnDate) params.set("return", returnDate);
     if (origin) params.set("origin", origin);
     if (priceAmount != null) params.set("price", String(priceAmount));
+    // Preserve the exact displayed score. The detail page has a different
+    // forecast aggregation window, so recomputing there caused 4.7 → 3.1.
+    params.set("wind_value", windValueStars.toFixed(1));
     const qs = params.toString();
     return qs ? `/spots/${best.spot.id}?${qs}` : `/spots/${best.spot.id}`;
   })();

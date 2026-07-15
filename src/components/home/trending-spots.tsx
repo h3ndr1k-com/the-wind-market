@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useMinDuration } from "@/hooks/useMinDuration";
 import Link from "next/link";
 import Image from "next/image";
@@ -286,10 +286,30 @@ export function TrendingCard({ ranked, index, score, price, depart, returnDate, 
             already a <Link> and nested anchors are invalid — same window.open
             pattern as destination-card. */}
         <div className="mb-3 flex items-center gap-2 flex-wrap">
-          {price && !price.priceUnavailable && price.currentValue != null ? (
+          {price && (price.currentValue != null || price.baselineValue != null) ? (
             <>
-              <FlightPriceChip status="price" price={chipPrice(price)} size="sm" noLink />
-              {price.isDeal && price.baselineValue != null && (
+              <FlightPriceChip
+                status="price"
+                price={chipPrice({
+                  ...price,
+                  currentValue: price.currentValue ?? price.baselineValue,
+                })}
+                size="sm"
+                noLink
+              />
+              {price.currentValue == null ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    window.open(skyscannerHref, "_blank", "noopener,noreferrer");
+                  }}
+                  className="text-[10px] font-medium text-primary hover:underline"
+                >
+                  estimated · check Skyscanner
+                </button>
+              ) : price.isDeal && price.baselineValue != null && (
                 <span className="text-[10px] text-on-surface-variant">
                   usually{" "}
                   <span className="line-through">
@@ -428,8 +448,8 @@ export function TrendingSpots({
     return out;
   }, [eligible]);
 
-  // Paged reveal: 5 cards up front, +5 as the user scrolls toward the end of
-  // the row. Prices are only requested for revealed cards.
+  // Paged reveal: 10 cards up front, +5 only when the user clicks the right
+  // arrow. Prices are only requested for revealed cards.
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
 
   // New spot set (sport toggle, seed→live swap) restarts pagination — carrying
@@ -464,6 +484,7 @@ export function TrendingSpots({
     dests,
     depart: depart ?? null,
     returnDate,
+    cacheDays: 7,
   });
 
   // Merge streamed prices into the visible slice.
@@ -489,34 +510,13 @@ export function TrendingSpots({
   const minHeldLoading = useMinDuration(loading, 400);
   const holdForData = minHeldLoading && ranked.length === 0;
 
-  // Reveal the next page as the user scrolls toward the end of the row.
-  // Scroll-gated on purpose: an IntersectionObserver sentinel intersects on
-  // mount for wide viewports (5 cards fit on screen) and would silently price
-  // page 2 up front. Exception: when the row isn't scrollable at all
-  // (ultra-wide, everything fits), scrolling can never trigger — auto-fill is
-  // correct there. `advanced` restricts each effect run to one page; the
-  // visibleCount dep re-arms it after the new cards render.
   const hasMore = visibleCount < clustered.length;
-  useEffect(() => {
-    const row = scrollContainerRef.current;
-    if (!row || !hasMore) return;
-    let advanced = false;
-    const maybeAdvance = () => {
-      if (advanced) return;
-      const unscrollable = row.scrollWidth <= row.clientWidth;
-      const nearEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 400;
-      if (unscrollable || (row.scrollLeft > 8 && nearEnd)) {
-        advanced = true;
-        setVisibleCount((c) => Math.min(c + PAGE_SIZE, clustered.length));
-      }
-    };
-    maybeAdvance();
-    row.addEventListener("scroll", maybeAdvance, { passive: true });
-    return () => row.removeEventListener("scroll", maybeAdvance);
-  }, [hasMore, clustered.length, visibleCount]);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
+      if (direction === "right" && hasMore) {
+        setVisibleCount((count) => Math.min(count + PAGE_SIZE, clustered.length));
+      }
       const { scrollLeft } = scrollContainerRef.current;
       // Roughly the width of one card (320px) + gap (24px)
       const scrollAmount = 344;
@@ -548,12 +548,14 @@ export function TrendingSpots({
         <div className="flex gap-2">
           <button
             onClick={() => scroll("left")}
+            aria-label="Scroll trending spots left"
             className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors"
           >
             <span className="material-symbols-outlined">chevron_left</span>
           </button>
           <button
             onClick={() => scroll("right")}
+            aria-label={hasMore ? "Show more trending spots" : "Scroll trending spots right"}
             className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors"
           >
             <span className="material-symbols-outlined">chevron_right</span>

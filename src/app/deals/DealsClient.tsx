@@ -1298,6 +1298,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const list = activeSpots.filter(matchesFilters);
     const priceOfSpot = (s: RankedSpot): number | null => {
       if (!origin) return null;
+      // The batch payload is the same source injected into DestinationCard and
+      // is available before the card mounts/registers itself. Prefer it so the
+      // initial sort already matches the number the card will print.
+      const dealInfo = dealInfoBySpotId.get(s.spot.id);
+      if (dealInfo && Number.isFinite(dealInfo.amount)) return dealInfo.amount;
       // Read from PriceRegistry (canonical source — every card registers its
       // displayed price via useRegisterPrice). DestinationCard keys prices by
       // destination.id (not spot.id) since v2.0 Phase 03.3 — look up by
@@ -1315,30 +1320,19 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // the server-gated 90-day median) multiplies the score. No price yet →
     // wind-only base, so a 5★ wind-only spot (Adicora) sorts above a windy-
     // but-pricey spot until its price loads, then re-ranks on next render.
-    // sortValue is unclamped (deal boost can exceed 5★); ridePct is the wind
-    // tiebreak so 84% beats 70% even though both saturate to 5★.
-    // Nearest-first multiplier: great-circle distance from the DEPARTURE
-    // AIRPORT, decayed with the shared DISTANCE_DECAY_KM. ×1 when origin is
-    // unknown (pure wind-deal order preserved).
-    const distanceMultOf = (s: RankedSpot): number =>
-      originRef
-        ? Math.exp(
-            -haversineDistance(originRef.lat, originRef.lon, s.spot.lat, s.spot.lon) /
-              DISTANCE_DECAY_KM,
-          )
-        : 1;
-    const windValueOf = (s: RankedSpot): { sortValue: number; ridePct: number } => {
+    // displayStars is the primary key. Sorting on a hidden distance multiplier
+    // or availability tier allowed a visible 3.8 card to precede a 4.3 card.
+    // sortValue and ridePct are only tie-breakers when the printed one-decimal
+    // ratings are equal.
+    const windValueOf = (
+      s: RankedSpot,
+    ): { displayStars: number; sortValue: number; ridePct: number } => {
       const r = calculateWindDealScore({
         ridePct: ridePctOf(s),
         flightCost: priceOfSpot(s),
         discountPct: dealInfoBySpotId.get(s.spot.id)?.discountPct ?? 0,
       });
-      // Fold distance into the value scalar so that among comparably windy/
-      // priced spots the closer one wins (Aruba > Oman from YUL), and a windy-
-      // but-far spot can't ride raw wind into the top slots. The page-1 wind
-      // FLOOR (below) still guarantees the top page is all genuinely windy;
-      // distance only orders WITHIN that gated set.
-      return { sortValue: r.sortValue * distanceMultOf(s), ridePct: r.ridePct };
+      return r;
     };
 
     // Pre-comparator: spots in countries without viable commercial routing
@@ -1410,33 +1404,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
       }
       case "windValue":
       default:
-        // Two-tier sort:
-        //   Tier 1: destinations with a real price OR price still loading
-        //   Tier 2: destinations with confirmed-unavailable prices (Duffel
-        //           api_error / no_results — e.g. niche regional airports
-        //           like Marsa Alam RMF, Malindi MYD that Duffel can't quote)
-        // Within each tier, sort by the wind-deal sortValue (matching the
-        // displayed chip's wind quality + a below-typical price boost), then
-        // raw ridePct so a windier spot wins ties (84% vs 70% both saturate
-        // to 5★ on the quality curve), then proximity. This stops 5★ wind-only
-        // destinations with no flight inventory from outranking priced
-        // destinations the user can actually book — the exact failure mode
-        // surfaced when Egypt/Kenya ranked above Aruba/Bonaire from YUL.
-        // Pending prices (priceMap.get() === undefined) stay in Tier 1 so
-        // the page doesn't shuffle dramatically as prices resolve.
-        const isUnavailable = (s: RankedSpot): boolean => {
-          if (!origin) return false;
-          const key = s.spot.destinationId ?? s.spot.id;
-          return priceMap.get(key) === null;
-        };
+        // Strictly descend by the value printed on the card. Hidden distance,
+        // reachability, and inventory tiers must never invert visible ratings.
         return list.sort((a, b) => {
-          const r = reachabilityCompare(a, b);
-          if (r !== 0) return r;
-          const aUnavail = isUnavailable(a);
-          const bUnavail = isUnavailable(b);
-          if (aUnavail !== bUnavail) return aUnavail ? 1 : -1;
           const va = windValueOf(a);
           const vb = windValueOf(b);
+          if (va.displayStars !== vb.displayStars) {
+            return vb.displayStars - va.displayStars;
+          }
           if (va.sortValue !== vb.sortValue) return vb.sortValue - va.sortValue;
           if (va.ridePct !== vb.ridePct) return vb.ridePct - va.ridePct;
           return b.proximityScore - a.proximityScore;
@@ -1577,14 +1552,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // windValue / windOnly: aggregated already follows sortedSpots order
     // via .best, which inherits the user-selected sort. No re-sort needed.
 
-    // Wind-quality tiering for the wind-led discovery views: strong-wind
-    // destinations (riding-time % ≥ floor) keep their sorted order at the top;
-    // weaker spots are pushed past the first page so the default top-10 is
-    // always genuinely windy. Stable partition — order within each tier is
-    // preserved. Skipped when the user set their own min-wind/min-ride bar, and
-    // for "Best Deal" — there a cheap sub-floor spot IS the point and should be
-    // free to rank.
-    if (minWind == null && minRide == null && sortMode !== "bestPrice") {
+    // Wind-quality tiering for Most Wind only: strong-wind destinations
+    // (riding-time % ≥ floor) stay at the top. Most Wind Per Dollar skips this
+    // partition because its visible Wind Value must descend without exception.
+    if (minWind == null && minRide == null && sortMode === "windOnly") {
       // strong (≥60%) first, then decent (≥40%); genuinely low-wind spots
       // (<40%) are dropped entirely so they never pad the visible list — this
       // also kills the proximity-rescue that pulled nearby low-wind spots (e.g.
@@ -1608,10 +1579,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
 
   // How many leading destinations clear the wind floor. sortedDestinations is
   // already strong-first (the partition above), so this is the length of the
-  // strong run. Full length when the floor doesn't apply (explicit wind filter
-  // or Best-Deal), so those views are never page-1-clamped.
+  // strong run. The floor applies only to Most Wind; Most Wind Per Dollar must
+  // remain a strict descending list of the displayed Wind Value.
   const strongCount = useMemo(() => {
-    if (minWind != null || minRide != null || sortMode === "bestPrice") {
+    if (minWind != null || minRide != null || sortMode !== "windOnly") {
       return sortedDestinations.length;
     }
     let n = 0;

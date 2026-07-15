@@ -28,7 +28,10 @@ export interface PriceKey {
 }
 
 /** Returns the cached current quote if present and fresh, else null. */
-export async function getCurrentPrice(k: PriceKey): Promise<CurrentPrice | null> {
+export async function getCurrentPrice(
+  k: PriceKey,
+  maxAgeMs: number = cacheTtlMs(k.departDate),
+): Promise<CurrentPrice | null> {
   try {
     const supabase = createServiceClient();
     let q = supabase
@@ -47,7 +50,7 @@ export async function getCurrentPrice(k: PriceKey): Promise<CurrentPrice | null>
     if (!data) return null;
 
     const fetchedAt = new Date(data.fetched_at as string).getTime();
-    if (Number.isNaN(fetchedAt) || Date.now() - fetchedAt > cacheTtlMs(k.departDate)) return null;
+    if (Number.isNaN(fetchedAt) || Date.now() - fetchedAt > maxAgeMs) return null;
 
     return {
       currentValue: Number(data.current_value),

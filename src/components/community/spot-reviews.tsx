@@ -15,9 +15,13 @@ const COMPASS: CompassDirection[] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 
 interface SpotReviewsProps {
   spotId?: string;
+  showVisitFeedback?: boolean;
 }
 
-export function SpotReviews({ spotId: fixedSpotId }: SpotReviewsProps) {
+export function SpotReviews({
+  spotId: fixedSpotId,
+  showVisitFeedback = false,
+}: SpotReviewsProps) {
   const [pickedSpot, setPickedSpot] = useState<string | null>(fixedSpotId ?? null);
   const activeSpotId = fixedSpotId ?? pickedSpot;
   const [sortBy, setSortBy] = useState<SortOption>("recent");
@@ -131,14 +135,32 @@ export function SpotReviews({ spotId: fixedSpotId }: SpotReviewsProps) {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={onWriteClick}
-            className="w-full mt-6 py-3 rounded-xl bg-primary text-on-primary font-medium text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+          <div
+            className={`mt-6 grid gap-3 ${
+              showVisitFeedback ? "grid-cols-2 max-w-xl" : "grid-cols-1"
+            }`}
           >
-            <span className="material-symbols-outlined text-[18px]">edit</span>
-            Write a Review
-          </button>
+            {showVisitFeedback && (
+              <a
+                href="https://tally.so/r/RGjY84"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group/feedback min-h-12 px-3 py-2.5 rounded-xl border border-outline-variant/40 bg-surface-container/60 hover:bg-surface-container hover:border-primary/40 transition-all flex items-center justify-center gap-2 text-center"
+              >
+                <span className="material-symbols-outlined text-primary text-[18px]">rate_review</span>
+                <span className="text-sm font-semibold text-on-surface">Been here?</span>
+                <span className="material-symbols-outlined text-on-surface-variant group-hover/feedback:text-primary text-[15px]">arrow_outward</span>
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={onWriteClick}
+              className="min-h-12 px-3 py-2.5 rounded-xl bg-primary text-on-primary font-semibold text-sm hover:bg-primary/90 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px]">edit</span>
+              Write a review
+            </button>
+          </div>
 
           {composing && (
             <ReviewComposer
