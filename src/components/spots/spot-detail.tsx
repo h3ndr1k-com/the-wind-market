@@ -250,6 +250,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
     dests: [dest],
     depart: priceDepart,
     returnDate: priceReturn,
+    cacheDays: 7,
   });
   const dealPrice = dealPrices.get(dest.toUpperCase());
   const hasPrice = !!dealPrice && !dealPrice.priceUnavailable && dealPrice.currentValue != null;
@@ -439,6 +440,23 @@ function WindValueForSpotContent({
       kiteableDaysPct: pct,
     };
   }, [days, avgWindKts, rideableHoursPct, minWindKts, estimatedFlightCost]);
+
+  // Deal cards pass their canonical, already-rounded value. Use it verbatim:
+  // the detail page summarizes a different slice of forecast data and must not
+  // silently turn a clicked 4.7 into a newly-computed 3.1.
+  const sharedWindValueParam = searchParams.get("wind_value");
+  const sharedWindValue = sharedWindValueParam == null
+    ? null
+    : Math.max(0, Math.min(5, Number(sharedWindValueParam)));
+  if (sharedWindValue != null && Number.isFinite(sharedWindValue)) {
+    return (
+      <WindValueBlock
+        score={{ ...score, stars: sharedWindValue }}
+        variant="full"
+        showBreakdown={false}
+      />
+    );
+  }
 
   // Climatology mode: when the chosen trip is entirely beyond the ~14-day live
   // forecast, rate this spot on the TARGET MONTH's climatology. Otherwise the
@@ -1333,29 +1351,7 @@ export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailP
               uses, pinned to this spot (no picker). Reviews live where the
               booking decision happens — the community tab is the aggregate
               view, this is the point of use. */}
-          <SpotReviews spotId={spot.id} />
-
-          {/* Been-here feedback prompt — gathers low-friction signal from
-              users who actually rode the spot. Dedicated Tally form (separate
-              from the footer's general feedback link); spot context isn't
-              passed through (yet) so all spots share this one form. */}
-          <a
-            href="https://tally.so/r/RGjY84"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group/feedback flex items-center justify-between gap-3 px-5 py-4 rounded-xl border border-outline-variant/40 bg-surface-container/60 hover:bg-surface-container hover:border-primary/40 transition-all"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="material-symbols-outlined text-primary text-2xl flex-shrink-0">rate_review</span>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-on-surface">Been here?</p>
-                <p className="text-xs text-on-surface-variant">
-                  Drop us feedback — wind conditions, photos, what worked, what didn&apos;t
-                </p>
-              </div>
-            </div>
-            <span className="material-symbols-outlined text-on-surface-variant group-hover/feedback:text-primary transition-colors flex-shrink-0">arrow_outward</span>
-          </a>
+          <SpotReviews spotId={spot.id} showVisitFeedback />
 
           {/* Sport toggle: switches between Kite and Wing Foil scoring tables
               and kiteable-hour thresholds. Kept on the spot page only — it's

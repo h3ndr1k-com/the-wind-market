@@ -64,9 +64,13 @@ async function resolveCurrent(
   dest: string,
   departDate: string,
   returnDate: string | undefined,
+  currentPriceMaxAgeMs?: number,
 ): Promise<{ value: number; currency: string; source: PriceSource; numConnections: number | null; deepLink: string | null } | null> {
   // 1. short-TTL cache
-  const cached = await cacheGetCurrent({ origin, dest, departDate, returnDate });
+  const cached = await cacheGetCurrent(
+    { origin, dest, departDate, returnDate },
+    currentPriceMaxAgeMs,
+  );
   if (cached) {
     return {
       value: cached.currentValue,
@@ -133,9 +137,10 @@ async function priceRouteCore(
   departDate: string,
   returnDate: string | undefined,
   month: string,
+  currentPriceMaxAgeMs?: number,
 ): Promise<RoutePrice> {
   const [current, baseline] = await Promise.all([
-    resolveCurrent(originIata, destIata, departDate, returnDate),
+    resolveCurrent(originIata, destIata, departDate, returnDate, currentPriceMaxAgeMs),
     resolveBaseline(originIata, destIata, month),
   ]);
 
@@ -183,6 +188,7 @@ export async function priceRoutes(
   dests: string[],
   departDate: string,
   returnDate?: string,
+  options?: { currentPriceMaxAgeMs?: number },
 ): Promise<Map<string, RoutePrice>> {
   const month = departDate.slice(0, 7);
   const unique = [...new Set(dests.map((d) => d.toUpperCase()))];
@@ -192,7 +198,17 @@ export async function priceRoutes(
   async function worker() {
     while (next < unique.length) {
       const dest = unique[next++];
-      out.set(dest, await priceRouteCore(originIata, dest, departDate, returnDate, month));
+      out.set(
+        dest,
+        await priceRouteCore(
+          originIata,
+          dest,
+          departDate,
+          returnDate,
+          month,
+          options?.currentPriceMaxAgeMs,
+        ),
+      );
     }
   }
   await Promise.all(

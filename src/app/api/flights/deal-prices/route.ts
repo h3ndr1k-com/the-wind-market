@@ -22,6 +22,7 @@ const Body = z.object({
     .array(z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/))
     .min(1)
     .max(40),
+  cacheDays: z.number().int().min(1).max(7).optional(),
 });
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -54,8 +55,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const { origin, depart, return: ret, dests } = parsed.data;
-  const priced = await priceRoutes(origin, dests, depart, ret);
+  const { origin, depart, return: ret, dests, cacheDays } = parsed.data;
+  const priced = await priceRoutes(origin, dests, depart, ret, {
+    currentPriceMaxAgeMs: cacheDays ? cacheDays * 24 * 60 * 60 * 1000 : undefined,
+  });
 
   const prices: Record<string, RoutePrice> = {};
   for (const [dest, p] of priced) prices[dest] = p;

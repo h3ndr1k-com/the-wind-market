@@ -15,6 +15,9 @@ export interface DealPricesInput {
   dests: string[]; // dest IATAs (uniqued internally)
   depart: string | null;
   returnDate?: string | null;
+  // Homepage/spot-page prices are directional estimates, not checkout quotes.
+  // Keeping a successful quote for a week greatly reduces fallback-only cards.
+  cacheDays?: number;
 }
 
 const SPA_TTL_MS = 10 * 60 * 1000;
@@ -24,7 +27,7 @@ function cacheKey(origin: string, depart: string, ret: string | null, dest: stri
   return `${origin}|${depart}|${ret ?? ""}|${dest}`.toUpperCase();
 }
 
-export function useDealPrices({ origin, dests, depart, returnDate }: DealPricesInput): {
+export function useDealPrices({ origin, dests, depart, returnDate, cacheDays }: DealPricesInput): {
   prices: Map<string, RoutePrice>;
   loading: boolean;
 } {
@@ -36,7 +39,7 @@ export function useDealPrices({ origin, dests, depart, returnDate }: DealPricesI
 
   const ret = returnDate ?? null;
   const uniqueDests = [...new Set(dests.map((d) => d.toUpperCase()))].sort();
-  const signature = `${origin ?? ""}|${depart ?? ""}|${ret ?? ""}|${uniqueDests.join(",")}`;
+  const signature = `${origin ?? ""}|${depart ?? ""}|${ret ?? ""}|${cacheDays ?? ""}|${uniqueDests.join(",")}`;
 
   useEffect(() => {
     if (!origin || !depart || uniqueDests.length === 0) {
@@ -68,7 +71,13 @@ export function useDealPrices({ origin, dests, depart, returnDate }: DealPricesI
         const res = await fetch("/api/flights/deal-prices", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ origin, depart, return: ret ?? undefined, dests: misses }),
+          body: JSON.stringify({
+            origin,
+            depart,
+            return: ret ?? undefined,
+            dests: misses,
+            cacheDays,
+          }),
           signal: controller.signal,
         });
         if (!res.ok) return;
