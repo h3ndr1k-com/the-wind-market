@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FlightPrice } from "@/types";
 import { useCurrency } from "@/hooks/useCurrency";
+import { clientRouteKey, type RouteKeyParts } from "@/lib/route-key";
 
 export interface PriceRoute {
   origin: string;
@@ -19,24 +20,10 @@ export interface PriceRoute {
 // Result-map key. Includes returnDate + adults (+ currency/maxStops when set)
 // so two routes that share origin/destination/depart but differ on the trip
 // window, passenger count, or stops tier don't collide and overwrite each
-// other's price. Three stops tiers: null/undefined = uncapped (bare key),
-// 0 = nonstop (":NS"), 1/2 = explicit cap (":CAP1"/":CAP2"). Must stay in
-// sync with flight-api.ts's cacheKeySuffix and flight-cache.ts's routeKey.
-export function routeKey(
-  r: Pick<PriceRoute, "origin" | "destination" | "depart"> &
-    Partial<Pick<PriceRoute, "returnDate" | "adults" | "currency" | "maxStops">>,
-): string {
-  const base = [
-    r.origin.toUpperCase(),
-    r.destination.toUpperCase(),
-    r.depart,
-    r.returnDate ?? "",
-    r.adults ?? 1,
-    (r.currency ?? "").toUpperCase(),
-  ].join(":");
-  if (r.maxStops === 0) return `${base}:NS`;
-  if (r.maxStops === 1 || r.maxStops === 2) return `${base}:CAP${r.maxStops}`;
-  return base;
+// other's price. Format lives in lib/route-key.ts, shared with the batch
+// endpoint's response builder.
+export function routeKey(r: RouteKeyParts): string {
+  return clientRouteKey(r);
 }
 
 // Origins for which a background warm has already been triggered this session.
@@ -54,17 +41,7 @@ const SPA_PRICE_TTL_MS = 10 * 60 * 1000;
 const spaPriceCache = new Map<string, { value: FlightPrice | null; cachedAt: number }>();
 
 function spaCacheKey(r: PriceRoute, currency: string, maxStops?: number | null): string {
-  const base = [
-    r.origin.toUpperCase(),
-    r.destination.toUpperCase(),
-    r.depart,
-    r.returnDate ?? "",
-    r.adults ?? 1,
-    (r.currency ?? currency).toUpperCase(),
-  ].join("|");
-  if (maxStops === 0) return `${base}|NS`;
-  if (maxStops === 1 || maxStops === 2) return `${base}|CAP${maxStops}`;
-  return base;
+  return clientRouteKey({ ...r, currency: r.currency ?? currency, maxStops });
 }
 
 function readSpaCache(key: string): FlightPrice | null | undefined {

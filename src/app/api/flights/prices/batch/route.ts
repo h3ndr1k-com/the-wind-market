@@ -22,6 +22,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCachedPricesBatch, setCachedPrice, type RouteKey } from "@/lib/flight-cache";
+import { cacheRouteKey, clientRouteKey } from "@/lib/route-key";
 import { getCurrentCached, TRAVELPAYOUTS_CONFIGURED } from "@/lib/travelpayouts";
 import { convertFlightPrice } from "@/lib/fx-rates";
 import { dealInfoFor } from "@/lib/flight-price-history";
@@ -78,34 +79,6 @@ const BodySchema = z.object({
   maxStops: z.coerce.number().int().min(0).max(2).optional(),
 });
 
-// Mirrors the client-side routeKey() in useFlightPricesBatch.ts so the
-// client can look up each result without re-deriving the mapping. Must stay
-// byte-for-byte identical (field order, separators, defaults, three stops
-// tiers: bare = uncapped, ":NS" = nonstop, ":CAP1"/":CAP2" = explicit cap).
-function clientRouteKey(
-  r: {
-    origin: string;
-    destination: string;
-    depart: string;
-    returnDate?: string;
-    adults?: number;
-    currency?: string;
-  },
-  maxStops?: number,
-): string {
-  const base = [
-    r.origin.toUpperCase(),
-    r.destination.toUpperCase(),
-    r.depart,
-    r.returnDate ?? "",
-    r.adults ?? 1,
-    (r.currency ?? "").toUpperCase(),
-  ].join(":");
-  if (maxStops === 0) return `${base}:NS`;
-  if (maxStops === 1 || maxStops === 2) return `${base}:CAP${maxStops}`;
-  return base;
-}
-
 export async function POST(request: NextRequest): Promise<NextResponse> {
   let body: unknown;
   try {
@@ -140,10 +113,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // TP fallback pass for L2 misses (uncapped-stops tier only — see header).
   const tpResults = new Map<string, FlightPrice>();
   if (maxStops == null && TRAVELPAYOUTS_CONFIGURED) {
-    const misses = routes.filter((r) => {
-      const key = [r.origin.toUpperCase(), r.destination.toUpperCase(), r.depart, r.returnDate ?? "OW"].join("|");
-      return !hits.get(key);
-    });
+    const misses = routes.filter((r) => !hits.get(cacheRouteKey(r)));
     for (let i = 0; i < misses.length; i += TP_FALLBACK_CONCURRENCY) {
       const chunk = misses.slice(i, i + TP_FALLBACK_CONCURRENCY);
       const results = await Promise.all(
@@ -163,8 +133,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
       for (const { r, price } of results) {
         if (!price) continue;
-        const key = [r.origin.toUpperCase(), r.destination.toUpperCase(), r.depart, r.returnDate ?? "OW"].join("|");
-        tpResults.set(key, price);
+        tpResults.set(cacheRouteKey(r), price);
       }
     }
   }
@@ -177,23 +146,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // without it, L2-cache-hit cards lost the median and mis-rendered the tier.
   const entries = await Promise.all(
     routes.map(async (r): Promise<[string, FlightPrice | null]> => {
-      const cacheKeySuffix =
-        maxStops === 0 ? "|NS" : maxStops === 1 || maxStops === 2 ? `|CAP${maxStops}` : "";
-      const cacheKey =
-        [
-          r.origin.toUpperCase(),
-          r.destination.toUpperCase(),
-          r.depart,
-          r.returnDate ?? "OW",
-        ].join("|") + cacheKeySuffix;
-      const bareKey = [
-        r.origin.toUpperCase(),
-        r.destination.toUpperCase(),
-        r.depart,
-        r.returnDate ?? "OW",
-      ].join("|");
-      const usd = hits.get(cacheKey) ?? (maxStops == null ? tpResults.get(bareKey) : undefined);
-      if (!usd) return [clientRouteKey(r, maxStops), null];
+      const usd =
+        hits.get(cacheRouteKey({ ...r, maxStops })) ??
+        (maxStops == null ? tpResults.get(cacheRouteKey(r)) : undefined);
+      if (!usd) return [clientRouteKey({ ...r, maxStops }), null];
       const deal = await dealInfoFor(r.origin, r.destination, parseFloat(usd.amount));
       const display = await convertFlightPrice(
         { ...usd, median90d: deal.median90d ?? undefined },
@@ -207,7 +163,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         isDeal: deal.isDeal,
         discountPct: deal.discountPct,
       };
-      return [clientRouteKey(r, maxStops), value];
+      return [clientRouteKey({ ...r, maxStops }), value];
     }),
   );
   const prices: Record<string, FlightPrice | null> = Object.fromEntries(entries);

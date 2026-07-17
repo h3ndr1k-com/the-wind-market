@@ -7,6 +7,7 @@ import { fetchAmadeusCheapestOffer } from "@/lib/amadeus";
 import { convertAmount, decimalPlacesFor } from "@/lib/fx-rates";
 import { logFlightPrice } from "@/lib/flight-price-history";
 import { cacheTtlMs } from "@/lib/flight-cache";
+import { l1RouteKey } from "@/lib/route-key";
 
 // --- Config ---
 const DUFFEL_BASE_URL = "https://api.duffel.com";
@@ -122,20 +123,6 @@ function releaseDuffelSlot(): void {
 
 // Monotonically increasing call counter for OBS-01 logging.
 let callCount = 0;
-
-// --- Cache key builder ---
-function buildCacheKey(
-  origin: string,
-  destination: string,
-  depart: string,
-  returnDate: string | undefined,
-  adults: number,
-  currency: string
-): string {
-  return [origin, destination, depart, returnDate ?? "OW", adults, currency]
-    .join("|")
-    .toUpperCase();
-}
 
 // Parses Duffel's ISO 8601 duration ("PT13H45M") to total minutes.
 // Returns undefined for missing/malformed input — callers leave the field unset
@@ -429,13 +416,17 @@ export async function fetchCheapestPrice(
     maxStops == null ? undefined : Math.max(0, Math.min(2, maxStops));
   // Three cache tiers, since null/0/1/2 now produce genuinely different
   // results: bare key = uncapped (the common "no preference" case), "|NS" =
-  // nonstop, "|CAP1"/"|CAP2" = explicit stops cap. Must stay byte-identical
-  // to flight-cache.ts's routeKey() and useFlightPricesBatch.ts's cache key.
-  const cacheKeySuffix =
-    effectiveCap === 0 ? "|NS" : effectiveCap != null ? `|CAP${effectiveCap}` : "";
-  const cacheKey =
-    buildCacheKey(origin, destination, depart, returnDate, adults, currency) +
-    cacheKeySuffix;
+  // nonstop, "|CAP1"/"|CAP2" = explicit stops cap. Suffix format is shared
+  // with every other key builder via lib/route-key.ts.
+  const cacheKey = l1RouteKey(
+    origin,
+    destination,
+    depart,
+    returnDate,
+    adults,
+    currency,
+    effectiveCap,
+  );
   const now = Date.now();
   let cached = FLIGHT_CACHE.get(cacheKey);
   if (
