@@ -95,6 +95,7 @@ const AIRPORTS: Airport[] = [
   { code: "SFO", city: "San Francisco", lat: 37.6213, lon: -122.3790 },
   { code: "ATL", city: "Atlanta", lat: 33.6407, lon: -84.4277 },
   { code: "DFW", city: "Dallas", lat: 32.8998, lon: -97.0403 },
+  { code: "YUL", city: "Montreal", lat: 45.4706, lon: -73.7408 },
   { code: "YYZ", city: "Toronto", lat: 43.6777, lon: -79.6248 },
   { code: "GRU", city: "Sao Paulo", lat: -23.4356, lon: -46.4731 },
   { code: "EZE", city: "Buenos Aires", lat: -34.8222, lon: -58.5358 },
@@ -132,4 +133,9 @@ export function findNearestAirport(lat: number, lon: number): Airport {
     }
   }
   return nearest;
+}
+
+export function findGeolocationAirportByCode(code: string): Airport | undefined {
+  const normalized = code.trim().toUpperCase();
+  return AIRPORTS.find((airport) => airport.code === normalized);
 }
