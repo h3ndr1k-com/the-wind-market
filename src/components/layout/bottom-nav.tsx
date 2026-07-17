@@ -30,6 +30,7 @@ export function BottomNav() {
           <Link
             key={tab.href}
             href={tab.href}
+            prefetch={false}
             className={`flex flex-col items-center justify-center min-w-[52px] min-h-[56px] px-1.5 py-1.5 rounded-xl transition-colors active:bg-primary/15 ${
               isActive
                 ? "bg-primary/10 text-primary"

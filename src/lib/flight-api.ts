@@ -72,10 +72,14 @@ function ttlFor(entry: CachedEntry, departDate: string): number {
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 // --- In-process Duffel concurrency semaphore ---
-// A cold /deals origin fans ~26 route misses into per-route lookups; each
-// route is 1-3 Duffel searches. Unbounded, that burst blows through Duffel's
-// ~120/min budget and everything 429s. Capping concurrent searches at 3
-// paces the burst so retry budgets survive. The slot is held across a
+// A cold /deals origin fans route misses into per-route lookups; each route
+// is 1-3 Duffel searches. Unbounded, that burst blows through Duffel's real
+// budget (~10-15 searches/min on the live token — measured; NOT the ~120/min
+// this was originally sized for) and everything 429s. Capping concurrent
+// searches at 3 paces the burst so retry budgets survive. The client also
+// wave-batches the cold /deals fan-out (COLD_PRICE_WAVE in DealsClient) so the
+// page never releases more routes at once than this budget can absorb. The
+// slot is held across a
 // search's 429 backoff on purpose — while Duffel throttles us, in-flight
 // pacing should slow down too. NOTE: this bounds per-instance only (module
 // state; each serverless instance gets its own cap) — fine at current scale.

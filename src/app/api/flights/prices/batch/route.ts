@@ -122,6 +122,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
       const value: FlightPrice = {
         ...display,
+        amountUsd: parseFloat(usd.amount),
         median90d: display.median90d ?? null,
         sampleCount: deal.sampleCount,
         isDeal: deal.isDeal,

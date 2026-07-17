@@ -4,6 +4,7 @@ import {
   prefilterByMonth, monthsInRange, rankSpotsByClimatology,
   calculateWindDealScore, flightValueStars,
   flexCandidateWindows, FLEX_MAX_WINDIEST_DAYS,
+  rankSpotsForWindow,
 } from "./scoring";
 import { HourlyWind, KiteSpot } from "@/types";
 
@@ -79,6 +80,28 @@ describe("groupForecastByDay (timezone contract)", () => {
       8: 10, 9: 10, 10: 10, 11: 10, 12: 10, 13: 10, 14: 10, 15: 10, 16: 10, 17: 10,
     }), "kite")[0];
     expect(strong.score).toBeGreaterThan(weak.score);
+  });
+});
+
+describe("rankSpotsForWindow (timezone contract)", () => {
+  // Callers (DealsClient, /api/wind summary) pass LOCAL-midnight Dates. The
+  // window clip must resolve those to the local calendar day — toISOString
+  // shifted them to the previous UTC day for every UTC+ timezone, silently
+  // excluding the trip's actual days from scoring. Run this file under
+  // TZ=Europe/Dublin or TZ=Pacific/Auckland to prove the regression; it
+  // passes trivially in UTC- zones either way.
+  it("includes the local calendar day the caller asked for", () => {
+    const s = spot("tz-spot", [7]);
+    const forecast = dayHours("2026-08-01", {
+      8: 20, 9: 20, 10: 22, 11: 22, 12: 24, 13: 24, 14: 22, 15: 20,
+    });
+    const forecasts = new Map([[s.id, forecast]]);
+    const start = new Date("2026-08-01T00:00:00");
+    const end = new Date("2026-08-01T00:00:00");
+    const [ranked] = rankSpotsForWindow([s], forecasts, start, end, null, 15, "kite");
+    expect(ranked.forecast.length).toBe(24);
+    expect(ranked.totalDays).toBe(1);
+    expect(ranked.avgWindSpeedKts).toBeGreaterThan(0);
   });
 });
 

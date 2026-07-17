@@ -14,8 +14,6 @@ import {
   rankDestinations,
   calculateWindValueScore,
   kiteableHoursPct,
-  DEAL_GAIN,
-  DEAL_DISCOUNT_CAP,
 } from "@/lib/scoring";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 import { getCachedPrice } from "@/lib/flight-cache";
@@ -24,6 +22,7 @@ import {
   isDeal as priceIsDeal,
   MIN_SAMPLES_FOR_DEAL,
 } from "@/lib/flight-price-history";
+import { rideableHoursPer100 } from "@/lib/deal-sort";
 
 export const dynamic = "force-dynamic";
 
@@ -71,6 +70,10 @@ interface DestinationRanked {
   isDeal: boolean;
   median90d: number | null;
   median90dSampleCount: number;
+  sortPriceAmount: number | null;
+  priceKind: "cached" | "estimate" | "unavailable";
+  valueHoursPer100: number | null;
+  rank: number;
 }
 
 function isoToday(): string {
@@ -164,6 +167,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       priceAmount != null
         ? priceIsDeal(priceAmount, median.median, median.sampleCount)
         : false;
+    const trustedEstimate =
+      median.median != null && median.sampleCount >= MIN_SAMPLES_FOR_DEAL
+        ? median.median
+        : null;
+    const sortPriceAmount = priceAmount ?? trustedEstimate;
     return {
       id: rd.destination.id,
       name: rd.best.spot.name,
@@ -183,52 +191,47 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       isDeal: dealFlag,
       median90d: median.median,
       median90dSampleCount: median.sampleCount,
+      sortPriceAmount,
+      priceKind: priceAmount != null ? "cached" : trustedEstimate != null ? "estimate" : "unavailable",
+      valueHoursPer100: rideableHoursPer100({
+        ridePct,
+        tripDays: Math.max(1, Math.round((toDate.getTime() - fromDate.getTime()) / 86_400_000)),
+        price: sortPriceAmount,
+      }),
+      rank: 0,
     };
   });
 
-  // Apply sort mode. wind-value re-sorts by windValueStars × a continuous
-  // deal multiplier (mirrors the /deals flex path): the further a route is
-  // below its 90-day typical price, the bigger the boost, capped so a freak
-  // outlier doesn't bury genuinely windy spots. The wire payload keeps the
-  // unboosted windValueStars; the DestinationCard recomputes its own
-  // deal-aware star client-side (calculateWindDealScore) for display. Gated
-  // on sample count so a
-  // 1–2-point median doesn't fabricate discounts. Boost is internal — the
-  // wire payload keeps the raw windValueStars so the client shows an honest
-  // rating.
-  const dealMultOf = (r: DestinationRanked): number => {
-    if (
-      r.flightPriceAmount == null ||
-      r.median90d == null ||
-      r.median90d <= 0 ||
-      r.median90dSampleCount < MIN_SAMPLES_FOR_DEAL
-    ) {
-      return 1;
-    }
-    const discount = Math.max(
-      0,
-      Math.min(DEAL_DISCOUNT_CAP, (r.median90d - r.flightPriceAmount) / r.median90d),
-    );
-    return 1 + DEAL_GAIN * discount;
-  };
+  // Apply the same literal metrics the client labels expose. A trusted route
+  // median is an estimate when no fresh cached quote exists; callers can
+  // distinguish it via priceKind and replace it with a live card quote.
   let sorted = enriched;
   if (q.sort === "wind-value") {
     sorted = [...enriched].sort((a, b) => {
-      const aBoosted = a.windValueStars * dealMultOf(a);
-      const bBoosted = b.windValueStars * dealMultOf(b);
-      if (aBoosted !== bBoosted) return bBoosted - aBoosted;
-      return b.kiteableDaysPct - a.kiteableDaysPct;
+      const av = a.valueHoursPer100 ?? Number.NEGATIVE_INFINITY;
+      const bv = b.valueHoursPer100 ?? Number.NEGATIVE_INFINITY;
+      if (av !== bv) return bv - av;
+      if (a.kiteableDaysPct !== b.kiteableDaysPct) return b.kiteableDaysPct - a.kiteableDaysPct;
+      const ap = a.sortPriceAmount ?? Number.POSITIVE_INFINITY;
+      const bp = b.sortPriceAmount ?? Number.POSITIVE_INFINITY;
+      if (ap !== bp) return ap - bp;
+      return a.name.localeCompare(b.name);
     });
   } else if (q.sort === "wind-only") {
     sorted = [...enriched].sort((a, b) => b.kiteableDaysPct - a.kiteableDaysPct);
   } else if (q.sort === "best-price") {
     sorted = [...enriched].sort((a, b) => {
-      const pa = a.flightPriceAmount ?? Number.POSITIVE_INFINITY;
-      const pb = b.flightPriceAmount ?? Number.POSITIVE_INFINITY;
-      if (pa === pb) return b.kiteableDaysPct - a.kiteableDaysPct;
+      const pa = a.sortPriceAmount ?? Number.POSITIVE_INFINITY;
+      const pb = b.sortPriceAmount ?? Number.POSITIVE_INFINITY;
+      if (pa === pb) {
+        if (a.kiteableDaysPct !== b.kiteableDaysPct) return b.kiteableDaysPct - a.kiteableDaysPct;
+        return a.name.localeCompare(b.name);
+      }
       return pa - pb;
     });
   }
+
+  sorted = sorted.map((row, index) => ({ ...row, rank: index + 1 }));
 
   const totalCount = sorted.length;
   const offset = (q.page - 1) * q.pageSize;

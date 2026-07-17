@@ -204,14 +204,16 @@ export function TrendingCard({ ranked, index, score, price, depart, returnDate, 
   // wind figure — a peak-gust across 14 days would dwarf a sensible avg and
   // mislead. Click into the spot detail page for current/peak gust by hour.
   const avgGustKts = useMemo(() => {
+    if (ranked.avgGustSpeedKts != null) return ranked.avgGustSpeedKts;
     if (!ranked.forecast?.length) return 0;
     const sum = ranked.forecast.reduce((s, h) => s + h.gustSpeedKts, 0);
     return sum / ranked.forecast.length;
-  }, [ranked.forecast]);
+  }, [ranked.avgGustSpeedKts, ranked.forecast]);
 
   return (
     <Link
       href={spotHref}
+      prefetch={false}
       className="spotlight-hover w-[280px] md:w-[320px] shrink-0 h-[440px] glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
     >
       <div className="relative h-40 w-full bg-surface-container-low">
@@ -392,7 +394,7 @@ export function TrendingSpots({
         r,
         stars: calculateWindValueScore({
           avgWindKts: r.avgWindSpeedKts,
-          rideableHoursPct: kiteableHoursPct(r.forecast, 12),
+          rideableHoursPct: r.rideableHoursPct ?? kiteableHoursPct(r.forecast, 12),
           kiteableDaysPct: r.kiteableDaysPct,
         }).stars,
       }))
@@ -427,7 +429,7 @@ export function TrendingSpots({
         ranked: r,
         score: calculateWindValueScore({
           avgWindKts: r.avgWindSpeedKts,
-          rideableHoursPct: kiteableHoursPct(r.forecast, 12),
+          rideableHoursPct: r.rideableHoursPct ?? kiteableHoursPct(r.forecast, 12),
           kiteableDaysPct: r.kiteableDaysPct,
         }).stars,
       }))

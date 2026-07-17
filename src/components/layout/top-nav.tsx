@@ -59,7 +59,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
   return (
     <>
     <nav className="fixed top-[var(--profile-banner-h,0px)] w-full z-[110] bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-4 sm:px-6 py-3 sm:py-4 transition-[top] duration-200">
-      <Link href="/" className="flex items-center gap-2 min-w-0">
+      <Link href="/" prefetch={false} className="flex items-center gap-2 min-w-0">
         <span className="hidden sm:inline-block shrink-0">
           <span className="material-symbols-outlined text-primary">waves</span>
         </span>
@@ -75,6 +75,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
       <div className="hidden md:flex items-center gap-8">
         <Link
           href="/"
+          prefetch={false}
           className={`font-medium transition-opacity hover:opacity-80 ${
             activeTab === "explore"
               ? "text-primary"
@@ -85,6 +86,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         </Link>
         <Link
           href="/favorites"
+          prefetch={false}
           className={`font-medium transition-opacity hover:opacity-80 ${
             activeTab === "favorites"
               ? "text-primary"
@@ -95,6 +97,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         </Link>
         <Link
           href="/community"
+          prefetch={false}
           className={`font-medium transition-opacity hover:opacity-80 ${
             activeTab === "community"
               ? "text-primary"
@@ -105,6 +108,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         </Link>
         <Link
           href="/blog"
+          prefetch={false}
           className={`font-medium transition-opacity hover:opacity-80 ${
             activeTab === "blog"
               ? "text-primary"
@@ -128,6 +132,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
         {/* Messages — desktop only; mobile reaches it via the bottom-nav tab */}
         <Link
           href="/messages"
+          prefetch={false}
           aria-label={unread > 0 ? `Messages — ${unread} unread` : "Messages"}
           className={`hidden md:inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full active:bg-surface-container-high transition-colors ${
             activeTab === "messages"
@@ -215,6 +220,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
               </label>
               <Link
                 href="/profile#alerts"
+                prefetch={false}
                 onClick={() => setAlertOpen(false)}
                 className="flex items-center justify-between gap-2 mt-2 pt-3 border-t border-outline-variant/15 text-[11px] font-bold uppercase tracking-widest text-primary hover:text-primary/80 transition-colors min-h-[44px]"
               >
@@ -234,6 +240,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
             users to /login → (middleware) → homepage. */}
         <Link
           href="/profile"
+          prefetch={false}
           className={`inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full transition-colors relative ${
             activeTab === "profile"
               ? "text-primary"

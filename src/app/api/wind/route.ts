@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSpotsByIds } from "@/lib/spots-db";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
+import { kiteableHoursPct, rankSpotsForWindow } from "@/lib/scoring";
+import type { SportMode } from "@/components/providers/sport-mode-provider";
 
 // Deliberately NOT using route-level `revalidate`: it would cache partial or
 // degraded payloads server-side for the full window regardless of the
@@ -22,6 +24,8 @@ const WindQuerySchema = z.object({
     .min(1)
     .transform((s) => s.split(",").map((id) => id.trim()).filter(Boolean))
     .pipe(z.array(z.string().min(1)).min(1).max(MAX_SPOT_IDS)),
+  summary: z.literal("1").optional(),
+  sport: z.enum(["kite", "wing", "windsurf"]).optional(),
 });
 
 export async function GET(request: Request) {
@@ -41,14 +45,79 @@ export async function GET(request: Request) {
     const spots = getSpotsByIds(parsed.data.spotIds);
     const forecasts = await fetchAllWindForecasts(spots);
 
+    // Shared degraded-payload accounting for both response shapes. Empty
+    // per-spot forecasts mean the fetch failed for that spot (upstream outage
+    // or throttle), not "no wind".
+    let populated = 0;
+    forecasts.forEach((hourly) => {
+      if (hourly.length > 0) populated += 1;
+    });
+    const allPopulated = populated === parsed.data.spotIds.length;
+
+    // Homepage Trending only needs ranking/card aggregates. Returning every
+    // hourly point for 40 spots transferred ~1.18 MB on mobile; this response
+    // is a few KB and keeps the same server-authoritative calculations.
+    if (parsed.data.summary === "1") {
+      // Same outage semantics as the full path below: never CDN-cache a dead
+      // or partially-dead payload for the full 30-minute window.
+      if (populated === 0) {
+        return NextResponse.json(
+          { error: "forecast_unavailable" },
+          { status: 503, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+      const start = new Date();
+      const end = new Date(start);
+      end.setDate(end.getDate() + 14);
+      const ranked = rankSpotsForWindow(
+        spots,
+        forecasts,
+        start,
+        end,
+        null,
+        15,
+        (parsed.data.sport ?? "kite") as SportMode,
+      );
+      const summaries = Object.fromEntries(
+        ranked.map((r) => {
+          const avgGustSpeedKts = r.forecast.length
+            ? r.forecast.reduce((sum, h) => sum + h.gustSpeedKts, 0) /
+              r.forecast.length
+            : 0;
+          return [
+            r.spot.id,
+            {
+              windScore: r.windScore,
+              avgWindSpeedKts: r.avgWindSpeedKts,
+              peakWindSpeedKts: r.peakWindSpeedKts,
+              dominantDirection: r.dominantDirection,
+              kiteableDays: r.kiteableDays ?? 0,
+              totalDays: r.totalDays ?? 0,
+              kiteableDaysPct: r.kiteableDaysPct ?? 0,
+              rideableHoursPct: kiteableHoursPct(r.forecast, 12),
+              avgGustSpeedKts,
+            },
+          ];
+        }),
+      );
+      return NextResponse.json(
+        { summaries },
+        {
+          headers: {
+            "Cache-Control": allPopulated
+              ? "public, max-age=1800, stale-while-revalidate=1800"
+              : "public, max-age=120",
+          },
+        },
+      );
+    }
+
     // Strip fields the homepage never consumes (temperatureC, precipitationMm).
     // The spot detail page fetches wind server-side via fetchAllWindForecasts —
     // it never hits this route, so trimming here is safe.
     // Saves ~35% of the JSON payload (removes 2 of 6 fields per hourly entry).
     const data: Record<string, unknown> = {};
-    let populated = 0;
     forecasts.forEach((hourly, spotId) => {
-      if (hourly.length > 0) populated += 1;
       data[spotId] = hourly.map(({ time, windSpeedKts, windDirectionDeg, gustSpeedKts }) => ({
         time,
         windSpeedKts,
@@ -68,7 +137,6 @@ export async function GET(request: Request) {
       );
     }
 
-    const allPopulated = populated === parsed.data.spotIds.length;
     return NextResponse.json({ forecasts: data }, {
       headers: {
         // Full result: browser-cache 30 min + 30 min SWR (wind updates ~hourly

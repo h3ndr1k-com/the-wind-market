@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { KiteSpot, RankedSpot } from "@/types";
-import { rankSpotsForWindow, rankSpotsByClimatology } from "@/lib/scoring";
+import { rankSpotsByClimatology } from "@/lib/scoring";
 import {
   trendingEntriesToRankedSpots,
   type TrendingEntry,
 } from "@/lib/trending-snapshot";
 import { findNearestAirport, ymdLocal } from "@/lib/utils";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import { useWindData } from "@/hooks/useWindData";
+import { useWindSummaries } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { TopNav } from "@/components/layout/top-nav";
@@ -38,6 +38,32 @@ const ClimatologyExplorer = dynamic(
   { ssr: false, loading: () => null },
 );
 
+function LazyClimatologyExplorer({ spots }: { spots: KiteSpot[] }) {
+  const markerRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const marker = markerRef.current;
+    if (!marker || visible) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setVisible(true);
+        observer.disconnect();
+      },
+      { rootMargin: "200px 0px" },
+    );
+    observer.observe(marker);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  return (
+    <div ref={markerRef} className={visible ? undefined : "min-h-48"}>
+      {visible ? <ClimatologyExplorer spots={spots} /> : null}
+    </div>
+  );
+}
+
 interface HomeClientProps {
   spots: KiteSpot[];
   // Weekly precomputed Trending cards for the server's current month. Seeds the
@@ -62,6 +88,40 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
   const searchParams = useSearchParams();
   const departStr = searchParams.get("depart") ?? null;
   const returnStr = searchParams.get("return") ?? null;
+  const [liveWindEnabled, setLiveWindEnabled] = useState(false);
+
+  // The weekly snapshot already paints real Trending cards in the server HTML.
+  // On mobile, wait until the load event and an idle window before downloading
+  // and parsing ~1 MB of live hourly forecasts. Desktop keeps the eager path.
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 768px)").matches) {
+      setLiveWindEnabled(true);
+      return;
+    }
+    type IdleWindow = Window & {
+      requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    const w = window as IdleWindow;
+    let idleHandle: number | undefined;
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      if (w.requestIdleCallback) {
+        idleHandle = w.requestIdleCallback(() => setLiveWindEnabled(true), {
+          timeout: 4000,
+        });
+      } else {
+        timeoutHandle = setTimeout(() => setLiveWindEnabled(true), 1500);
+      }
+    };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    return () => {
+      window.removeEventListener("load", schedule);
+      if (idleHandle != null) w.cancelIdleCallback?.(idleHandle);
+      if (timeoutHandle != null) clearTimeout(timeoutHandle);
+    };
+  }, []);
 
   // Geo-fallback origin: when the user hasn't set a departure airport, guess
   // the nearest one from browser geolocation (already read for ranking) so
@@ -118,7 +178,10 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
     [climatologyRanked],
   );
 
-  const { forecasts, error } = useWindData(topIds);
+  const { summaries, error } = useWindSummaries(
+    liveWindEnabled ? topIds : [],
+    sportMode,
+  );
 
   // Phase-1 seed from the weekly precomputed snapshot. Deterministic (no
   // Date/random/geo) so it's byte-identical to the SSR fallback's seeded row —
@@ -149,14 +212,35 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
   //   Phase 2 (live): once /api/wind resolves, rankSpotsForWindow replaces the
   //     seed with real kiteableDaysPct / forecast data in place.
   const rankedSpots = useMemo<RankedSpot[]>(() => {
-    if (!forecasts) return seededSpots;
-    // Phase 2 — live forecast. kiteableDaysPct + real wind scores.
+    if (!summaries) return seededSpots;
+    // Phase 2 — compact server-computed live summaries. The homepage no
+    // longer downloads every hourly point just to reconstruct these fields.
     const top = climatologyRanked.slice(0, TOP_N_LIVE);
-    const now = new Date();
-    const end = new Date(now);
-    end.setDate(end.getDate() + 14);
-    return rankSpotsForWindow(top, forecasts, now, end, location, 15, sportMode);
-  }, [climatologyRanked, forecasts, location, sportMode, seededSpots]);
+    const seededById = new Map(seededSpots.map((r) => [r.spot.id, r]));
+    return top.map((spot) => {
+      const live = summaries.get(spot.id);
+      if (!live) {
+        return seededById.get(spot.id) ?? {
+          spot,
+          windScore: 0,
+          proximityScore: 0,
+          compositeScore: 0,
+          avgWindSpeedKts: 0,
+          peakWindSpeedKts: 0,
+          dominantDirection: 0,
+          forecast: [],
+        };
+      }
+      return {
+        spot,
+        ...live,
+        proximityScore: 0,
+        compositeScore: live.windScore,
+        forecast: [],
+        minWindKts: 15,
+      };
+    });
+  }, [climatologyRanked, summaries, seededSpots]);
 
   // Pass the whole live-ranked pool through; TrendingSpots owns the wind
   // floor, clustering, and the 10-card cap. Re-slicing to 20 here would
@@ -167,7 +251,7 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
   // seed to render. With a seed present the row paints its cards immediately
   // (matching the SSR HTML) and live wind refines them in place; no progress
   // bar, no full-row block. TrendingSpots handles its own per-card price wait.
-  const trendingLoading = !forecasts && trendingSpots.length === 0;
+  const trendingLoading = !summaries && trendingSpots.length === 0;
 
   return (
     <PriceRegistryProvider>
@@ -175,7 +259,7 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
           atmospheric background across the whole homepage as the user
           scrolls. Sized to viewport (not page content) to keep the canvas
           render cost bounded. */}
-      <div className="fixed inset-0 z-0 pointer-events-none">
+      <div className="fixed inset-0 z-0 pointer-events-none bg-[radial-gradient(circle_at_80%_10%,rgba(0,64,221,0.2),transparent_42%),linear-gradient(145deg,#02040a,#071226_55%,#02040a)]">
         <SilkBackground className="absolute inset-0 w-full h-full pointer-events-none opacity-40" />
       </div>
 
@@ -200,7 +284,7 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
           depart={effectiveDepart}
           returnDate={effectiveReturn}
         />
-        <ClimatologyExplorer spots={spots} />
+        <LazyClimatologyExplorer spots={spots} />
 
         {activeBanner && <AdBannerStrip banner={activeBanner} />}
       </main>

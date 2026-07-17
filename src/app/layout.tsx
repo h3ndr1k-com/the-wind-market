@@ -180,12 +180,17 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased text-on-surface selection:bg-primary/30`}
       >
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         <AuthHashRedirect />
         <ThemeProvider>
           <SportModeProvider>
             <ProfileProvider>
               <DeferredSpotlightCursor />
-              <RequireProfile>{children}</RequireProfile>
+              <div id="main-content" tabIndex={-1}>
+                <RequireProfile>{children}</RequireProfile>
+              </div>
               <DeferredWindTipPanel />
             </ProfileProvider>
           </SportModeProvider>

@@ -342,6 +342,7 @@ export function useFlightPricesBatch(
           price = {
             amount: String(json.amount),
             currency: json.currency,
+            amountUsd: typeof json.amountUsd === "number" ? json.amountUsd : undefined,
             isRoundTrip: !!r.returnDate,
             deepLinkUrl: json.deepLinkUrl ?? "",
             flightOfferId: json.flightOfferId ?? "",
