@@ -11,13 +11,16 @@ import {
   kiteableHoursPct,
   findSpotsBestMonths,
   enumerateMonthOptionsForSpot,
-  flexCandidateWindows,
   windScoreForWindow,
   isPlausibleKiteableHours,
   MIN_CLIMATOLOGY_HOURS_PER_DAY,
   DISTANCE_DECAY_KM,
   type SpotBestMonth,
 } from "@/lib/scoring";
+import {
+  windowsByDestination,
+  type DestCandidateWindow,
+} from "@/lib/candidate-windows";
 import { getOriginRef, originRefFromCoords } from "@/lib/origin-coords";
 import { regionForCountry } from "@/lib/regions";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
@@ -681,45 +684,15 @@ function DealsClientInner({ spots }: DealsClientProps) {
 
   // Per-destination CANDIDATE trip windows for the cluster's top spot: ≤3
   // weekly (Saturday) windows spread across the destination's peak month, via
-  // the shared flexCandidateWindows helper. SAME helper the warm-prices cron
-  // uses (see warm-windows.ts) so priced-set === warm-set → every card is a
-  // warm-cache hit on load, not a live Duffel fan-out. Weekly step gives real
-  // price spread (3 consecutive days barely differ) and aligns with the cron's
-  // Saturday anchor. No global month filter ("any") → this destination's
-  // recommended peak month only.
+  // the shared windowsByDestination derivation (lib/candidate-windows.ts).
+  // SAME function the warm-prices cron uses (see warm-windows.ts) so
+  // priced-set === warm-set → every card is a warm-cache hit on load, not a
+  // live Duffel fan-out. Weekly step gives real price spread (3 consecutive
+  // days barely differ) and aligns with the cron's Saturday anchor. No global
+  // month filter ("any") → this destination's recommended peak month only.
   const saturdayWindowsByDestination = useMemo(() => {
-    const m = new Map<
-      string,
-      Array<{ depart: string; returnDate: string; hoursPerDay: number }>
-    >();
-    if (!flexSpotMonths) return m;
-    for (const entry of flexSpotMonths) {
-      const destId = entry.spot.destinationId ?? entry.spot.id;
-      if (m.has(destId)) continue;
-      const monthFilter = allowedMonthIdxs ?? new Set([entry.monthIdx]);
-      const days = flexCandidateWindows(entry.spot, monthFilter, flexTripLen);
-      const windows = days.map((w) => ({
-        depart: w.departISO,
-        returnDate: w.returnISO,
-        hoursPerDay: w.hoursPerDay,
-      }));
-      // Last-ditch: spot yielded no bookable in-season day (missing
-      // climatology). Keep it on its peak-month entry so the card still
-      // renders a date rather than vanishing.
-      m.set(
-        destId,
-        windows.length > 0
-          ? windows
-          : [
-              {
-                depart: entry.departISO,
-                returnDate: entry.returnISO,
-                hoursPerDay: entry.hoursPerDay,
-              },
-            ],
-      );
-    }
-    return m;
+    if (!flexSpotMonths) return new Map<string, DestCandidateWindow[]>();
+    return windowsByDestination(flexSpotMonths, flexTripLen, allowedMonthIdxs);
   }, [flexSpotMonths, flexTripLen, allowedMonthIdxs]);
 
   // Month-flex TP windows: destinationId → the ≤3 cheapest REAL trip dates in
