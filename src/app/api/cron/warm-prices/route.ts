@@ -24,8 +24,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { fetchCheapestPrice } from "@/lib/flight-api";
 import { setCachedPrice, type RouteKey } from "@/lib/flight-cache";
 import { createServiceClient } from "@/lib/supabase/server";
+import { priceRoutes } from "@/lib/pricing";
 import {
   buildWarmPlan,
+  homepageWarmTargets,
   planKey,
   type RoutePlan,
 } from "@/lib/warm-prices-plan";
@@ -46,6 +48,23 @@ const TIME_BUDGET_MS = 45_000;
 // Two lookups in flight at a time. Duffel lookups take 5-15s each; serial
 // execution only got through ~15-20 routes before the 60s kill.
 const WARM_CONCURRENCY = 2;
+// Sub-budget for the homepage Trending warm (deal engine → flight_prices),
+// spent before the /deals worker pool. One priceRoutes call per origin; origins
+// past the budget are reached on a later run (their already-warm peers turn
+// into ~free cache hits under the 7-day freshness window, so the cursor
+// self-rotates without stored state). Leaves the rest of TIME_BUDGET_MS for
+// /deals.
+const HOMEPAGE_WARM_BUDGET_MS = 20_000;
+// Hard cap on a single origin's batch. Duffel's HTTP abort is 130s (far past
+// the 60s route limit), so a stalled leg must not pin the whole cron — and an
+// origin full of persistent misses (routes with no inventory, re-priced every
+// run since flight_prices doesn't negative-cache) can't starve later origins.
+// priceRoutes writes each resolved fare via setCurrentPrice as it lands, so
+// anything that finished before the cap still persisted.
+const HOMEPAGE_PER_ORIGIN_MS = 10_000;
+// priceRoutes re-uses a flight_prices row this fresh instead of re-pricing —
+// matches the Trending row's cacheDays:7, so steady-state runs are cache-cheap.
+const HOMEPAGE_FRESH_MS = 7 * 24 * 60 * 60 * 1000;
 // Phase 03.6 HIST-05: expand warm coverage from top-30 destinations to all
 // destinations × all beta-signup origins. Cap per-run at WARM_CACHE_ROUTE_CAP
 // (default 500). When the cap binds, rotate by least-recently-warmed so
@@ -188,10 +207,52 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   const baseHardCap = expanded ? WARM_CACHE_ROUTE_CAP : HARD_ROUTE_CAP;
   const effectiveLimit = userLimit ? Math.min(userLimit, baseHardCap) : baseHardCap;
 
+  const today = new Date();
   const origins = await resolveOrigins();
+
+  // --- Homepage Trending warm (deal engine → flight_prices) ---
+  // The Trending row reads the flight_prices table via /api/flights/deal-prices,
+  // NOT the flight_price_cache table the /deals worker pool below writes. Warm
+  // the exact top-10 snapshot airports × each origin for the pinned window so
+  // the homepage loads from cache. priceRoutes writes flight_prices as it
+  // resolves (cache → Travelpayouts → Duffel); the 7-day freshness makes repeat
+  // runs cache-cheap and lets the origin cursor self-rotate. Skipped in
+  // ?expanded=1 backfill mode (that run is a /deals-only sweep).
+  const homepage = homepageWarmTargets(today);
+  let homepageWritten = 0;
+  let homepageAttempted = 0;
+  let homepageOrigins = 0;
+  if (!expanded) {
+    for (const origin of origins) {
+      if (Date.now() - startedAt > HOMEPAGE_WARM_BUDGET_MS) break;
+      const dests = homepage.airports.filter((a) => a !== origin);
+      if (dests.length === 0) continue;
+      homepageOrigins += 1;
+      homepageAttempted += dests.length;
+      try {
+        // Race the batch against a per-origin cap: a stalled Duffel leg can't
+        // exceed the run's time budget, and already-resolved fares persisted
+        // via setCurrentPrice regardless of whether the race times out.
+        const priced = await Promise.race([
+          priceRoutes(origin, dests, homepage.depart, homepage.returnDate, {
+            currentPriceMaxAgeMs: HOMEPAGE_FRESH_MS,
+          }),
+          new Promise<null>((r) => setTimeout(() => r(null), HOMEPAGE_PER_ORIGIN_MS)),
+        ]);
+        if (priced) {
+          for (const p of priced.values()) if (!p.priceUnavailable) homepageWritten += 1;
+        }
+      } catch (err) {
+        console.warn(
+          `[warm-prices] homepage_warm_failed origin=${origin} msg=${err instanceof Error ? err.message : "unknown"}`,
+        );
+      }
+    }
+  }
+
   const { plan: inHorizon, skippedHorizon } = buildWarmPlan(
     origins,
-    new Date(),
+    today,
     expanded,
   );
 
@@ -258,11 +319,15 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   const remaining = fullPlan.length - attempted;
 
   console.log(
-    `[warm-prices] done planned=${plan.length} attempted=${attempted} written=${written} failed=${failed} skippedForTime=${skippedForTime} remaining=${remaining} ms=${Date.now() - startedAt}`,
+    `[warm-prices] done planned=${plan.length} attempted=${attempted} written=${written} failed=${failed} skippedForTime=${skippedForTime} remaining=${remaining} homepage=${homepageWritten}/${homepageAttempted} across ${homepageOrigins} origins ms=${Date.now() - startedAt}`,
   );
 
   return NextResponse.json({
-    planned: plan.length, // this run's capped plan
+    // Homepage Trending warm (deal engine → flight_prices).
+    homepageOrigins, // origins warmed this run before the sub-budget hit
+    homepageAttempted, // (origin, dest) pairs priced
+    homepageWritten, // real prices written to flight_prices
+    planned: plan.length, // this run's capped /deals plan
     plannedTotal: fullPlan.length, // full in-horizon candidate pool
     attempted, // lookups actually launched before the time budget hit
     written, // L2 rows upserted

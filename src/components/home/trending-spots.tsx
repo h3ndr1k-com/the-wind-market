@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { useMinDuration } from "@/hooks/useMinDuration";
+import { TRENDING_COUNT } from "@/lib/trending-window";
 import Link from "next/link";
 import Image from "next/image";
 import { RankedSpot, FlightPrice } from "@/types";
@@ -27,26 +28,6 @@ interface TrendingSpotsProps {
   depart?: string | null;
   returnDate?: string | null;
 }
-
-// Only spots at or above this sustained wind threshold are eligible for the
-// trending row — matches how most kite surfers think about "worth traveling
-// for." Adjust in lockstep with SPORT_CONFIG thresholds if that file changes.
-const MIN_TRENDING_WIND_KTS = 15;
-// Trending = genuinely strong wind only. A spot whose live wind has gone quiet
-// (e.g. a 1.8★ fortnight) isn't "trending", so it drops off the row entirely
-// rather than trailing the best spots. MIN_TRENDING_COUNT keeps the row from
-// emptying on a globally calm day — we'd rather show a few merely-good spots
-// than an empty rail.
-const MIN_TRENDING_STARS = 3.5;
-// The row shows the top 10 windiest spots worldwide right now. 15+ kt / 3.5★
-// spots lead; on a globally calmer day the row backfills to 10 with the
-// next-windiest rather than showing a short 4-5 card rail.
-const MIN_TRENDING_COUNT = 10;
-// Cards rendered (and priced) up front. Scrolling toward the end of the row
-// reveals the next page — keeps first paint light and cuts the initial
-// flight-price fan-out to the cards the user can actually see.
-const INITIAL_VISIBLE = 10;
-const PAGE_SIZE = 5;
 
 // Onshore/offshore depends on which way the BEACH FACES, not on absolute
 // compass direction. SPOT_DIRECTIONS holds the shoreNormalDeg + usable arc
@@ -281,37 +262,23 @@ export function TrendingCard({ ranked, index, score, price, depart, returnDate, 
           </div>
         </div>
 
-        {/* Every card carries a price path. Real Duffel price → chip. Still
-            pricing (origin known, route in flight) → loading chip. Otherwise
-            (no inventory, or no origin) → Skyscanner CTA so the card is never a
-            dead end. The CTA is a button, not an <a>, because the whole card is
-            already a <Link> and nested anchors are invalid — same window.open
-            pattern as destination-card. */}
+        {/* Two states only. With an origin, a card only reaches render once it
+            has a REAL flight price (TrendingSpots filters out unpriced/estimate-
+            only cards and holds the whole row behind a loader until prices
+            settle) → price chip, plus a "usually {baseline}" note when it's a
+            deal. With no origin (and no geo fallback) there's nothing to price →
+            Skyscanner CTA so the card is never a dead end. The CTA is a button,
+            not an <a>, because the whole card is already a <Link>. */}
         <div className="mb-3 flex items-center gap-2 flex-wrap">
-          {price && (price.currentValue != null || price.baselineValue != null) ? (
+          {pricingEnabled && price?.currentValue != null ? (
             <>
               <FlightPriceChip
                 status="price"
-                price={chipPrice({
-                  ...price,
-                  currentValue: price.currentValue ?? price.baselineValue,
-                })}
+                price={chipPrice(price)}
                 size="sm"
                 noLink
               />
-              {price.currentValue == null ? (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    window.open(skyscannerHref, "_blank", "noopener,noreferrer");
-                  }}
-                  className="text-[10px] font-medium text-primary hover:underline"
-                >
-                  estimated · check Skyscanner
-                </button>
-              ) : price.isDeal && price.baselineValue != null && (
+              {price.isDeal && price.baselineValue != null && (
                 <span className="text-[10px] text-on-surface-variant">
                   usually{" "}
                   <span className="line-through">
@@ -320,8 +287,6 @@ export function TrendingCard({ ranked, index, score, price, depart, returnDate, 
                 </span>
               )}
             </>
-          ) : pricingEnabled && price === undefined ? (
-            <FlightPriceChip status="loading" size="sm" />
           ) : (
             <button
               type="button"
@@ -380,51 +345,13 @@ export function TrendingSpots({
   const originIsGuess = !origin && !!geoOrigin;
   const pricingEnabled = !!priceOrigin && !!depart;
 
-  // Candidate set: 15+ kt with a non-zero wind-quality score. Price-independent
-  // so the set stays stable while prices stream in — only the order + stars
-  // below react to price.
-  const eligible = useMemo(() => {
-    // Pure wind-quality stars (price-independent — same as the row below). A
-    // spot can hit 15+ kts but still score low from bad direction or few
-    // kiteable hours, so we rank by the score, not raw speed. NOTE: no 15-kt
-    // prefilter here — scored holds every spot with a non-zero score so the
-    // backfill below can reach past the strong tier to fill the row.
-    const scored = spots
-      .map((r) => ({
-        r,
-        stars: calculateWindValueScore({
-          avgWindKts: r.avgWindSpeedKts,
-          rideableHoursPct: r.rideableHoursPct ?? kiteableHoursPct(r.forecast, 12),
-          kiteableDaysPct: r.kiteableDaysPct,
-        }).stars,
-      }))
-      .filter((x) => x.stars > 0)
-      .sort((a, b) => b.stars - a.stars);
-    // Lead with genuinely strong wind (15+ kt AND 3.5★+). When fewer than
-    // MIN_TRENDING_COUNT clear that bar — a globally calm day — backfill from
-    // the next-windiest by score so the row still shows a full 10 rather than
-    // a stubby 4-5 card rail. The strong spots always sort first (higher
-    // stars), so backfill only ever appends behind them.
-    const strong = scored.filter(
-      (x) => x.stars >= MIN_TRENDING_STARS && x.r.avgWindSpeedKts >= MIN_TRENDING_WIND_KTS,
-    );
-    // When enough spots clear the strong bar, show only those (weak spots stay
-    // off the row). Otherwise return the FULL scored list — not a 10-cap — so
-    // destination clustering below still leaves ≥ INITIAL_VISIBLE cards after
-    // sibling spots (e.g. Aruba's Boca Grandi + Fishermen's Bay) collapse. The
-    // 10-card cap is applied post-cluster via visibleCount, not here.
-    const kept = strong.length >= MIN_TRENDING_COUNT ? strong : scored;
-    return kept.map((x) => x.r);
-  }, [spots]);
-
-  // Wind-only ordering + destination clustering. PURE wind quality drives
-  // both the star and the sort (matches the spot page; cards never reshuffle
-  // as prices stream in). Collapses to one card per destination cluster
-  // (destinationId — the same grouping /deals uses, e.g. Aruba's Fisherman's
-  // Hut + Boca Grandi): best-scoring spot is the headline, the rest ride
-  // along as `siblings`.
+  // Score the FIXED set (the top-10 snapshot clusters, already ≥3.5★ at build
+  // time) for the star badge + sort — no wind-threshold filter, no backfill.
+  // The row shows exactly these, ordered by current wind value. Clustering is
+  // defensive: the set is already one-per-destination, so siblings are normally
+  // empty. Capped at TRENDING_COUNT.
   const clustered = useMemo(() => {
-    const scored = eligible
+    const scored = spots
       .map((r) => ({
         ranked: r,
         score: calculateWindValueScore({
@@ -447,41 +374,29 @@ export function TrendingSpots({
         out[at].siblings.push(e.ranked.spot.name);
       }
     }
-    return out;
-  }, [eligible]);
+    return out.slice(0, TRENDING_COUNT);
+  }, [spots]);
 
-  // Paged reveal: 10 cards up front, +5 only when the user clicks the right
-  // arrow. Prices are only requested for revealed cards.
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
-
-  // New spot set (sport toggle, seed→live swap) restarts pagination — carrying
-  // a scrolled-up count over would price a fresh 15-route batch in one shot.
-  // Set-state-during-render is React's documented "adjust state when props
-  // change" pattern; it re-renders before children paint.
-  const clusterIdsKey = clustered
-    .map((e) => e.ranked.spot.destinationId ?? e.ranked.spot.id)
-    .join(",");
-  const [prevClusterIdsKey, setPrevClusterIdsKey] = useState(clusterIdsKey);
-  if (prevClusterIdsKey !== clusterIdsKey) {
-    setPrevClusterIdsKey(clusterIdsKey);
-    setVisibleCount(INITIAL_VISIBLE);
-  }
-
-  const visible = useMemo(
-    () => clustered.slice(0, visibleCount),
-    [clustered, visibleCount],
-  );
-
-  // Price the VISIBLE cards via the deal engine (cache → Travelpayouts →
-  // Duffel getLiveOffer). Stable across navigation (SPA cache + flight_prices
-  // L2) and free of the split-one-way inflation the old per-route Duffel path
-  // produced. Revealing more cards extends `dests`; useDealPrices dedupes
-  // already-resolved and in-flight routes, so only the new ones fetch.
+  // Price ALL cards up front (≤10) via the deal engine (cache → Travelpayouts →
+  // Duffel). These are the exact routes the nightly warm cron pre-prices for
+  // the pinned window (trending-window.ts), so the batch is a single fast cache
+  // read on the common path. dests deduped by nearestAirport; a card whose
+  // airport IS the origin is excluded (you can't fly to your own city — it
+  // never prices, so it drops out below). No origin → no calls.
   const dests = useMemo(
-    () => (pricingEnabled ? [...new Set(visible.map((e) => e.ranked.spot.nearestAirport))] : []),
-    [visible, pricingEnabled],
+    () =>
+      pricingEnabled
+        ? [
+            ...new Set(
+              clustered
+                .map((e) => e.ranked.spot.nearestAirport.toUpperCase())
+                .filter((iata) => iata !== priceOrigin?.toUpperCase()),
+            ),
+          ]
+        : [],
+    [clustered, pricingEnabled, priceOrigin],
   );
-  const { prices } = useDealPrices({
+  const { prices, settled: pricesSettled } = useDealPrices({
     origin: pricingEnabled ? priceOrigin : null,
     dests,
     depart: depart ?? null,
@@ -489,36 +404,36 @@ export function TrendingSpots({
     cacheDays: 7,
   });
 
-  // Merge streamed prices into the visible slice.
+  // Merge prices, then DROP any card without a real live price. Estimate-only
+  // (currentValue null, baseline set) and unavailable routes are excluded — the
+  // row shows only cards with a bookable number. When pricing is disabled (no
+  // origin AND no geo) we keep all cards for the origin-less Skyscanner CTA.
   const ranked = useMemo(() => {
-    return visible.map((e) => ({
+    const withPrice = clustered.map((e) => ({
       ...e,
       price: pricingEnabled
         ? prices.get(e.ranked.spot.nearestAirport.toUpperCase())
         : undefined,
     }));
-  }, [visible, prices, pricingEnabled]);
+    if (!pricingEnabled) return withPrice;
+    return withPrice.filter((e) => e.price?.currentValue != null);
+  }, [clustered, prices, pricingEnabled]);
 
-  // Render the row as soon as live wind is in — NEVER block on flight prices.
-  // Prices stream into each card's chip (loading → price → hidden) so the row
-  // isn't held hostage to the slowest of ~20 cold Duffel calls (the old 30s
-  // hang). The pure-wind sort above is price-independent, so cards don't
-  // reshuffle as prices arrive.
-  //
-  // The loader is for the TRUE cold start only — no cards to show yet. When the
-  // row is seeded from the precomputed snapshot (SSR), `ranked` is already
-  // populated on first paint, so we skip the progress bar entirely and refine
-  // the seeded cards in place once live wind/prices land.
-  const minHeldLoading = useMinDuration(loading, 400);
-  const holdForData = minHeldLoading && ranked.length === 0;
-
-  const hasMore = visibleCount < clustered.length;
+  // Reveal-gate: hold the WHOLE row behind ONE loader until (a) live wind is in
+  // on a true cold start, and (b) the price batch has SETTLED for the current
+  // origin/dates — then reveal at once, no per-card pop-in, no stale-origin
+  // flash. `settled` (not a loading flag) is the signal: it's false on the
+  // first render and across an origin change until the new batch resolves, and
+  // the hook's deadline guarantees it eventually flips true so the row can't
+  // hang if a cold route stalls. With the snapshot seed, wind is already in, so
+  // this is really "wait for the warm-cache price batch" — one fast read on the
+  // common path.
+  const holdForWind = useMinDuration(loading, 400) && clustered.length === 0;
+  const holdForPrices = pricingEnabled && dests.length > 0 && !pricesSettled;
+  const holdForData = holdForWind || holdForPrices;
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
-      if (direction === "right" && hasMore) {
-        setVisibleCount((count) => Math.min(count + PAGE_SIZE, clustered.length));
-      }
       const { scrollLeft } = scrollContainerRef.current;
       // Roughly the width of one card (320px) + gap (24px)
       const scrollAmount = 344;
@@ -557,7 +472,7 @@ export function TrendingSpots({
           </button>
           <button
             onClick={() => scroll("right")}
-            aria-label={hasMore ? "Show more trending spots" : "Scroll trending spots right"}
+            aria-label="Scroll trending spots right"
             className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors"
           >
             <span className="material-symbols-outlined">chevron_right</span>
@@ -570,16 +485,22 @@ export function TrendingSpots({
         className="flex items-start overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4 min-h-[340px]"
       >
         {holdForData ? (
-          // Live loader while wind + prices resolve. The row then appears once,
-          // already sorted by value — no reshuffle. The wrapper spans the full
-          // width and holds min-h-[340px] so the loader centers and the page
-          // below doesn't jump when cards swap in.
+          // One loader for the whole row until prices settle. The row then
+          // appears once, fully priced — no per-card pop-in. min-h-[340px]
+          // holds the height so the page below doesn't jump on reveal.
           <div className="w-full min-h-[340px] flex items-center justify-center px-6">
-            <ProgressBar value={0.6} label="Finding live wind…" />
+            <ProgressBar
+              value={0.6}
+              label={holdForPrices ? "Finding live prices…" : "Finding live wind…"}
+            />
+          </div>
+        ) : clustered.length === 0 ? (
+          <div className="text-sm text-on-surface-variant px-2">
+            No trending spots right now. Check back in a few hours.
           </div>
         ) : ranked.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
-            No spots at 15+ kts right now. Check back in a few hours.
+            No live flight prices for these spots right now. Check back soon.
           </div>
         ) : (
           ranked.map(({ ranked: r, price, score, siblings }, i) => (

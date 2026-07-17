@@ -12,13 +12,11 @@
 // keys whenever server tz ≠ UTC, and contradicted the repo-wide ymdLocal
 // convention adopted after a documented day-drift bug.
 
-import { KITE_SPOTS } from "@/lib/spots-data";
-import { rankSpotsByClimatology } from "@/lib/scoring";
 import { routeKey } from "@/lib/flight-cache";
 import { buildDestinations, representativeAirport } from "@/lib/destinations";
 import { dealsFirstPaintWindows } from "@/lib/warm-windows";
 import { ymdLocal } from "@/lib/utils";
-import type { KiteSpot } from "@/types";
+import { trendingEntries, trendingTripWindow } from "@/lib/trending-window";
 
 export interface RoutePlan {
   origin: string;
@@ -28,9 +26,6 @@ export interface RoutePlan {
 }
 
 const TOP_SPOTS_PER_MONTH = 30;
-// Matches HomeClient's TOP_N_LIVE — the homepage prices exactly this many
-// climatology-ranked spots.
-const TOP_HOMEPAGE_SPOTS = 20;
 // Match the horizon cap in flight-api.ts — don't burn Duffel quota on dates
 // past airline inventory loading.
 const MAX_ADVANCE_DAYS = 180;
@@ -64,41 +59,34 @@ function buildDealsPlan(origins: string[], topN: number): RoutePlan[] {
   return plan;
 }
 
-// The homepage (HomeClient) prices its top-20 climatology spots for the DEPART
-// month (today+30) over the X window only. Warm exactly those, across every
-// origin, FIRST — so when the route cap binds it's the homepage routes that
-// claim the budget and all origins' homepages hit warm cache, instead of the
-// first ~3 origins eating the cap on broader /deals routes.
-function resolveHomepageDestinations(today: Date): KiteSpot[] {
-  const departMonth = new Date(ymdPlusDays(today, 30) + "T12:00:00").getMonth() + 1;
-  const ranked = rankSpotsByClimatology(KITE_SPOTS, departMonth, "kite").slice(
-    0,
-    TOP_HOMEPAGE_SPOTS,
-  );
+// The homepage Trending row's exact destination airports — the top-10 snapshot
+// clusters for the current month (trending-window.ts), the SAME source the row
+// displays. Deduped by nearestAirport IATA.
+function resolveHomepageDestinations(today: Date): string[] {
   const seen = new Set<string>();
-  const out: KiteSpot[] = [];
-  for (const spot of ranked) {
-    const iata = spot.nearestAirport?.toUpperCase().trim();
+  const out: string[] = [];
+  for (const e of trendingEntries(today)) {
+    const iata = e.nearestAirport?.toUpperCase().trim();
     if (!iata || seen.has(iata)) continue;
     seen.add(iata);
-    out.push(spot);
+    out.push(iata);
   }
   return out;
 }
 
-function buildHomepagePlan(origins: string[], today: Date): RoutePlan[] {
-  const depart = ymdPlusDays(today, 30);
-  const returnDate = ymdPlusDays(today, 37);
-  const dests = resolveHomepageDestinations(today);
-  const plan: RoutePlan[] = [];
-  for (const origin of origins) {
-    for (const spot of dests) {
-      const destAirport = spot.nearestAirport.toUpperCase().trim();
-      if (destAirport === origin) continue;
-      plan.push({ origin, destination: destAirport, depart, returnDate });
-    }
-  }
-  return plan;
+// The homepage Trending warm targets: the top-10 snapshot airports + the shared
+// PINNED window. The cron warms these through the DEAL ENGINE (priceRoutes),
+// which writes the `flight_prices` table — the cache the Trending row actually
+// reads via /api/flights/deal-prices. (The /deals worker pool below writes a
+// DIFFERENT table, `flight_price_cache`; warming the homepage there never
+// helped the row — it reads flight_prices.)
+export function homepageWarmTargets(today: Date): {
+  airports: string[];
+  depart: string;
+  returnDate: string;
+} {
+  const { depart, returnDate } = trendingTripWindow(today);
+  return { airports: resolveHomepageDestinations(today), depart, returnDate };
 }
 
 // Phase 03.6 HIST-05: every destination cluster's representative airport
@@ -146,23 +134,15 @@ export function planKey(r: RoutePlan): string {
 }
 
 // On-demand warm plan for one cold origin (the /deals all-null fallback):
-// homepage X-window routes (top climatology spots for the DEPART month, keyed
-// by nearestAirport — the key the homepage trending cards actually read) plus
-// the first dealsCount /deals first-paint windows (keyed by
-// representativeAirport). Deduped; the origin itself excluded.
-//
-// Two alignments vs the old inline version in the warm-origin route: depart-
-// month climatology (the homepage ranks by its today+30 depart month, not the
-// current month — current-month ranking warmed spots the homepage never
-// shows), and the top-20 slice (not a top-40 scan) so the warmed set equals
-// the priced set.
+// the homepage Trending routes (top-10 snapshot airports over the shared pinned
+// window — the exact keys the row reads) plus the first dealsCount /deals
+// first-paint windows (keyed by representativeAirport). Deduped; origin excluded.
 export function buildOriginWarmPlan(
   origin: string,
   today: Date,
   dealsCount: number,
 ): RoutePlan[] {
-  const depart = ymdPlusDays(today, 30);
-  const returnDate = ymdPlusDays(today, 37);
+  const { depart, returnDate } = trendingTripWindow(today);
   const seen = new Set<string>();
   const out: RoutePlan[] = [];
   const push = (destination: string, d: string, r: string) => {
@@ -173,8 +153,8 @@ export function buildOriginWarmPlan(
     seen.add(k);
     out.push({ origin, destination: iata, depart: d, returnDate: r });
   };
-  for (const spot of resolveHomepageDestinations(today)) {
-    push(spot.nearestAirport, depart, returnDate);
+  for (const iata of resolveHomepageDestinations(today)) {
+    push(iata, depart, returnDate);
   }
   for (const w of dealsFirstPaintWindows(dealsCount)) {
     push(w.destination, w.depart, w.returnDate);
@@ -182,10 +162,11 @@ export function buildOriginWarmPlan(
   return out;
 }
 
-// The full candidate pool for one warm run, deduped, homepage-first (so when
-// the route cap binds the homepage routes claim the budget), with routes
-// beyond the inventory horizon dropped. The caller applies stalest-first
-// reordering (an L2 read) and the per-run cap on top.
+// The /deals warm plan for one run (the `flight_price_cache` worker pool),
+// deduped, with routes beyond the inventory horizon dropped. The caller applies
+// stalest-first reordering and the per-run cap on top. The homepage Trending
+// row is warmed separately through the deal engine (see homepageWarmTargets)
+// because it reads a different cache table.
 export function buildWarmPlan(
   origins: string[],
   today: Date,
@@ -193,10 +174,7 @@ export function buildWarmPlan(
 ): { plan: RoutePlan[]; skippedHorizon: number } {
   const fullPlan = expanded
     ? buildExpandedPlan(origins, today)
-    : dedupePlan([
-        ...buildHomepagePlan(origins, today),
-        ...buildDealsPlan(origins, TOP_SPOTS_PER_MONTH),
-      ]);
+    : dedupePlan(buildDealsPlan(origins, TOP_SPOTS_PER_MONTH));
   const horizonLimit = today.getTime() + MAX_ADVANCE_DAYS * 86_400_000;
   const plan = fullPlan.filter(
     (r) => new Date(r.depart + "T12:00:00Z").getTime() <= horizonLimit,

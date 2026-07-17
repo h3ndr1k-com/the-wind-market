@@ -2,13 +2,18 @@ import { describe, it, expect } from "vitest";
 import {
   buildWarmPlan,
   buildOriginWarmPlan,
+  homepageWarmTargets,
   planKey,
 } from "./warm-prices-plan";
 import { dealsFirstPaintWindows } from "./warm-windows";
+import { trendingEntries, trendingTripWindow } from "./trending-window";
 import { ymdLocal } from "./utils";
 
-const TODAY = new Date("2026-07-16T12:00:00");
+// UTC noon — unambiguous instant so the UTC-based trending window is
+// deterministic regardless of the test machine's timezone.
+const TODAY = new Date("2026-07-16T12:00:00Z");
 const ORIGINS = ["JFK", "DUB"];
+const PINNED = trendingTripWindow(TODAY);
 
 function ymdPlus(days: number): string {
   const d = new Date(TODAY);
@@ -17,7 +22,7 @@ function ymdPlus(days: number): string {
   return ymdLocal(d);
 }
 
-describe("buildWarmPlan (default mode)", () => {
+describe("buildWarmPlan (default mode — /deals worker-pool plan)", () => {
   const { plan, skippedHorizon } = buildWarmPlan(ORIGINS, TODAY, false);
 
   it("emits routes for every origin and no origin==destination pairs", () => {
@@ -26,23 +31,6 @@ describe("buildWarmPlan (default mode)", () => {
       expect(plan.some((r) => r.origin === origin)).toBe(true);
     }
     expect(plan.every((r) => r.origin !== r.destination)).toBe(true);
-  });
-
-  it("puts homepage X-window routes first (cap protection)", () => {
-    // Homepage plan is today+30 → today+37 for every origin; the deals plan
-    // uses per-destination peak-month Saturdays. The head of the plan must be
-    // the homepage window so a binding route cap spends budget there first.
-    expect(plan[0].depart).toBe(ymdPlus(30));
-    expect(plan[0].returnDate).toBe(ymdPlus(37));
-  });
-
-  it("uses local-time (ymdLocal) date keys, matching the pages' read keys", () => {
-    // Regression guard for the UTC toISOString() drift: every depart must be
-    // derivable from local-time day arithmetic off `today`.
-    const valid = new Set(Array.from({ length: 200 }, (_, i) => ymdPlus(i)));
-    for (const r of plan) {
-      expect(valid.has(r.depart)).toBe(true);
-    }
   });
 
   it("dedupes and stays within the inventory horizon", () => {
@@ -86,7 +74,46 @@ describe("buildWarmPlan (expanded mode)", () => {
   });
 });
 
-describe("buildOriginWarmPlan", () => {
+describe("homepageWarmTargets (deal-engine → flight_prices)", () => {
+  const targets = homepageWarmTargets(TODAY);
+
+  it("warms exactly the top-10 snapshot airports for the pinned window", () => {
+    // The warmed airport set must equal what the Trending row displays/prices —
+    // the current-month snapshot entries' nearestAirport, deduped.
+    const expected = [
+      ...new Set(
+        trendingEntries(TODAY).map((e) => e.nearestAirport.toUpperCase().trim()),
+      ),
+    ];
+    expect(targets.airports).toEqual(expected);
+    expect(targets.airports.length).toBeGreaterThan(0);
+    expect(targets.airports.length).toBeLessThanOrEqual(10);
+    expect(targets.depart).toBe(PINNED.depart);
+    expect(targets.returnDate).toBe(PINNED.returnDate);
+  });
+});
+
+describe("trendingTripWindow", () => {
+  it("is stable across a UTC week and only advances on the week boundary", () => {
+    const monday = new Date("2026-07-13T12:00:00Z");
+    const sunday = new Date("2026-07-19T23:00:00Z");
+    const nextMonday = new Date("2026-07-20T01:00:00Z");
+    const w = trendingTripWindow(monday);
+    expect(trendingTripWindow(sunday)).toEqual(w);
+    expect(trendingTripWindow(nextMonday)).not.toEqual(w);
+  });
+
+  it("pins depart ≥31 days out and a 7-day trip", () => {
+    const w = trendingTripWindow(TODAY);
+    const departMs = new Date(w.depart + "T12:00:00Z").getTime();
+    const daysOut = (departMs - TODAY.getTime()) / 86_400_000;
+    expect(daysOut).toBeGreaterThanOrEqual(31);
+    const retMs = new Date(w.returnDate + "T12:00:00Z").getTime();
+    expect((retMs - departMs) / 86_400_000).toBe(7);
+  });
+});
+
+describe("buildOriginWarmPlan (/deals cold-origin fallback)", () => {
   const routes = buildOriginWarmPlan("DUB", TODAY, 12);
 
   it("excludes the origin and dedupes (destination, window) pairs", () => {
@@ -95,8 +122,7 @@ describe("buildOriginWarmPlan", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it("warms the homepage X window plus the deals first-paint windows", () => {
-    expect(routes.some((r) => r.depart === ymdPlus(30))).toBe(true);
+  it("warms the deals first-paint windows", () => {
     const dealsKeys = new Set(
       routes.map((r) => `${r.destination}|${r.depart}|${r.returnDate}`),
     );

@@ -1,0 +1,62 @@
+// src/lib/trending-window.ts
+// Single source of truth for WHICH spots the homepage Trending row shows and
+// WHAT trip window it prices them for. Both the page (HomeClient) and the
+// nightly warm cron (warm-prices-plan) import these, so the priced keys the
+// row reads are byte-identical to the keys the cron warms — the row loads
+// instantly from cache instead of cascading into live Duffel calls.
+
+import { getTrendingForMonth, type TrendingEntry } from "@/lib/trending-snapshot";
+
+// The row shows exactly this many destination clusters.
+export const TRENDING_COUNT = 10;
+
+// Everything here is computed in UTC. The browser (local clock) and the warm
+// cron (server clock, UTC on Vercel) both pass the same absolute instant, and
+// UTC math makes them agree on the month and the week regardless of timezone —
+// so the keys the row reads always equal the keys the cron warmed. (Local math
+// would let a Sunday-evening Toronto user pick a different week than the UTC
+// server around the Monday boundary.)
+
+function ymdUtc(d: Date): string {
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${m}-${day}`;
+}
+
+// UTC calendar-month basis for the snapshot lookup. The set is fixed for the
+// whole month and refreshes when the month rolls over ("shows different spots").
+export function trendingMonth(today: Date): number {
+  return today.getUTCMonth() + 1;
+}
+
+// The top-N snapshot entries for `today`'s month — the fixed Trending set.
+// Deduped by destinationId already at build time; sliced to TRENDING_COUNT.
+export function trendingEntries(today: Date): TrendingEntry[] {
+  return getTrendingForMonth(trendingMonth(today)).slice(0, TRENDING_COUNT);
+}
+
+// Pinned ~30-day-out round-trip window that only advances once a WEEK (anchored
+// to the start of `today`'s UTC week), so the price-cache key stays stable all
+// week and a daily warm run reliably covers it — no per-day cold gap from a
+// rolling today+30 date. depart lands 31-37 days out across the week (inside the
+// 180-day inventory horizon).
+const WINDOW_OFFSET_DAYS = 38; // from week-start Monday → ≥31 days out even on Sunday
+const TRIP_LEN_DAYS = 7;
+
+export function trendingTripWindow(today: Date): {
+  depart: string;
+  returnDate: string;
+} {
+  const weekStart = new Date(today);
+  weekStart.setUTCHours(0, 0, 0, 0);
+  // Monday as week start: getUTCDay() 0=Sun..6=Sat → days since Monday.
+  const daysSinceMonday = (weekStart.getUTCDay() + 6) % 7;
+  weekStart.setUTCDate(weekStart.getUTCDate() - daysSinceMonday);
+
+  const depart = new Date(weekStart);
+  depart.setUTCDate(depart.getUTCDate() + WINDOW_OFFSET_DAYS);
+  const ret = new Date(depart);
+  ret.setUTCDate(ret.getUTCDate() + TRIP_LEN_DAYS);
+
+  return { depart: ymdUtc(depart), returnDate: ymdUtc(ret) };
+}
