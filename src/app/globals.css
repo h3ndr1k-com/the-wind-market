@@ -461,6 +461,24 @@ html.light body {
   background-attachment: fixed;
 }
 
+/* Fixed background layers and masked cursor spotlights can flicker during
+   touch scrolling (most visibly in iOS Safari) because the browser has to
+   repaint viewport-anchored effects while the page is moving. Touch users do
+   not receive a useful hover effect anyway, so keep those decorations in the
+   normal document paint layer on coarse/no-hover devices. */
+@media (hover: none), (pointer: coarse) {
+  body,
+  html.light body {
+    background-attachment: scroll;
+  }
+
+  .spotlight-hover::before,
+  [data-glow]::before,
+  [data-glow]::after {
+    display: none;
+  }
+}
+
 /* Light-mode adaptations for utilities tuned for dark mode. The white-on-low-
    alpha borders disappear on light surfaces, so we flip them to dark-on-low-
    alpha. The hardcoded dark-blue search card bg becomes white so the card

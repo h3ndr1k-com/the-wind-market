@@ -41,11 +41,14 @@ interface CachedEntry {
 }
 
 const FLIGHT_CACHE = new Map<string, CachedEntry>();
-// Null/error TTLs remain fixed — these don't depend on departure date.
-// Null result with reason="no_results" → 24h TTL. A niche airport like YGR
-// or HYA isn't going to spontaneously gain Google Flights inventory, and
-// "successful but empty" still costs an API call. Cache the nothing.
+// Negative-cache TTLs are reason-aware; no-results also considers how soon
+// the trip departs.
+// Far-future no-inventory results are stable enough to cache for a day. Near-
+// term airline inventory is volatile, especially for regional airports such
+// as YGR, so those misses use a much shorter TTL and can recover during the
+// same trip-planning session.
 const FLIGHT_CACHE_NULL_TTL = 24 * 60 * 60 * 1000; // 24h — no inventory won't change
+const FLIGHT_CACHE_NEAR_TERM_NULL_TTL = 10 * 60 * 1000; // 10m — near-term inventory changes
 // Null result with reason="api_error" → 5min TTL. Duffel 503s and similar
 // upstream failures are transient — caching them for 24h means a single
 // hiccup blanks the deals page for the rest of the day. 5min lets the
@@ -62,10 +65,22 @@ const FLIGHT_CACHE_RATELIMIT_TTL = 45 * 1000; // 45s — throttled; recover fast
 // instead of a fabricated price that won't match what the user actually pays.
 const MAX_ADVANCE_DAYS = 180;
 
+export function noResultsCacheTtlMs(
+  departDate: string,
+  now = Date.now(),
+): number {
+  const departMs = new Date(`${departDate}T12:00:00Z`).getTime();
+  const daysUntilDepart = (departMs - now) / (1000 * 60 * 60 * 24);
+  return daysUntilDepart <= 30
+    ? FLIGHT_CACHE_NEAR_TERM_NULL_TTL
+    : FLIGHT_CACHE_NULL_TTL;
+}
+
 function ttlFor(entry: CachedEntry, departDate: string): number {
   if (entry.result !== null) return cacheTtlMs(departDate);
   if (entry.reason === "rate_limited") return FLIGHT_CACHE_RATELIMIT_TTL;
   if (entry.reason === "api_error") return FLIGHT_CACHE_ERROR_TTL;
+  if (entry.reason === "no_results") return noResultsCacheTtlMs(departDate);
   return FLIGHT_CACHE_NULL_TTL;
 }
 

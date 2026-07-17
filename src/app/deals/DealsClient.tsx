@@ -92,24 +92,12 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
 // DECOUPLED from the PAID Duffel price fan-out (still capped via BATCH_FLOOR):
 // the history that drove the old shared limit 150 → 50 → 12 was Duffel cost +
 // INP, not wind, so widening the wind-only pool doesn't reintroduce it.
-const WIND_POOL_LIMIT = 30;
+const WIND_POOL_LIMIT = 60;
 // 10-then-Load More: the reveal gate below holds the loader until EVERY
 // visible card's price has settled, so a 10-card first page never renders
 // half-spinning. Load More pages in the next 10 and only fetches prices for
 // that batch — see the lazy-price wiring around visibleCount below.
 const PAGINATION_STRIDE = 10;
-// Default-view wind-quality floor: destinations whose displayed riding-time %
-// is below this are pushed past the first page so the default top-10 is always
-// genuinely windy (a cheap, mediocre-wind spot can't ride a high wind-per-dollar
-// score into the top slots). They stay reachable via "Load more". Bypassed when
-// the user sets an explicit min-wind / min-ride filter.
-const DEALS_DEFAULT_WIND_FLOOR_PCT = 60;
-// Hard visibility floor for the wind-led discovery views: a spot whose kiteable
-// % is below this is not a "best wind for your money" result and is dropped from
-// the list entirely (not just demoted) — an 18–27% spot padding the page was the
-// top complaint. Kept below DEALS_DEFAULT_WIND_FLOOR_PCT so the 40–60% band still
-// shows, just after the strong spots. Bypassed when the user sets their own bar.
-const DEALS_MIN_VISIBLE_WIND_PCT = 40;
 // Pool selection floor: spots below these thresholds are guaranteed off-season
 // for the trip month — not worth a live-forecast fetch. Replaces the old
 // slot-cap that left global-discovery spots (Cancun, Tarifa, Brazil, Cape
@@ -820,7 +808,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // can't outrank hours-enriched spots via unit drift; distance decay reuses
     // the shared DISTANCE_DECAY_KM. Pure wind order kept when origin is unknown.
     const N = climatologyRanked.length;
-    const windyNear = originRef
+    // "Most wind" is a literal worldwide wind comparison: never let the
+    // departure airport decide which destinations receive a forecast. The
+    // proximity bias remains useful for price-aware discovery modes, where a
+    // nearby trip can genuinely be better value.
+    const windyNear = originRef && sortMode !== "windOnly"
       ? climatologyRanked
           .map((s, i) => {
             const dm = Math.exp(
@@ -841,7 +833,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const offSeason = filtered.filter((s) => !eligibleIds.has(s.id));
     const allRanked = [...windyNear, ...offSeason];
     return allRanked.slice(0, poolSize);
-  }, [filteredSpots, flexSpotMonths, tripWindow, sportMode, visibleCount, originRef]);
+  }, [filteredSpots, flexSpotMonths, tripWindow, sportMode, visibleCount, originRef, sortMode]);
 
   const candidateIds = useMemo(
     () => liveCandidates.map((s) => s.id),
@@ -1570,36 +1562,17 @@ function DealsClientInner({ spots }: DealsClientProps) {
       ),
     );
 
-    // Wind-quality tiering for Most Wind only: strong-wind destinations
-    // (riding-time % ≥ floor) stay at the top. Best Value uses its literal
-    // rideable-hours-per-100 order without this additional partition.
-    if (minWind == null && minRide == null && sortMode === "windOnly") {
-      // strong (≥60%) first, then decent (≥40%); genuinely low-wind spots
-      // (<40%) are dropped entirely so they never pad the visible list — this
-      // also kills the proximity-rescue that pulled nearby low-wind spots (e.g.
-      // Îles-de-la-Madeleine) into the top slots when flight prices were null.
-      const strong: typeof sorted = [];
-      const decent: typeof sorted = [];
-      for (const r of sorted) {
-        const rp = ridePctOf(r.best);
-        if (rp >= DEALS_DEFAULT_WIND_FLOOR_PCT) strong.push(r);
-        else if (rp >= DEALS_MIN_VISIBLE_WIND_PCT) decent.push(r);
-      }
-      const survivors = [...strong, ...decent];
-      // Safety net: only when NOTHING clears the floor does the raw sorted
-      // list render (page never blank). Any nonzero survivor set stands on
-      // its own — falling back at <3 let priced sub-40% spots outrank
-      // strong-wind destinations whose prices hadn't settled.
-      return survivors.length > 0 ? survivors : sorted;
-    }
+    // Keep the complete comparison set. The selected comparator already puts
+    // the strongest wind first; silently deleting every destination below an
+    // arbitrary riding-time floor made a worldwide search look as though only
+    // three to five windy places existed. Explicit min-wind/min-ride controls
+    // remain the user's way to request a hard cutoff.
     return sorted;
   }, [
     sortedSpots,
     sortMode,
     priceMap,
     ridePctOf,
-    minWind,
-    minRide,
     isFlexMode,
     flexTripLen,
     tripDays,
@@ -1666,21 +1639,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     liftedPrices,
   ]);
 
-  // How many leading destinations clear the wind floor. sortedDestinations is
-  // already strong-first (the partition above), so this is the length of the
-  // strong run. The floor applies only to Most Wind; Most Wind Per Dollar must
-  // remain a strict descending list of the displayed Wind Value.
-  const strongCount = useMemo(() => {
-    if (minWind != null || minRide != null || sortMode !== "windOnly") {
-      return filteredDestinations.length;
-    }
-    let n = 0;
-    for (const r of filteredDestinations) {
-      if (ridePctOf(r.best) >= DEALS_DEFAULT_WIND_FLOOR_PCT) n++;
-    }
-    return n;
-  }, [filteredDestinations, minWind, minRide, sortMode, ridePctOf]);
-
   // OBS-02: log the top-3 of the list the page actually RENDERS, with the
   // same ridePct the cards display. Logging any upstream pool here makes the
   // console contradict the page — which misdirected a ranking-bug hunt once.
@@ -1696,16 +1654,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
     });
   }, [filteredDestinations, ridePctOf]);
 
-  // Hard page-1 wind floor: until the user pages past the first stride, render
-  // only the strong-wind destinations — so a sub-floor spot (e.g. 40% riding
-  // time) can never fill a top slot when fewer than a full page clear the
-  // floor. Marginal spots reveal on the first "Load more" (and stay reachable;
-  // the Load-more button keys off filteredSpots.length, not this). Bypassed
-  // when nothing clears the floor so the page is never blank.
-  const pageLimit = useMemo(() => {
-    if (visibleCount > PAGINATION_STRIDE || strongCount === 0) return visibleCount;
-    return Math.min(visibleCount, strongCount);
-  }, [visibleCount, strongCount]);
+  // Pagination is literal: show up to the requested page size. Wind quality
+  // controls order, not whether a result is allowed to exist.
+  const pageLimit = visibleCount;
 
   const visibleFareCoverage = useMemo(() => {
     const visible = filteredDestinations.slice(0, pageLimit);
@@ -1806,19 +1757,31 @@ function DealsClientInner({ spots }: DealsClientProps) {
   }, [hasRevealed, rawShow]);
   const showLoader = useMinDuration(!hasRevealed && rawShow, 400);
 
-  // Reset pagination when filters or sort change — otherwise a user who
-  // scrolled deep on a big list silently keeps that many showing after a
-  // new search.
-  // Reset must also fire on a fundamental search change (origin, dates, mode) —
-  // not just result count. Changing origin or dates commonly leaves
-  // sortedDestinations.length unchanged, which would otherwise leave the cold
-  // cursor parked at a prior wide value (e.g. 20 after a Load More) and fan the
-  // whole set out at once on the next fixed-date search. departStr/returnStr
-  // also cover the flex↔fixed transition.
+  // Reset pagination only when the user's search/filter context changes.
+  // Never key this to sortedDestinations.length: Load more expands the live
+  // forecast pool, which legitimately grows that length; treating the growth
+  // as a new search immediately reset visibleCount back to 10 and hid the
+  // cards the user had just requested.
+  const paginationContextSig = [
+    sortMode,
+    origin,
+    departStr,
+    returnStr,
+    tripLenParam,
+    minWind ?? "",
+    minRide ?? "",
+    maxPriceUsd ?? "",
+    maxStops ?? "",
+    maxDurationHrs ?? "",
+    destType,
+    destValue,
+    waterConditions.join(","),
+    skillLevels.join(","),
+  ].join("|");
   useEffect(() => {
     setVisibleCount(PAGINATION_STRIDE);
     setColdPricedCount(COLD_PRICE_WAVE);
-  }, [sortedDestinations.length, sortMode, origin, departStr, returnStr]);
+  }, [paginationContextSig]);
 
   // Cold-window wave advance: release the next COLD_PRICE_WAVE destinations to
   // the live path once the current wave is done, then wait a cooldown so
@@ -2512,7 +2475,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
         {/* Results — single column at every breakpoint. Two columns on
             wide screens forced the eye to ping-pong; one column reads
             top-to-bottom and gives each card more visual weight. */}
-        <div className="px-6 md:px-12 max-w-6xl mx-auto w-full">
+        <div className="px-6 md:px-12 pb-12 md:pb-16 max-w-6xl mx-auto w-full">
           <div className="grid grid-cols-1 gap-4">
             {showLoader ? (
               <div className="min-h-[480px] flex items-center justify-center px-6">
@@ -2623,26 +2586,54 @@ function DealsClientInner({ spots }: DealsClientProps) {
             const total = isSingleSpotFlex
               ? sortedSingleSpotOptions.length
               : filteredDestinations.length;
-            const unitLabel = isSingleSpotFlex ? "dates" : "spots";
-            // Compare against pageLimit, not visibleCount: the page-1 wind
-            // floor can clamp the render below visibleCount (pageLimit =
-            // strongCount), and decent-band survivors past the clamp must
-            // keep a Load More to be reachable at all.
+            const unitLabel = isSingleSpotFlex
+              ? total === 1 ? "date" : "dates"
+              : total === 1 ? "destination" : "destinations";
+            // In fixed-date mode, the live forecast pool grows with
+            // visibleCount. Keep Load more available when the current pool is
+            // exhausted but matching worldwide candidates have not been
+            // forecast-ranked yet; otherwise the button disappears at the
+            // initial 60-spot fetch ceiling and the rest of the world is
+            // unreachable.
+            const hasUnfetchedCandidates =
+              !isSingleSpotFlex &&
+              !isFlexMode &&
+              liveCandidates.length < filteredSpots.length;
             const hasMore = isSingleSpotFlex
               ? sortedSingleSpotOptions.length > visibleCount
-              : filteredDestinations.length > pageLimit;
-            if (!hasMore) return null;
+              : filteredDestinations.length > pageLimit || hasUnfetchedCandidates;
+            if (!hasMore) {
+              if (total === 0) return null;
+              return (
+                <div className="mt-10 flex items-center justify-center gap-2 border-t border-outline-variant/25 pt-6 text-xs text-on-surface-variant">
+                  <span className="material-symbols-outlined text-base text-primary">check_circle</span>
+                  All {total} {unitLabel} shown
+                </div>
+              );
+            }
             return (
               <div className="flex flex-col items-center gap-2 mt-8">
                 <button
-                  onClick={() => setVisibleCount((n) => n + PAGINATION_STRIDE)}
+                  onClick={() =>
+                    setVisibleCount((n) => {
+                      const nextPage = n + PAGINATION_STRIDE;
+                      // If the next page is larger than the results currently
+                      // ranked, also advance beyond the present candidate pool
+                      // so the click always discovers new worldwide spots
+                      // instead of producing an empty/no-op page.
+                      return hasUnfetchedCandidates && nextPage > total
+                        ? Math.max(nextPage, liveCandidates.length + PAGINATION_STRIDE)
+                        : nextPage;
+                    })
+                  }
                   className="px-8 py-3 rounded-xl bg-primary/10 border-2 border-primary text-primary font-bold text-[11px] tracking-widest uppercase hover:bg-primary/20 transition-colors flex items-center gap-2"
                 >
                   <span className="material-symbols-outlined text-base">expand_more</span>
                   Load more
                 </button>
                 <span className="text-[10px] uppercase tracking-widest text-outline">
-                  {Math.min(isSingleSpotFlex ? visibleCount : pageLimit, total)} of {total} {unitLabel}
+                  {Math.min(isSingleSpotFlex ? visibleCount : pageLimit, total)} {unitLabel} shown
+                  {!hasUnfetchedCandidates ? ` of ${total}` : " · more available"}
                 </span>
               </div>
             );

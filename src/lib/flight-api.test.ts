@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { buildSkyscannerUrl, sliceStops, sliceEndpoints } from "./flight-api";
+import {
+  buildSkyscannerUrl,
+  noResultsCacheTtlMs,
+  sliceStops,
+  sliceEndpoints,
+} from "./flight-api";
 
 describe("buildSkyscannerUrl", () => {
   it("builds a round-trip path without a nonstop flag by default", () => {
@@ -89,5 +94,17 @@ describe("sliceEndpoints", () => {
       departTime: "2026-09-01T16:16:00Z",
       arrivalTime: "2026-09-01T22:37:00Z",
     });
+  });
+});
+
+describe("noResultsCacheTtlMs", () => {
+  const now = new Date("2026-07-16T12:00:00Z").getTime();
+
+  it("rechecks a near-term regional route after ten minutes", () => {
+    expect(noResultsCacheTtlMs("2026-07-20", now)).toBe(10 * 60 * 1000);
+  });
+
+  it("retains the provider-saving TTL for far-future empty inventory", () => {
+    expect(noResultsCacheTtlMs("2026-09-20", now)).toBe(24 * 60 * 60 * 1000);
   });
 });

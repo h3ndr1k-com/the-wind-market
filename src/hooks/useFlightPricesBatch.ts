@@ -77,8 +77,18 @@ function readSpaCache(key: string): FlightPrice | null | undefined {
   return entry.value;
 }
 
-function writeSpaCache(key: string, value: FlightPrice | null) {
+function writeSpaCache(key: string, value: FlightPrice) {
   spaPriceCache.set(key, { value, cachedAt: Date.now() });
+}
+
+// A null can mean genuine no inventory, but it can also be a network error,
+// rate limit, or an incomplete fast lookup. The SPA cache does not carry the
+// server's reason, so persisting null here turns a temporary failure into an
+// authoritative result for ten minutes and prevents a remount from retrying.
+// Successful quotes are safe to reuse; unavailable routes can rely on the
+// server's reason-aware negative cache instead.
+export function shouldPersistSpaPrice(value: FlightPrice | null): value is FlightPrice {
+  return value !== null;
 }
 
 interface UseFlightPricesBatchResult {
@@ -229,8 +239,10 @@ export function useFlightPricesBatch(
       next.set(key, value);
       pricesRef.current = next;
       setPrices(next);
-      // Persist into the module-level cache so back-navigation is instant.
-      writeSpaCache(sck(route), value);
+      // Persist successful fares so back-navigation is instant. Never persist
+      // a reason-less null: it may be a transient failure and would suppress
+      // the next route lookup entirely.
+      if (shouldPersistSpaPrice(value)) writeSpaCache(sck(route), value);
       if (deepLink !== undefined) {
         const nextLinks = new Map(deepLinksRef.current);
         nextLinks.set(key, deepLink);
@@ -378,9 +390,11 @@ export function useFlightPricesBatch(
         commit(key, price, r, fallbackDeepLink);
         return retryable && price === null;
       } catch {
-        // Network failure — no status/reason to distinguish, don't retry.
+        // Network failures are transient. Commit null so this attempt settles,
+        // then send the route through the same single bounded retry pass used
+        // for 429/503 responses.
         commit(key, null, r);
-        return false;
+        return true;
       } finally {
         inFlightRef.current.delete(key);
         setPending((n) => Math.max(0, n - 1));

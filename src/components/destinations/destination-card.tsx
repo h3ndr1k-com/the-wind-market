@@ -142,15 +142,6 @@ export function DestinationCard({
     : undefined;
   useRegisterPrice(destination.id, registeredPrice);
 
-  // Price-tier styling (flight-zone border + PriceTierIcons) from the live
-  // 90-day median signal. The "-NN%" discount number was removed as confusing;
-  // the tier still drives the $-icons and the deal-border highlight. The legacy
-  // Amadeus quartile fallback returned "normal" in practice (signup closed), so
-  // dropping it costs nothing and saves a per-card price-analysis fetch.
-  const deal: { tier: "steal" | "deal" | "good" | "normal" } = price?.isDeal
-    ? { tier: (price.discountPct ?? 0) >= 40 ? "steal" : "deal" }
-    : { tier: "normal" };
-
   // Flight-value rating for the $-icons: more filled = better value vs the
   // route's typical (90-day median) price, with an absolute-band fallback when
   // the route has no trusted median yet. null when no price has loaded.
@@ -347,7 +338,7 @@ export function DestinationCard({
           {/* Zone 1 — WIND VALUE → spot detail page (skips cluster level) */}
           <Link
             href={spotHref}
-            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
+            className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windValue"
                 ? "bg-primary/10 border-primary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
@@ -393,7 +384,7 @@ export function DestinationCard({
           {/* Zone 2 — WIND */}
           <Link
             href={windHref}
-            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
+            className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windOnly"
                 ? "bg-primary/10 border-primary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
@@ -437,17 +428,11 @@ export function DestinationCard({
           {/* Zone 3 — FLIGHT */}
           <Link
             href={flightHref}
-            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
+            className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "bestPrice"
                 ? "bg-tertiary/10 border-tertiary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
-            } ${
-              deal.tier === "steal"
-                ? "!border-error/80"
-                : deal.tier === "deal"
-                  ? "!border-primary/80"
-                  : ""
-            }`}
+            } ${price?.isDeal ? "!border-primary/80" : ""}`}
           >
             <div className="flex items-center justify-between gap-3 sm:block">
               <div className="flex items-center gap-2 sm:block">
