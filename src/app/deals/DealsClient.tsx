@@ -194,17 +194,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     [origin, location],
   );
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
-  // Paginate results: start at PAGINATION_STRIDE, "Load more" reveals the
-  // next stride. Wind data for the visible set is fetched eagerly; wind for
-  // climatology-ranked spots up to WIND_POOL_LIMIT is fetched in the
-  // background so sort modes can surface hidden champions.
-  const [visibleCount, setVisibleCount] = useState<number>(PAGINATION_STRIDE);
-  // Cold-window pricing cursor: how many of the visible destinations we've
-  // released to the live Duffel fan-out so far. Grows a wave at a time as each
-  // wave settles (see the auto-advance effect) so bursts stay inside Duffel's
-  // ~10-15/min budget. Flex is paced too because a cold origin can miss L2.
-  const [coldPricedCount, setColdPricedCount] = useState<number>(COLD_PRICE_WAVE);
-
   const cityParam = searchParams.get("city") || searchParams.get("from") || "";
   const departStr = searchParams.get("depart") || "";
   const returnStr = searchParams.get("return") || "";
@@ -240,6 +229,86 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // Destination scope: "spot" | "country" | "region" | "world" (default: world)
   const destType = searchParams.get("dest_type") || "world";
   const destValue = searchParams.get("dest") || "";
+
+  // Pagination + cold-pricing cursor, keyed to the search/filter context.
+  // The counts are DERIVED against the current signature, so a context change
+  // (new origin, dates, sort, sport, any filter) resets them in the SAME
+  // render — an effect-based reset left one render computing liveCandidates /
+  // wind requests / priceRoutes at the previous expanded count, which could
+  // launch the very fan-out the reset exists to prevent. Never key the
+  // signature to result counts (sortedDestinations.length): Load more grows
+  // the pool, and treating that growth as a new search hid the cards the
+  // user just requested.
+  const paginationContextSig = [
+    sortMode,
+    sportMode,
+    origin,
+    departStr,
+    returnStr,
+    tripLenParam,
+    searchParams.get("months") ?? "",
+    minWind ?? "",
+    minRide ?? "",
+    maxPriceUsd ?? "",
+    maxStops ?? "",
+    maxDurationHrs ?? "",
+    destType,
+    destValue,
+    waterConditions.join(","),
+    skillLevels.join(","),
+  ].join("|");
+  // visibleCount: "Load more" reveals the next PAGINATION_STRIDE. Wind data
+  // for the visible set is fetched eagerly; wind for climatology-ranked spots
+  // up to WIND_POOL_LIMIT is fetched in the background so sort modes can
+  // surface hidden champions.
+  // coldPricedCount: how many visible destinations we've released to the live
+  // Duffel fan-out. Grows a wave at a time as each wave settles (see the
+  // auto-advance effect) so bursts stay inside Duffel's ~10-15/min budget.
+  const [pagination, setPagination] = useState<{
+    sig: string;
+    visible: number;
+    cold: number;
+  }>({ sig: paginationContextSig, visible: PAGINATION_STRIDE, cold: COLD_PRICE_WAVE });
+  const sigCurrent = pagination.sig === paginationContextSig;
+  // Persist the reset immediately (setState-during-render, React's documented
+  // "adjusting state when a prop changes" pattern — re-renders before any
+  // effect runs). Without this, only the DERIVED values reset: the stored
+  // counts kept the old signature, so navigating A → B → back to A
+  // resurrected A's expanded pagination and fanned out at the stale count.
+  if (!sigCurrent) {
+    setPagination({
+      sig: paginationContextSig,
+      visible: PAGINATION_STRIDE,
+      cold: COLD_PRICE_WAVE,
+    });
+  }
+  const visibleCount = sigCurrent ? pagination.visible : PAGINATION_STRIDE;
+  const coldPricedCount = sigCurrent ? pagination.cold : COLD_PRICE_WAVE;
+  const updatePagination = useCallback(
+    (patch: (cur: { visible: number; cold: number }) => { visible?: number; cold?: number }) =>
+      setPagination((p) => {
+        const cur =
+          p.sig === paginationContextSig
+            ? p
+            : { sig: paginationContextSig, visible: PAGINATION_STRIDE, cold: COLD_PRICE_WAVE };
+        return { ...cur, ...patch(cur) };
+      }),
+    [paginationContextSig],
+  );
+  const setVisibleCount = useCallback(
+    (next: number | ((n: number) => number)) =>
+      updatePagination((cur) => ({
+        visible: typeof next === "function" ? next(cur.visible) : next,
+      })),
+    [updatePagination],
+  );
+  const setColdPricedCount = useCallback(
+    (next: number | ((n: number) => number)) =>
+      updatePagination((cur) => ({
+        cold: typeof next === "function" ? next(cur.cold) : next,
+      })),
+    [updatePagination],
+  );
 
   // Flex-mode month chip filter from the home-page search window. Empty/absent =
   // "Any" (full FLEX_HORIZON_MONTHS window). Set form lets the scoring helpers
@@ -1708,32 +1777,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
   }, [hasRevealed, rawShow]);
   const showLoader = useMinDuration(!hasRevealed && rawShow, 400);
 
-  // Reset pagination only when the user's search/filter context changes.
-  // Never key this to sortedDestinations.length: Load more expands the live
-  // forecast pool, which legitimately grows that length; treating the growth
-  // as a new search immediately reset visibleCount back to 10 and hid the
-  // cards the user had just requested.
-  const paginationContextSig = [
-    sortMode,
-    origin,
-    departStr,
-    returnStr,
-    tripLenParam,
-    minWind ?? "",
-    minRide ?? "",
-    maxPriceUsd ?? "",
-    maxStops ?? "",
-    maxDurationHrs ?? "",
-    destType,
-    destValue,
-    waterConditions.join(","),
-    skillLevels.join(","),
-  ].join("|");
-  useEffect(() => {
-    setVisibleCount(PAGINATION_STRIDE);
-    setColdPricedCount(COLD_PRICE_WAVE);
-  }, [paginationContextSig]);
-
   // Cold-window wave advance: release the next COLD_PRICE_WAVE destinations to
   // the live path once the current wave is done, then wait a cooldown so
   // consecutive waves stay inside Duffel's ~10-15/min budget. Three guards make
@@ -1767,6 +1810,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     isFlexMode,
     pricesSettled,
     allKeysDone,
+    setColdPricedCount,
     priceRoutes.length,
     coldPricedCount,
     visibleCount,
