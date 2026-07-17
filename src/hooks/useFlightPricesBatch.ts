@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FlightPrice } from "@/types";
 import { useCurrency } from "@/hooks/useCurrency";
 import { clientRouteKey, type RouteKeyParts } from "@/lib/route-key";
+import { mapPriceResponse } from "@/lib/flight-price-response";
 
 export interface PriceRoute {
   origin: string;
@@ -328,28 +329,7 @@ export function useFlightPricesBatch(
         let fallbackDeepLink: string | null = null;
         let retryable = false;
         if (res.ok && json.amount != null) {
-          price = {
-            amount: String(json.amount),
-            currency: json.currency,
-            amountUsd: typeof json.amountUsd === "number" ? json.amountUsd : undefined,
-            isRoundTrip: !!r.returnDate,
-            deepLinkUrl: json.deepLinkUrl ?? "",
-            flightOfferId: json.flightOfferId ?? "",
-            lastTicketingDate: json.lastTicketingDate ?? null,
-            isSplit: json.isSplit,
-            isMock: json.reason === "mock",
-            outboundStops: json.outboundStops,
-            returnStops: json.returnStops,
-            stopsExceedFilter: json.stopsExceedFilter,
-            outboundDurationMin: json.outboundDurationMin,
-            outboundDepartTime: json.outboundDepartTime,
-            carrier: json.carrier,
-            carrierIata: json.carrierIata,
-            median90d: json.median90d ?? null,
-            sampleCount: json.sampleCount ?? 0,
-            isDeal: !!json.isDeal,
-            discountPct: json.discountPct ?? 0,
-          };
+          price = mapPriceResponse(json, !!r.returnDate);
         } else if (res.ok) {
           // No bookable price — the server still gives us a Skyscanner deep
           // link for most reasons (no_results, too_far_out, no_source); only

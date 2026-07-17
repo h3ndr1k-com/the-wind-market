@@ -7,6 +7,7 @@ import {
   enumerateWeeklyWindowsForSpot,
   type WeeklyWindow,
 } from "@/lib/scoring";
+import { mapPriceResponse } from "@/lib/flight-price-response";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 
 interface DateOptimizerProps {
@@ -143,16 +144,7 @@ export function DateOptimizer({
             } else {
               next.set(key, {
                 status: "price",
-                price: {
-                  amount: String(json.amount),
-                  currency: json.currency,
-                  isRoundTrip: true,
-                  deepLinkUrl: json.deepLinkUrl ?? "",
-                  flightOfferId: json.flightOfferId ?? "",
-                  lastTicketingDate: json.lastTicketingDate ?? null,
-                  isSplit: json.isSplit,
-                  isMock: json.reason === "mock",
-                },
+                price: mapPriceResponse(json, true),
               });
             }
             return next;
