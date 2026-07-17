@@ -21,6 +21,11 @@ import {
   windowsByDestination,
   type DestCandidateWindow,
 } from "@/lib/candidate-windows";
+import {
+  pickBestRoiWindow,
+  pickWindiestWindow,
+  resolveDealWindow,
+} from "@/lib/deal-window-resolver";
 import { getOriginRef, originRefFromCoords } from "@/lib/origin-coords";
 import { regionForCountry } from "@/lib/regions";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
@@ -931,19 +936,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
       const cands = candidateWindowsByDestination.get(destId);
       if (!cands || cands.length === 0) continue;
       const full = forecasts?.get(e.spot.id) ?? [];
-      let best = cands[0];
-      let bestSignal = -1;
-      for (const c of cands) {
-        const live = windScoreForWindow(
-          full, c.depart, flexTripLen, e.spot.id, rideableThreshold, sportMode,
-        );
-        const signal = live != null ? live : Math.min(100, (c.hoursPerDay / 10) * 100);
-        if (signal > bestSignal) {
-          bestSignal = signal;
-          best = c;
-        }
-      }
-      m.set(destId, { depart: best.depart, returnDate: best.returnDate });
+      const best = pickWindiestWindow(cands, (c) =>
+        windScoreForWindow(full, c.depart, flexTripLen, e.spot.id, rideableThreshold, sportMode),
+      );
+      if (best) m.set(destId, { depart: best.depart, returnDate: best.returnDate });
     }
     return m;
   }, [
@@ -1257,41 +1253,30 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const bestWindowByDestination = useMemo(() => {
     const m = new Map<string, { depart: string; returnDate: string }>();
     if (!origin) return m;
-    const EPS = 1e-9;
     for (const [destId, candidates] of candidateWindowsByDestination) {
       const airport = airportByDestination.get(destId);
       if (!airport) continue;
       const spot = spotByDestination.get(destId);
       const forecast = (spot && forecasts?.get(spot.id)) || [];
-      let bestRoi = -Infinity;
-      let bestPrice = Infinity;
-      let best: { depart: string; returnDate: string } | null = null;
-      for (const c of candidates) {
-        const fp = liftedPrices.get(
-          routeKey({
-            origin,
-            destination: airport,
-            depart: c.depart,
-            returnDate: c.returnDate,
-            maxStops,
-          }),
-        );
-        const amount = fp ? parseFloat(fp.amount) : NaN;
-        if (!Number.isFinite(amount) || amount <= 0) continue;
-        // Live wind % for this exact window when inside the forecast horizon;
-        // null → beyond horizon → use climatology hours (0–10) scaled to 0–100.
-        const liveW = spot
-          ? windScoreForWindow(forecast, c.depart, flexTripLen, spot.id, rideableThreshold, sportMode)
-          : null;
-        const windPct = liveW != null ? liveW : Math.min(100, (c.hoursPerDay / 10) * 100);
-        const roi = windPct / amount;
-        // Higher ROI wins; on an ROI tie (flat/zero wind) the cheaper day wins.
-        if (roi > bestRoi + EPS || (Math.abs(roi - bestRoi) <= EPS && amount < bestPrice)) {
-          bestRoi = roi;
-          bestPrice = amount;
-          best = { depart: c.depart, returnDate: c.returnDate };
-        }
-      }
+      const best = pickBestRoiWindow(
+        candidates,
+        (w) => {
+          const fp = liftedPrices.get(
+            routeKey({
+              origin,
+              destination: airport,
+              depart: w.depart,
+              returnDate: w.returnDate,
+              maxStops,
+            }),
+          );
+          return fp ? parseFloat(fp.amount) : null;
+        },
+        (c) =>
+          spot
+            ? windScoreForWindow(forecast, c.depart, flexTripLen, spot.id, rideableThreshold, sportMode)
+            : null,
+      );
       if (best) m.set(destId, best);
     }
     return m;
@@ -1318,20 +1303,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
   //   2. windiest bookable candidate week (pre-price fallback, flex mode),
   //   3. global trip window (fixed-date mode / bare URL).
   const windowForDestination = useCallback(
-    (destId: string): { depart: string; returnDate: string } => {
-      const best = bestWindowByDestination.get(destId);
-      if (best) return best;
-      // Pre-price fallback: the STARRED window (same one the card's wind %
-      // and floor were computed on), so advertised dates = scored dates
-      // until real prices pick the ROI winner above.
-      const starred = flexStarWindowByDest.get(destId);
-      if (starred) return starred;
-      const candidates = candidateWindowsByDestination.get(destId);
-      if (candidates && candidates.length > 0) {
-        return { depart: candidates[0].depart, returnDate: candidates[0].returnDate };
-      }
-      return { depart: effectiveDepart, returnDate: effectiveReturn };
-    },
+    (destId: string): { depart: string; returnDate: string } =>
+      resolveDealWindow(destId, {
+        best: bestWindowByDestination,
+        starred: flexStarWindowByDest,
+        candidates: candidateWindowsByDestination,
+        fallback: { depart: effectiveDepart, returnDate: effectiveReturn },
+      }),
     [bestWindowByDestination, flexStarWindowByDest, candidateWindowsByDestination, effectiveDepart, effectiveReturn],
   );
 
