@@ -6,15 +6,11 @@
 //   - `Authorization: Bearer ${CRON_SECRET}` (manual + Vercel when secret set), OR
 //   - `x-vercel-cron: 1` (Vercel auto-adds this when no secret is configured).
 //
-// Route selection (per the Phase 2.x cache-warm spec):
-//   origins      = distinct profiles.home_airport ?? beta_signups.home_airport,
-//                  capped at 10; fallback to a 6-origin hardcoded list.
-//   destinations = top 30 spots by climatology rank for current + next month,
-//                  deduplicated; resolved to their nearestAirport IATA.
-//   windows      = X: depart=today+7,  return=today+14  (always)
-//                  Z: depart=first Sat of each spot's peak climatology month,
-//                     return=+7 days   (only when peak month ≠ today's month)
-//   total        ≈ origins × destinations × ~1.5 windows. Hard cap = 200.
+// Route planning (which windows, what priority) lives in
+// lib/warm-prices-plan.ts — pure and unit-tested. This handler adds only the
+// I/O: origin resolution from Supabase, stalest-first reordering from L2
+// cache state, and the time-boxed Duffel worker pool. Mirrors the warm-wind
+// cron's thin-route-over-lib shape.
 //
 // Execution: stalest-first (no cache row → expired → oldest fetched_at), so
 // every run continues where coverage is thinnest — self-rotating, no cursor
@@ -22,17 +18,17 @@
 // once TIME_BUDGET_MS elapses, leaving headroom inside maxDuration=60 to
 // flush writes and respond. Routes not attempted are reported in the
 // response (skippedForTime / remaining), never silently dropped — the next
-// hourly run picks them up.
+// run picks them up.
 
 import { NextRequest, NextResponse } from "next/server";
-import { KITE_SPOTS } from "@/lib/spots-data";
-import { rankSpotsByClimatology } from "@/lib/scoring";
 import { fetchCheapestPrice } from "@/lib/flight-api";
-import { setCachedPrice, type RouteKey, routeKey } from "@/lib/flight-cache";
+import { setCachedPrice, type RouteKey } from "@/lib/flight-cache";
 import { createServiceClient } from "@/lib/supabase/server";
-import { buildDestinations, representativeAirport } from "@/lib/destinations";
-import { dealsFirstPaintWindows } from "@/lib/warm-windows";
-import type { KiteSpot } from "@/types";
+import {
+  buildWarmPlan,
+  planKey,
+  type RoutePlan,
+} from "@/lib/warm-prices-plan";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -42,7 +38,6 @@ export const maxDuration = 60;
 // like DUB get warmed even when no beta signup recorded that airport.
 const FALLBACK_ORIGINS = ["JFK", "AMS", "LHR", "CDG", "MIA", "YUL", "DUB"];
 const MAX_ORIGINS = 10;
-const TOP_SPOTS_PER_MONTH = 30;
 const HARD_ROUTE_CAP = 200;
 // Stop launching new Duffel lookups after this much wall clock — leaves
 // ~15s inside maxDuration=60 to finish in-flight lookups, flush the L2
@@ -51,9 +46,6 @@ const TIME_BUDGET_MS = 45_000;
 // Two lookups in flight at a time. Duffel lookups take 5-15s each; serial
 // execution only got through ~15-20 routes before the 60s kill.
 const WARM_CONCURRENCY = 2;
-// Match the horizon cap in flight-api.ts — don't burn Duffel quota on dates
-// past airline inventory loading.
-const MAX_ADVANCE_DAYS = 180;
 // Phase 03.6 HIST-05: expand warm coverage from top-30 destinations to all
 // destinations × all beta-signup origins. Cap per-run at WARM_CACHE_ROUTE_CAP
 // (default 500). When the cap binds, rotate by least-recently-warmed so
@@ -69,16 +61,6 @@ function authorized(request: NextRequest): boolean {
   const header = request.headers.get("authorization") ?? "";
   if (secret) return header === `Bearer ${secret}`;
   return request.headers.get("x-vercel-cron") === "1";
-}
-
-function formatYmd(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-function addDays(d: Date, days: number): Date {
-  const out = new Date(d);
-  out.setUTCDate(out.getUTCDate() + days);
-  return out;
 }
 
 // Pulls distinct home airports from the profiles table if it exists, then
@@ -130,115 +112,6 @@ async function resolveOrigins(): Promise<string[]> {
     );
     return FALLBACK_ORIGINS.slice(0, MAX_ORIGINS);
   }
-}
-
-// Phase 03.6 HIST-05: returns every destination's representative airport
-// across the full clustered destination pool (~250-300 IATAs). Replaces
-// the top-30 climatology-ranked slice when ?expanded=1 is set on the
-// warm-prices request.
-function resolveAllDestinationAirports(): string[] {
-  const seen = new Set<string>();
-  for (const dest of buildDestinations()) {
-    const iata = representativeAirport(dest)?.toUpperCase().trim();
-    if (!iata) continue;
-    seen.add(iata);
-  }
-  return Array.from(seen);
-}
-
-interface RoutePlan {
-  origin: string;
-  destination: string;
-  depart: string;
-  returnDate: string;
-}
-
-// The broader /deals warm plan: every origin × the top-N destination clusters'
-// FIRST-PAINT window. Uses the SAME dealsFirstPaintWindows source of truth the
-// /deals page reads (see warm-windows.ts) so the warmed L2 keys equal the
-// page's batch read keys. Previously this warmed weekly "Z" Saturdays that the
-// page never read on first paint → cold L2 → "Find on Skyscanner" everywhere.
-function buildDealsPlan(origins: string[], topN: number): RoutePlan[] {
-  const windows = dealsFirstPaintWindows(topN);
-  const plan: RoutePlan[] = [];
-  for (const origin of origins) {
-    for (const w of windows) {
-      if (w.destination === origin) continue;
-      plan.push({
-        origin,
-        destination: w.destination,
-        depart: w.depart,
-        returnDate: w.returnDate,
-      });
-    }
-  }
-  return plan;
-}
-
-// Matches HomeClient's TOP_N_LIVE — the homepage prices exactly this many
-// climatology-ranked spots.
-const TOP_HOMEPAGE_SPOTS = 20;
-
-// The homepage (HomeClient) prices its top-20 climatology spots for the DEPART
-// month (today+30) over the X window only. Warm exactly those, across every
-// origin, FIRST — so when HARD_ROUTE_CAP binds it's the homepage routes that
-// claim the budget and all origins' homepages hit warm cache, instead of the
-// first ~3 origins eating the cap on broader /deals routes.
-function resolveHomepageDestinations(today: Date): KiteSpot[] {
-  const departMonth = addDays(today, 30).getUTCMonth() + 1;
-  const ranked = rankSpotsByClimatology(KITE_SPOTS, departMonth, "kite").slice(
-    0,
-    TOP_HOMEPAGE_SPOTS,
-  );
-  const seen = new Set<string>();
-  const out: KiteSpot[] = [];
-  for (const spot of ranked) {
-    const iata = spot.nearestAirport?.toUpperCase().trim();
-    if (!iata || seen.has(iata)) continue;
-    seen.add(iata);
-    out.push(spot);
-  }
-  return out;
-}
-
-function buildHomepagePlan(
-  origins: string[],
-  dests: KiteSpot[],
-  today: Date,
-): RoutePlan[] {
-  const depart = formatYmd(addDays(today, 30));
-  const returnDate = formatYmd(addDays(today, 37));
-  const plan: RoutePlan[] = [];
-  for (const origin of origins) {
-    for (const spot of dests) {
-      const destAirport = spot.nearestAirport.toUpperCase().trim();
-      if (destAirport === origin) continue;
-      plan.push({ origin, destination: destAirport, depart, returnDate });
-    }
-  }
-  return plan;
-}
-
-function dedupePlan(routes: RoutePlan[]): RoutePlan[] {
-  const seen = new Set<string>();
-  const out: RoutePlan[] = [];
-  for (const r of routes) {
-    const k = `${r.origin}|${r.destination}|${r.depart}|${r.returnDate}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
-    out.push(r);
-  }
-  return out;
-}
-
-function planKey(r: RoutePlan): string {
-  return routeKey({
-    origin: r.origin,
-    destination: r.destination,
-    depart: r.depart,
-    returnDate: r.returnDate,
-    currency: "USD",
-  });
 }
 
 // Stalest-first ordering — the self-rotating cursor. Reads the L2 cache
@@ -315,51 +188,17 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   const baseHardCap = expanded ? WARM_CACHE_ROUTE_CAP : HARD_ROUTE_CAP;
   const effectiveLimit = userLimit ? Math.min(userLimit, baseHardCap) : baseHardCap;
 
-  const today = new Date();
   const origins = await resolveOrigins();
-  let fullPlan: RoutePlan[];
-  if (expanded) {
-    const destAirports = resolveAllDestinationAirports();
-    // Build a flat plan for every (origin, dest) pair using the X window
-    // only (today+30 → today+37 — aligned with the /deals FLEX default).
-    // Skips the per-spot peak Z window because the expanded mode has no
-    // per-spot climatology context.
-    const departIso = formatYmd(addDays(today, 30));
-    const returnIso = formatYmd(addDays(today, 37));
-    const candidates: RoutePlan[] = [];
-    for (const origin of origins) {
-      for (const dest of destAirports) {
-        if (dest === origin) continue;
-        candidates.push({ origin, destination: dest, depart: departIso, returnDate: returnIso });
-      }
-    }
-    fullPlan = candidates;
-  } else {
-    // Homepage-critical routes FIRST (all origins × top-20 depart-month dests,
-    // X window), then the broader /deals plan. Dedupe keeps the earlier
-    // (homepage) copy — with the stable stalest-first sort below, homepage
-    // routes still win ties among never-cached routes.
-    const homepagePlan = buildHomepagePlan(
-      origins,
-      resolveHomepageDestinations(today),
-      today,
-    );
-    const dealsPlan = buildDealsPlan(origins, TOP_SPOTS_PER_MONTH);
-    fullPlan = dedupePlan([...homepagePlan, ...dealsPlan]);
-  }
-
-  // Drop routes beyond the 6-month horizon before sorting — airline inventory
-  // isn't loaded yet, so Duffel errors or returns placeholder-high prices.
-  const horizonLimit = Date.now() + MAX_ADVANCE_DAYS * 86_400_000;
-  const inHorizon = fullPlan.filter(
-    (r) => new Date(r.depart + "T12:00:00Z").getTime() <= horizonLimit,
+  const { plan: inHorizon, skippedHorizon } = buildWarmPlan(
+    origins,
+    new Date(),
+    expanded,
   );
-  const skippedHorizon = fullPlan.length - inHorizon.length;
 
   // Self-rotating cursor: never-cached → expired → oldest live rows. Sorted
   // BEFORE the cap, so the cap slices off the freshest routes, not a fixed
   // tail — successive runs walk the whole plan without any stored state.
-  fullPlan = await sortStalestFirst(inHorizon);
+  const fullPlan = await sortStalestFirst(inHorizon);
   const plan = fullPlan.slice(0, effectiveLimit);
 
   let nextIndex = 0;

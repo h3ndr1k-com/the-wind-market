@@ -2,31 +2,28 @@
 // POST /api/flights/warm-origin
 // Body: { origin: string }
 //
-// On-demand L2 warm for a single origin against the top-20 climatology
-// destinations. Called fire-and-forget from the /deals client when a batch
-// request returns all-null (cold origin). Skips immediately if the origin
-// has any rows in L2 cached within the last 23 hours — guards against
-// concurrent or repeat triggers without adding a separate tracking table.
+// On-demand L2 warm for a single origin. Called fire-and-forget from the
+// /deals client when a batch request returns all-null (cold origin). Skips
+// immediately if the origin has any rows in L2 cached within the last 23
+// hours — guards against concurrent or repeat triggers without adding a
+// separate tracking table.
 //
-// Warms the X window only (today+30 → today+37) — same as the daily cron
-// and the /deals FLEX default — so the next /deals visit hits L2 for all
-// cards. Does not guard with CRON_SECRET; this endpoint is idempotent and
-// non-destructive. The 23h recency check is the rate limiter.
+// Which routes to warm comes from buildOriginWarmPlan (lib/warm-prices-plan)
+// — the same planning module the nightly cron uses, so warmed keys equal the
+// pages' read keys. Does not guard with CRON_SECRET; this endpoint is
+// idempotent and non-destructive. The 23h recency check is the rate limiter.
 
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { KITE_SPOTS } from "@/lib/spots-data";
-import { rankSpotsByClimatology } from "@/lib/scoring";
 import { fetchCheapestPrice } from "@/lib/flight-api";
 import { setCachedPrice } from "@/lib/flight-cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { checkWarmRateLimit } from "@/lib/warm-rate-limiter";
-import { dealsFirstPaintWindows } from "@/lib/warm-windows";
+import { buildOriginWarmPlan } from "@/lib/warm-prices-plan";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const TOP_DEST_COUNT = 20;
 // /deals only prices its first PREFETCH_LIMIT (12) destinations on the default
 // load, so warming the first-paint window for that many keeps the on-demand
 // Duffel fan-out bounded while still covering every visible card.
@@ -36,16 +33,6 @@ const REQUEST_DELAY_MS = 200;
 const BodySchema = z.object({
   origin: z.string().transform((v) => v.trim().toUpperCase()),
 });
-
-function formatYmd(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-function addDays(d: Date, days: number): Date {
-  const out = new Date(d);
-  out.setUTCDate(out.getUTCDate() + days);
-  return out;
-}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -105,45 +92,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ skipped: true, reason: "already_warm", origin });
   }
 
-  const today = new Date();
-  const xDepart = formatYmd(addDays(today, 30));
-  const xReturn = formatYmd(addDays(today, 37));
-  const currentMonth = today.getUTCMonth() + 1;
-
-  // The homepage trending cards read the X window (today+30 → today+37) keyed by
-  // each spot's nearestAirport; /deals reads each destination cluster's
-  // first-paint window keyed by representativeAirport (a commercial hub that can
-  // differ from nearestAirport). Warm BOTH so a cold origin lands on cache for
-  // whichever page the visitor opens next.
-  const seen = new Set<string>();
-  const routes: Array<{ destination: string; depart: string; returnDate: string }> = [];
-  const pushRoute = (destination: string, depart: string, returnDate: string) => {
-    const iata = destination.toUpperCase().trim();
-    if (!iata || iata === origin) return;
-    const k = `${iata}|${depart}|${returnDate}`;
-    if (seen.has(k)) return;
-    seen.add(k);
-    routes.push({ destination: iata, depart, returnDate });
-  };
-
-  // (a) Homepage X window — top climatology spots by nearestAirport.
-  const ranked = rankSpotsByClimatology(KITE_SPOTS, currentMonth, "kite").slice(
-    0,
-    TOP_DEST_COUNT * 2,
-  );
-  let homepageCount = 0;
-  for (const spot of ranked) {
-    const iata = spot.nearestAirport?.toUpperCase().trim();
-    if (!iata) continue;
-    pushRoute(iata, xDepart, xReturn);
-    if (++homepageCount >= TOP_DEST_COUNT) break;
-  }
-
-  // (b) /deals first-paint windows — shared source of truth so warmed keys equal
-  // the page's batch read keys (see warm-windows.ts).
-  for (const w of dealsFirstPaintWindows(DEALS_DEST_COUNT)) {
-    pushRoute(w.destination, w.depart, w.returnDate);
-  }
+  const routes = buildOriginWarmPlan(origin, new Date(), DEALS_DEST_COUNT);
 
   let succeeded = 0;
   let failed = 0;
