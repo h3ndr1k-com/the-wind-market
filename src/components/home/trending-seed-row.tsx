@@ -2,7 +2,7 @@ import { TrendingCard } from "@/components/home/trending-spots";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import type { TrendingEntry } from "@/lib/trending-snapshot";
 import { trendingEntriesToRankedSpots } from "@/lib/trending-snapshot";
-import { buildSkyscannerSearchUrl } from "@/lib/affiliate-links";
+import { TRENDING_COUNT } from "@/lib/trending-window";
 
 // SSR-only seed for the Trending row. Renders the precomputed snapshot cards
 // into the initial HTML so the row is visible on first paint — WITHOUT the
@@ -14,7 +14,9 @@ import { buildSkyscannerSearchUrl } from "@/lib/affiliate-links";
 // Once HomeClient hydrates (seeded with the SAME snapshot) it replaces this with
 // the interactive TrendingSpots, and live wind refines the ratings in place.
 export function TrendingSeedRow({ entries }: { entries: TrendingEntry[] }) {
-  const seeded = trendingEntriesToRankedSpots(entries);
+  // The pool is ≤15; the SSR fallback paints the top-10 by snapshot order
+  // (already stars-descending), matching the hydrated row's no-price fallback.
+  const seeded = trendingEntriesToRankedSpots(entries).slice(0, TRENDING_COUNT);
   if (seeded.length === 0) return null;
 
   return (
@@ -54,8 +56,6 @@ export function TrendingSeedRow({ entries }: { entries: TrendingEntry[] }) {
               ranked={r}
               index={i}
               score={score}
-              pricingEnabled={false}
-              skyscannerHref={buildSkyscannerSearchUrl(r.spot.nearestAirport)}
               siblings={[]}
             />
           );

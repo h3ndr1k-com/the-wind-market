@@ -7,7 +7,7 @@
 
 import { getTrendingForMonth, type TrendingEntry } from "@/lib/trending-snapshot";
 
-// The row shows exactly this many destination clusters.
+// The row DISPLAYS at most this many destination clusters.
 export const TRENDING_COUNT = 10;
 
 // Everything here is computed in UTC. The browser (local clock) and the warm
@@ -29,10 +29,14 @@ export function trendingMonth(today: Date): number {
   return today.getUTCMonth() + 1;
 }
 
-// The top-N snapshot entries for `today`'s month — the fixed Trending set.
-// Deduped by destinationId already at build time; sliced to TRENDING_COUNT.
+// The FULL snapshot pool for `today`'s month (up to 15 clusters, deduped by
+// destinationId at build time). The row prices this whole pool and displays
+// the top TRENDING_COUNT that resolved a real price — the pool headroom is
+// what lets a Dublin visitor still see a full row when the windiest few spots
+// have no bookable flights from Dublin. The warm cron pre-prices the whole
+// pool for the same reason.
 export function trendingEntries(today: Date): TrendingEntry[] {
-  return getTrendingForMonth(trendingMonth(today)).slice(0, TRENDING_COUNT);
+  return getTrendingForMonth(trendingMonth(today));
 }
 
 // Pinned ~30-day-out round-trip window that only advances once a WEEK (anchored

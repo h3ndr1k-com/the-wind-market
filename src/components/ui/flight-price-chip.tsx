@@ -15,7 +15,7 @@ interface FlightPriceChipProps {
   // invalid HTML and break click routing).
   noLink?: boolean;
   // Skyscanner deep-link to render as a CTA in the unavailable state.
-  // When set, the chip shows "Find flights on Skyscanner →" instead of "—".
+  // When set, the chip shows "Book on Skyscanner →" instead of "—".
   // The server provides this for routes where Duffel has no inventory and
   // no curated estimate exists — gives users a working path to book.
   unavailableDeepLink?: string | null;
@@ -61,7 +61,7 @@ export function FlightPriceChip({
           rel="noopener noreferrer"
           className={`inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 ${sizeClass} text-on-surface hover:bg-surface-container-high transition-colors ${className}`}
         >
-          <span className="text-primary font-medium">Find flights on Skyscanner →</span>
+          <span className="text-primary font-medium">Book on Skyscanner →</span>
         </a>
       );
     }

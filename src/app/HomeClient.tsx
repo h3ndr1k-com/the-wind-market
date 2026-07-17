@@ -134,15 +134,17 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
   // is a fixed showcase, not a user-driven search.
   const tripWindow = useMemo(() => trendingTripWindow(new Date()), []);
 
-  // The FIXED Trending set: the top-10 snapshot clusters for the server's
-  // current month. Deterministic (no Date/random/geo) so it's byte-identical
-  // to the SSR HTML — instant paint, no hydration mismatch. Membership is
-  // frozen for the month; live wind only refines each card's numbers in place
-  // and never swaps which spots appear (so the warmed price cache always
-  // covers the row). Falls back to current-month climatology only on a cold
-  // start with no committed snapshot JSON.
+  // The FIXED Trending pool: the full snapshot pool (≤15 clusters) for the
+  // server's current month. Deterministic (no Date/random/geo) so it's
+  // byte-identical to the SSR HTML — instant paint, no hydration mismatch.
+  // Membership is frozen for the month; live wind only refines each card's
+  // numbers in place. TrendingSpots prices the whole pool and displays the
+  // top-10 that resolved a real price (the pool headroom is what keeps the
+  // row full when some spots aren't reachable from the visitor's origin).
+  // Falls back to current-month climatology only on a cold start with no
+  // committed snapshot JSON.
   const seededSpots = useMemo<RankedSpot[]>(() => {
-    const seeded = trendingEntriesToRankedSpots(initialTrending).slice(0, TRENDING_COUNT);
+    const seeded = trendingEntriesToRankedSpots(initialTrending);
     if (seeded.length > 0) return seeded;
     const idx = initialMonth - 1;
     return rankSpotsByClimatology(spots, initialMonth, sportMode)
@@ -159,15 +161,15 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
       }));
   }, [initialTrending, initialMonth, spots, sportMode]);
 
-  // Live wind for ONLY the fixed 10 (not a 40-pool) — fetched client-side,
-  // Phase 2, so it never blocks LCP.
+  // Live wind for ONLY the fixed pool (≤15, not the old 40) — fetched
+  // client-side, Phase 2, so it never blocks LCP.
   const trendingIds = useMemo(() => seededSpots.map((r) => r.spot.id), [seededSpots]);
   const { summaries, error } = useWindSummaries(
     liveWindEnabled ? trendingIds : [],
     sportMode,
   );
 
-  // Live wind refines the fixed 10 IN PLACE, matched by spot id. Order and
+  // Live wind refines the fixed pool IN PLACE, matched by spot id. Order and
   // membership are preserved — TrendingSpots re-scores + sorts the 10 for the
   // star badges, but never adds or drops a spot.
   const trendingSpots = useMemo<RankedSpot[]>(() => {

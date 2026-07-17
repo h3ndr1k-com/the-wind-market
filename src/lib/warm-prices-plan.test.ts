@@ -77,9 +77,10 @@ describe("buildWarmPlan (expanded mode)", () => {
 describe("homepageWarmTargets (deal-engine → flight_prices)", () => {
   const targets = homepageWarmTargets(TODAY);
 
-  it("warms exactly the top-10 snapshot airports for the pinned window", () => {
-    // The warmed airport set must equal what the Trending row displays/prices —
-    // the current-month snapshot entries' nearestAirport, deduped.
+  it("warms the full snapshot pool's airports for the pinned window", () => {
+    // The warmed airport set must equal the pool the Trending row prices —
+    // the current-month snapshot entries' nearestAirport, deduped. The pool
+    // (≤15) is wider than the 10 displayed so backfill cards also cache-hit.
     const expected = [
       ...new Set(
         trendingEntries(TODAY).map((e) => e.nearestAirport.toUpperCase().trim()),
@@ -87,7 +88,7 @@ describe("homepageWarmTargets (deal-engine → flight_prices)", () => {
     ];
     expect(targets.airports).toEqual(expected);
     expect(targets.airports.length).toBeGreaterThan(0);
-    expect(targets.airports.length).toBeLessThanOrEqual(10);
+    expect(targets.airports.length).toBeLessThanOrEqual(15);
     expect(targets.depart).toBe(PINNED.depart);
     expect(targets.returnDate).toBe(PINNED.returnDate);
   });
