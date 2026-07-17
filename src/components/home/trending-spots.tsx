@@ -262,13 +262,13 @@ export function TrendingCard({ ranked, index, score, price, depart, returnDate, 
           </div>
         </div>
 
-        {/* Two states only. With an origin, a card only reaches render once it
-            has a REAL flight price (TrendingSpots filters out unpriced/estimate-
-            only cards and holds the whole row behind a loader until prices
-            settle) → price chip, plus a "usually {baseline}" note when it's a
-            deal. With no origin (and no geo fallback) there's nothing to price →
-            Skyscanner CTA so the card is never a dead end. The CTA is a button,
-            not an <a>, because the whole card is already a <Link>. */}
+        {/* Two states. Real resolved price → chip (plus a "usually {baseline}"
+            note when it's a deal). Anything else — prices still resolving, no
+            origin, route unreachable from this origin, estimate-only — →
+            Skyscanner CTA, which swaps to the chip in place once a real price
+            lands. Cards are never dropped and never blocked behind a loader.
+            The CTA is a button, not an <a>, because the whole card is already
+            a <Link>. */}
         <div className="mb-3 flex items-center gap-2 flex-wrap">
           {pricingEnabled && price?.currentValue != null ? (
             <>
@@ -404,33 +404,27 @@ export function TrendingSpots({
     cacheDays: 7,
   });
 
-  // Merge prices, then DROP any card without a real live price. Estimate-only
-  // (currentValue null, baseline set) and unavailable routes are excluded — the
-  // row shows only cards with a bookable number. When pricing is disabled (no
-  // origin AND no geo) we keep all cards for the origin-less Skyscanner CTA.
+  // Merge prices into the fixed 10 — every card ALWAYS renders. The same
+  // worldwide set for every visitor: location only decides what each card
+  // shows in its price slot (real price once resolved, Skyscanner CTA
+  // otherwise). No loader, no drop-out — the SSR HTML paints the cards with
+  // CTAs and resolved prices populate silently in place. Gating on `settled`
+  // keeps a stale-origin price from flashing during an origin switch (the card
+  // just shows its CTA until the new batch lands). Estimate-only (currentValue
+  // null) stays a CTA — an estimate isn't a price.
   const ranked = useMemo(() => {
-    const withPrice = clustered.map((e) => ({
+    const ready = pricingEnabled && pricesSettled;
+    return clustered.map((e) => ({
       ...e,
-      price: pricingEnabled
+      price: ready
         ? prices.get(e.ranked.spot.nearestAirport.toUpperCase())
         : undefined,
     }));
-    if (!pricingEnabled) return withPrice;
-    return withPrice.filter((e) => e.price?.currentValue != null);
-  }, [clustered, prices, pricingEnabled]);
+  }, [clustered, prices, pricingEnabled, pricesSettled]);
 
-  // Reveal-gate: hold the WHOLE row behind ONE loader until (a) live wind is in
-  // on a true cold start, and (b) the price batch has SETTLED for the current
-  // origin/dates — then reveal at once, no per-card pop-in, no stale-origin
-  // flash. `settled` (not a loading flag) is the signal: it's false on the
-  // first render and across an origin change until the new batch resolves, and
-  // the hook's deadline guarantees it eventually flips true so the row can't
-  // hang if a cold route stalls. With the snapshot seed, wind is already in, so
-  // this is really "wait for the warm-cache price batch" — one fast read on the
-  // common path.
-  const holdForWind = useMinDuration(loading, 400) && clustered.length === 0;
-  const holdForPrices = pricingEnabled && dests.length > 0 && !pricesSettled;
-  const holdForData = holdForWind || holdForPrices;
+  // Loader only for the TRUE cold start with nothing to render (no snapshot
+  // seed at all). Prices never block the row.
+  const holdForData = useMinDuration(loading, 400) && clustered.length === 0;
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -485,22 +479,13 @@ export function TrendingSpots({
         className="flex items-start overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4 min-h-[340px]"
       >
         {holdForData ? (
-          // One loader for the whole row until prices settle. The row then
-          // appears once, fully priced — no per-card pop-in. min-h-[340px]
-          // holds the height so the page below doesn't jump on reveal.
+          // True cold start only (no snapshot seed) — never shown for prices.
           <div className="w-full min-h-[340px] flex items-center justify-center px-6">
-            <ProgressBar
-              value={0.6}
-              label={holdForPrices ? "Finding live prices…" : "Finding live wind…"}
-            />
-          </div>
-        ) : clustered.length === 0 ? (
-          <div className="text-sm text-on-surface-variant px-2">
-            No trending spots right now. Check back in a few hours.
+            <ProgressBar value={0.6} label="Finding live wind…" />
           </div>
         ) : ranked.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
-            No live flight prices for these spots right now. Check back soon.
+            No trending spots right now. Check back in a few hours.
           </div>
         ) : (
           ranked.map(({ ranked: r, price, score, siblings }, i) => (
