@@ -32,11 +32,14 @@ export interface TpCurrent {
   ticketLink: string;     // affiliate-wrapped booking link
 }
 
-interface TpRow {
+export interface TpRow {
   price: number;
   transfers?: number;
   return_transfers?: number;
   link?: string;
+  // ISO datetime ("2026-08-04T10:20:00+03:00") or bare date, per Data API.
+  departure_at?: string;
+  return_at?: string;
 }
 
 interface TpResponse {
@@ -47,7 +50,10 @@ interface TpResponse {
 
 // One Data API call. Returns the parsed rows, or null on auth failure / non-200
 // / malformed body. Empty data array → [] (a clean cache miss, not an error).
-async function tpPricesForDates(params: Record<string, string>): Promise<TpRow[] | null> {
+async function tpPricesForDates(
+  params: Record<string, string>,
+  revalidateSeconds = 3600,
+): Promise<TpRow[] | null> {
   if (!TRAVELPAYOUTS_CONFIGURED) return null;
   const url = new URL(`${TP_BASE}/aviasales/v3/prices_for_dates`);
   url.searchParams.set("currency", "usd");
@@ -59,8 +65,9 @@ async function tpPricesForDates(params: Record<string, string>): Promise<TpRow[]
   try {
     res = await fetch(url.toString(), {
       headers: { "X-Access-Token": TOKEN, Accept: "application/json" },
-      // Cached/static data — let Next cache the upstream response briefly.
-      next: { revalidate: 3600 },
+      // Cached/static data — let Next cache the upstream response. Month-level
+      // sweeps pass a week; per-date reads keep the 1h default.
+      next: { revalidate: revalidateSeconds },
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
@@ -115,6 +122,81 @@ export async function getBaseline(
     cheapestSeen: Math.round(Math.min(...prices)),
     currency: "USD",
   };
+}
+
+export interface TpMonthWindow {
+  departDate: string;      // YYYY-MM-DD
+  returnDate: string;      // YYYY-MM-DD
+  value: number;           // round-trip price (USD)
+  currency: string;
+  numConnections: number;  // worst leg's transfers
+  ticketLink: string;      // affiliate-wrapped booking link
+}
+
+// Pure row filter for the month sweep, split out for unit tests. Rows arrive
+// price-sorted from the API; we keep round-trips matching the requested trip
+// length (±tolerance days), departing after `todayYmd`, under the stops cap,
+// deduped by departure date (cheapest wins), and return the `max` cheapest.
+export function pickMonthWindows(
+  rows: TpRow[],
+  tripLenDays: number,
+  opts: { todayYmd: string; maxStops?: number | null; toleranceDays?: number; max?: number },
+): TpMonthWindow[] {
+  const tolerance = opts.toleranceDays ?? 2;
+  const max = opts.max ?? 3;
+  const byDepart = new Map<string, TpMonthWindow>();
+  for (const r of rows) {
+    if (!Number.isFinite(r.price) || r.price <= 0) continue;
+    const depart = r.departure_at?.slice(0, 10);
+    const ret = r.return_at?.slice(0, 10);
+    if (!depart || !ret || depart <= opts.todayYmd) continue;
+    const lenDays = Math.round(
+      (Date.parse(`${ret}T00:00:00Z`) - Date.parse(`${depart}T00:00:00Z`)) / 86_400_000,
+    );
+    if (!Number.isFinite(lenDays) || Math.abs(lenDays - tripLenDays) > tolerance) continue;
+    const connections = Math.max(r.transfers ?? 0, r.return_transfers ?? 0);
+    if (opts.maxStops != null && connections > opts.maxStops) continue;
+    if (byDepart.has(depart)) continue; // price-sorted input: first seen is cheapest
+    byDepart.set(depart, {
+      departDate: depart,
+      returnDate: ret,
+      value: Math.round(r.price),
+      currency: "USD",
+      numConnections: connections,
+      ticketLink: r.link ? wrapTravelpayoutsLink(r.link) : "",
+    });
+  }
+  return [...byDepart.values()].sort((a, b) => a.value - b.value).slice(0, max);
+}
+
+/**
+ * Cheapest bookable trip windows in a calendar month for a route. This is the
+ * month-flex primary price source: TP's cached fares carry their real travel
+ * dates, so "August, 7 days" resolves to whichever dates are actually cheap
+ * for THIS destination rather than a fixed month anchor. Fares are cached
+ * data (~48h freshness upstream); we let Next hold the sweep for a week.
+ */
+export async function getMonthWindows(
+  origin: string,
+  dest: string,
+  month: string, // "YYYY-MM"
+  tripLenDays: number,
+  maxStops?: number | null,
+): Promise<TpMonthWindow[] | null> {
+  const rows = await tpPricesForDates(
+    {
+      origin: origin.toUpperCase(),
+      destination: dest.toUpperCase(),
+      departure_at: month,
+      one_way: "false",
+      limit: "100",
+      page: "1",
+    },
+    7 * 24 * 3600,
+  );
+  if (!rows) return null;
+  const todayYmd = new Date().toISOString().slice(0, 10);
+  return pickMonthWindows(rows, tripLenDays, { todayYmd, maxStops });
 }
 
 /**

@@ -653,6 +653,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return p ? Math.max(1, Number(p)) : FLEX_DEFAULT_TRIP_LEN;
   }, [searchParams]);
 
+  // Month-flex: the user picked a SPECIFIC month (e.g. "August, 7 days").
+  // The Saturday-anchored candidate machinery below was built for the default
+  // "any month" flex view whose warm cron pre-prices each destination's own
+  // peak month — a user-forced month is a warm-cache miss by construction, so
+  // this mode prices through the Travelpayouts month sweep instead (real
+  // cheapest dates per destination, no Duffel). See tpMonthWindows below.
+  const isMonthFlex = isFlexMode && allowedMonthIdxs != null && !isSingleSpotFlex;
+
   // Enumerate every qualifying month-window for the single chosen spot.
   // Threshold drops to 1 h/day (vs MIN_CLIMATOLOGY_HOURS=2 for multi-spot
   // flex) — when the user has already committed to one spot, they're
@@ -691,7 +699,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // price spread (3 consecutive days barely differ) and aligns with the cron's
   // Saturday anchor. No global month filter ("any") → this destination's
   // recommended peak month only.
-  const candidateWindowsByDestination = useMemo(() => {
+  const saturdayWindowsByDestination = useMemo(() => {
     const m = new Map<
       string,
       Array<{ depart: string; returnDate: string; hoursPerDay: number }>
@@ -725,6 +733,39 @@ function DealsClientInner({ spots }: DealsClientProps) {
     }
     return m;
   }, [flexSpotMonths, flexTripLen, allowedMonthIdxs]);
+
+  // Month-flex TP windows: destinationId → the ≤3 cheapest REAL trip dates in
+  // the chosen month (from /api/flights/month-windows). State is declared here
+  // so the merged candidate map below can consume it; the fetch effect lives
+  // further down (it needs airportByDestination). tpMonthReady gates the
+  // priceRoutes fan-out so we never price the placeholder Saturdays first and
+  // the TP dates second (a full duplicate fetch cycle).
+  const [tpMonthWindows, setTpMonthWindows] = useState<
+    Map<string, Array<{ depart: string; returnDate: string }>>
+  >(new Map());
+  const [tpMonthReady, setTpMonthReady] = useState(false);
+
+  // Canonical per-destination candidate windows. Default flex keeps the
+  // Saturday anchors (they match the warm cron's keys). Month-flex swaps in
+  // the TP month-sweep dates per destination once fetched — this is what makes
+  // dates VARY per destination instead of everyone anchoring to the first
+  // Saturday of the month. Destinations TP has never seen keep their Saturday
+  // fallback (card degrades to a Skyscanner link).
+  const candidateWindowsByDestination = useMemo(() => {
+    if (!isMonthFlex || tpMonthWindows.size === 0) return saturdayWindowsByDestination;
+    const merged = new Map(saturdayWindowsByDestination);
+    for (const [destId, wins] of tpMonthWindows) {
+      if (wins.length === 0) continue;
+      // hoursPerDay is a per-month climatology constant — identical across
+      // any dates inside the month, so inherit it from the Saturday entry.
+      const hoursPerDay = saturdayWindowsByDestination.get(destId)?.[0]?.hoursPerDay ?? 0;
+      merged.set(
+        destId,
+        wins.map((w) => ({ depart: w.depart, returnDate: w.returnDate, hoursPerDay })),
+      );
+    }
+    return merged;
+  }, [isMonthFlex, tpMonthWindows, saturdayWindowsByDestination]);
 
   // destinationId → top spot (by climatology wind), for feeding the live
   // forecast into the cheapest-day pick. Price-independent so it stays stable.
@@ -1133,6 +1174,112 @@ function DealsClientInner({ spots }: DealsClientProps) {
     }
     return m;
   }, [activeSpots]);
+
+  // Month-flex TP window fetch (state declared next to the merged candidate
+  // map above). One cheap request per candidate destination — TP serves
+  // cached fares, so the whole sweep resolves in a couple of seconds with
+  // zero Duffel involvement. Misses simply never enter tpMonthWindows.
+  //
+  // The request list is derived in a memo and the effect keys on its STRING
+  // signature: the upstream maps (airportByDestination ← activeSpots) rebuild
+  // identity every time live wind streams in, and keying the effect on the
+  // objects made it abort/restart the sweep on every chunk — 200+ duplicate
+  // fetches and a `ready` flag that never latched.
+  const monthFlexRequests = useMemo(() => {
+    if (!isMonthFlex || !origin) return [];
+    const seen = new Set<string>();
+    const requests: Array<{ destId: string; airport: string; month: string }> = [];
+    for (const e of flexSpotMonths ?? []) {
+      const destId = e.spot.destinationId ?? e.spot.id;
+      if (seen.has(destId)) continue;
+      seen.add(destId);
+      const airport = airportByDestination.get(destId);
+      const month = saturdayWindowsByDestination.get(destId)?.[0]?.depart.slice(0, 7);
+      if (!airport || !month) continue;
+      requests.push({ destId, airport, month });
+      // flexSpotMonths is already ranked; two pages' worth covers everything
+      // the user can reach before a Load More re-fires this effect's inputs.
+      if (requests.length >= 24) break;
+    }
+    return requests;
+  }, [isMonthFlex, origin, flexSpotMonths, airportByDestination, saturdayWindowsByDestination]);
+  const monthFlexSig = useMemo(
+    () =>
+      [
+        origin ?? "",
+        flexTripLen,
+        maxStops ?? "",
+        monthFlexRequests.map((r) => `${r.destId}:${r.airport}:${r.month}`).join(","),
+      ].join("|"),
+    [origin, flexTripLen, maxStops, monthFlexRequests],
+  );
+  const monthFlexRequestsRef = useRef(monthFlexRequests);
+  monthFlexRequestsRef.current = monthFlexRequests;
+
+  useEffect(() => {
+    if (!isMonthFlex || !origin) {
+      setTpMonthWindows((prev) => (prev.size === 0 ? prev : new Map()));
+      setTpMonthReady(false);
+      return;
+    }
+    const controller = new AbortController();
+    let cancelled = false;
+    setTpMonthWindows((prev) => (prev.size === 0 ? prev : new Map()));
+    setTpMonthReady(false);
+
+    const requests = monthFlexRequestsRef.current;
+    if (requests.length === 0) {
+      setTpMonthReady(true);
+      return;
+    }
+
+    (async () => {
+      const results = new Map<string, Array<{ depart: string; returnDate: string }>>();
+      const CHUNK = 6;
+      for (let i = 0; i < requests.length && !cancelled; i += CHUNK) {
+        await Promise.all(
+          requests.slice(i, i + CHUNK).map(async (req) => {
+            try {
+              const p = new URLSearchParams({
+                origin,
+                dest: req.airport,
+                month: req.month,
+                tripLen: String(flexTripLen),
+              });
+              if (maxStops != null) p.set("maxStops", String(maxStops));
+              const res = await fetch(`/api/flights/month-windows?${p.toString()}`, {
+                signal: controller.signal,
+              });
+              if (!res.ok) return;
+              const json = (await res.json()) as {
+                windows?: Array<{ depart: string; returnDate: string }>;
+              };
+              if (json.windows && json.windows.length > 0) {
+                results.set(
+                  req.destId,
+                  json.windows.map((w) => ({ depart: w.depart, returnDate: w.returnDate })),
+                );
+              }
+            } catch {
+              // Abort or network failure → destination keeps its Saturday
+              // fallback window; the card degrades to a Skyscanner link.
+            }
+          }),
+        );
+        if (cancelled) return;
+        setTpMonthWindows(new Map(results));
+      }
+      if (!cancelled) setTpMonthReady(true);
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+    // Keyed on the content signature (see comment above) — the request list
+    // itself is read from the ref so identity churn can't restart the sweep.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMonthFlex, origin, monthFlexSig]);
 
   // The cheapest-day pick: among a destination's candidate DAYS, choose the one
   // that maximizes wind-per-dollar = windPct ÷ flight price.
@@ -1744,6 +1891,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
           returnDate: opt.returnISO,
         }))
         .sort((a, b) => a.depart.localeCompare(b.depart));
+    } else if (isMonthFlex && !tpMonthReady) {
+      // Month-flex: hold the fan-out until the TP month sweep resolves.
+      // Pricing the placeholder Saturday anchors first would double-fetch —
+      // every key changes the moment the real TP dates replace them.
+      next = [];
     } else {
       // Fetch prices only for the currently visible destinations. When the user
       // clicks "Load more" the effect re-fires with a larger visibleCount.
@@ -1809,6 +1961,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
     effectiveReturn,
     visibleCount,
     isFlexMode,
+    isMonthFlex,
+    tpMonthReady,
     coldPricedCount,
     isSingleSpotFlex,
     singleSpotForFlex,
