@@ -43,8 +43,6 @@ const DEFAULT_FILTERS: SearchFilters = {
   maxStops: null,
   maxDurationHrs: null,
   maxPriceUsd: null,
-  preferredAirlines: [],
-  maxTripLength: null,
 };
 
 interface SearchWindowProps {
@@ -68,7 +66,12 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
     try {
       const stored = localStorage.getItem(FILTERS_STORAGE_KEY);
       if (stored) {
-        const parsed = JSON.parse(stored) as Partial<SearchFilters>;
+        const parsed = JSON.parse(stored) as Partial<SearchFilters> &
+          Record<string, unknown>;
+        // Remove retired controls that were persisted but never consumed by
+        // the search pipeline.
+        delete parsed.preferredAirlines;
+        delete parsed.maxTripLength;
         // Flex state persists again (single-month mode). Old multi-month
         // selections from before the scope cut collapse to their first month.
         if (parsed.dateMode === "flex" && (parsed.flexMonths?.length ?? 0) > 1) {
@@ -188,9 +191,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
   const flightCount =
     (filters.maxStops != null ? 1 : 0) +
     (filters.maxDurationHrs ? 1 : 0) +
-    (filters.maxPriceUsd ? 1 : 0) +
-    (filters.preferredAirlines.length > 0 ? 1 : 0) +
-    (filters.maxTripLength ? 1 : 0);
+    (filters.maxPriceUsd ? 1 : 0);
   const optionsCount = kiteCount + flightCount;
 
   // Short destination label for the Destination segment summary.
@@ -584,53 +585,6 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
                       value={filters.maxPriceUsd ?? ""}
                       onChange={(e) =>
                         update({ maxPriceUsd: e.target.value ? Number(e.target.value) : null })
-                      }
-                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {/* Airlines */}
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-white/40">
-                  <div className="flex-1">
-                    <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                      Preferred Airlines
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. KLM, Ryanair"
-                      value={filters.preferredAirlines.join(", ")}
-                      onChange={(e) =>
-                        update({
-                          preferredAirlines: e.target.value
-                            .split(",")
-                            .map((s) => s.trim())
-                            .filter(Boolean),
-                        })
-                      }
-                      className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
-                    />
-                  </div>
-                </div>
-
-                {/* Max trip length */}
-                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-white/40">
-                  <div className="flex-1">
-                    <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                      Max Trip Length (days)
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={90}
-                      placeholder="e.g. 14"
-                      value={filters.maxTripLength ?? ""}
-                      onChange={(e) =>
-                        update({
-                          maxTripLength: e.target.value ? Number(e.target.value) : null,
-                        })
                       }
                       className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
                     />

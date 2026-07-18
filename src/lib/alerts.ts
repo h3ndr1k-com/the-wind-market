@@ -30,8 +30,10 @@ function rowToAlert(row: UserAlertRow): UserAlert {
     spotId: row.spot_id,
     origin: row.origin,
     destination: row.destination,
-    departEarliest: row.depart_earliest,
-    departLatest: row.depart_latest,
+    // Legacy column names predate the exact-trip alert contract. They store
+    // one outbound date and one return date, not the bounds of a date window.
+    departDate: row.depart_earliest,
+    returnDate: row.depart_latest,
     priceThresholdUsd:
       row.price_threshold_usd == null ? null : Number(row.price_threshold_usd),
     minWindValueStars:
@@ -58,8 +60,8 @@ export async function createAlert(input: CreateUserAlertInput): Promise<UserAler
       spot_id: input.spotId,
       origin: input.origin.toUpperCase(),
       destination: input.destination.toUpperCase(),
-      depart_earliest: input.departEarliest,
-      depart_latest: input.departLatest,
+      depart_earliest: input.departDate,
+      depart_latest: input.returnDate,
       price_threshold_usd: input.priceThresholdUsd,
       min_wind_value_stars: input.minWindValueStars,
     })

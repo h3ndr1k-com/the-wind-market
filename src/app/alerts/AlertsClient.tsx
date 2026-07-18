@@ -183,9 +183,9 @@ export function AlertsClient() {
                     </Link>
                     <div className="text-xs text-on-surface-variant mt-1">
                       {alert.origin} → {alert.destination} ·{" "}
-                      {alert.departEarliest}
-                      {alert.departLatest !== alert.departEarliest &&
-                        ` – ${alert.departLatest}`}
+                      {alert.departDate}
+                      {alert.returnDate !== alert.departDate &&
+                        ` – ${alert.returnDate}`}
                     </div>
                     <div className="flex flex-wrap gap-2 mt-3">
                       {alert.priceThresholdUsd != null && (

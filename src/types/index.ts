@@ -212,8 +212,6 @@ export interface SearchFilters {
   maxStops: number | null;
   maxDurationHrs: number | null;
   maxPriceUsd: number | null;
-  preferredAirlines: string[];
-  maxTripLength: number | null;
 }
 
 
@@ -478,8 +476,8 @@ export interface UserAlert {
   spotId: string;
   origin: string;         // IATA
   destination: string;    // IATA
-  departEarliest: string; // YYYY-MM-DD
-  departLatest: string;   // YYYY-MM-DD
+  departDate: string;     // exact outbound date, YYYY-MM-DD
+  returnDate: string;     // exact return date, YYYY-MM-DD
   priceThresholdUsd: number | null;
   minWindValueStars: number | null;
   active: boolean;
@@ -495,8 +493,8 @@ export interface CreateUserAlertInput {
   spotId: string;
   origin: string;
   destination: string;
-  departEarliest: string;
-  departLatest: string;
+  departDate: string;
+  returnDate: string;
   priceThresholdUsd: number | null;
   minWindValueStars: number | null;
 }

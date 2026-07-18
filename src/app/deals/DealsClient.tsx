@@ -451,18 +451,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return () => document.removeEventListener("mousedown", onDown);
   }, [filtersOpen]);
 
-  /**
-   * Decides whether a ranked spot should be shown given the user's filters.
-   *
-   * TODO (design decision — see comments in DealsClient for trade-offs):
-   *   1. minWind: compare against avgWindSpeedKts, peakWindSpeedKts, or
-   *      "has at least N kiteable hours at >= minWind" (check ranked.forecast)?
-   *   2. waterConditions: require ANY overlap with spot.conditions (inclusive)
-   *      or require EVERY selected condition to be present (strict)?
-   *   3. skillLevels: same question — any overlap vs. all required?
-   *
-   * Return true to keep the spot in the deals list, false to drop it.
-   */
+  // Apply the settled filter contract: minimum wind uses forecast peak;
+  // selected water conditions and skill levels use inclusive OR semantics.
   function matchesFilters(ranked: RankedSpot): boolean {
     // Destination scope: filter by spot / country / region (world = no filter)
     if (destType === "spot" && destValue) {
@@ -474,9 +464,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
     }
 
     // Drop dead-air spots entirely (0 kiteable days in the forecast window
-     // OR 0 avg wind). These were previously ranked at the bottom with a
-     // sad "only 0 of 14 days" line; per user feedback that's noise, not
-     // information — if no rideable wind exists, don't show the card.
+    // OR 0 avg wind). These were previously ranked at the bottom with a
+    // sad "only 0 of 14 days" line; per user feedback that's noise, not
+    // information — if no rideable wind exists, don't show the card.
     // Skipping when forecast is empty (data not yet loaded or beyond the
     // 16-day horizon) so we don't hide everything during a cold cache.
     if (ranked.forecast.length > 0) {

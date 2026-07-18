@@ -1,4 +1,4 @@
--- 014_flight_prices.sql
+-- 015_flight_prices.sql
 -- Short-TTL cache of CURRENT fixed-date quotes for the deal engine, keyed by the
 -- exact itinerary. Distinct from flight_price_cache (003): that stores the full
 -- FlightPrice payload for the legacy /deals client path; this stores the lean

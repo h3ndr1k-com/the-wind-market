@@ -1,4 +1,4 @@
--- 015_messaging.sql
+-- 016_messaging.sql
 -- 1:1 direct messages with request-to-message: the first message opens a
 -- `pending` conversation; the recipient must accept before both sides can
 -- chat. Decline freezes the pair (soft block for the beta).

@@ -85,10 +85,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           const result = await fetchCheapestPrice(
             alert.origin,
             alert.destination,
-            alert.departEarliest,
-            alert.departLatest === alert.departEarliest
-              ? undefined
-              : alert.departLatest,
+            alert.departDate,
+            alert.returnDate,
             1,
             "USD"
           );

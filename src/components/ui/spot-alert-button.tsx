@@ -8,8 +8,8 @@ interface SpotAlertButtonProps {
   spotId: string;
   origin: string;        // IATA, e.g. "YUL"
   destination: string;   // IATA, e.g. "CUN"
-  departEarliest: string; // YYYY-MM-DD
-  departLatest: string;  // YYYY-MM-DD
+  departDate: string;     // YYYY-MM-DD
+  returnDate: string;     // YYYY-MM-DD
   defaultPriceUsd?: number | null; // live price to pre-fill as a floor
   size?: "sm" | "md";
 }
@@ -26,8 +26,8 @@ export function SpotAlertButton({
   spotId,
   origin,
   destination,
-  departEarliest,
-  departLatest,
+  departDate,
+  returnDate,
   defaultPriceUsd,
   size = "sm",
 }: SpotAlertButtonProps) {
@@ -59,8 +59,8 @@ export function SpotAlertButton({
       spotId,
       origin,
       destination,
-      departEarliest,
-      departLatest,
+      departDate,
+      returnDate,
       priceThresholdUsd,
       minWindValueStars,
     };

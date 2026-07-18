@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
+import { checkBetaSignupRateLimit } from "@/lib/beta-signup-rate-limiter";
 
 // POST /api/beta-signup → capture beta signup email + onboarding answers.
 // Conflict strategy: merge. If the email already exists, we update the row with
@@ -41,6 +42,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const { email, sport, skill_level, frequency, home_airport, kite_sizes } = parsed.data;
   const normalizedEmail = email.trim().toLowerCase();
   const normalizedAirport = home_airport?.toUpperCase();
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
+    request.headers.get("x-real-ip") ??
+    "unknown";
+  const rate = checkBetaSignupRateLimit(ip, normalizedEmail);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "rate_limited", reason: rate.reason },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSeconds ?? 3600) },
+      }
+    );
+  }
 
   try {
     const supabase = createServiceClient();

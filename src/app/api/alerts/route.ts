@@ -16,8 +16,8 @@ const CreateAlertSchema = z
     spotId: z.string().min(1).max(100),
     origin: IataSchema,
     destination: IataSchema,
-    departEarliest: DateSchema,
-    departLatest: DateSchema,
+    departDate: DateSchema,
+    returnDate: DateSchema,
     priceThresholdUsd: z.number().positive().nullable(),
     minWindValueStars: z.number().min(0).max(5).nullable(),
   })
@@ -25,8 +25,8 @@ const CreateAlertSchema = z
     (d) => d.priceThresholdUsd != null || d.minWindValueStars != null,
     { message: "At least one trigger (price or wind stars) must be set" }
   )
-  .refine((d) => d.departLatest >= d.departEarliest, {
-    message: "departLatest must be on or after departEarliest",
+  .refine((d) => d.returnDate >= d.departDate, {
+    message: "returnDate must be on or after departDate",
   });
 
 export async function POST(request: NextRequest): Promise<NextResponse> {

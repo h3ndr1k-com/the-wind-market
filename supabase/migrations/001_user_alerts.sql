@@ -16,6 +16,8 @@ create table if not exists public.user_alerts (
   spot_id text not null,           -- KiteSpot.id from src/lib/spots-data.ts
   origin text not null,            -- IATA (e.g. "YUL")
   destination text not null,       -- IATA of nearestAirport
+  -- Legacy column names retained for compatibility. The application contract
+  -- treats these as the exact outbound and return dates for one watched trip.
   depart_earliest date not null,
   depart_latest date not null,
 

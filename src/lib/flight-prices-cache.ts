@@ -1,5 +1,5 @@
 // src/lib/flight-prices-cache.ts
-// SERVER-ONLY. Read/write the flight_prices table (migration 014) — the
+// SERVER-ONLY. Read/write the flight_prices table (migration 015) — the
 // short-TTL cache of CURRENT fixed-date quotes for the deal engine. TTL is
 // enforced here via fetched_at + cacheTtlMs(departDate) (reused from
 // flight-cache.ts so freshness rules match the legacy price cache).
