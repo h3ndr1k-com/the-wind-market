@@ -118,6 +118,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         {
           amount: display.amount,
           currency: display.currency,
+          amountUsd: parseFloat(l2.amount),
           deepLinkUrl: display.deepLinkUrl,
           outboundStops: display.outboundStops,
           returnStops: display.returnStops,
@@ -201,6 +202,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       {
         amount: display.amount,
         currency: display.currency,
+        amountUsd: parseFloat(price.amount),
         deepLinkUrl: display.deepLinkUrl,
         outboundStops: display.outboundStops,
         returnStops: display.returnStops,

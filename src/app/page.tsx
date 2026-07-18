@@ -66,10 +66,12 @@ function HomeSkeleton({ initialTrending }: { initialTrending: TrendingEntry[] })
 
 export default async function HomePage() {
   const spots = await getAllSpots();
-  // Current calendar month drives the snapshot slice. Computed once on the
-  // server and passed to HomeClient so its Phase-1 seed uses the SAME month —
-  // no Date-derived divergence between the SSR fallback and the hydrated client.
-  const currentMonth = new Date().getMonth() + 1;
+  // Current UTC calendar month drives the snapshot slice — UTC so it matches
+  // trendingMonth() (trending-window.ts), which the warm cron uses to pick the
+  // set it pre-prices. Computed once on the server and passed to HomeClient so
+  // its Phase-1 seed uses the SAME month — no Date-derived divergence between
+  // the SSR fallback and the hydrated client.
+  const currentMonth = new Date().getUTCMonth() + 1;
   const initialTrending = getTrendingForMonth(currentMonth);
   return (
     <Suspense fallback={<HomeSkeleton initialTrending={initialTrending} />}>

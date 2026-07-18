@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { FlightPrice } from "@/types";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useRegisterPrice } from "@/contexts/price-registry";
+import { mapPriceResponse } from "@/lib/flight-price-response";
 
 interface UseFlightPriceOptions {
   origin: string | null | undefined;
@@ -96,31 +97,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
           setUnavailableDeepLink(json.deepLinkUrl ?? null);
           setError(null);
         } else {
-          setPrice({
-            amount: String(json.amount),
-            currency: json.currency,
-            isRoundTrip: !!opts.returnDate,
-            deepLinkUrl: json.deepLinkUrl ?? "",
-            flightOfferId: json.flightOfferId ?? "",
-            lastTicketingDate: json.lastTicketingDate ?? null,
-            isSplit: json.isSplit,
-            isMock: json.reason === "mock",
-            outboundStops: json.outboundStops,
-            returnStops: json.returnStops,
-            stopsExceedFilter: json.stopsExceedFilter,
-            outboundDurationMin: json.outboundDurationMin,
-            returnDurationMin: json.returnDurationMin,
-            outboundDepartTime: json.outboundDepartTime,
-            outboundArrivalTime: json.outboundArrivalTime,
-            returnDepartTime: json.returnDepartTime,
-            returnArrivalTime: json.returnArrivalTime,
-            carrier: json.carrier,
-            carrierIata: json.carrierIata,
-            median90d: json.median90d ?? null,
-            sampleCount: json.sampleCount ?? 0,
-            isDeal: !!json.isDeal,
-            discountPct: json.discountPct ?? 0,
-          });
+          setPrice(mapPriceResponse(json, !!opts.returnDate));
           setUnavailable(false);
           setUnavailableDeepLink(null);
           setError(null);

@@ -12,6 +12,7 @@
 import { z } from "zod";
 import type { FlightPrice } from "@/types";
 import { createServiceClient } from "@/lib/supabase/server";
+import { cacheRouteKey } from "@/lib/route-key";
 
 // Mirrors FlightPrice in src/types/index.ts. Optional fields stay optional so
 // older cached rows (pre-dating the flight-detail / deal-history fields) still
@@ -78,17 +79,8 @@ export function cacheTtlMs(departDate: string): number {
 export function routeKey(r: RouteKey): string {
   // Canonical key — deliberately NO currency segment (see RouteKey.currency).
   // Stored payloads are always USD; readers convert at the API boundary.
-  // Three tiers: bare key = uncapped (null/undefined maxStops), "|NS" =
-  // nonstop (maxStops===0), "|CAP1"/"|CAP2" = explicit stops cap.
-  const base = [
-    r.origin.toUpperCase(),
-    r.destination.toUpperCase(),
-    r.depart,
-    r.returnDate ?? "OW",
-  ].join("|");
-  if (r.maxStops === 0) return `${base}|NS`;
-  if (r.maxStops === 1 || r.maxStops === 2) return `${base}|CAP${r.maxStops}`;
-  return base;
+  // Format lives in lib/route-key.ts, shared with every other key builder.
+  return cacheRouteKey(r);
 }
 
 export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {

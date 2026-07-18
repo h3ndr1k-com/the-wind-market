@@ -28,6 +28,10 @@ export interface DestinationRanked {
   isDeal: boolean;
   median90d: number | null;
   median90dSampleCount: number;
+  sortPriceAmount: number | null;
+  priceKind: "cached" | "estimate" | "unavailable";
+  valueHoursPer100: number | null;
+  rank: number;
 }
 
 export interface UseDealsQuery {

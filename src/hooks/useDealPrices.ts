@@ -21,6 +21,10 @@ export interface DealPricesInput {
 }
 
 const SPA_TTL_MS = 10 * 60 * 1000;
+// Reveal deadline: if the price batch hasn't returned in this long (a stalled
+// Duffel leg on a cold route), report `settled` anyway so a consumer holding
+// its UI behind the batch reveals whatever priced instead of hanging forever.
+const SETTLE_DEADLINE_MS = 12 * 1000;
 const spaCache = new Map<string, { value: RoutePrice; cachedAt: number }>();
 
 function cacheKey(origin: string, depart: string, ret: string | null, dest: string): string {
@@ -30,9 +34,20 @@ function cacheKey(origin: string, depart: string, ret: string | null, dest: stri
 export function useDealPrices({ origin, dests, depart, returnDate, cacheDays }: DealPricesInput): {
   prices: Map<string, RoutePrice>;
   loading: boolean;
+  // True once the CURRENT input signature has resolved (batch returned, all
+  // cache hits, deadline, or nothing to fetch). Consumers that hold their UI
+  // behind the batch should gate on this, not `loading`: `loading` starts
+  // false and only flips true inside the effect, so it can't distinguish
+  // "nothing pending" from "about to fetch". `settled` also carries the
+  // signature, so a stale-origin `prices` map from the previous request never
+  // reads as ready.
+  settled: boolean;
 } {
   const [prices, setPrices] = useState<Map<string, RoutePrice>>(new Map());
   const [loading, setLoading] = useState(false);
+  // The signature whose results `prices`/`loading` reflect. Compared against
+  // the current render's signature to expose `settled`.
+  const [settledSig, setSettledSig] = useState<string | null>(null);
   // Tracks the latest request so a slow in-flight response can't overwrite a
   // newer one.
   const reqIdRef = useRef(0);
@@ -43,8 +58,10 @@ export function useDealPrices({ origin, dests, depart, returnDate, cacheDays }: 
 
   useEffect(() => {
     if (!origin || !depart || uniqueDests.length === 0) {
+      reqIdRef.current++;
       setPrices(new Map());
       setLoading(false);
+      setSettledSig(signature);
       return;
     }
 
@@ -61,11 +78,19 @@ export function useDealPrices({ origin, dests, depart, returnDate, cacheDays }: 
 
     if (misses.length === 0) {
       setLoading(false);
+      setSettledSig(signature);
       return;
     }
 
     setLoading(true);
     const controller = new AbortController();
+    // Deadline so a stalled leg can't pin the consumer's loader open forever.
+    const deadline = setTimeout(() => {
+      if (reqId === reqIdRef.current) {
+        setLoading(false);
+        setSettledSig(signature);
+      }
+    }, SETTLE_DEADLINE_MS);
     (async () => {
       try {
         const res = await fetch("/api/flights/deal-prices", {
@@ -92,13 +117,24 @@ export function useDealPrices({ origin, dests, depart, returnDate, cacheDays }: 
       } catch {
         // aborted or network error — leave cache hits in place, no throw.
       } finally {
-        if (reqId === reqIdRef.current) setLoading(false);
+        if (reqId === reqIdRef.current) {
+          setLoading(false);
+          setSettledSig(signature);
+        }
       }
     })();
 
-    return () => controller.abort();
+    return () => {
+      clearTimeout(deadline);
+      controller.abort();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- signature collapses the inputs into one stable key.
   }, [signature]);
 
-  return { prices, loading };
+  // Not-yet-settled for the current signature (initial render, or the render
+  // right after inputs change and before the effect commits) reads as pending,
+  // so a consumer never reveals a stale-origin `prices` map.
+  const settled = settledSig === signature;
+
+  return { prices, loading, settled };
 }

@@ -2,6 +2,54 @@
 
 import { useState, useEffect } from "react";
 import { HourlyWind } from "@/types";
+import type { SportMode } from "@/components/providers/sport-mode-provider";
+
+export interface WindSummary {
+  windScore: number;
+  avgWindSpeedKts: number;
+  peakWindSpeedKts: number;
+  dominantDirection: number;
+  kiteableDays: number;
+  totalDays: number;
+  kiteableDaysPct: number;
+  rideableHoursPct: number;
+  avgGustSpeedKts: number;
+}
+
+/** Compact live-wind path for homepage cards (no hourly JSON payload). */
+export function useWindSummaries(spotIds: string[], sportMode: SportMode) {
+  const idsKey = spotIds.join(",");
+  const cacheKey = `${sportMode}:${idsKey}`;
+  const [summaries, setSummaries] = useState<Map<string, WindSummary> | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!idsKey) return;
+    const controller = new AbortController();
+    fetch(
+      `/api/wind?spotIds=${encodeURIComponent(idsKey)}&summary=1&sport=${sportMode}`,
+      { signal: controller.signal },
+    )
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`API returned ${res.status}`);
+        const json = (await res.json()) as {
+          summaries?: Record<string, WindSummary>;
+        };
+        const next = new Map(Object.entries(json.summaries ?? {}));
+        setSummaries(next);
+        // Clear any error left by a previous failed fetch — without this the
+        // homepage error banner sticks even after a successful retry.
+        setError(null);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setError(err instanceof Error ? err.message : "Failed to fetch wind data");
+      });
+    return () => controller.abort();
+  }, [cacheKey, idsKey, sportMode]);
+
+  return { summaries: idsKey ? summaries : null, error: idsKey ? error : null };
+}
 
 // /api/wind enforces a hard cap per request (MAX_SPOT_IDS). When the caller
 // passes more IDs than this, we chunk the request into parallel sub-fetches.

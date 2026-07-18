@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FlightPrice } from "@/types";
 import { useCurrency } from "@/hooks/useCurrency";
+import { clientRouteKey, type RouteKeyParts } from "@/lib/route-key";
+import { mapPriceResponse } from "@/lib/flight-price-response";
 
 export interface PriceRoute {
   origin: string;
@@ -19,24 +21,10 @@ export interface PriceRoute {
 // Result-map key. Includes returnDate + adults (+ currency/maxStops when set)
 // so two routes that share origin/destination/depart but differ on the trip
 // window, passenger count, or stops tier don't collide and overwrite each
-// other's price. Three stops tiers: null/undefined = uncapped (bare key),
-// 0 = nonstop (":NS"), 1/2 = explicit cap (":CAP1"/":CAP2"). Must stay in
-// sync with flight-api.ts's cacheKeySuffix and flight-cache.ts's routeKey.
-export function routeKey(
-  r: Pick<PriceRoute, "origin" | "destination" | "depart"> &
-    Partial<Pick<PriceRoute, "returnDate" | "adults" | "currency" | "maxStops">>,
-): string {
-  const base = [
-    r.origin.toUpperCase(),
-    r.destination.toUpperCase(),
-    r.depart,
-    r.returnDate ?? "",
-    r.adults ?? 1,
-    (r.currency ?? "").toUpperCase(),
-  ].join(":");
-  if (r.maxStops === 0) return `${base}:NS`;
-  if (r.maxStops === 1 || r.maxStops === 2) return `${base}:CAP${r.maxStops}`;
-  return base;
+// other's price. Format lives in lib/route-key.ts, shared with the batch
+// endpoint's response builder.
+export function routeKey(r: RouteKeyParts): string {
+  return clientRouteKey(r);
 }
 
 // Origins for which a background warm has already been triggered this session.
@@ -54,17 +42,7 @@ const SPA_PRICE_TTL_MS = 10 * 60 * 1000;
 const spaPriceCache = new Map<string, { value: FlightPrice | null; cachedAt: number }>();
 
 function spaCacheKey(r: PriceRoute, currency: string, maxStops?: number | null): string {
-  const base = [
-    r.origin.toUpperCase(),
-    r.destination.toUpperCase(),
-    r.depart,
-    r.returnDate ?? "",
-    r.adults ?? 1,
-    (r.currency ?? currency).toUpperCase(),
-  ].join("|");
-  if (maxStops === 0) return `${base}|NS`;
-  if (maxStops === 1 || maxStops === 2) return `${base}|CAP${maxStops}`;
-  return base;
+  return clientRouteKey({ ...r, currency: r.currency ?? currency, maxStops });
 }
 
 function readSpaCache(key: string): FlightPrice | null | undefined {
@@ -77,8 +55,18 @@ function readSpaCache(key: string): FlightPrice | null | undefined {
   return entry.value;
 }
 
-function writeSpaCache(key: string, value: FlightPrice | null) {
+function writeSpaCache(key: string, value: FlightPrice) {
   spaPriceCache.set(key, { value, cachedAt: Date.now() });
+}
+
+// A null can mean genuine no inventory, but it can also be a network error,
+// rate limit, or an incomplete fast lookup. The SPA cache does not carry the
+// server's reason, so persisting null here turns a temporary failure into an
+// authoritative result for ten minutes and prevents a remount from retrying.
+// Successful quotes are safe to reuse; unavailable routes can rely on the
+// server's reason-aware negative cache instead.
+export function shouldPersistSpaPrice(value: FlightPrice | null): value is FlightPrice {
+  return value !== null;
 }
 
 interface UseFlightPricesBatchResult {
@@ -229,8 +217,10 @@ export function useFlightPricesBatch(
       next.set(key, value);
       pricesRef.current = next;
       setPrices(next);
-      // Persist into the module-level cache so back-navigation is instant.
-      writeSpaCache(sck(route), value);
+      // Persist successful fares so back-navigation is instant. Never persist
+      // a reason-less null: it may be a transient failure and would suppress
+      // the next route lookup entirely.
+      if (shouldPersistSpaPrice(value)) writeSpaCache(sck(route), value);
       if (deepLink !== undefined) {
         const nextLinks = new Map(deepLinksRef.current);
         nextLinks.set(key, deepLink);
@@ -339,27 +329,7 @@ export function useFlightPricesBatch(
         let fallbackDeepLink: string | null = null;
         let retryable = false;
         if (res.ok && json.amount != null) {
-          price = {
-            amount: String(json.amount),
-            currency: json.currency,
-            isRoundTrip: !!r.returnDate,
-            deepLinkUrl: json.deepLinkUrl ?? "",
-            flightOfferId: json.flightOfferId ?? "",
-            lastTicketingDate: json.lastTicketingDate ?? null,
-            isSplit: json.isSplit,
-            isMock: json.reason === "mock",
-            outboundStops: json.outboundStops,
-            returnStops: json.returnStops,
-            stopsExceedFilter: json.stopsExceedFilter,
-            outboundDurationMin: json.outboundDurationMin,
-            outboundDepartTime: json.outboundDepartTime,
-            carrier: json.carrier,
-            carrierIata: json.carrierIata,
-            median90d: json.median90d ?? null,
-            sampleCount: json.sampleCount ?? 0,
-            isDeal: !!json.isDeal,
-            discountPct: json.discountPct ?? 0,
-          };
+          price = mapPriceResponse(json, !!r.returnDate);
         } else if (res.ok) {
           // No bookable price — the server still gives us a Skyscanner deep
           // link for most reasons (no_results, too_far_out, no_source); only
@@ -377,9 +347,11 @@ export function useFlightPricesBatch(
         commit(key, price, r, fallbackDeepLink);
         return retryable && price === null;
       } catch {
-        // Network failure — no status/reason to distinguish, don't retry.
+        // Network failures are transient. Commit null so this attempt settles,
+        // then send the route through the same single bounded retry pass used
+        // for 429/503 responses.
         commit(key, null, r);
-        return false;
+        return true;
       } finally {
         inFlightRef.current.delete(key);
         setPending((n) => Math.max(0, n - 1));

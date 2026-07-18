@@ -283,8 +283,13 @@ export function rankSpotsForWindow(
   minWindKts: number,
   sportMode: SportMode = "kite"
 ): RankedSpot[] {
-  const startStr = startDate.toISOString().split("T")[0];
-  const endStr = endDate.toISOString().split("T")[0];
+  // ymdLocal, not toISOString: callers pass local-midnight Dates (e.g.
+  // `new Date("2026-08-01T00:00:00")`). toISOString shifts those to the
+  // previous UTC day for every UTC+ user, clipping the wind window one day
+  // off the trip the user actually picked. Same bug class the price-cache
+  // keys already fixed (see tz-window-keys.test.ts).
+  const startStr = ymdLocal(startDate);
+  const endStr = ymdLocal(endDate);
 
   const ranked = spots.map((spot) => {
     const allHourly = forecasts.get(spot.id) || [];

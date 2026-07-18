@@ -19,8 +19,8 @@ import {
 } from "@/lib/destinations";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useRegisterPrice } from "@/contexts/price-registry";
-import { StarRating } from "@/components/ui/star-rating";
 import { formatCurrencyAmount } from "@/lib/currencies";
+import { rideableHoursPer100 } from "@/lib/deal-sort";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
 
@@ -32,14 +32,12 @@ interface DestinationCardProps {
   depart: string | null;
   returnDate: string | null;
   sortMode?: SortMode;
-  maxPriceUsd?: number | null;
   // Max Stops preference (0=nonstop, 1, 2, null=any). Threaded into the
   // per-card useFlightPrice fallback and the /flights link.
   maxStops?: number | null;
   // Max one-way flight duration (hours), null=no cap. Checked post-price
   // against outboundDurationMin/returnDurationMin — duration isn't a Duffel
   // search param, so this is a pure display-side filter, not a fetch cap.
-  maxDurationHrs?: number | null;
   ridePctOverride?: number | null;
   // Parent-injected price (batch). undefined = card fetches; null = parent
   // confirms unavailable; FlightPrice = use this.
@@ -109,9 +107,7 @@ export function DestinationCard({
   depart,
   returnDate,
   sortMode,
-  maxPriceUsd = null,
   maxStops = null,
-  maxDurationHrs = null,
   ridePctOverride,
   injectedPrice,
   inBatch = false,
@@ -138,12 +134,6 @@ export function DestinationCard({
   });
   const price = hasInjected ? injectedPrice : live.price;
   const loading = hasInjected ? false : awaitingBatch ? true : live.loading;
-  const unavailable = hasInjected
-    ? injectedPrice === null
-    : awaitingBatch
-      ? false
-      : live.unavailable;
-
   // Broadcast injected branch to PriceRegistry (same pattern as SpotDealCard).
   const registeredPrice: number | null | undefined = hasInjected
     ? injectedPrice
@@ -151,15 +141,6 @@ export function DestinationCard({
       : null
     : undefined;
   useRegisterPrice(destination.id, registeredPrice);
-
-  // Price-tier styling (flight-zone border + PriceTierIcons) from the live
-  // 90-day median signal. The "-NN%" discount number was removed as confusing;
-  // the tier still drives the $-icons and the deal-border highlight. The legacy
-  // Amadeus quartile fallback returned "normal" in practice (signup closed), so
-  // dropping it costs nothing and saves a per-card price-analysis fetch.
-  const deal: { tier: "steal" | "deal" | "good" | "normal" } = price?.isDeal
-    ? { tier: (price.discountPct ?? 0) >= 40 ? "steal" : "deal" }
-    : { tier: "normal" };
 
   // Flight-value rating for the $-icons: more filled = better value vs the
   // route's typical (90-day median) price, with an absolute-band fallback when
@@ -194,22 +175,12 @@ export function DestinationCard({
     discountPct: price?.discountPct ?? 0,
   });
   const windValueStars = windDealScore.displayStars;
-  const isEpic = windValueStars >= 4.5;
-
-  if (maxPriceUsd != null && origin) {
-    if (unavailable) return null;
-    if (price && parseFloat(price.amount) > maxPriceUsd) return null;
-  }
-
-  if (maxDurationHrs != null && origin) {
-    if (unavailable) return null;
-    const maxMin = maxDurationHrs * 60;
-    // Unknown duration doesn't fail the filter — same "don't punish missing
-    // data" rule as formatStopsLabel's handling of unknown stops.
-    const outOk = price?.outboundDurationMin == null || price.outboundDurationMin <= maxMin;
-    const retOk = price?.returnDurationMin == null || price.returnDurationMin <= maxMin;
-    if (price && !(outOk && retOk)) return null;
-  }
+  const isEpic = ridePct >= 80;
+  const valuePer100 = rideableHoursPer100({
+    ridePct,
+    tripDays,
+    price: price ? parseFloat(price.amount) : null,
+  });
 
   const dateRange = formatDateRange(depart, returnDate);
   const priceCurrency = price?.currency ?? "";
@@ -337,7 +308,7 @@ export function DestinationCard({
                 {constituentLabel && (
                   <>
                     <span className="w-1 h-1 bg-outline-variant rounded-full" />
-                    <span className="text-[10px] uppercase font-bold text-on-surface-variant">
+                    <span className="text-xs font-semibold text-on-surface-variant">
                       {constituentLabel}
                     </span>
                   </>
@@ -345,7 +316,7 @@ export function DestinationCard({
                 {climatologyMonth && (
                   <>
                     <span className="w-1 h-1 bg-outline-variant rounded-full" />
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-tertiary/15 border border-tertiary/40 text-[9px] font-bold uppercase tracking-widest text-tertiary leading-none">
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-tertiary/15 border border-tertiary/40 text-xs font-semibold text-tertiary leading-none">
                       Typical {climatologyMonth}
                     </span>
                   </>
@@ -367,7 +338,7 @@ export function DestinationCard({
           {/* Zone 1 — WIND VALUE → spot detail page (skips cluster level) */}
           <Link
             href={spotHref}
-            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
+            className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windValue"
                 ? "bg-primary/10 border-primary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
@@ -375,27 +346,30 @@ export function DestinationCard({
           >
             <div className="flex items-center justify-between gap-3 sm:block">
               <div className="flex items-center gap-2 sm:block">
-                <span className="text-lg sm:text-[10px] text-on-surface sm:text-on-surface-variant font-headline font-bold sm:uppercase sm:tracking-widest sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
-                  Wind Value
+                <span className="text-lg sm:text-xs text-on-surface sm:text-on-surface-variant font-headline font-bold sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
+                  Best value
                 </span>
                 <div className="sm:mb-1">
-                  <StarRating score={windValueStars} size="md" />
+                  {valuePer100 != null ? (
+                    <span className="text-base font-semibold text-primary tabular-nums">
+                      {valuePer100.toFixed(1)} rideable h
+                    </span>
+                  ) : (
+                    <span className="text-sm text-on-surface-variant">Waiting for fare</span>
+                  )}
                 </div>
               </div>
               <div className="flex items-baseline gap-1 shrink-0">
                 <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
-                  {windValueStars.toFixed(1)}
+                  {valuePer100 != null ? valuePer100.toFixed(1) : "—"}
                 </span>
-                <span className="hidden sm:inline text-[10px] text-on-surface-variant">
-                  / 5
+                <span className="hidden sm:inline text-xs text-on-surface-variant">
+                  h / 100
                 </span>
               </div>
             </div>
-            <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">
-              {ridePctDisplay}%
-              {priceAmount != null
-                ? ` ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
-                : " · wind only"}
+            <span className="text-xs text-on-surface-variant block mt-1 sm:mt-0">
+              Predicted riding time per 100 {priceCurrency || "currency units"}
             </span>
             <div className="flex items-baseline justify-end mt-1 sm:mt-0">
               <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
@@ -410,7 +384,7 @@ export function DestinationCard({
           {/* Zone 2 — WIND */}
           <Link
             href={windHref}
-            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
+            className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "windOnly"
                 ? "bg-primary/10 border-primary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
@@ -418,7 +392,7 @@ export function DestinationCard({
           >
             <div className="flex items-center justify-between gap-3 sm:block">
               <div className="flex items-center gap-2 sm:block">
-                <span className="text-lg sm:text-[10px] text-on-surface sm:text-on-surface-variant font-headline font-bold sm:uppercase sm:tracking-widest sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
+                <span className="text-lg sm:text-xs text-on-surface sm:text-on-surface-variant font-headline font-bold sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
                   Wind
                 </span>
                 <div className="sm:mb-1">
@@ -434,7 +408,7 @@ export function DestinationCard({
                 </span>
               </div>
             </div>
-            <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">
+            <span className="text-xs text-on-surface-variant block mt-1 sm:mt-0">
               {best.avgWindSpeedKts > 0 || best.peakWindSpeedKts > 0
                 ? `avg ${Math.round(best.avgWindSpeedKts)}–${Math.round(best.peakWindSpeedKts)} kts`
                 : "avg kts: —"}
@@ -454,21 +428,15 @@ export function DestinationCard({
           {/* Zone 3 — FLIGHT */}
           <Link
             href={flightHref}
-            className={`spotlight-hover rounded-xl p-3 transition-colors block border-2 ${
+            className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "bestPrice"
                 ? "bg-tertiary/10 border-tertiary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
-            } ${
-              deal.tier === "steal"
-                ? "!border-error/80"
-                : deal.tier === "deal"
-                  ? "!border-primary/80"
-                  : ""
-            }`}
+            } ${price?.isDeal ? "!border-primary/80" : ""}`}
           >
             <div className="flex items-center justify-between gap-3 sm:block">
               <div className="flex items-center gap-2 sm:block">
-                <span className="text-lg sm:text-[10px] text-on-surface sm:text-on-surface-variant font-headline font-bold sm:uppercase sm:tracking-widest sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
+                <span className="text-lg sm:text-xs text-on-surface sm:text-on-surface-variant font-headline font-bold sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
                   Flight
                 </span>
                 <div className="sm:mb-1">
@@ -482,7 +450,7 @@ export function DestinationCard({
                       {formatCurrencyAmount(priceAmount, priceCurrency)}
                     </span>
                   ) : loading ? (
-                    <span className="text-lg font-headline font-bold tabular-nums">…</span>
+                    <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
                   ) : skyscannerHref ? (
                     <button
                       type="button"
@@ -510,7 +478,7 @@ export function DestinationCard({
                         {formatCurrencyAmount(priceAmount, priceCurrency)}
                       </span>
                     ) : loading ? (
-                      <span className="text-xl font-headline font-bold">…</span>
+                      <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
                     ) : skyscannerHref ? (
                       <button
                         type="button"

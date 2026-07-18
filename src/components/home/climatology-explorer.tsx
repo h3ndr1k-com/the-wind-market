@@ -132,6 +132,7 @@ function SpotCard({ spot, month, index, windUnit }: SpotCardProps) {
   return (
     <Link
       href={spotHref}
+      prefetch={false}
       className="spotlight-hover glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
     >
       <div className="relative h-36 w-full bg-surface-container-low">
@@ -297,6 +298,7 @@ function CountryCard({ entry, month, windUnit, index }: CountryCardProps) {
       // (0-indexed) and renders every spot in the country ranked by this
       // month's climatology.
       href={`/spots?country=${encodeURIComponent(entry.country)}&month=${month - 1}`}
+      prefetch={false}
       className="spotlight-hover glass-card rounded-2xl p-5 group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col gap-4"
     >
       <div className="flex items-start justify-between gap-3">

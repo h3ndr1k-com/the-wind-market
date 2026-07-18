@@ -49,14 +49,9 @@ export function Footer() {
             Support
           </Link>
         </div>
-        <div className="flex gap-4">
-          <span className="material-symbols-outlined text-on-surface-variant/70 hover:text-primary cursor-pointer text-sm">
-            language
-          </span>
-          <span className="material-symbols-outlined text-on-surface-variant/70 hover:text-primary cursor-pointer text-sm">
-            rss_feed
-          </span>
-        </div>
+        <p className="text-xs text-on-surface-variant/70">
+          Wind-first trip planning for riders worldwide
+        </p>
       </div>
     </footer>
   );

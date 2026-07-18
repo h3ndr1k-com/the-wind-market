@@ -7,6 +7,7 @@ import { fetchAmadeusCheapestOffer } from "@/lib/amadeus";
 import { convertAmount, decimalPlacesFor } from "@/lib/fx-rates";
 import { logFlightPrice } from "@/lib/flight-price-history";
 import { cacheTtlMs } from "@/lib/flight-cache";
+import { l1RouteKey } from "@/lib/route-key";
 
 // --- Config ---
 const DUFFEL_BASE_URL = "https://api.duffel.com";
@@ -41,11 +42,14 @@ interface CachedEntry {
 }
 
 const FLIGHT_CACHE = new Map<string, CachedEntry>();
-// Null/error TTLs remain fixed — these don't depend on departure date.
-// Null result with reason="no_results" → 24h TTL. A niche airport like YGR
-// or HYA isn't going to spontaneously gain Google Flights inventory, and
-// "successful but empty" still costs an API call. Cache the nothing.
+// Negative-cache TTLs are reason-aware; no-results also considers how soon
+// the trip departs.
+// Far-future no-inventory results are stable enough to cache for a day. Near-
+// term airline inventory is volatile, especially for regional airports such
+// as YGR, so those misses use a much shorter TTL and can recover during the
+// same trip-planning session.
 const FLIGHT_CACHE_NULL_TTL = 24 * 60 * 60 * 1000; // 24h — no inventory won't change
+const FLIGHT_CACHE_NEAR_TERM_NULL_TTL = 10 * 60 * 1000; // 10m — near-term inventory changes
 // Null result with reason="api_error" → 5min TTL. Duffel 503s and similar
 // upstream failures are transient — caching them for 24h means a single
 // hiccup blanks the deals page for the rest of the day. 5min lets the
@@ -62,20 +66,36 @@ const FLIGHT_CACHE_RATELIMIT_TTL = 45 * 1000; // 45s — throttled; recover fast
 // instead of a fabricated price that won't match what the user actually pays.
 const MAX_ADVANCE_DAYS = 180;
 
+export function noResultsCacheTtlMs(
+  departDate: string,
+  now = Date.now(),
+): number {
+  const departMs = new Date(`${departDate}T12:00:00Z`).getTime();
+  const daysUntilDepart = (departMs - now) / (1000 * 60 * 60 * 24);
+  return daysUntilDepart <= 30
+    ? FLIGHT_CACHE_NEAR_TERM_NULL_TTL
+    : FLIGHT_CACHE_NULL_TTL;
+}
+
 function ttlFor(entry: CachedEntry, departDate: string): number {
   if (entry.result !== null) return cacheTtlMs(departDate);
   if (entry.reason === "rate_limited") return FLIGHT_CACHE_RATELIMIT_TTL;
   if (entry.reason === "api_error") return FLIGHT_CACHE_ERROR_TTL;
+  if (entry.reason === "no_results") return noResultsCacheTtlMs(departDate);
   return FLIGHT_CACHE_NULL_TTL;
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 // --- In-process Duffel concurrency semaphore ---
-// A cold /deals origin fans ~26 route misses into per-route lookups; each
-// route is 1-3 Duffel searches. Unbounded, that burst blows through Duffel's
-// ~120/min budget and everything 429s. Capping concurrent searches at 3
-// paces the burst so retry budgets survive. The slot is held across a
+// A cold /deals origin fans route misses into per-route lookups; each route
+// is 1-3 Duffel searches. Unbounded, that burst blows through Duffel's real
+// budget (~10-15 searches/min on the live token — measured; NOT the ~120/min
+// this was originally sized for) and everything 429s. Capping concurrent
+// searches at 3 paces the burst so retry budgets survive. The client also
+// wave-batches the cold /deals fan-out (COLD_PRICE_WAVE in DealsClient) so the
+// page never releases more routes at once than this budget can absorb. The
+// slot is held across a
 // search's 429 backoff on purpose — while Duffel throttles us, in-flight
 // pacing should slow down too. NOTE: this bounds per-instance only (module
 // state; each serverless instance gets its own cap) — fine at current scale.
@@ -103,20 +123,6 @@ function releaseDuffelSlot(): void {
 
 // Monotonically increasing call counter for OBS-01 logging.
 let callCount = 0;
-
-// --- Cache key builder ---
-function buildCacheKey(
-  origin: string,
-  destination: string,
-  depart: string,
-  returnDate: string | undefined,
-  adults: number,
-  currency: string
-): string {
-  return [origin, destination, depart, returnDate ?? "OW", adults, currency]
-    .join("|")
-    .toUpperCase();
-}
 
 // Parses Duffel's ISO 8601 duration ("PT13H45M") to total minutes.
 // Returns undefined for missing/malformed input — callers leave the field unset
@@ -410,13 +416,17 @@ export async function fetchCheapestPrice(
     maxStops == null ? undefined : Math.max(0, Math.min(2, maxStops));
   // Three cache tiers, since null/0/1/2 now produce genuinely different
   // results: bare key = uncapped (the common "no preference" case), "|NS" =
-  // nonstop, "|CAP1"/"|CAP2" = explicit stops cap. Must stay byte-identical
-  // to flight-cache.ts's routeKey() and useFlightPricesBatch.ts's cache key.
-  const cacheKeySuffix =
-    effectiveCap === 0 ? "|NS" : effectiveCap != null ? `|CAP${effectiveCap}` : "";
-  const cacheKey =
-    buildCacheKey(origin, destination, depart, returnDate, adults, currency) +
-    cacheKeySuffix;
+  // nonstop, "|CAP1"/"|CAP2" = explicit stops cap. Suffix format is shared
+  // with every other key builder via lib/route-key.ts.
+  const cacheKey = l1RouteKey(
+    origin,
+    destination,
+    depart,
+    returnDate,
+    adults,
+    currency,
+    effectiveCap,
+  );
   const now = Date.now();
   let cached = FLIGHT_CACHE.get(cacheKey);
   if (

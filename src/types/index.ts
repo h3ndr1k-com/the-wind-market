@@ -100,6 +100,10 @@ export interface RankedSpot {
   peakWindSpeedKts: number;
   dominantDirection: number;
   forecast: HourlyWind[];
+  // Compact homepage-summary fields. When present, Trending cards do not need
+  // the full ~336-point hourly forecast payload for each candidate.
+  rideableHoursPct?: number;
+  avgGustSpeedKts?: number;
   // Filled in by rankSpotsForWindow (flex/fixed trip windows)
   kiteableDays?: number;
   totalDays?: number;
@@ -321,6 +325,9 @@ export interface SixMonthOpportunity {
 export interface FlightPrice {
   amount: string;           // e.g. "342.00" — string to preserve decimal precision
   currency: string;         // ISO 4217, e.g. "EUR"
+  // Canonical USD amount before display-currency conversion. Budget filters
+  // use this so a USD threshold is never compared with a CAD/EUR amount.
+  amountUsd?: number;
   isRoundTrip: boolean;
   deepLinkUrl: string;      // Skyscanner URL, pre-built — no API key needed
   flightOfferId: string;    // Duffel offer ID — required for Phase 3 booking upgrade

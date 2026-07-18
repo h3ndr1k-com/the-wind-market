@@ -19,6 +19,14 @@ export function SilkBackground({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    // This effect paints every pixel in JavaScript. Even at a capped DPR it
+    // consumed ~15 seconds of throttled-mobile main-thread time in Lighthouse,
+    // delaying the text LCP and making the page unresponsive. Mobile gets the
+    // lightweight CSS atmosphere supplied by the parent instead; the canvas is
+    // a desktop-only enhancement.
+    if (window.matchMedia("(max-width: 767px)").matches) return;
+
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
