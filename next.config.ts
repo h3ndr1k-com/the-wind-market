@@ -33,6 +33,11 @@ function iconAutofixPlugin() {
 
 const nextConfig: NextConfig = {
   pageExtensions: ["ts", "tsx", "mdx"],
+  async redirects() {
+    // Beta password gate replaced by magic-link auth in v3.0 — send saved
+    // bookmarks to the login page.
+    return [{ source: "/gate", destination: "/login", permanent: true }];
+  },
   images: {
     remotePatterns: [
       {

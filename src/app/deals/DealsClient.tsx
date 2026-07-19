@@ -1170,8 +1170,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const activeSpots = usingClimatology ? climatologySpots : rankedSpots;
 
   // Lift flight prices up to the parent so we can sort Best Price by them.
-  // Cards still call useFlightPriceAnalysis individually for quartiles, but
-  // their useFlightPrice call short-circuits when an injected price is passed.
+  // Cards' useFlightPrice call short-circuits when an injected price is passed.
   // Flight prices fetch for the visible slice only — provider quota
   // (Duffel/SerpAPI) is real money and we shouldn't pay for routes the user
   // can't see.
