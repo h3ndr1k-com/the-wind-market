@@ -11,7 +11,6 @@ import {
 import { findNearestAirport } from "@/lib/utils";
 import { TRENDING_COUNT, trendingTripWindow } from "@/lib/trending-window";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import { useWindSummaries } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { TopNav } from "@/components/layout/top-nav";
@@ -77,40 +76,6 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
   const { location, requestLocation } = useGeolocation();
   const { sportMode } = useSportMode();
   const { origin, setOrigin } = useOriginAirport();
-  const [liveWindEnabled, setLiveWindEnabled] = useState(false);
-
-  // The weekly snapshot already paints real Trending cards in the server HTML.
-  // On mobile, wait until the load event and an idle window before downloading
-  // and parsing ~1 MB of live hourly forecasts. Desktop keeps the eager path.
-  useEffect(() => {
-    if (window.matchMedia("(min-width: 768px)").matches) {
-      setLiveWindEnabled(true);
-      return;
-    }
-    type IdleWindow = Window & {
-      requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
-    const w = window as IdleWindow;
-    let idleHandle: number | undefined;
-    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
-    const schedule = () => {
-      if (w.requestIdleCallback) {
-        idleHandle = w.requestIdleCallback(() => setLiveWindEnabled(true), {
-          timeout: 4000,
-        });
-      } else {
-        timeoutHandle = setTimeout(() => setLiveWindEnabled(true), 1500);
-      }
-    };
-    if (document.readyState === "complete") schedule();
-    else window.addEventListener("load", schedule, { once: true });
-    return () => {
-      window.removeEventListener("load", schedule);
-      if (idleHandle != null) w.cancelIdleCallback?.(idleHandle);
-      if (timeoutHandle != null) clearTimeout(timeoutHandle);
-    };
-  }, []);
 
   // Geo-fallback origin: when the user hasn't set a departure airport, guess
   // the nearest one from browser geolocation (already read for ranking) so
@@ -161,37 +126,12 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
       }));
   }, [initialTrending, initialMonth, spots, sportMode]);
 
-  // Live wind for ONLY the fixed pool (≤15, not the old 40) — fetched
-  // client-side, Phase 2, so it never blocks LCP.
-  const trendingIds = useMemo(() => seededSpots.map((r) => r.spot.id), [seededSpots]);
-  const { summaries, error } = useWindSummaries(
-    liveWindEnabled ? trendingIds : [],
-    sportMode,
-  );
-
-  // Live wind refines the fixed pool IN PLACE, matched by spot id. Order and
-  // membership are preserved — TrendingSpots re-scores + sorts the 10 for the
-  // star badges, but never adds or drops a spot.
-  const trendingSpots = useMemo<RankedSpot[]>(() => {
-    if (!summaries) return seededSpots;
-    return seededSpots.map((seed) => {
-      const live = summaries.get(seed.spot.id);
-      if (!live) return seed;
-      return {
-        spot: seed.spot,
-        ...live,
-        proximityScore: 0,
-        compositeScore: live.windScore,
-        forecast: [],
-        minWindKts: 15,
-      };
-    });
-  }, [seededSpots, summaries]);
-
-  // Loader only on a TRUE cold start — no seed to render at all. With a seed
-  // present the row paints immediately; TrendingSpots holds behind its own
-  // price loader until flight prices settle, then reveals.
-  const trendingLoading = !summaries && trendingSpots.length === 0;
+  // Trending stars = climatology only. These cards showcase the best TYPICAL
+  // wind for the month, so the star must reflect the long-run history that
+  // earned the spot its slot — NOT a live 14-day forecast that collapses to
+  // ~0.5★ whenever the next fortnight happens to be calm. Live wind is
+  // revealed on the spot detail page when the user clicks through.
+  const trendingSpots = seededSpots;
 
   return (
     <PriceRegistryProvider>
@@ -208,17 +148,9 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
       <main className="pt-24 pb-32 relative z-10">
         <HeroSection spots={spots} origin={origin} onOriginChange={setOrigin} />
 
-        {error && (
-          <div className="px-6 md:px-12 mb-8">
-            <div className="rounded-xl bg-error-container/20 border border-error/30 p-4 text-sm text-error">
-              Failed to load wind data. Please try refreshing the page.
-            </div>
-          </div>
-        )}
-
         <TrendingSpots
           spots={trendingSpots}
-          loading={trendingLoading}
+          loading={false}
           origin={origin}
           geoOrigin={geoOrigin}
           depart={tripWindow.depart}
