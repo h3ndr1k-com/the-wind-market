@@ -2,7 +2,7 @@ import { Region } from "@/types";
 
 // Country → Region mapping for spots-data.ts.
 // Keep in sync with the Region union in src/types/index.ts.
-// Source of truth for the same mapping in execution/build_spots_data.py —
+// Source of truth for the same mapping in scripts/build_spots_data.py —
 // when adding a country, update both files.
 export const COUNTRY_TO_REGION: Record<string, Region> = {
   // Caribbean

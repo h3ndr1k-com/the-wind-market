@@ -84,7 +84,6 @@ let allOriginFail = 0;
 let recoveredByNewOrigin = 0;
 const recoveredAirports = [];
 for (const airport of fails) {
-  const allOrigins = [...NEW_ORIGINS, "YUL", "AMS"];
   const allFail = NEW_ORIGINS.every((o) => ["cta", "dead", "http_error", "fetch_error"].includes(out[airport][o]?.status));
   if (allFail) {
     allOriginFail++;
