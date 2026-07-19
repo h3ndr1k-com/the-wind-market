@@ -4,16 +4,33 @@ export interface DealSortMetrics {
   id: string;
   name: string;
   ridePct: number;
-  tripDays: number;
+  // Wind Value sort score = wind quality (dominant) boosted when the fare beats
+  // this destination's OWN typical price — from calculateWindDealScore().sortValue.
+  // Higher is better. Before a fare resolves it collapses to pure wind quality,
+  // so the default order is wind-led until prices land.
+  windValueSort: number;
+  // Discount off this route's own 90-day typical fare, in percent. 0 when the
+  // typical is unknown or the current fare isn't below it. Drives "Best Deals".
+  discountPct: number;
+  // Absolute current fare — used ONLY for deterministic tie-breaking, never as a
+  // primary ranking key (a cheap mediocre spot must not outrank windy Aruba).
   price: number | null;
 }
 
-/** Predicted rideable daylight hours returned for every 100 currency units. */
+/**
+ * Predicted rideable daylight hours per 100 currency units — retained for the
+ * /api/destinations response (`valueHoursPer100`). No longer a /deals ranking
+ * key: the deals list ranks on wind-value + deal, not wind ÷ absolute price.
+ */
 export function rideableHoursPer100({
   ridePct,
   tripDays,
   price,
-}: Pick<DealSortMetrics, "ridePct" | "tripDays" | "price">): number | null {
+}: {
+  ridePct: number;
+  tripDays: number;
+  price: number | null;
+}): number | null {
   if (price == null || !Number.isFinite(price) || price <= 0) return null;
   const safePct = Number.isFinite(ridePct) ? Math.max(0, Math.min(100, ridePct)) : 0;
   const safeDays = Number.isFinite(tripDays) ? Math.max(0, tripDays) : 0;
@@ -38,16 +55,16 @@ export function compareDealMetrics(
   if (mode === "windOnly") return deterministicTie(a, b);
 
   if (mode === "bestPrice") {
-    const pa = a.price ?? Number.POSITIVE_INFINITY;
-    const pb = b.price ?? Number.POSITIVE_INFINITY;
-    if (pa !== pb) return pa - pb;
+    // "Best Deals": biggest discount off the route's OWN typical fare first —
+    // the spots that are unusually cheap right now, not the cheapest absolute
+    // fares. Spots with no known discount (0) sink below any real deal, then
+    // fall back to wind-value order.
+    if (a.discountPct !== b.discountPct) return b.discountPct - a.discountPct;
+    if (a.windValueSort !== b.windValueSort) return b.windValueSort - a.windValueSort;
     return deterministicTie(a, b);
   }
 
-  const va = rideableHoursPer100(a);
-  const vb = rideableHoursPer100(b);
-  if (va == null && vb != null) return 1;
-  if (va != null && vb == null) return -1;
-  if (va != null && vb != null && va !== vb) return vb - va;
+  // "Best Value" (default): wind quality with a deal-vs-typical boost.
+  if (a.windValueSort !== b.windValueSort) return b.windValueSort - a.windValueSort;
   return deterministicTie(a, b);
 }
