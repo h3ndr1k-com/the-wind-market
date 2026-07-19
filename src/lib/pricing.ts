@@ -116,8 +116,8 @@ async function resolveBaseline(
   return null;
 }
 
-// Route-level price (no spot context). The shared core behind priceRoute,
-// priceRoutes, and priceCandidates.
+// Route-level price (no spot context). The shared core behind priceRoutes
+// and priceCandidates.
 export interface RoutePrice {
   destIata: string;
   currentValue: number | null;   // null ⇒ priceUnavailable
@@ -131,7 +131,7 @@ export interface RoutePrice {
   priceUnavailable: boolean;
 }
 
-async function priceRouteCore(
+export async function priceRouteCore(
   originIata: string,
   destIata: string,
   departDate: string,
@@ -165,16 +165,6 @@ async function priceRouteCore(
     numConnections: current?.numConnections ?? null,
     priceUnavailable: currentValue == null,
   };
-}
-
-/** Price one route (cache → Travelpayouts → Duffel) for fixed dates. */
-export async function priceRoute(
-  originIata: string,
-  destIata: string,
-  departDate: string,
-  returnDate?: string,
-): Promise<RoutePrice> {
-  return priceRouteCore(originIata, destIata, departDate, returnDate, departDate.slice(0, 7));
 }
 
 /**

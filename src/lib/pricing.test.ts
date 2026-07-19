@@ -16,7 +16,7 @@ vi.mock("@/lib/travelpayouts");
 vi.mock("@/lib/duffel");
 
 import { selectCandidates, type CandidateSpot, type OriginRef } from "@/lib/scoring";
-import { priceCandidates, priceRoute, priceRoutes } from "@/lib/pricing";
+import { priceCandidates, priceRouteCore, priceRoutes } from "@/lib/pricing";
 import * as tp from "@/lib/__mocks__/travelpayouts";
 import * as duffel from "@/lib/__mocks__/duffel";
 import type { KiteSpot } from "@/types";
@@ -110,7 +110,7 @@ describe("priceRoute / priceRoutes (trending + spot-page path)", () => {
   it("priceRoute returns a real current price + deal vs typical", async () => {
     tp.__setBaseline("YUL", "AUA", MONTH, { typicalValue: 1000, cheapestSeen: 700, currency: "USD" });
     tp.__setCurrent("YUL", "AUA", DEPART, RETURN, { value: 700, currency: "USD", numConnections: 0, ticketLink: "https://x" });
-    const r = await priceRoute("YUL", "AUA", DEPART, RETURN);
+    const r = await priceRouteCore("YUL", "AUA", DEPART, RETURN, MONTH);
     expect(r.currentValue).toBe(700);
     expect(r.baselineValue).toBe(1000);
     expect(r.dealPct).toBe(30);
@@ -121,14 +121,14 @@ describe("priceRoute / priceRoutes (trending + spot-page path)", () => {
 
   it("priceRoute falls to Duffel on a Travelpayouts miss", async () => {
     duffel.__setOffer("YUL", "MCT", DEPART, RETURN, { value: 1100, currency: "USD", numConnections: 1, deepLink: "https://d", offerId: "o1", expiresAt: null });
-    const r = await priceRoute("YUL", "MCT", DEPART, RETURN);
+    const r = await priceRouteCore("YUL", "MCT", DEPART, RETURN, MONTH);
     expect(r.currentValue).toBe(1100);
     expect(r.source).toBe("duffel");
     expect(duffel.__calls.getLiveOffer).toBe(1);
   });
 
   it("priceRoute marks priceUnavailable when no source has data (no fake price)", async () => {
-    const r = await priceRoute("YUL", "ZZZ", DEPART, RETURN);
+    const r = await priceRouteCore("YUL", "ZZZ", DEPART, RETURN, MONTH);
     expect(r.currentValue).toBeNull();
     expect(r.priceUnavailable).toBe(true);
     expect(r.isDeal).toBe(false);

@@ -22,14 +22,6 @@ import { PriceRegistryProvider } from "@/contexts/price-registry";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
 
-// SilkBackground runs a canvas + requestAnimationFrame loop that competes with
-// LCP rasterization on mobile. Lazy-loaded with ssr:false so it never blocks
-// first paint — atmospheric background fades in after the hero is on-screen.
-const SilkBackground = dynamic(
-  () => import("@/components/ui/silk-background").then((m) => m.SilkBackground),
-  { ssr: false, loading: () => null },
-);
-
 // ClimatologyExplorer pulls in Leaflet (~80KB) via ClimatologyMap. It lives
 // below the fold — defer until the home shell + Trending row are hydrated.
 const ClimatologyExplorer = dynamic(
@@ -135,13 +127,9 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
 
   return (
     <PriceRegistryProvider>
-      {/* Fixed silk backdrop — covers the viewport so it stays as the
-          atmospheric background across the whole homepage as the user
-          scrolls. Sized to viewport (not page content) to keep the canvas
-          render cost bounded. */}
-      <div className="fixed inset-0 z-0 pointer-events-none bg-[radial-gradient(circle_at_80%_10%,rgba(0,64,221,0.2),transparent_42%),linear-gradient(145deg,#02040a,#071226_55%,#02040a)]">
-        <SilkBackground className="absolute inset-0 w-full h-full pointer-events-none opacity-40" />
-      </div>
+      {/* Fixed atmospheric backdrop — covers the viewport so it stays as the
+          background across the whole homepage as the user scrolls. */}
+      <div className="fixed inset-0 z-0 pointer-events-none bg-[radial-gradient(circle_at_80%_10%,rgba(0,64,221,0.2),transparent_42%),linear-gradient(145deg,#02040a,#071226_55%,#02040a)]" />
 
       <TopNav />
 

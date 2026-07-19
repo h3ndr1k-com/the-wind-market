@@ -3,7 +3,6 @@
 // DUFFEL_ACCESS_TOKEN is consumed here. It never leaves this module.
 
 import { FlightPrice } from "@/types";
-import { fetchAmadeusCheapestOffer } from "@/lib/amadeus";
 import { convertAmount, decimalPlacesFor } from "@/lib/fx-rates";
 import { logFlightPrice } from "@/lib/flight-price-history";
 import { cacheTtlMs } from "@/lib/flight-cache";
@@ -22,17 +21,9 @@ const DUFFEL_IS_LIVE =
   !!DUFFEL_TOKEN &&
   (!DUFFEL_TOKEN.startsWith("duffel_test_") || process.env.NODE_ENV !== "production");
 
-// Source-of-truth chain for live prices:
-//   1. Duffel LIVE — primary. Real bookable inventory.
-//   2. Amadeus Self-Service — fallback for routes Duffel doesn't cover.
-//      Currently dormant: signups are closed to new indie devs (May 2026), so
-//      AMADEUS_CONFIGURED is false in dev/prod until an enterprise account is
-//      provisioned. Code stays wired so it activates the moment keys land.
-//
-// When Duffel returns no offer for a route and Amadeus is unconfigured, the
-// chain falls through to mock prices in dev (no token) or "—" in prod
-// (test token in prod is blocked above).
-const AMADEUS_CONFIGURED = !!process.env.AMADEUS_CLIENT_ID;
+// Source of truth for live prices: Duffel LIVE — real bookable inventory.
+// When Duffel returns no offer for a route, the chain falls through to mock
+// prices in dev (no token) or "—" in prod (test token in prod is blocked above).
 
 // --- In-memory cache (mirrors wind-api.ts pattern) ---
 interface CachedEntry {
@@ -464,81 +455,6 @@ export async function fetchCheapestPrice(
       cachedAt: new Date(now).toISOString(),
       stale: false,
     };
-  }
-
-  // --- Fallback source: Amadeus Self-Service ---
-  // Reserved for future routes Duffel doesn't cover. Currently dormant —
-  // signups closed post-May 2026 — so AMADEUS_CONFIGURED is false until an
-  // enterprise account is provisioned. Kept wired so it activates the moment
-  // keys land. NOTE: when Amadeus is re-enabled, move the Duffel block above
-  // this so Duffel stays primary.
-  if (AMADEUS_CONFIGURED) {
-    try {
-      const offer = await fetchAmadeusCheapestOffer(
-        origin,
-        destination,
-        depart,
-        returnDate,
-        adults,
-        currency
-      );
-      if (offer) {
-        // Same FX rationale as the Duffel block below: Amadeus may also
-        // return offers in mixed currencies. Convert to user's preference
-        // when possible; fall back to whatever Amadeus returned otherwise.
-        let amAmount = offer.amount;
-        let amCurrency = offer.currency;
-        if (offer.currency.toUpperCase() !== currency.toUpperCase()) {
-          const converted = await convertAmount(
-            parseFloat(offer.amount),
-            offer.currency,
-            currency,
-          );
-          if (converted !== null && Number.isFinite(converted)) {
-            amAmount = converted.toFixed(decimalPlacesFor(currency));
-            amCurrency = currency;
-          }
-        }
-        const price: FlightPrice = {
-          amount: amAmount,
-          currency: amCurrency,
-          isRoundTrip: returnDate !== undefined,
-          deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate, effectiveCap === 0),
-          flightOfferId: offer.offerId,
-          lastTicketingDate: offer.lastTicketingDate,
-          outboundStops: offer.outboundStops,
-          returnStops: offer.returnStops,
-          outboundDurationMin: offer.outboundDurationMin,
-          outboundDepartTime: offer.outboundDepartTime,
-          carrier: offer.carrier,
-          carrierIata: offer.carrierIata,
-        };
-        FLIGHT_CACHE.set(cacheKey, { result: price, fetchedAt: now });
-        // Fire-and-forget historical log for HIST-01 deal detection.
-        logFlightPrice({
-          origin,
-          destination,
-          depart,
-          returnDate,
-          adults,
-          currency: amCurrency,
-          amount: parseFloat(amAmount),
-          source: "amadeus",
-        }).catch(() => {
-          // swallow — already logged inside flight-price-history
-        });
-        return { price, cachedAt: new Date(now).toISOString(), stale: false };
-      }
-      // Amadeus returned null — log and fall through to Duffel as backup.
-      console.log(
-        `[amadeus] empty origin=${origin} dest=${destination} depart=${depart} — falling back to Duffel`
-      );
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "unknown";
-      console.warn(
-        `[amadeus] error origin=${origin} dest=${destination} depart=${depart} msg=${msg} — falling back to Duffel`
-      );
-    }
   }
 
   // --- No live source remaining ---

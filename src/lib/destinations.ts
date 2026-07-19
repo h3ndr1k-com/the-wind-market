@@ -25,13 +25,6 @@ export interface RankedDestination {
   spotCount: number;
 }
 
-const COMPASS_BUCKETS: CompassDirection[] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-
-export function degreesToCompass(deg: number): CompassDirection {
-  const normalized = (((deg % 360) + 360) % 360 + 22.5) % 360;
-  return COMPASS_BUCKETS[Math.floor(normalized / 45)];
-}
-
 function mostCommon<T>(values: readonly T[]): T {
   const counts = new Map<T, number>();
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
@@ -163,34 +156,6 @@ export function spotDirectionData(
     usableDirections: usable,
     shoreNormalDeg: osm?.shoreNormalDeg ?? spot.shoreNormalDeg,
   };
-}
-
-export function bestSpotForCurrentWind(
-  dest: Destination,
-  windDirDeg: number,
-): KiteSpot | null {
-  const direction = degreesToCompass(windDirDeg);
-  for (const spot of dest.spots) {
-    const dir = spotDirectionData(spot);
-    if (dir?.usableDirections.includes(direction)) return spot;
-  }
-  return null;
-}
-
-export function bestWindAcrossSpots<T>(
-  dest: Destination,
-  metric: (spot: KiteSpot) => T | null | undefined,
-  compare: (a: T, b: T) => number = (a, b) => (a as number) - (b as number) > 0 ? -1 : 1,
-): { spot: KiteSpot; value: T } | null {
-  let best: { spot: KiteSpot; value: T } | null = null;
-  for (const spot of dest.spots) {
-    const value = metric(spot);
-    if (value === null || value === undefined) continue;
-    if (best === null || compare(value, best.value) < 0) {
-      best = { spot, value };
-    }
-  }
-  return best;
 }
 
 // Per-spot summary helper — used by both the destination-level transferSummary
