@@ -20,7 +20,7 @@ import {
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
-import { rideableHoursPer100 } from "@/lib/deal-sort";
+import { StarRating } from "@/components/ui/star-rating";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
 
@@ -176,11 +176,6 @@ export function DestinationCard({
   });
   const windValueStars = windDealScore.displayStars;
   const isEpic = ridePct >= 80;
-  const valuePer100 = rideableHoursPer100({
-    ridePct,
-    tripDays,
-    price: price ? parseFloat(price.amount) : null,
-  });
 
   const dateRange = formatDateRange(depart, returnDate);
   const priceCurrency = price?.currency ?? "";
@@ -347,30 +342,13 @@ export function DestinationCard({
             <div className="flex items-center justify-between gap-3 sm:block">
               <div className="flex items-center gap-2 sm:block">
                 <span className="text-lg sm:text-xs text-on-surface sm:text-on-surface-variant font-headline font-bold sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
-                  Best value
+                  Wind value
                 </span>
                 <div className="sm:mb-1">
-                  {valuePer100 != null ? (
-                    <span className="text-base font-semibold text-primary tabular-nums">
-                      {valuePer100.toFixed(1)} rideable h
-                    </span>
-                  ) : (
-                    <span className="text-sm text-on-surface-variant">Waiting for fare</span>
-                  )}
+                  <StarRating score={windValueStars} size="sm" showNumeric />
                 </div>
               </div>
-              <div className="flex items-baseline gap-1 shrink-0">
-                <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
-                  {valuePer100 != null ? valuePer100.toFixed(1) : "—"}
-                </span>
-                <span className="hidden sm:inline text-xs text-on-surface-variant">
-                  h / 100
-                </span>
-              </div>
             </div>
-            <span className="text-xs text-on-surface-variant block mt-1 sm:mt-0">
-              Predicted riding time per 100 {priceCurrency || "currency units"}
-            </span>
             <div className="flex items-baseline justify-end mt-1 sm:mt-0">
               <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
                 Go to spot

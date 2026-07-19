@@ -5,35 +5,45 @@ const row = (over: Partial<DealSortMetrics> = {}): DealSortMetrics => ({
   id: "a",
   name: "Aruba",
   ridePct: 70,
-  tripDays: 7,
+  windValueSort: 3.5,
+  discountPct: 0,
   price: 700,
   ...over,
 });
 
-describe("rideableHoursPer100", () => {
+describe("rideableHoursPer100 (API-only helper)", () => {
   it("returns a literal rideable-hours-per-100 value", () => {
-    expect(rideableHoursPer100(row())).toBeCloseTo(7);
+    expect(rideableHoursPer100({ ridePct: 70, tripDays: 7, price: 700 })).toBeCloseTo(7);
   });
 
   it("does not invent a value without a usable price", () => {
-    expect(rideableHoursPer100(row({ price: null }))).toBeNull();
-    expect(rideableHoursPer100(row({ price: 0 }))).toBeNull();
+    expect(rideableHoursPer100({ ridePct: 70, tripDays: 7, price: null })).toBeNull();
+    expect(rideableHoursPer100({ ridePct: 70, tripDays: 7, price: 0 })).toBeNull();
   });
 });
 
 describe("compareDealMetrics", () => {
-  it("sorts most wind by riding percentage", () => {
+  it("sorts Most Wind by riding percentage", () => {
     expect(compareDealMetrics("windOnly", row(), row({ id: "b", ridePct: 80 }))).toBeGreaterThan(0);
   });
 
-  it("sorts lowest fare literally and sinks unknown fares", () => {
-    expect(compareDealMetrics("bestPrice", row({ price: 500 }), row({ id: "b", price: 600 }))).toBeLessThan(0);
-    expect(compareDealMetrics("bestPrice", row({ price: null }), row({ id: "b", price: 600 }))).toBeGreaterThan(0);
+  it("sorts Best Value by the wind-value star, NOT absolute price", () => {
+    // Higher windValueSort wins even when its flight is more expensive — the
+    // whole point of the change (windy Aruba beats a cheap mediocre spot).
+    const windyExpensive = row({ id: "aruba", windValueSort: 4.2, price: 1200 });
+    const cheapMediocre = row({ id: "cheap", windValueSort: 2.1, price: 300 });
+    expect(compareDealMetrics("windValue", windyExpensive, cheapMediocre)).toBeLessThan(0);
   });
 
-  it("sorts best value by literal hours per 100 and sinks unknown fares", () => {
-    expect(compareDealMetrics("windValue", row({ price: 500 }), row({ id: "b", price: 900 }))).toBeLessThan(0);
-    expect(compareDealMetrics("windValue", row({ price: null }), row({ id: "b", price: 900 }))).toBeGreaterThan(0);
+  it("sorts Best Deals by discount off the route's own typical, not absolute price", () => {
+    // The bigger discount wins even if its absolute fare is higher.
+    const bigDealPricey = row({ id: "deal", discountPct: 30, price: 900 });
+    const noDealCheap = row({ id: "cheap", discountPct: 0, price: 300 });
+    expect(compareDealMetrics("bestPrice", bigDealPricey, noDealCheap)).toBeLessThan(0);
+    // Ties on discount fall back to wind value.
+    const a = row({ id: "a", discountPct: 10, windValueSort: 4 });
+    const b = row({ id: "b", discountPct: 10, windValueSort: 2 });
+    expect(compareDealMetrics("bestPrice", a, b)).toBeLessThan(0);
   });
 
   it("uses wind, price, and name as deterministic ties", () => {

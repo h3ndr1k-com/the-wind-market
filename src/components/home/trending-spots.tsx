@@ -6,15 +6,12 @@ import { TRENDING_COUNT } from "@/lib/trending-window";
 import Link from "next/link";
 import Image from "next/image";
 import { RankedSpot, FlightPrice } from "@/types";
-import { degreesToCardinal } from "@/lib/utils";
 import { getSpotImage } from "@/lib/spot-images";
 import { calculateWindValueScore, kiteableHoursPct } from "@/lib/scoring";
 import { StarRating } from "@/components/ui/star-rating";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { useDealPrices } from "@/hooks/useDealPrices";
 import type { RoutePrice } from "@/lib/pricing";
-import { directionVerdict } from "@/lib/direction";
-import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { ProgressBar } from "@/components/ui/progress-bar";
 
 interface TrendingSpotsProps {
@@ -26,94 +23,6 @@ interface TrendingSpotsProps {
   geoOrigin?: string | null;
   depart?: string | null;
   returnDate?: string | null;
-}
-
-// Onshore/offshore depends on which way the BEACH FACES, not on absolute
-// compass direction. SPOT_DIRECTIONS holds the shoreNormalDeg + usable arc
-// per spot — feeding both into directionVerdict gives the correct shore-
-// relative label. Falls back to the cardinal bearing when a spot has no
-// direction data (avoids misleading users with a guess).
-function getWindDirectionLabel(spotId: string, deg: number): string {
-  const dir = SPOT_DIRECTIONS[spotId];
-  if (!dir) return degreesToCardinal(deg);
-  const verdict = directionVerdict(
-    { usableDirections: dir.usableDirections, shoreNormalDeg: dir.shoreNormalDeg },
-    deg,
-  );
-  switch (verdict) {
-    case "onshore": return "On-Shore";
-    case "side": return "Side-On";
-    case "offshore": return "Off-Shore";
-    case "unknown": return degreesToCardinal(deg);
-  }
-}
-
-// Small compass with a rotating arrow + a shore reference arc.
-//
-// Convention: arrow points in the direction the wind FLOWS TO (downstream),
-// not where it comes from. Why: when the label reads "On-Shore", users
-// expect the arrow to visually point AT the land, not out to sea. Wind FROM
-// 90° (E) blows toward 270° (W) → arrow points left/west. That matches the
-// kiter's mental model — "this is the way the wind pushes you."
-//
-// shoreNormalDeg in our data points from the spot toward the open water, so
-// the land sits at the opposite bearing. Drawing a small filled arc on the
-// LAND side makes onshore/offshore self-evident: arrow points into the arc
-// → onshore; arrow points away from the arc → offshore.
-function WindCompass({
-  deg,
-  shoreNormalDeg,
-  size = 36,
-}: {
-  deg: number;
-  shoreNormalDeg?: number;
-  size?: number;
-}) {
-  const flowDeg = (deg + 180) % 360;
-  const landDeg =
-    typeof shoreNormalDeg === "number" ? (shoreNormalDeg + 180) % 360 : null;
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 40 40"
-      className="text-primary"
-      aria-hidden
-    >
-      <circle cx="20" cy="20" r="17" stroke="currentColor" strokeWidth="1.2" fill="none" opacity="0.4" />
-      {/* Shore reference: short arc segment on the LAND side of the compass.
-          Rendered as a thicker, dimmer stroke so it reads as "this side is
-          land" without competing with the wind arrow. Drawn at angle 0 (top)
-          then rotated to landDeg so the geometry is reusable. */}
-      {landDeg !== null && (
-        <g transform={`rotate(${landDeg} 20 20)`}>
-          {/* Arc spans ~55° centered on the land bearing, sitting just outside
-              the inner circle. End-points computed from polar coords with the
-              top of the SVG = angle 0; arc sweep is counter-clockwise. */}
-          <path
-            d="M 12.5 4.5 A 17 17 0 0 1 27.5 4.5"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            fill="none"
-            opacity="0.55"
-            strokeLinecap="round"
-          />
-        </g>
-      )}
-      {/* Cardinal tick marks. N is slightly emphasized for orientation. */}
-      <line x1="20" y1="3" x2="20" y2="7" stroke="currentColor" strokeWidth="1.5" opacity="0.7" />
-      <line x1="37" y1="20" x2="33" y2="20" stroke="currentColor" strokeWidth="1" opacity="0.4" />
-      <line x1="20" y1="37" x2="20" y2="33" stroke="currentColor" strokeWidth="1" opacity="0.4" />
-      <line x1="3" y1="20" x2="7" y2="20" stroke="currentColor" strokeWidth="1" opacity="0.4" />
-      {/* Notched-arrow shape with centroid at (20, 20) so rotation pivots
-          cleanly. Rotated by flowDeg (= deg + 180) → arrow shows where the
-          wind is GOING. */}
-      <g transform={`rotate(${flowDeg} 20 20)`}>
-        <path d="M 20 11 L 25 27 L 20 22 L 15 27 Z" fill="currentColor" />
-      </g>
-    </svg>
-  );
 }
 
 function getSpotIcon(index: number): string {
@@ -171,17 +80,6 @@ export function TrendingCard({ ranked, index, score, price, depart, returnDate, 
   const spotHref = depart
     ? `/spots/${ranked.spot.id}?depart=${depart}${returnDate ? `&return=${returnDate}` : ""}`
     : `/spots/${ranked.spot.id}`;
-
-  // Average gust across the same forecast window as avgWindSpeedKts. We show
-  // the avg, not the peak, so the number stays comparable to the sustained-
-  // wind figure — a peak-gust across 14 days would dwarf a sensible avg and
-  // mislead. Click into the spot detail page for current/peak gust by hour.
-  const avgGustKts = useMemo(() => {
-    if (ranked.avgGustSpeedKts != null) return ranked.avgGustSpeedKts;
-    if (!ranked.forecast?.length) return 0;
-    const sum = ranked.forecast.reduce((s, h) => s + h.gustSpeedKts, 0);
-    return sum / ranked.forecast.length;
-  }, [ranked.avgGustSpeedKts, ranked.forecast]);
 
   return (
     <Link
@@ -284,21 +182,11 @@ export function TrendingCard({ ranked, index, score, price, depart, returnDate, 
             <span className="text-xl font-bold font-headline">
               {Math.round(ranked.avgWindSpeedKts)}
             </span>
-            <span className="text-xs text-on-surface-variant">→</span>
-            <span className="text-xl font-bold font-headline">
-              {Math.round(avgGustKts)}
-            </span>
             <span className="text-xs text-on-surface-variant">kts</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-tighter">
-              {getWindDirectionLabel(ranked.spot.id, ranked.dominantDirection)}
-            </span>
-            <WindCompass
-              deg={ranked.dominantDirection}
-              shoreNormalDeg={SPOT_DIRECTIONS[ranked.spot.id]?.shoreNormalDeg}
-            />
-          </div>
+          <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-tighter">
+            Typical wind
+          </span>
         </div>
       </div>
     </Link>
@@ -427,13 +315,13 @@ export function TrendingSpots({
       <div className="px-6 md:px-12 flex justify-between items-end mb-8">
         <div>
           <h2 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-2">
-            Live Conditions
+            Peak Season Wind
           </h2>
           <h3 className="text-3xl font-headline font-bold">Trending Spots</h3>
           <p className="text-sm text-on-surface-variant mt-1">
             {priceOrigin
-              ? `The windiest spots worldwide right now · flights from ${priceOrigin}${originIsGuess ? " (auto)" : ""}`
-              : "The windiest spots worldwide right now · Add your airport to get prices"}
+              ? `The windiest spots this time of year · flights from ${priceOrigin}${originIsGuess ? " (auto)" : ""}`
+              : "The windiest spots this time of year · Add your airport to get prices"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -461,11 +349,11 @@ export function TrendingSpots({
         {holdForData ? (
           // True cold start only (no snapshot seed) — never shown for prices.
           <div className="w-full min-h-[340px] flex items-center justify-center px-6">
-            <ProgressBar value={0.6} label="Finding live wind…" />
+            <ProgressBar value={0.6} label="Loading trending spots…" />
           </div>
         ) : ranked.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
-            No trending spots right now. Check back in a few hours.
+            Trending spots are being refreshed. Check back shortly.
           </div>
         ) : (
           ranked.map(({ ranked: r, price, score, siblings }, i) => (

@@ -34,7 +34,7 @@ import { useGeolocation } from "@/hooks/useGeolocation";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlightPricesBatch";
-import { compareDealMetrics } from "@/lib/deal-sort";
+import { compareDealMetrics, type DealSortMetrics } from "@/lib/deal-sort";
 import { passesFlightResultFilters } from "@/lib/flight-result-filter";
 import {
   COLD_PRICE_WAVE,
@@ -83,9 +83,10 @@ function formatDisplayDate(dateStr: string): string {
 const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
   { value: "windValue", label: "Best Value", icon: "trending_up" },
   { value: "windOnly",  label: "Most Wind",            icon: "air" },
-  // URL value stays bestPrice for existing bookmarks, but the behavior and
-  // visible label are now literal: current round-trip fare, low to high.
-  { value: "bestPrice", label: "Lowest Fare",           icon: "local_offer" },
+  // URL value stays bestPrice for existing bookmarks. Behavior + label are now
+  // "Best Deals": biggest discount off each route's own typical fare, not the
+  // cheapest absolute price.
+  { value: "bestPrice", label: "Best Deals",           icon: "local_offer" },
 ];
 
 // Two-tier wind fetching:
@@ -451,18 +452,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return () => document.removeEventListener("mousedown", onDown);
   }, [filtersOpen]);
 
-  /**
-   * Decides whether a ranked spot should be shown given the user's filters.
-   *
-   * TODO (design decision — see comments in DealsClient for trade-offs):
-   *   1. minWind: compare against avgWindSpeedKts, peakWindSpeedKts, or
-   *      "has at least N kiteable hours at >= minWind" (check ranked.forecast)?
-   *   2. waterConditions: require ANY overlap with spot.conditions (inclusive)
-   *      or require EVERY selected condition to be present (strict)?
-   *   3. skillLevels: same question — any overlap vs. all required?
-   *
-   * Return true to keep the spot in the deals list, false to drop it.
-   */
+  // Apply the settled filter contract: minimum wind uses forecast peak;
+  // selected water conditions and skill levels use inclusive OR semantics.
   function matchesFilters(ranked: RankedSpot): boolean {
     // Destination scope: filter by spot / country / region (world = no filter)
     if (destType === "spot" && destValue) {
@@ -474,9 +465,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
     }
 
     // Drop dead-air spots entirely (0 kiteable days in the forecast window
-     // OR 0 avg wind). These were previously ranked at the bottom with a
-     // sad "only 0 of 14 days" line; per user feedback that's noise, not
-     // information — if no rideable wind exists, don't show the card.
+    // OR 0 avg wind). These were previously ranked at the bottom with a
+    // sad "only 0 of 14 days" line; per user feedback that's noise, not
+    // information — if no rideable wind exists, don't show the card.
     // Skipping when forecast is empty (data not yet loaded or beyond the
     // 16-day horizon) so we don't hide everything during a cold cache.
     if (ranked.forecast.length > 0) {
@@ -1192,7 +1183,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // with the batch for the 120/min rate limit and silently rendered "—" on
   // 429s. State + effect breaks the sortedSpots ↔ liftedPrices TDZ cycle.
   const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
-  const { prices: liftedPrices, loading: pricesLoading, settled: pricesSettled } = useFlightPricesBatch(priceRoutes, maxStops);
+  const { prices: liftedPrices, settled: pricesSettled } = useFlightPricesBatch(priceRoutes, maxStops);
 
   // destinationId → representative (commercial-hub) IATA. Built once from the
   // pre-filter spot set so the routeKey lookups below resolve even before the
@@ -1487,32 +1478,32 @@ function DealsClientInner({ spots }: DealsClientProps) {
       const n = parseFloat(v.amount);
       return { amount: Number.isFinite(n) ? n : null, discountPct: v.discountPct ?? 0 };
     };
+    // Same semantics as the destination list, per date option: Best Value =
+    // wind quality + deal-vs-typical (calculateWindDealScore); Best Deals =
+    // biggest discount off this route's own typical; Most Wind = pure wind.
+    const windValueSortOf = (o: SpotBestMonth, info: { amount: number | null; discountPct: number } | null): number =>
+      calculateWindDealScore({
+        ridePct: Math.min(100, (o.hoursPerDay / 10) * 100),
+        flightCost: info?.amount ?? null,
+        discountPct: info?.discountPct ?? 0,
+      }).sortValue;
     const opts = [...singleSpotFlexOptions];
     switch (sortMode) {
       case "windOnly":
         return opts.sort((a, b) => b.hoursPerDay - a.hoursPerDay);
       case "bestPrice":
         return opts.sort((a, b) => {
-          const ia = infoFor(a);
-          const ib = infoFor(b);
-          const pa = ia?.amount ?? Number.POSITIVE_INFINITY;
-          const pb = ib?.amount ?? Number.POSITIVE_INFINITY;
-          if (pa !== pb) return pa - pb;
+          const da = infoFor(a)?.discountPct ?? 0;
+          const db = infoFor(b)?.discountPct ?? 0;
+          if (da !== db) return db - da;
           return b.hoursPerDay - a.hoursPerDay;
         });
       case "windValue":
       default:
         return opts.sort((a, b) => {
-          const ia = infoFor(a);
-          const ib = infoFor(b);
-          const va = ia?.amount ? (a.hoursPerDay * flexTripLen / ia.amount) * 100 : null;
-          const vb = ib?.amount ? (b.hoursPerDay * flexTripLen / ib.amount) * 100 : null;
-          if (va == null && vb != null) return 1;
-          if (va != null && vb == null) return -1;
-          if (va != null && vb != null && va !== vb) return vb - va;
-          const pa = ia?.amount ?? Number.POSITIVE_INFINITY;
-          const pb = ib?.amount ?? Number.POSITIVE_INFINITY;
-          if (pa !== pb) return pa - pb;
+          const va = windValueSortOf(a, infoFor(a));
+          const vb = windValueSortOf(b, infoFor(b));
+          if (va !== vb) return vb - va;
           return b.hoursPerDay - a.hoursPerDay;
         });
     }
@@ -1524,101 +1515,107 @@ function DealsClientInner({ spots }: DealsClientProps) {
     liftedPrices,
     origin,
     maxStops,
-    flexTripLen,
   ]);
 
-  // Phase 03.3: aggregate per-spot ranking into per-destination cards, then
-  // apply the literal metric promised by the selected sort control.
-  const rankedDestinations = useMemo(() => {
+  // Wind-ordered, hub-deduped destination base — PRICE-INDEPENDENT. sortedSpots
+  // is already wind-sorted, so this is the stable wind order the list shows
+  // while fares stream in. The freeze seeds from HERE, never from a half-priced
+  // ranking snapshot — that snapshot was the bug where a 100%-wind spot priced
+  // late got frozen below a cheap early-priced spot and never recovered.
+  const dedupedDestinations = useMemo(() => {
     const aggregated = aggregateSpotsByDestination(sortedSpots);
     // Dedupe destinations that resolve to the SAME commercial hub — they'd
     // otherwise render as two cards showing the identical flight/price (e.g.
     // Bonaire's spots route via AUA, so Bonaire + Aruba are literally the same
-    // YUL→AUA flight). Keep the higher-ranked one (aggregated already follows
-    // the user's sort), drop the same-hub duplicate.
+    // YUL→AUA flight). Keep the higher-ranked (wind-first) one.
     const seenHub = new Set<string>();
-    const list = aggregated.filter((d) => {
+    return aggregated.filter((d) => {
       const hub = representativeAirport(d.destination);
       if (seenHub.has(hub)) return false;
       seenHub.add(hub);
       return true;
     });
-    const tripDaysForSort = isFlexMode ? flexTripLen : tripDays;
-    const priceOf = (r: (typeof list)[number]): number | null => {
-      if (!origin) return null;
-      const w = windowForDestination(r.destination.id);
-      const key = routeKey({
-        origin,
-        destination: representativeAirport(r.destination),
-        depart: w.depart,
-        returnDate: w.returnDate,
-        maxStops,
-      });
-      const quote = liftedPrices.get(key);
-      if (quote) {
-        const amount = parseFloat(quote.amount);
-        return Number.isFinite(amount) ? amount : null;
-      }
-      const registered = priceMap.get(r.destination.id);
-      return typeof registered === "number" ? registered : null;
-    };
-    const sorted = [...list].sort((a, b) =>
-      compareDealMetrics(
-        sortMode,
-        {
-          id: a.destination.id,
-          name: a.best.spot.name,
-          ridePct: ridePctOf(a.best),
-          tripDays: tripDaysForSort,
-          price: priceOf(a),
-        },
-        {
-          id: b.destination.id,
-          name: b.best.spot.name,
-          ridePct: ridePctOf(b.best),
-          tripDays: tripDaysForSort,
-          price: priceOf(b),
-        },
-      ),
-    );
+  }, [sortedSpots]);
 
-    // Keep the complete comparison set. The selected comparator already puts
-    // the strongest wind first; silently deleting every destination below an
-    // arbitrary riding-time floor made a worldwide search look as though only
-    // three to five windy places existed. Explicit min-wind/min-ride controls
-    // remain the user's way to request a hard cutoff.
-    return sorted;
+  // Apply the selected sort. "Best Value" (default) ranks on the Wind Value
+  // star = wind quality (dominant) boosted when the fare beats this route's OWN
+  // typical (calculateWindDealScore); "Best Deals" (bestPrice) on that discount;
+  // "Most Wind" on pure wind. Every price-dependent key collapses to wind order
+  // before a fare resolves, matching the wind-led freeze — so the displayed-best
+  // spot can never rank below a lower one.
+  const rankedDestinations = useMemo(() => {
+    const metricFor = (r: (typeof dedupedDestinations)[number]): DealSortMetrics => {
+      const ridePct = ridePctOf(r.best);
+      let price: number | null = null;
+      let discountPct = 0;
+      if (origin) {
+        const w = windowForDestination(r.destination.id);
+        const key = routeKey({
+          origin,
+          destination: representativeAirport(r.destination),
+          depart: w.depart,
+          returnDate: w.returnDate,
+          maxStops,
+        });
+        const quote = liftedPrices.get(key);
+        if (quote) {
+          const amount = parseFloat(quote.amount);
+          price = Number.isFinite(amount) ? amount : null;
+          discountPct = quote.discountPct ?? 0;
+        } else {
+          const registered = priceMap.get(r.destination.id);
+          price = typeof registered === "number" ? registered : null;
+        }
+      }
+      const windValueSort = calculateWindDealScore({
+        ridePct,
+        flightCost: price,
+        discountPct,
+      }).sortValue;
+      return {
+        id: r.destination.id,
+        name: r.best.spot.name,
+        ridePct,
+        windValueSort,
+        discountPct,
+        price,
+      };
+    };
+    // Keep the complete comparison set — the comparator orders it; nothing is
+    // dropped by an implicit floor (explicit min-wind/min-ride filters do that).
+    return [...dedupedDestinations].sort((a, b) =>
+      compareDealMetrics(sortMode, metricFor(a), metricFor(b)),
+    );
   }, [
-    sortedSpots,
+    dedupedDestinations,
     sortMode,
     priceMap,
     ridePctOf,
-    isFlexMode,
-    flexTripLen,
-    tripDays,
     origin,
     windowForDestination,
     maxStops,
     liftedPrices,
   ]);
 
-  // Freeze the visible order while quote waves stream in, then apply one
-  // intentional price-aware reorder once every visible fare has resolved
-  // (the commit effect lives below visibleFareCoverage). In-between arrivals
-  // update card details without making the list jump under the pointer.
+  // Hold the visible order in the price-INDEPENDENT wind base while fares
+  // stream in, then sync to the price-aware order once fares have fully SETTLED
+  // (past retries) — so the list doesn't jump under the pointer mid-stream, yet
+  // always converges to the correct Best-Value/Best-Deals order. The sync is
+  // NOT one-shot: it re-fires whenever the settled ranking changes (Load more
+  // prices a new page, a filter changes the set, a late retry replaces a
+  // transient null with a real discounted fare), so a displayed-best card can
+  // never stay stuck below a lower one.
   const rankingContextSig = `${origin}|${departStr}|${returnStr}|${sportMode}|${sortMode}|${maxStops ?? ""}`;
   const [stableDestinationIds, setStableDestinationIds] = useState<string[]>([]);
-  const [rankingCommitted, setRankingCommitted] = useState(false);
   useEffect(() => {
     setStableDestinationIds([]);
-    setRankingCommitted(false);
   }, [rankingContextSig]);
   useEffect(() => {
-    if (rankedDestinations.length === 0) return;
+    if (dedupedDestinations.length === 0) return;
     setStableDestinationIds((current) =>
-      current.length > 0 ? current : rankedDestinations.map((r) => r.destination.id),
+      current.length > 0 ? current : dedupedDestinations.map((r) => r.destination.id),
     );
-  }, [rankedDestinations]);
+  }, [dedupedDestinations]);
   const sortedDestinations = useMemo(() => {
     if (stableDestinationIds.length === 0) return rankedDestinations;
     const position = new Map(stableDestinationIds.map((id, i) => [id, i]));
@@ -1696,20 +1693,26 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return { done, target: visible.length };
   }, [filteredDestinations, pageLimit, origin, windowForDestination, maxStops, liftedPrices]);
 
-  // Commit the one price-aware re-rank only once EVERY visible card's fare has
-  // resolved (real price or explicit null). Committing on the first settled
-  // wave froze the order with 3 of 10 prices known, so "Lowest Fare" showed
-  // wind order for the late-wave cards. With no origin, coverage never
-  // completes and the list correctly stays in wind order.
+  // Sync the visible order to the price-aware ranking once the fare batch has
+  // SETTLED (pricesSettled = every batched route resolved, INCLUDING the retry
+  // pass — so a transient 429/503 null that a retry will replace with a real
+  // discounted fare cannot trigger a premature, wrong reorder). Gated on
+  // pricesSettled ALONE, not on per-card coverage: a max-price/duration filter
+  // can pull a visible card outside the batched route set, and requiring 100%
+  // coverage there would deadlock the re-sort forever — a card with no batched
+  // fare simply keeps its wind-value position. Not one-shot: it re-syncs
+  // whenever the settled ranking changes (Load more, filter changes, late
+  // retries), so a high-value card can never stay stuck below a lower one. Until
+  // settle the list stays in the wind-led base order; no origin → stays there.
   useEffect(() => {
-    if (rankingCommitted || pricesLoading || !origin) return;
-    if (
-      visibleFareCoverage.target === 0 ||
-      visibleFareCoverage.done < visibleFareCoverage.target
-    ) return;
-    setStableDestinationIds(rankedDestinations.map((r) => r.destination.id));
-    setRankingCommitted(true);
-  }, [rankingCommitted, pricesLoading, origin, visibleFareCoverage, rankedDestinations]);
+    if (!origin || !pricesSettled) return;
+    const nextIds = rankedDestinations.map((r) => r.destination.id);
+    setStableDestinationIds((current) =>
+      current.length === nextIds.length && current.every((id, i) => id === nextIds[i])
+        ? current
+        : nextIds,
+    );
+  }, [origin, pricesSettled, rankedDestinations]);
 
   // Background pricing progress for wave scheduling. This never blocks cards.
   const priceProgress = useMemo(() => {
@@ -2410,29 +2413,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
         {/* Quiver nudge — contextual on /deals, kite mode only, hidden if
             user has any kite gear or has dismissed. See kite-size-nudge.tsx. */}
         <KiteSizeNudge />
-
-        {!showLoader && origin && filteredDestinations.length > 0 && (
-          <div className="max-w-6xl mx-auto px-6 md:px-12 mb-4" aria-live="polite">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-container-low/70 px-4 py-3 text-sm text-on-surface-variant">
-              <span>
-                <strong className="font-semibold text-on-surface">
-                  Live fares for {visibleFareCoverage.done} of {visibleFareCoverage.target} destinations
-                </strong>
-                {visibleFareCoverage.done < visibleFareCoverage.target
-                  ? " · checking more in the background"
-                  : " · visible comparison set complete"}
-              </span>
-              <details className="group text-right">
-                <summary className="cursor-pointer list-none text-primary font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
-                  How ranking works
-                </summary>
-                <p className="mt-2 max-w-xl text-left text-sm leading-relaxed text-on-surface-variant">
-                  Riding time is the share of daylight hours forecast at or above your rideable wind threshold. Best value is predicted rideable hours per 100 units of your selected currency. Lowest fare compares current round-trip prices.
-                </p>
-              </details>
-            </div>
-          </div>
-        )}
 
         {/* Quiver-tuned threshold indicator — shows when gear drives the
             rideableThreshold (not a manual min_wind filter override). */}
