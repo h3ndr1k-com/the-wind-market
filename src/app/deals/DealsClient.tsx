@@ -2667,22 +2667,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
                       : null;
                     return { ranked, w, k };
                   });
-                // While fares are in flight, a card renders only once its
-                // fare attempt has RESOLVED (real price or explicit null) —
-                // pending cards stay behind the fare progress bar below
-                // instead of sitting as price-less shells. Once the batch has
-                // settled AND the wave cursor is exhausted, any still-unpriced
-                // cards render anyway: a max-price/duration filter can leave
-                // visible cards outside the batched route set, and holding
-                // those back would hide them forever. No origin → no fares to
-                // wait for; everything renders.
-                const faresInFlight =
-                  !!origin &&
-                  !(initialPriceBatchSettled && coldPricedCount >= visibleCount);
-                const displayed = faresInFlight
-                  ? entries.filter((e) => e.k && liftedPrices.has(e.k))
-                  : entries;
-                return displayed.map(({ ranked, w, k }, i) => {
+                // Every visible card renders immediately. Pre-estimate, cards
+                // were held back until their fare RESOLVED (price-less shells
+                // looked broken); with the modeled-estimate floor every card
+                // shows a price instantly and the real fare swaps in when its
+                // wave lands. Holding cards back made a cold worldwide search
+                // sit at 2 results with a "dead" Load More for minutes.
+                return entries.map(({ ranked, w, k }, i) => {
                 const injected = k && liftedPrices.has(k)
                   ? liftedPrices.get(k) ?? null
                   : undefined;
@@ -2717,7 +2708,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
             <div className="max-w-xl mx-auto mt-8 px-6" aria-live="polite">
               <ProgressBar
                 value={visibleFareCoverage.done / visibleFareCoverage.target}
-                label={`Checking fares · ${visibleFareCoverage.done} of ${visibleFareCoverage.target} destinations`}
+                label="Checking…"
               />
             </div>
           )}
