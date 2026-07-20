@@ -345,10 +345,21 @@ export function DestinationCard({
                   Wind value
                 </span>
                 <div className="sm:mb-1">
-                  <StarRating score={windValueStars} size="sm" showNumeric />
+                  <StarRating score={windValueStars} size="sm" />
                 </div>
               </div>
             </div>
+            <div className="flex items-baseline gap-1 mt-1 sm:mt-0">
+              <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
+                {windValueStars.toFixed(1)}
+              </span>
+              <span className="text-xs text-on-surface-variant">/ 5</span>
+            </div>
+            <span className="text-xs text-on-surface-variant block mt-0.5">
+              {priceAmount != null
+                ? `${ridePctDisplay}% ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
+                : `${ridePctDisplay}%`}
+            </span>
             <div className="flex items-baseline justify-end mt-1 sm:mt-0">
               <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
                 Go to spot
