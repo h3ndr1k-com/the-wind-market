@@ -16,6 +16,10 @@ export interface PriceRoute {
   // Max Stops preference: 0=nonstop, 1, 2, or null/undefined=any. Folded into
   // the result-map key so a nonstop request doesn't read a ≤1-stop row.
   maxStops?: number | null;
+  // Wind-order priority for the bounded live-fallback budget. Batch/cache
+  // reads cover the wider comparison set; only the highest-priority misses
+  // are allowed to consume live provider searches.
+  livePriority?: number;
 }
 
 // Result-map key. Includes returnDate + adults (+ currency/maxStops when set)
@@ -69,6 +73,23 @@ export function shouldPersistSpaPrice(value: FlightPrice | null): value is Fligh
   return value !== null;
 }
 
+export function splitLiveFallbacks<T extends { livePriority?: number }>(
+  routes: T[],
+  maxLiveFallbacks: number,
+): { live: T[]; deferred: T[] } {
+  const prioritized = [...routes].sort(
+    (a, b) => (a.livePriority ?? Number.MAX_SAFE_INTEGER) -
+      (b.livePriority ?? Number.MAX_SAFE_INTEGER),
+  );
+  const budget = Number.isFinite(maxLiveFallbacks)
+    ? Math.max(0, Math.floor(maxLiveFallbacks))
+    : prioritized.length;
+  return {
+    live: prioritized.slice(0, budget),
+    deferred: prioritized.slice(budget),
+  };
+}
+
 interface UseFlightPricesBatchResult {
   prices: Map<string, FlightPrice | null>;
   // Skyscanner fallback link for routes that resolved to null (no bookable
@@ -87,6 +108,7 @@ interface UseFlightPricesBatchResult {
 export function useFlightPricesBatch(
   routes: PriceRoute[],
   maxStops?: number | null,
+  maxLiveFallbacks: number = Number.POSITIVE_INFINITY,
 ): UseFlightPricesBatchResult {
   const { currency: resolvedCurrency } = useCurrency();
 
@@ -126,15 +148,19 @@ export function useFlightPricesBatch(
   // re-queuing a route the old (cancelled-but-still-resolving) batch is
   // already working on.
   const inFlightRef = useRef<Set<string>>(new Set());
+  // Keys committed as null solely because a batch-only candidate missed. If a
+  // later Load More wave promotes one to live fallback, it must be eligible to
+  // queue despite the null already present in pricesRef.
+  const batchOnlyMissesRef = useRef<Set<string>>(new Set());
 
   // The routes array changes identity on every render. Build a stable key
   // from the routes contents so we only refetch when something material
   // actually changed. resolvedCurrency is folded in so the sig flips when
   // the user picks a new currency in Profile > Preferences.
   const sig =
-    `${maxStops ?? ""}#` +
+    `${maxStops ?? ""}#${maxLiveFallbacks}#` +
     routes
-      .map((r) => `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? resolvedCurrency}`)
+      .map((r) => `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? resolvedCurrency}|${r.livePriority ?? ""}`)
       .join(",");
 
   useEffect(() => {
@@ -157,7 +183,9 @@ export function useFlightPricesBatch(
     const queue: PriceRoute[] = [];
     for (const r of routes) {
       const k = rk(r);
-      if (pricesRef.current.has(k) || inFlightRef.current.has(k)) continue;
+      const promotedBatchMiss = batchOnlyMissesRef.current.has(k);
+      if ((!promotedBatchMiss && pricesRef.current.has(k)) || inFlightRef.current.has(k)) continue;
+      if (promotedBatchMiss) batchOnlyMissesRef.current.delete(k);
 
       const cached = readSpaCache(sck(r));
       if (cached !== undefined) {
@@ -365,6 +393,23 @@ export function useFlightPricesBatch(
       await runBatch();
       if (cancelled) return;
 
+      const totalBatchMisses = batchFallbackQueue.length;
+
+      // Spend the live-provider budget on the highest-wind misses across the
+      // WHOLE comparison set. Previously it was tied to the first ten routes,
+      // wasting most of the budget when those routes were cache hits while
+      // deeper, windier backfill candidates stayed unpriced.
+      const split = splitLiveFallbacks(batchFallbackQueue, maxLiveFallbacks);
+      batchFallbackQueue.length = 0;
+      batchFallbackQueue.push(...split.live);
+      const { deferred } = split;
+      for (const r of deferred) {
+        const key = rk(r);
+        batchOnlyMissesRef.current.add(key);
+        commit(key, null, r);
+        setPending((n) => Math.max(0, n - 1));
+      }
+
       // If every route missed (cold origin), kick off a background warm so the
       // *next* /deals visit hits L2. Fire-and-forget — don't block the
       // fallback pool. The warm endpoint guards against duplicate runs with a
@@ -373,7 +418,7 @@ export function useFlightPricesBatch(
       const coldOrigin = queue[0]?.origin?.toUpperCase();
       if (
         coldOrigin &&
-        batchFallbackQueue.length === queue.length &&
+        totalBatchMisses === queue.length &&
         queue.length > 0 &&
         !warmTriggered.has(coldOrigin)
       ) {

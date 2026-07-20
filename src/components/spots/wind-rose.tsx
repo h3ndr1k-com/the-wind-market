@@ -141,11 +141,6 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
   const maxRadius = 130;
   const minRadius = 18;
   const petalHalfWidth = SLICE_DEG / 2 - 1;
-  // Solid white disc just inside the outermost direction-label ring so
-  // petals + grid sit on a clean white field. Sized a touch larger than
-  // maxRadius so labels float on the disc edge, not on the map behind.
-  const bgRadius = maxRadius + 22;
-
   // Ink + halo colors come from CSS variables that flip per theme (see the
   // --rose-* definitions in src/app/globals.css). Dark mode: white ink on
   // dark map with a dark halo behind text. Light mode: dark ink on light bg

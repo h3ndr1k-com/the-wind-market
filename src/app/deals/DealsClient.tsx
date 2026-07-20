@@ -14,7 +14,6 @@ import {
   windScoreForWindow,
   isPlausibleKiteableHours,
   MIN_CLIMATOLOGY_HOURS_PER_DAY,
-  DISTANCE_DECAY_KM,
   type SpotBestMonth,
 } from "@/lib/scoring";
 import {
@@ -29,7 +28,7 @@ import {
 import { getOriginRef, originRefFromCoords } from "@/lib/origin-coords";
 import { regionForCountry } from "@/lib/regions";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import { useWindData, useWindDataPrefetch } from "@/hooks/useWindData";
+import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useCurrency } from "@/hooks/useCurrency";
@@ -56,7 +55,7 @@ import {
   representativeAirport,
 } from "@/lib/destinations";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
-import { monthAbbrevToIdx, findNearestAirport, haversineDistance, ymdLocal } from "@/lib/utils";
+import { monthAbbrevToIdx, findNearestAirport, ymdLocal } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
@@ -93,19 +92,14 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
   { value: "bestPrice", label: "Best Deals",           icon: "local_offer" },
 ];
 
-// Two-tier wind fetching:
-//  - Tier 1 (visible): live wind for the spots currently rendered (visibleCount)
-//  - Tier 2 (prefetch): background-fetched wind for the next climatology-ranked
-//    spots up to WIND_POOL_LIMIT, so sort modes (Wind Only / Wind Value) can
-//    surface a hidden champion before the user clicks Load more.
 // WIND_POOL_LIMIT is the wind-forecast pool ceiling. Open-Meteo is free +
-// cached, so we fetch live wind for a WIDER set than we paginate/price — this
-// is what lets genuinely-windy spots that sit past the climatology top-12 (e.g.
-// nearby Caribbean trade-wind spots from YUL) surface into the top page. It is
-// DECOUPLED from the PAID Duffel price fan-out (still capped via BATCH_FLOOR):
-// the history that drove the old shared limit 150 → 50 → 12 was Duffel cost +
-// INP, not wind, so widening the wind-only pool doesn't reintroduce it.
-const WIND_POOL_LIMIT = 60;
+// cached, so fixed-date searches compare a wide worldwide set before pricing.
+// It stays decoupled from the paid Duffel fan-out below. Wide so genuinely-windy
+// spots past the climatology top-12 still surface into the top page.
+const WIND_POOL_LIMIT = 200;
+// Batch/cache-check four times the visible page so real cached fares can backfill
+// provider misses. Only the first visible-page count may reach live fallback.
+const PRICE_CANDIDATE_MULTIPLIER = 4;
 // 10-then-Load More: the reveal gate below holds the loader until wind and at
 // least the first five card-level fare outcomes have settled. The provider pass
 // covers one primary route for all ten first-page destinations, so the initial
@@ -853,29 +847,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
       return typeof kts === "number" && kts >= MIN_CLIMATOLOGY_KTS;
     });
     const climatologyRanked = rankSpotsByClimatology(climatologyEligible, month, sportMode);
-    // Distance-bias the windy pool toward the DEPARTURE AIRPORT so the live-
-    // forecast budget (WIND_POOL_LIMIT) goes to spots that are windy AND near,
-    // not only the globally-windiest far ones. windWeight comes from the
-    // climatology RANK POSITION (unit-free, 1→0) so the ~44 kts-fallback spots
-    // can't outrank hours-enriched spots via unit drift; distance decay reuses
-    // the shared DISTANCE_DECAY_KM. Pure wind order kept when origin is unknown.
-    const N = climatologyRanked.length;
-    // "Most wind" is a literal worldwide wind comparison: never let the
-    // departure airport decide which destinations receive a forecast. The
-    // proximity bias remains useful for price-aware discovery modes, where a
-    // nearby trip can genuinely be better value.
-    const windyNear = originRef && sortMode !== "windOnly"
-      ? climatologyRanked
-          .map((s, i) => {
-            const dm = Math.exp(
-              -haversineDistance(originRef.lat, originRef.lon, s.lat, s.lon) /
-                DISTANCE_DECAY_KM,
-            );
-            return { s, key: ((N - i) / N) * dm };
-          })
-          .sort((a, b) => b.key - a.key)
-          .map((x) => x.s)
-      : climatologyRanked;
+    // Candidate membership is wind-only for every sort mode. Applying origin
+    // distance here excluded stronger worldwide spots before their forecasts
+    // or prices could be compared, which made a "Worldwide" search behave like
+    // a nearby-destination search.
+    const windyNear = climatologyRanked;
     // Off-season / data-missing spots: append after the climatology cluster
     // so a kiter who keeps clicking Load more can paginate through every
     // spot in their filter set — not just the in-season ones. The eligible
@@ -885,7 +861,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const offSeason = filtered.filter((s) => !eligibleIds.has(s.id));
     const allRanked = [...windyNear, ...offSeason];
     return allRanked.slice(0, poolSize);
-  }, [filteredSpots, flexSpotMonths, tripWindow, sportMode, visibleCount, originRef, sortMode]);
+  }, [filteredSpots, flexSpotMonths, tripWindow, sportMode, visibleCount]);
 
   const candidateIds = useMemo(
     () => liveCandidates.map((s) => s.id),
@@ -925,40 +901,20 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return s;
   }, [flexSpotMonths, candidateWindowsByDestination, flexTripLen, FORECAST_HORIZON_DAYS]);
 
-  // Tier 1 (visible): eager fetch for the spots actually being rendered. In
-  // flex mode we fetch ONLY the in-horizon spots (above) — most flex peaks sit
-  // months out and would just burn Open-Meteo quota for data we'd ignore.
+  // Fixed-date worldwide ranking must compare the complete forecast pool
+  // before selecting ten destinations. The old visible-10 + idle-prefetch-50
+  // split froze/priced the first partial ranking, so better spots discovered by
+  // the prefetch could never enter the page. useWindData bounds each request to
+  // 50 spots and fetches the comparison pool in parallel chunks.
   const visibleIds = useMemo(
     () =>
       isFlexMode
         ? candidateIds.filter((id) => inHorizonSpotIds.has(id))
-        : candidateIds.slice(0, visibleCount),
-    [isFlexMode, candidateIds, visibleCount, inHorizonSpotIds],
+        : candidateIds.slice(0, WIND_POOL_LIMIT),
+    [isFlexMode, candidateIds, inHorizonSpotIds],
   );
-  // Tier 2 (prefetch): idle-priority fetch for climatology-ranked spots
-  // beyond what's visible, up to WIND_POOL_LIMIT. Empty once the user has
-  // paginated past the prefetch ceiling. Also skipped in flex mode.
-  const prefetchIds = useMemo(
-    () =>
-      isFlexMode || visibleCount >= WIND_POOL_LIMIT
-        ? []
-        : candidateIds.slice(visibleCount, WIND_POOL_LIMIT),
-    [isFlexMode, candidateIds, visibleCount],
-  );
-
   const { forecasts: visibleForecasts, loading, error } = useWindData(visibleIds);
-  const { forecasts: prefetchForecasts } = useWindDataPrefetch(prefetchIds);
-
-  // Merge both tiers so the ranker sees one map. Cache layer in wind-api
-  // already dedupes, but merging on the consumer side keeps the rank logic
-  // unchanged regardless of how the data was fetched.
-  const forecasts = useMemo<Map<string, HourlyWind[]> | null>(() => {
-    if (!visibleForecasts && !prefetchForecasts) return null;
-    const merged = new Map<string, HourlyWind[]>();
-    if (visibleForecasts) for (const [k, v] of visibleForecasts) merged.set(k, v);
-    if (prefetchForecasts) for (const [k, v] of prefetchForecasts) merged.set(k, v);
-    return merged;
-  }, [visibleForecasts, prefetchForecasts]);
+  const forecasts: Map<string, HourlyWind[]> | null = visibleForecasts;
 
   const { rankedSpots, forecastUnavailable } = useMemo(() => {
     if (!forecasts) return { rankedSpots: [] as RankedSpot[], forecastUnavailable: false };
@@ -1200,7 +1156,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     prices: liftedPrices,
     loading: pricesLoading,
     settled: pricesSettled,
-  } = useFlightPricesBatch(priceRoutes, maxStops);
+  } = useFlightPricesBatch(priceRoutes, maxStops, coldPricedCount);
 
   // destinationId → representative (commercial-hub) IATA. Built once from the
   // pre-filter spot set so the routeKey lookups below resolve even before the
@@ -1569,7 +1525,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
     setPricingCohort((current) => {
       const baseIds =
         current.sig === pricingCohortSig ? current.ids : [];
-      const target = Math.min(visibleCount, dedupedDestinations.length);
+      const target = Math.min(
+        visibleCount * PRICE_CANDIDATE_MULTIPLIER,
+        dedupedDestinations.length,
+      );
       if (baseIds.length >= target) {
         return current.sig === pricingCohortSig
           ? current
@@ -1717,27 +1676,37 @@ function DealsClientInner({ spots }: DealsClientProps) {
     liftedPrices,
   ]);
 
+  // The page always fills to a full page — no wind-quality display gate.
+  // Product decision (Hendrik, 2026-07-20): "10 results every time, doesn't
+  // matter what location." A prior branch (#67) gated the settled set to a 40%
+  // ride-quality floor, which collapsed weak-wind worldwide searches to 2–5
+  // cards; that is deliberately NOT applied. Explicit min-ride user filters
+  // still narrow `filteredDestinations` upstream. Kept as a named alias so the
+  // downstream render/coverage/pagination code (which reads displayDestinations)
+  // stays untouched.
+  const displayDestinations = filteredDestinations;
+
   // OBS-02: log the top-3 of the list the page actually RENDERS, with the
   // same ridePct the cards display. Logging any upstream pool here makes the
   // console contradict the page — which misdirected a ranking-bug hunt once.
   // Prices may not have arrived yet, so the score is wind-only until they do.
   useEffect(() => {
-    if (filteredDestinations.length === 0) return;
-    filteredDestinations.slice(0, 3).forEach((r, i) => {
+    if (displayDestinations.length === 0) return;
+    displayDestinations.slice(0, 3).forEach((r, i) => {
       const ridePct = Math.round(ridePctOf(r.best));
       const score = calculateWindDealScore({ ridePct, flightCost: null });
       console.log(
         `[deals][OBS-02] rank=${i + 1} spot=${r.best.spot.name} windScore=${r.best.windScore} ridePct=${ridePct} windValueStars=${score.displayStars}`
       );
     });
-  }, [filteredDestinations, ridePctOf]);
+  }, [displayDestinations, ridePctOf]);
 
   // Pagination is literal: show up to the requested page size. Wind quality
   // controls order, not whether a result is allowed to exist.
   const pageLimit = visibleCount;
 
   const visibleFareCoverage = useMemo(() => {
-    const visible = filteredDestinations.slice(0, pageLimit);
+    const visible = displayDestinations.slice(0, pageLimit);
     if (!origin) return { done: 0, target: visible.length };
     let done = 0;
     for (const ranked of visible) {
@@ -1752,7 +1721,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       if (liftedPrices.has(key)) done += 1;
     }
     return { done, target: visible.length };
-  }, [filteredDestinations, pageLimit, origin, windowForDestination, maxStops, liftedPrices]);
+  }, [displayDestinations, pageLimit, origin, windowForDestination, maxStops, liftedPrices]);
 
   // First-paint coverage is deliberately card-based, not route-count-based.
   // Flex cards may price several candidate windows, but the reveal contract is
@@ -1776,7 +1745,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       return { done, target: initial.length };
     }
 
-    const initial = filteredDestinations.slice(0, INITIAL_PRICE_CARD_COUNT);
+    const initial = displayDestinations.slice(0, INITIAL_PRICE_CARD_COUNT);
     let done = 0;
     for (const ranked of initial) {
       const window = windowForDestination(ranked.destination.id);
@@ -1795,7 +1764,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     isSingleSpotFlex,
     singleSpotForFlex,
     sortedSingleSpotOptions,
-    filteredDestinations,
+    displayDestinations,
     windowForDestination,
     maxStops,
     liftedPrices,
@@ -1880,10 +1849,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
     allPricesMeasuredRef.current = false;
   }, [tripContextSig]);
   useEffect(() => {
-    if (loading || filteredDestinations.length === 0 || firstResultsMeasuredRef.current) return;
+    if (loading || displayDestinations.length === 0 || firstResultsMeasuredRef.current) return;
     firstResultsMeasuredRef.current = true;
     console.log(`[deals] search_to_first_results_ms=${Math.round(performance.now() - searchStartedAtRef.current)}`);
-  }, [loading, filteredDestinations.length]);
+  }, [loading, displayDestinations.length]);
   useEffect(() => {
     if (visibleFareCoverage.done < 1 || firstPriceMeasuredRef.current) return;
     firstPriceMeasuredRef.current = true;
@@ -2005,9 +1974,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
       // covered. Alternate weeks remain available to the cheap month-window
       // lookup, but do not multiply the live fallback fan-out.
       next = pricingDestinations
-        .slice(0, Math.min(visibleCount, coldPricedCount))
-        .flatMap((r) => {
+        .flatMap((r, index) => {
           const destination = representativeAirport(r.destination);
+          const livePriority = index;
           const candidates = candidateWindowsByDestination.get(r.destination.id);
           if (candidates && candidates.length > 0) {
             const c = candidates[0];
@@ -2016,6 +1985,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
               destination,
               depart: c.depart,
               returnDate: c.returnDate,
+              livePriority,
             }];
           }
           return [
@@ -2024,6 +1994,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
               destination,
               depart: effectiveDepart,
               returnDate: effectiveReturn,
+              livePriority,
             },
           ];
         })
@@ -2043,7 +2014,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
           a.origin !== b.origin ||
           a.destination !== b.destination ||
           a.depart !== b.depart ||
-          a.returnDate !== b.returnDate
+          a.returnDate !== b.returnDate ||
+          a.livePriority !== b.livePriority
         ) {
           return next;
         }
@@ -2603,7 +2575,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                   />
                 </div>
               </div>
-            ) : isSingleSpotFlex && singleSpotForFlex && filteredDestinations[0] ? (
+            ) : isSingleSpotFlex && singleSpotForFlex && displayDestinations[0] ? (
               // Single-spot flex render path: N cards for the SAME
               // destination, one per candidate month window. Each card
               // gets per-window depart/return and a "Month YYYY" badge
@@ -2631,7 +2603,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 return (
                   <DestinationCard
                     key={opt.departISO}
-                    ranked={filteredDestinations[0]}
+                    ranked={displayDestinations[0]}
                     tripDays={flexTripLen}
                     rank={i + 1}
                     sortMode={sortMode}
@@ -2652,7 +2624,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 // BOTH the routeKey lookup AND the card props — they
                 // must match or the card silently mis-keys and the
                 // injected price never resolves.
-                const entries = filteredDestinations
+                const entries = displayDestinations
                   .slice(0, pageLimit)
                   .map((ranked) => {
                     const w = windowForDestination(ranked.destination.id);
@@ -2731,7 +2703,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
             // the exact bug hasMore was already fixed to avoid.
             const total = isSingleSpotFlex
               ? sortedSingleSpotOptions.length
-              : filteredDestinations.length;
+              : displayDestinations.length;
             const unitLabel = isSingleSpotFlex
               ? total === 1 ? "date" : "dates"
               : total === 1 ? "destination" : "destinations";
@@ -2747,7 +2719,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
               liveCandidates.length < filteredSpots.length;
             const hasMore = isSingleSpotFlex
               ? sortedSingleSpotOptions.length > visibleCount
-              : filteredDestinations.length > pageLimit || hasUnfetchedCandidates;
+              : displayDestinations.length > pageLimit || hasUnfetchedCandidates;
             if (!hasMore) {
               if (total === 0) return null;
               return (
@@ -2855,7 +2827,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
             </div>
           )}
 
-          {!loading && activeSpots.length > 0 && filteredDestinations.length === 0 && (
+          {!loading && activeSpots.length > 0 && displayDestinations.length === 0 && (
             <div className="text-center py-20">
               <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
                 filter_alt_off
