@@ -19,6 +19,7 @@ import {
 } from "@/lib/destinations";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useRegisterPrice } from "@/contexts/price-registry";
+import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { formatCurrencyAmount } from "@/lib/currencies";
 import { StarRating } from "@/components/ui/star-rating";
 
@@ -180,6 +181,18 @@ export function DestinationCard({
   const dateRange = formatDateRange(depart, returnDate);
   const priceCurrency = price?.currency ?? "";
   const priceAmount = price ? Math.round(parseFloat(price.amount)) : null;
+
+  // Modeled fallback fare for the no-quote state, computed client-side (the
+  // estimator is pure and the spots catalog is already in the bundle). Covers
+  // both the batch-injected and per-card price paths without threading a new
+  // field through the hooks. Null while loading or once a real price exists.
+  const fallbackEstimateUsd = useMemo(
+    () =>
+      !loading && price == null && origin
+        ? estimateRouteFareUsd(origin, commercialAirport, { oneWay: !returnDate })
+        : null,
+    [loading, price, origin, commercialAirport, returnDate],
+  );
 
   // Per-leg stops label. "Nonstop" only when BOTH legs are nonstop; otherwise
   // spell out each leg (omitting a leg whose stops we don't know). A round-trip
@@ -345,10 +358,21 @@ export function DestinationCard({
                   Wind value
                 </span>
                 <div className="sm:mb-1">
-                  <StarRating score={windValueStars} size="sm" showNumeric />
+                  <StarRating score={windValueStars} size="sm" />
                 </div>
               </div>
             </div>
+            <div className="flex items-baseline gap-1 mt-1 sm:mt-0">
+              <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
+                {windValueStars.toFixed(1)}
+              </span>
+              <span className="text-xs text-on-surface-variant">/ 5</span>
+            </div>
+            <span className="text-xs text-on-surface-variant block mt-0.5">
+              {priceAmount != null
+                ? `${ridePctDisplay}% ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
+                : `${ridePctDisplay}%`}
+            </span>
             <div className="flex items-baseline justify-end mt-1 sm:mt-0">
               <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
                 Go to spot
@@ -429,6 +453,10 @@ export function DestinationCard({
                     </span>
                   ) : loading ? (
                     <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
+                  ) : fallbackEstimateUsd != null ? (
+                    <span className="text-lg font-headline font-bold tabular-nums">
+                      {formatCurrencyAmount(fallbackEstimateUsd, "USD")}
+                    </span>
                   ) : skyscannerHref ? (
                     <button
                       type="button"
@@ -457,6 +485,10 @@ export function DestinationCard({
                       </span>
                     ) : loading ? (
                       <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
+                    ) : fallbackEstimateUsd != null ? (
+                      <span className="text-xl font-headline font-bold">
+                        {formatCurrencyAmount(fallbackEstimateUsd, "USD")}
+                      </span>
                     ) : skyscannerHref ? (
                       <button
                         type="button"

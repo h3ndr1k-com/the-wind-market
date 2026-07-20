@@ -11,6 +11,7 @@ import { fetchCheapestPrice, buildSkyscannerUrl } from "@/lib/flight-api";
 import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
 import { convertFlightPrice } from "@/lib/fx-rates";
 import { dealInfoFor } from "@/lib/flight-price-history";
+import { estimateRouteFareUsd } from "@/lib/price-estimate";
 
 // Zod validation schema for all query params.
 const FlightQuerySchema = z.object({
@@ -181,6 +182,14 @@ export async function GET(request: Request): Promise<NextResponse> {
           cachedAt,
           stale: false,
           reason: reason ?? "no_results",
+          // Modeled fallback fare (USD) so the card can render "≈ $X" next to
+          // the Skyscanner CTA instead of a blank. Null only when coords are
+          // unknown. Never a bookable quote; skip on transient api_error so a
+          // Duffel hiccup doesn't demote a real route to an estimate display.
+          estimateUsd:
+            reason === "api_error"
+              ? null
+              : estimateRouteFareUsd(origin, destination, { oneWay: !returnDate }),
         },
         { status: 200 }
       );

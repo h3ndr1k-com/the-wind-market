@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { buildDestinations, representativeAirport } from "@/lib/destinations";
+import { commercialHubFor } from "@/lib/airport-hubs";
 import {
   rankDestinations,
   calculateWindValueScore,
@@ -23,6 +24,7 @@ import {
   MIN_SAMPLES_FOR_DEAL,
 } from "@/lib/flight-price-history";
 import { rideableHoursPer100 } from "@/lib/deal-sort";
+import { estimateRouteFareUsd } from "@/lib/price-estimate";
 
 export const dynamic = "force-dynamic";
 
@@ -111,7 +113,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "wind_unavailable" }, { status: 503 });
   }
 
-  const rankedDestinations = rankDestinations(
+  const rankedAll = rankDestinations(
     destinations,
     forecasts,
     fromDate,
@@ -120,6 +122,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     q.minWind,
     q.sport,
   );
+
+  // You can't fly from a place to itself. Drop any destination whose priced
+  // airport is the origin (e.g. origin=MRS surfacing the Marseille destination).
+  // Compare hub-mapped origin too, so origin=HFA also drops the Haifa
+  // destination (whose representative airport is now TLV via the hub map).
+  const originHub = q.origin ? commercialHubFor(q.origin) : null;
+  const rankedDestinations = originHub
+    ? rankedAll.filter((rd) => representativeAirport(rd.destination) !== originHub)
+    : rankedAll;
 
   // Hydrate flight prices + rolling medians in parallel. On cache miss the
   // price is null (cron fills it); without a price we don't compute a median
@@ -171,7 +182,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       median.median != null && median.sampleCount >= MIN_SAMPLES_FOR_DEAL
         ? median.median
         : null;
-    const sortPriceAmount = priceAmount ?? trustedEstimate;
+    // Guaranteed floor: no cached quote and no trusted median → modeled fare,
+    // so price-aware sorts still rank the row instead of sinking it to -∞.
+    const modelEstimate =
+      priceAmount == null && trustedEstimate == null && q.origin
+        ? estimateRouteFareUsd(q.origin, representativeAirport(rd.destination))
+        : null;
+    const sortPriceAmount = priceAmount ?? trustedEstimate ?? modelEstimate;
     return {
       id: rd.destination.id,
       name: rd.best.spot.name,
@@ -192,7 +209,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       median90d: median.median,
       median90dSampleCount: median.sampleCount,
       sortPriceAmount,
-      priceKind: priceAmount != null ? "cached" : trustedEstimate != null ? "estimate" : "unavailable",
+      priceKind: priceAmount != null ? "cached" : sortPriceAmount != null ? "estimate" : "unavailable",
       valueHoursPer100: rideableHoursPer100({
         ridePct,
         tripDays: Math.max(1, Math.round((toDate.getTime() - fromDate.getTime()) / 86_400_000)),

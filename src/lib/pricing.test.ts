@@ -16,7 +16,7 @@ vi.mock("@/lib/travelpayouts");
 vi.mock("@/lib/duffel");
 
 import { selectCandidates, type CandidateSpot, type OriginRef } from "@/lib/scoring";
-import { priceCandidates, priceRouteCore, priceRoutes } from "@/lib/pricing";
+import { priceCandidates, priceRoute, priceRouteCore, priceRoutes } from "@/lib/pricing";
 import * as tp from "@/lib/__mocks__/travelpayouts";
 import * as duffel from "@/lib/__mocks__/duffel";
 import type { KiteSpot } from "@/types";
@@ -176,5 +176,32 @@ describe("Phase 2 — 50 simulated searches across varied origins", () => {
       // Every returned candidate that had data shows a real price.
       expect(results.every((r) => r.currentValue != null)).toBe(true);
     }
+  });
+});
+
+describe("estimate fallback — providers miss on a real route", () => {
+  it("keeps priceUnavailable semantics, sets estimateUsd, writes no cache", async () => {
+    // MRS and TLV are both real, coord-resolvable airports; no TP/Duffel data.
+    const pricesCacheEarly = await import("@/lib/flight-prices-cache");
+    vi.mocked(pricesCacheEarly.setCurrentPrice).mockClear();
+    const r = await priceRoute("MRS", "TLV", DEPART, RETURN);
+    expect(r.priceUnavailable).toBe(true);
+    expect(r.currentValue).toBeNull();
+    expect(r.isDeal).toBe(false);
+    expect(r.dealPct).toBeNull();
+    expect(r.estimateUsd).not.toBeNull();
+    expect(r.estimateUsd!).toBeGreaterThan(300);
+    expect(r.estimateUsd!).toBeLessThan(1000);
+    const pricesCache = await import("@/lib/flight-prices-cache");
+    expect(vi.mocked(pricesCache.setCurrentPrice)).not.toHaveBeenCalled();
+  });
+
+  it("real price present ⇒ no estimate attached", async () => {
+    tp.__setBaseline("MRS", "TLV", MONTH, { typicalValue: 700, cheapestSeen: 500, currency: "USD" });
+    tp.__setCurrent("MRS", "TLV", DEPART, RETURN, { value: 480, currency: "USD", numConnections: 0, ticketLink: "https://x" });
+    const r = await priceRoute("MRS", "TLV", DEPART, RETURN);
+    expect(r.priceUnavailable).toBe(false);
+    expect(r.currentValue).toBe(480);
+    expect(r.estimateUsd).toBeNull();
   });
 });

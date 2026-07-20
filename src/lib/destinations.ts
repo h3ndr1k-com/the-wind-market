@@ -320,8 +320,8 @@ export function destinationDisplayName(dest: Destination): string {
 // the choice is deterministic across builds.
 //
 // Final pass: commercialHubFor() remaps a handful of regional airports that
-// Duffel can't quote (RMF, MYD, PHH) to their commercial hubs (HRG, MBA,
-// SGN). Without this, the per-destination price call returns api_error,
+// Duffel can't quote (RMF, MYD, PHH, HFA) to their commercial hubs (HRG, MBA,
+// SGN, TLV). Without this, the per-destination price call returns api_error,
 // the card falls back to a Skyscanner CTA, and the windValue sort demotes
 // the destination — even though there IS a bookable hub-and-drive route
 // the user would happily take.
