@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   COLD_PRICE_WAVE,
-  coldPriceLimit,
+  INITIAL_COLD_PRICE_ROUTE_COUNT,
+  INITIAL_PRICE_CARD_COUNT,
   shouldAdvanceColdWave,
   advanceColdCursor,
   type ColdWaveState,
@@ -11,30 +12,28 @@ import {
 // Individual tests override just the fields they exercise.
 const base = (over: Partial<ColdWaveState> = {}): ColdWaveState => ({
   isFlexMode: false,
-  coldPricedCount: COLD_PRICE_WAVE, // 3
-  visibleCount: 10,
+  coldPricedCount: INITIAL_COLD_PRICE_ROUTE_COUNT,
+  visibleCount: 20,
   destinationCount: 30,
-  priceRoutesLen: COLD_PRICE_WAVE, // routes caught up to the cursor
+  priceRoutesLen: INITIAL_COLD_PRICE_ROUTE_COUNT,
   pricesSettled: true,
   allKeysDone: true,
   ...over,
 });
 
-describe("coldPriceLimit", () => {
-  it("flex mode also prioritizes the first wave", () => {
-    expect(coldPriceLimit(true, 20, 3)).toBe(3);
-  });
-  it("fixed mode caps at the wave cursor", () => {
-    expect(coldPriceLimit(false, 20, 3)).toBe(3);
-  });
-  it("fixed mode never exceeds visibleCount", () => {
-    expect(coldPriceLimit(false, 2, 3)).toBe(2);
-  });
+it("prioritizes five cards before the first reveal", () => {
+  expect(INITIAL_PRICE_CARD_COUNT).toBe(5);
+});
+
+it("prices one primary route for all ten first-page destinations", () => {
+  expect(INITIAL_COLD_PRICE_ROUTE_COUNT).toBe(10);
 });
 
 describe("advanceColdCursor", () => {
-  it("adds one wave", () => {
-    expect(advanceColdCursor(3, 20)).toBe(6);
+  it("adds one background wave after the initial ten routes", () => {
+    expect(advanceColdCursor(INITIAL_COLD_PRICE_ROUTE_COUNT, 20)).toBe(
+      INITIAL_COLD_PRICE_ROUTE_COUNT + COLD_PRICE_WAVE,
+    );
   });
   it("caps at visibleCount (partial final wave)", () => {
     expect(advanceColdCursor(9, 10)).toBe(10);
@@ -94,13 +93,13 @@ describe("shouldAdvanceColdWave", () => {
     // Only 2 destinations exist; the cursor is 3 but routes cap at 2.
     expect(
       shouldAdvanceColdWave(
-        base({ destinationCount: 2, priceRoutesLen: 2, visibleCount: 10 }),
+        base({ coldPricedCount: 3, destinationCount: 2, priceRoutesLen: 2, visibleCount: 10 }),
       ),
     ).toBe(true);
     // Routes not yet caught up to the 3 available → wait.
     expect(
       shouldAdvanceColdWave(
-        base({ destinationCount: 2, priceRoutesLen: 1, visibleCount: 10 }),
+        base({ coldPricedCount: 3, destinationCount: 2, priceRoutesLen: 1, visibleCount: 10 }),
       ),
     ).toBe(false);
   });
