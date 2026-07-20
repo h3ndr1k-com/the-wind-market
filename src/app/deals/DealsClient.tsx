@@ -37,12 +37,16 @@ import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlig
 import { compareDealMetrics, type DealSortMetrics } from "@/lib/deal-sort";
 import { passesFlightResultFilters } from "@/lib/flight-result-filter";
 import {
-  COLD_PRICE_WAVE,
+  INITIAL_PRICE_CARD_COUNT,
+  INITIAL_COLD_PRICE_ROUTE_COUNT,
   COLD_WAVE_COOLDOWN_MS,
-  coldPriceLimit,
   shouldAdvanceColdWave,
   advanceColdCursor,
 } from "@/lib/cold-pricing";
+import {
+  initialDealsLoadProgress,
+  shouldBlockInitialDeals,
+} from "@/lib/deals-loading";
 import { DateOptimizer } from "@/components/deals/date-optimizer";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
@@ -102,10 +106,10 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
 // the history that drove the old shared limit 150 → 50 → 12 was Duffel cost +
 // INP, not wind, so widening the wind-only pool doesn't reintroduce it.
 const WIND_POOL_LIMIT = 60;
-// 10-then-Load More: the reveal gate below holds the loader until EVERY
-// visible card's price has settled, so a 10-card first page never renders
-// half-spinning. Load More pages in the next 10 and only fetches prices for
-// that batch — see the lazy-price wiring around visibleCount below.
+// 10-then-Load More: the reveal gate below holds the loader until wind and at
+// least the first five card-level fare outcomes have settled. The provider pass
+// covers one primary route for all ten first-page destinations, so the initial
+// page does not appear as a slow sequence of partially priced cards.
 const PAGINATION_STRIDE = 10;
 // Pool selection floor: spots below these thresholds are guaranteed off-season
 // for the trip month — not worth a live-forecast fetch. Replaces the old
@@ -269,7 +273,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
     sig: string;
     visible: number;
     cold: number;
-  }>({ sig: paginationContextSig, visible: PAGINATION_STRIDE, cold: COLD_PRICE_WAVE });
+  }>({
+    sig: paginationContextSig,
+    visible: PAGINATION_STRIDE,
+    cold: INITIAL_COLD_PRICE_ROUTE_COUNT,
+  });
   const sigCurrent = pagination.sig === paginationContextSig;
   // Persist the reset immediately (setState-during-render, React's documented
   // "adjusting state when a prop changes" pattern — re-renders before any
@@ -280,18 +288,24 @@ function DealsClientInner({ spots }: DealsClientProps) {
     setPagination({
       sig: paginationContextSig,
       visible: PAGINATION_STRIDE,
-      cold: COLD_PRICE_WAVE,
+      cold: INITIAL_COLD_PRICE_ROUTE_COUNT,
     });
   }
   const visibleCount = sigCurrent ? pagination.visible : PAGINATION_STRIDE;
-  const coldPricedCount = sigCurrent ? pagination.cold : COLD_PRICE_WAVE;
+  const coldPricedCount = sigCurrent
+    ? pagination.cold
+    : INITIAL_COLD_PRICE_ROUTE_COUNT;
   const updatePagination = useCallback(
     (patch: (cur: { visible: number; cold: number }) => { visible?: number; cold?: number }) =>
       setPagination((p) => {
         const cur =
           p.sig === paginationContextSig
             ? p
-            : { sig: paginationContextSig, visible: PAGINATION_STRIDE, cold: COLD_PRICE_WAVE };
+            : {
+                sig: paginationContextSig,
+                visible: PAGINATION_STRIDE,
+                cold: INITIAL_COLD_PRICE_ROUTE_COUNT,
+              };
         return { ...cur, ...patch(cur) };
       }),
     [paginationContextSig],
@@ -1183,7 +1197,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // with the batch for the 120/min rate limit and silently rendered "—" on
   // 429s. State + effect breaks the sortedSpots ↔ liftedPrices TDZ cycle.
   const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
-  const { prices: liftedPrices, settled: pricesSettled } = useFlightPricesBatch(priceRoutes, maxStops);
+  const {
+    prices: liftedPrices,
+    loading: pricesLoading,
+    settled: pricesSettled,
+  } = useFlightPricesBatch(priceRoutes, maxStops);
 
   // destinationId → representative (commercial-hub) IATA. Built once from the
   // pre-filter spot set so the routeKey lookups below resolve even before the
@@ -1537,6 +1555,50 @@ function DealsClientInner({ spots }: DealsClientProps) {
     });
   }, [sortedSpots]);
 
+  // Freeze the provider cohort independently from the price-aware display
+  // order. Live wind can finish in several chunks and fares can later reorder
+  // cards; neither event is permission to replace an in-flight destination
+  // with a new cold lookup. The cohort resets for a materially new search and
+  // only appends when Load More increases the visible page size.
+  const pricingCohortSig = `${paginationContextSig}|${sortMode}`;
+  const [pricingCohort, setPricingCohort] = useState<{
+    sig: string;
+    ids: string[];
+  }>({ sig: pricingCohortSig, ids: [] });
+  useEffect(() => {
+    if (loading || dedupedDestinations.length === 0) return;
+    setPricingCohort((current) => {
+      const baseIds =
+        current.sig === pricingCohortSig ? current.ids : [];
+      const target = Math.min(visibleCount, dedupedDestinations.length);
+      if (baseIds.length >= target) {
+        return current.sig === pricingCohortSig
+          ? current
+          : { sig: pricingCohortSig, ids: baseIds };
+      }
+      const seen = new Set(baseIds);
+      const ids = [...baseIds];
+      for (const ranked of dedupedDestinations) {
+        const id = ranked.destination.id;
+        if (!seen.has(id)) {
+          seen.add(id);
+          ids.push(id);
+        }
+        if (ids.length >= target) break;
+      }
+      return { sig: pricingCohortSig, ids };
+    });
+  }, [loading, dedupedDestinations, pricingCohortSig, visibleCount]);
+  const pricingDestinations = useMemo(() => {
+    if (pricingCohort.sig !== pricingCohortSig) return [];
+    const byId = new Map(
+      dedupedDestinations.map((ranked) => [ranked.destination.id, ranked]),
+    );
+    return pricingCohort.ids
+      .map((id) => byId.get(id))
+      .filter((ranked): ranked is (typeof dedupedDestinations)[number] => !!ranked);
+  }, [pricingCohort, pricingCohortSig, dedupedDestinations]);
+
   // Apply the selected sort. "Best Value" (default) ranks on the Wind Value
   // star = wind quality (dominant) boosted when the fare beats this route's OWN
   // typical (calculateWindDealScore); "Best Deals" (bestPrice) on that discount;
@@ -1693,6 +1755,53 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return { done, target: visible.length };
   }, [filteredDestinations, pageLimit, origin, windowForDestination, maxStops, liftedPrices]);
 
+  // First-paint coverage is deliberately card-based, not route-count-based.
+  // Flex cards may price several candidate windows, but the reveal contract is
+  // about what the user sees: five cards with no fare skeletons remaining.
+  const initialFareCoverage = useMemo(() => {
+    if (!origin) return { done: 0, target: 0 };
+
+    if (isSingleSpotFlex && singleSpotForFlex) {
+      const initial = sortedSingleSpotOptions.slice(0, INITIAL_PRICE_CARD_COUNT);
+      let done = 0;
+      for (const option of initial) {
+        const key = routeKey({
+          origin,
+          destination: singleSpotForFlex.nearestAirport,
+          depart: option.departISO,
+          returnDate: option.returnISO,
+          maxStops,
+        });
+        if (liftedPrices.has(key)) done += 1;
+      }
+      return { done, target: initial.length };
+    }
+
+    const initial = filteredDestinations.slice(0, INITIAL_PRICE_CARD_COUNT);
+    let done = 0;
+    for (const ranked of initial) {
+      const window = windowForDestination(ranked.destination.id);
+      const key = routeKey({
+        origin,
+        destination: representativeAirport(ranked.destination),
+        depart: window.depart,
+        returnDate: window.returnDate,
+        maxStops,
+      });
+      if (liftedPrices.has(key)) done += 1;
+    }
+    return { done, target: initial.length };
+  }, [
+    origin,
+    isSingleSpotFlex,
+    singleSpotForFlex,
+    sortedSingleSpotOptions,
+    filteredDestinations,
+    windowForDestination,
+    maxStops,
+    liftedPrices,
+  ]);
+
   // Sync the visible order to the price-aware ranking once the fare batch has
   // SETTLED (pricesSettled = every batched route resolved, INCLUDING the retry
   // pass — so a transient 429/503 null that a retry will replace with a real
@@ -1706,13 +1815,27 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // settle the list stays in the wind-led base order; no origin → stays there.
   useEffect(() => {
     if (!origin || !pricesSettled) return;
-    const nextIds = rankedDestinations.map((r) => r.destination.id);
+    // Reorder WITHIN the cohort we actually priced; never let an unpriced
+    // destination from deeper in the comparison pool displace a quoted card.
+    // The old full-list sync did exactly that on DUB: 9/10 quotes returned,
+    // then eight unrelated unpriced cards moved into view, making the page
+    // appear to have only two fares.
+    const cohortIds = new Set(pricingCohort.ids);
+    const pricedPageIds = rankedDestinations
+      .map((r) => r.destination.id)
+      .filter((id) => cohortIds.has(id));
+    const nextIds = [
+      ...pricedPageIds,
+      ...rankedDestinations
+        .map((r) => r.destination.id)
+        .filter((id) => !cohortIds.has(id)),
+    ];
     setStableDestinationIds((current) =>
       current.length === nextIds.length && current.every((id, i) => id === nextIds[i])
         ? current
         : nextIds,
     );
-  }, [origin, pricesSettled, rankedDestinations]);
+  }, [origin, pricesSettled, rankedDestinations, pricingCohort.ids]);
 
   // Background pricing progress for wave scheduling. This never blocks cards.
   const priceProgress = useMemo(() => {
@@ -1726,8 +1849,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // wind cards are useful before a fare exists.
   const allKeysDone =
     priceProgress.target > 0 && priceProgress.done === priceProgress.target;
+  // `settled` is authoritative through the retry pass. The all-keys fallback
+  // covers rare same-length route churn where the batch signature changes
+  // after every route has finished and `settled` cannot latch to the new sig.
+  const initialPriceBatchSettled =
+    pricesSettled || (allKeysDone && !pricesLoading);
 
-  // Gate only on wind. Flight prices fill progressively inside each card.
+  // Gate the initial reveal on wind plus five completed card-level fare
+  // outcomes. Later cards and Load More pages still fill progressively.
   //
   // TRIP-CONTEXT LATCH: once the gate first opens (loader becomes hideable),
   // stay open until the user changes fundamental trip context (airport,
@@ -1770,7 +1899,15 @@ function DealsClientInner({ spots }: DealsClientProps) {
     allPricesMeasuredRef.current = true;
     console.log(`[deals] all_visible_prices_settled_ms=${Math.round(performance.now() - searchStartedAtRef.current)}`);
   }, [visibleFareCoverage.done, visibleFareCoverage.target]);
-  const rawShow = loading;
+  const initialLoadState = {
+    windLoading: loading,
+    hasOrigin: !!origin,
+    targetCards: initialFareCoverage.target,
+    resolvedCards: initialFareCoverage.done,
+    priceBatchSettled: initialPriceBatchSettled,
+  };
+  const rawShow = shouldBlockInitialDeals(initialLoadState);
+  const initialLoadValue = initialDealsLoadProgress(initialLoadState);
   const [hasRevealed, setHasRevealed] = useState(false);
   useEffect(() => {
     setHasRevealed(false);
@@ -1858,29 +1995,29 @@ function DealsClientInner({ spots }: DealsClientProps) {
       // every key changes the moment the real TP dates replace them.
       next = [];
     } else {
-      // Fetch prices only for the currently visible destinations. When the user
-      // clicks "Load more" the effect re-fires with a larger visibleCount.
-      // Cap the fan-out at coldPricedCount so a cold-origin miss cannot burst
-      // through the provider budget; the cursor advances in background waves.
-      const priceLimit = coldPriceLimit(isFlexMode, visibleCount, coldPricedCount);
-      next = sortedDestinations
-        .slice(0, priceLimit)
+      // Build the pricing cohort from the price-INDEPENDENT wind ranking. A
+      // price-aware display reorder must never swap fresh destinations into an
+      // active provider wave; that previously bypassed the cooldown and caused
+      // an unbounded cold-origin cascade.
+      //
+      // Multi-destination flex searches live-price ONE primary week per
+      // destination. Five cards used to expand into as many as 15 Duffel calls,
+      // exhausting the observed 10-15/minute budget before the first page was
+      // covered. Alternate weeks remain available to the cheap month-window
+      // lookup, but do not multiply the live fallback fan-out.
+      next = pricingDestinations
+        .slice(0, Math.min(visibleCount, coldPricedCount))
         .flatMap((r) => {
           const destination = representativeAirport(r.destination);
-          // Flex mode: fan out the ≤3 candidate windows so
-          // bestWindowByDestination can pick the cheapest-with-best-wind one.
-          // Every destination prices ALL its candidates — the set is ≤3 and
-          // price-INDEPENDENT, so the route list stays stable as prices stream
-          // in (no refetch loop) and matches the warmed L2 keys.
-          // Fixed mode (no candidates): the single global trip window.
           const candidates = candidateWindowsByDestination.get(r.destination.id);
           if (candidates && candidates.length > 0) {
-            return candidates.map((c) => ({
+            const c = candidates[0];
+            return [{
               origin,
               destination,
               depart: c.depart,
               returnDate: c.returnDate,
-            }));
+            }];
           }
           return [
             {
@@ -1915,7 +2052,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       return prev;
     });
   }, [
-    sortedDestinations,
+    pricingDestinations,
     origin,
     candidateWindowsByDestination,
     effectiveDepart,
@@ -2456,8 +2593,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
               <div className="min-h-[480px] flex items-center justify-center px-6">
                 <div className="w-full max-w-sm">
                   <ProgressBar
-                    indeterminate
-                    label="Checking wind conditions…"
+                    value={initialLoadValue}
+                    label={
+                      loading
+                        ? "Checking wind conditions…"
+                        : initialFareCoverage.target > 0
+                          ? `Checking live fares — ${initialFareCoverage.done} of ${initialFareCoverage.target}`
+                          : "Preparing deals…"
+                    }
                   />
                 </div>
               </div>
@@ -2504,22 +2647,43 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 );
               })
             ) : (
-              filteredDestinations.slice(0, pageLimit).map((ranked, i) => {
+              (() => {
                 // Per-destination window: flex → this destination's own
                 // best month; fixed → the global trip window. Used for
                 // BOTH the routeKey lookup AND the card props — they
                 // must match or the card silently mis-keys and the
                 // injected price never resolves.
-                const w = windowForDestination(ranked.destination.id);
-                const k = origin
-                  ? routeKey({
-                      origin,
-                      destination: representativeAirport(ranked.destination),
-                      depart: w.depart,
-                      returnDate: w.returnDate,
-                      maxStops,
-                    })
-                  : null;
+                const entries = filteredDestinations
+                  .slice(0, pageLimit)
+                  .map((ranked) => {
+                    const w = windowForDestination(ranked.destination.id);
+                    const k = origin
+                      ? routeKey({
+                          origin,
+                          destination: representativeAirport(ranked.destination),
+                          depart: w.depart,
+                          returnDate: w.returnDate,
+                          maxStops,
+                        })
+                      : null;
+                    return { ranked, w, k };
+                  });
+                // While fares are in flight, a card renders only once its
+                // fare attempt has RESOLVED (real price or explicit null) —
+                // pending cards stay behind the fare progress bar below
+                // instead of sitting as price-less shells. Once the batch has
+                // settled AND the wave cursor is exhausted, any still-unpriced
+                // cards render anyway: a max-price/duration filter can leave
+                // visible cards outside the batched route set, and holding
+                // those back would hide them forever. No origin → no fares to
+                // wait for; everything renders.
+                const faresInFlight =
+                  !!origin &&
+                  !(initialPriceBatchSettled && coldPricedCount >= visibleCount);
+                const displayed = faresInFlight
+                  ? entries.filter((e) => e.k && liftedPrices.has(e.k))
+                  : entries;
+                return displayed.map(({ ranked, w, k }, i) => {
                 const injected = k && liftedPrices.has(k)
                   ? liftedPrices.get(k) ?? null
                   : undefined;
@@ -2539,15 +2703,32 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     ridePctOverride={ridePctOf(ranked.best)}
                   />
                 );
-              })
+                });
+              })()
             )}
           </div>
+
+          {/* Fare-progress bar: stands in for the not-yet-priced cards.
+              Each wave that resolves reveals its cards above and shrinks
+              this remainder. Hidden without an origin (nothing to price)
+              and in single-spot flex (its own loader handles dates). */}
+          {!showLoader && !isSingleSpotFlex && origin &&
+            !(initialPriceBatchSettled && coldPricedCount >= visibleCount) &&
+            visibleFareCoverage.done < visibleFareCoverage.target && (
+            <div className="max-w-xl mx-auto mt-8 px-6" aria-live="polite">
+              <ProgressBar
+                value={visibleFareCoverage.done / visibleFareCoverage.target}
+                label={`Checking fares · ${visibleFareCoverage.done} of ${visibleFareCoverage.target} destinations`}
+              />
+            </div>
+          )}
 
           {/* Load more — in single-spot flex it walks more date windows;
               in regular mode it walks more destinations. Both branches
               read from the SAME visible-vs-total relationship so the
               button never shows "10 of 10" before disappearing. */}
           {(() => {
+            if (showLoader) return null;
             // hasMore must count what's actually RENDERED (destinations in
             // regular mode, date windows in single-spot flex) — never the
             // pre-aggregation spot set, which stayed > visibleCount forever and
