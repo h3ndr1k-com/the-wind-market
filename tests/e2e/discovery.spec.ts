@@ -102,9 +102,12 @@ test("the initial deals loader waits for five live-fare outcomes", async ({ page
   await page.goto(
     `/deals?from=YUL&date_mode=fixed&depart=${depart}&return=${returning}`,
   );
+  // Fixed-date searches now complete the worldwide wind comparison before
+  // opening the fare batch, so wait for the intercepted request rather than
+  // assuming the UI has already moved past its wind-progress phase.
+  await batchStarted;
   const progress = page.getByRole("progressbar", { name: /checking live fares/i });
   await expect(progress).toBeVisible();
-  await batchStarted;
 
   // The fare request is deliberately unresolved: cards must remain behind
   // the loader instead of appearing with five independent price skeletons.

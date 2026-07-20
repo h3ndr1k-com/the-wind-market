@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { routeKey, shouldPersistSpaPrice } from "./useFlightPricesBatch";
+import {
+  routeKey,
+  shouldPersistSpaPrice,
+  splitLiveFallbacks,
+} from "./useFlightPricesBatch";
 import type { FlightPrice } from "@/types";
 
 describe("routeKey", () => {
@@ -41,5 +45,24 @@ describe("shouldPersistSpaPrice", () => {
       lastTicketingDate: null,
     };
     expect(shouldPersistSpaPrice(price)).toBe(true);
+  });
+});
+
+describe("splitLiveFallbacks", () => {
+  it("spends a bounded live budget on the highest-priority batch misses", () => {
+    const routes = [
+      { destination: "LOW", livePriority: 9 },
+      { destination: "BEST", livePriority: 0 },
+      { destination: "MID", livePriority: 4 },
+    ];
+    const split = splitLiveFallbacks(routes, 2);
+    expect(split.live.map((r) => r.destination)).toEqual(["BEST", "MID"]);
+    expect(split.deferred.map((r) => r.destination)).toEqual(["LOW"]);
+  });
+
+  it("does not mutate the caller's route order", () => {
+    const routes = [{ livePriority: 2 }, { livePriority: 1 }];
+    splitLiveFallbacks(routes, 1);
+    expect(routes.map((r) => r.livePriority)).toEqual([2, 1]);
   });
 });

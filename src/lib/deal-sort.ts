@@ -54,6 +54,14 @@ export function compareDealMetrics(
 ): number {
   if (mode === "windOnly") return deterministicTie(a, b);
 
+  // Price-dependent modes must compare like with like. An unresolved route
+  // previously kept its full wind-only score while a quoted route was blended
+  // with affordability, so unavailable Cocos/Socotra cards jumped above
+  // equally windy destinations with real bookable fares.
+  const aHasPrice = a.price != null && Number.isFinite(a.price) && a.price > 0;
+  const bHasPrice = b.price != null && Number.isFinite(b.price) && b.price > 0;
+  if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1;
+
   if (mode === "bestPrice") {
     // "Best Deals": biggest discount off the route's OWN typical fare first —
     // the spots that are unusually cheap right now, not the cheapest absolute
