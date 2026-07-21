@@ -129,7 +129,7 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
     <PriceRegistryProvider>
       {/* Fixed atmospheric backdrop — covers the viewport so it stays as the
           background across the whole homepage as the user scrolls. */}
-      <div className="fixed inset-0 z-0 pointer-events-none bg-[radial-gradient(circle_at_80%_10%,rgba(0,64,221,0.2),transparent_42%),linear-gradient(145deg,#02040a,#071226_55%,#02040a)]" />
+      <div className="fixed inset-0 z-0 pointer-events-none home-atmosphere" />
 
       <TopNav />
 

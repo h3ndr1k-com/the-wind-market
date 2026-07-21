@@ -498,6 +498,40 @@ html.light .border-white\/60 {
 html.light .bg-\[\#0c162a\] {
   background-color: #ffffff;
 }
+html.light .border-white\/10 {
+  border-color: rgba(0, 0, 0, 0.10);
+}
+html.light .border-white\/25 {
+  border-color: rgba(0, 0, 0, 0.18);
+}
+html.light .border-white\/35 {
+  border-color: rgba(0, 0, 0, 0.26);
+}
+html.light .hover\:border-white\/60:hover {
+  border-color: rgba(0, 0, 0, 0.42);
+}
+html.light .bg-white\/5,
+html.light .hover\:bg-white\/5:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+html.light .hover\:bg-white\/10:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+html.light .bg-white\/25 {
+  background-color: rgba(0, 0, 0, 0.25);
+}
+
+/* Homepage atmospheric backdrop. Hardcoded dark gradient — in light mode the
+   body's own light gradient is the backdrop, so this layer disappears
+   entirely (leaving it visible put dark-on-dark text across the whole page). */
+.home-atmosphere {
+  background:
+    radial-gradient(circle at 80% 10%, rgba(0, 64, 221, 0.2), transparent 42%),
+    linear-gradient(145deg, #02040a, #071226 55%, #02040a);
+}
+html.light .home-atmosphere {
+  display: none;
+}
 
 /* Leaflet zoom-control + attribution restyle for the dark Dark Matter
    basemap. Leaflet's stock CSS is white-on-light and disappears on
