@@ -183,16 +183,6 @@ export async function priceRouteCore(
   };
 }
 
-/** Price one route (cache → Travelpayouts → Duffel) for fixed dates. */
-export async function priceRoute(
-  originIata: string,
-  destIata: string,
-  departDate: string,
-  returnDate?: string,
-): Promise<RoutePrice> {
-  return priceRouteCore(originIata, destIata, departDate, returnDate, departDate.slice(0, 7));
-}
-
 /**
  * Price a set of (unique) destination airports from one origin for fixed dates,
  * bounded concurrency. Returns a Map keyed by dest IATA. Unlike priceCandidates
