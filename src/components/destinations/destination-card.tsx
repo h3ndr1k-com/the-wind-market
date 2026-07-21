@@ -19,6 +19,7 @@ import {
 } from "@/lib/destinations";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useRegisterPrice } from "@/contexts/price-registry";
+import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { formatCurrencyAmount } from "@/lib/currencies";
 import { StarRating } from "@/components/ui/star-rating";
 
@@ -180,6 +181,20 @@ export function DestinationCard({
   const dateRange = formatDateRange(depart, returnDate);
   const priceCurrency = price?.currency ?? "";
   const priceAmount = price ? Math.round(parseFloat(price.amount)) : null;
+
+  // Modeled fallback fare, computed client-side (the estimator is pure and the
+  // spots catalog is already in the bundle). Covers both the batch-injected and
+  // per-card price paths without threading a new field through the hooks.
+  // Shown IMMEDIATELY while the real fare is still in flight — the wave-paced
+  // batch can take 30s+ on a cold search, and an instant near-enough number
+  // beats a skeleton; the real fare replaces it when its wave lands.
+  const fallbackEstimateUsd = useMemo(
+    () =>
+      price == null && origin
+        ? estimateRouteFareUsd(origin, commercialAirport, { oneWay: !returnDate })
+        : null,
+    [price, origin, commercialAirport, returnDate],
+  );
 
   // Per-leg stops label. "Nonstop" only when BOTH legs are nonstop; otherwise
   // spell out each leg (omitting a leg whose stops we don't know). A round-trip
@@ -438,6 +453,10 @@ export function DestinationCard({
                     <span className="text-lg font-headline font-bold tabular-nums">
                       {formatCurrencyAmount(priceAmount, priceCurrency)}
                     </span>
+                  ) : fallbackEstimateUsd != null ? (
+                    <span className="text-lg font-headline font-bold tabular-nums">
+                      {formatCurrencyAmount(fallbackEstimateUsd, "USD")}
+                    </span>
                   ) : loading ? (
                     <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
                   ) : skyscannerHref ? (
@@ -465,6 +484,10 @@ export function DestinationCard({
                     {price && priceAmount != null ? (
                       <span className="text-xl font-headline font-bold">
                         {formatCurrencyAmount(priceAmount, priceCurrency)}
+                      </span>
+                    ) : fallbackEstimateUsd != null ? (
+                      <span className="text-xl font-headline font-bold">
+                        {formatCurrencyAmount(fallbackEstimateUsd, "USD")}
                       </span>
                     ) : loading ? (
                       <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />

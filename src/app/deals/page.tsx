@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getAllSpots } from "@/lib/spots-db";
 import { DealsClient } from "./DealsClient";
+import { ProgressBar } from "@/components/ui/progress-bar";
 
 export const metadata: Metadata = {
   title: "Kite Trip Deals — Best Wind for Your Money",
@@ -48,7 +49,14 @@ function DealsShell() {
         </section>
       </div>
       <div className="px-6 md:px-12 max-w-6xl mx-auto w-full">
-        <div className="min-h-[480px]" />
+        <div className="min-h-[480px] flex items-center justify-center px-6">
+          <div className="w-full max-w-sm">
+            <ProgressBar
+              indeterminate
+              label="Preparing wind and live fares…"
+            />
+          </div>
+        </div>
       </div>
     </main>
   );

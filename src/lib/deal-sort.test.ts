@@ -35,6 +35,15 @@ describe("compareDealMetrics", () => {
     expect(compareDealMetrics("windValue", windyExpensive, cheapMediocre)).toBeLessThan(0);
   });
 
+  it("puts real fares before unavailable routes in price-dependent modes", () => {
+    const unavailablePerfectWind = row({ id: "missing", ridePct: 100, windValueSort: 5, price: null });
+    const quotedWindy = row({ id: "quoted", ridePct: 80, windValueSort: 3.8, price: 900 });
+    expect(compareDealMetrics("windValue", unavailablePerfectWind, quotedWindy)).toBeGreaterThan(0);
+    expect(compareDealMetrics("bestPrice", unavailablePerfectWind, quotedWindy)).toBeGreaterThan(0);
+    // Most Wind remains literal and price-independent.
+    expect(compareDealMetrics("windOnly", unavailablePerfectWind, quotedWindy)).toBeLessThan(0);
+  });
+
   it("sorts Best Deals by discount off the route's own typical, not absolute price", () => {
     // The bigger discount wins even if its absolute fare is higher.
     const bigDealPricey = row({ id: "deal", discountPct: 30, price: 900 });

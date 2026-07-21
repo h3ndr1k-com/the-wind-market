@@ -6,9 +6,11 @@
 // on Travelpayouts miss falls back to ONE live Duffel lookup. Only cache-miss
 // candidates ever reach Duffel, so the 120-req/60s live limit is never near.
 //
-// Distance is NOT an input here — it's a Layer-1 internal signal. Nothing in the
-// returned PricedResult is a distance estimate; every result is a real price or
-// an explicit "price unavailable".
+// Distance is NOT an input here for ranking — it's a Layer-1 internal signal.
+// currentValue is always a real provider price or null (priceUnavailable).
+// When null, estimateUsd carries a clearly-separated distance-calibrated
+// modeled fare (see price-estimate.ts) so cards can render "≈ $X" instead of
+// a blank; it never enters caches, history, or deal detection.
 
 import type { Candidate, OriginRef } from "@/lib/scoring";
 import { MAX_CONNECTIONS_GATE } from "@/lib/scoring";
@@ -20,6 +22,7 @@ import {
 } from "@/lib/flight-prices-cache";
 import { getBaseline as tpGetBaseline, getCurrentCached } from "@/lib/travelpayouts";
 import { getLiveOffer } from "@/lib/duffel";
+import { estimateRouteFareUsd } from "@/lib/price-estimate";
 
 // Deal flagged when current sits at least this far below typical. Env-tunable.
 export const DEAL_THRESHOLD_PCT: number = (() => {
@@ -45,6 +48,8 @@ export interface PricedResult {
   deepLink: string | null;
   numConnections: number | null;
   priceUnavailable: boolean;
+  // Modeled fallback fare (USD) when priceUnavailable — see RoutePrice.estimateUsd.
+  estimateUsd: number | null;
 }
 
 export function computeDeal(
@@ -129,6 +134,11 @@ export interface RoutePrice {
   deepLink: string | null;
   numConnections: number | null;
   priceUnavailable: boolean;
+  // Distance-calibrated modeled fare (USD), set ONLY when every real provider
+  // missed (priceUnavailable stays true — this is not a quote). Lets a card
+  // render "≈ $X" beside the Skyscanner CTA instead of a blank. Never cached
+  // in flight tables, never logged to history, never feeds deal detection.
+  estimateUsd: number | null;
 }
 
 export async function priceRouteCore(
@@ -164,6 +174,12 @@ export async function priceRouteCore(
     deepLink: current?.deepLink ?? null,
     numConnections: current?.numConnections ?? null,
     priceUnavailable: currentValue == null,
+    // Final rung: every provider missed → modeled fare so the card is never
+    // blank. Round-trip calibration; scaled for one-way requests.
+    estimateUsd:
+      currentValue == null
+        ? estimateRouteFareUsd(originIata, destIata, { oneWay: !returnDate })
+        : null,
   };
 }
 

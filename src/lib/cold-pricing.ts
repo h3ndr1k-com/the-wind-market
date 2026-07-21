@@ -12,7 +12,18 @@
 // (initial advance, Load More, flex↔fixed, in-flight churn, tiny result sets)
 // are unit-testable without rendering the whole page. See cold-pricing.test.ts.
 
-// How many destinations each wave releases to the live path.
+// The reveal gate waits for five completed card-level fare outcomes. Provider
+// scheduling is intentionally controlled by the separate route cursor below.
+export const INITIAL_PRICE_CARD_COUNT = 5;
+
+// Price one primary route for every destination on the first page. This is
+// intentionally separate from INITIAL_PRICE_CARD_COUNT: the latter controls
+// the reveal contract, while this cursor controls provider work. In flex mode
+// a destination can have several candidate weeks; DealsClient admits only the
+// primary week to the live path so ten cards stay ten cold searches, not 30.
+export const INITIAL_COLD_PRICE_ROUTE_COUNT = 10;
+
+// How many additional destinations each background wave releases afterward.
 export const COLD_PRICE_WAVE = 3;
 
 // Minimum gap between waves. A fully-successful wave settles in ~2s, so
@@ -20,18 +31,6 @@ export const COLD_PRICE_WAVE = 3;
 // budget refills. This spacing (> the batch hook's 4s retry-pass delay) keeps
 // each ~6-search wave inside the budget.
 export const COLD_WAVE_COOLDOWN_MS = 12_000;
-
-// How many destinations to actually price right now. Both flex and fixed
-// searches start with the first three destinations. Flex usually resolves
-// those from L2, but pacing it too prevents an unexpectedly cold origin from
-// cascading 30 candidate-window misses into the live provider.
-export function coldPriceLimit(
-  _isFlexMode: boolean,
-  visibleCount: number,
-  coldPricedCount: number,
-): number {
-  return Math.min(visibleCount, coldPricedCount);
-}
 
 export interface ColdWaveState {
   isFlexMode: boolean;

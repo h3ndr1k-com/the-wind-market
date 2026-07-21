@@ -1,12 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 export function ProfileBanner() {
-  const pathname = usePathname();
-  const next = pathname && pathname !== "/welcome" ? `?next=${encodeURIComponent(pathname)}` : "";
-
   return (
     <div
       role="status"

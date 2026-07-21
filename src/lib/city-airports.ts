@@ -39,6 +39,7 @@ export const CITY_AIRPORTS: CityAirport[] = [
   { city: "Amsterdam", country: "Netherlands", iata: "AMS" },
   { city: "London", country: "UK", iata: "LHR" },
   { city: "Paris", country: "France", iata: "CDG" },
+  { city: "Marseille", country: "France", iata: "MRS" },
   { city: "Berlin", country: "Germany", iata: "BER" },
   { city: "Frankfurt", country: "Germany", iata: "FRA" },
   { city: "Munich", country: "Germany", iata: "MUC" },
