@@ -26,14 +26,4 @@ describe("selectDisplayDealIds", () => {
     ], 40);
     expect([...ids]).toEqual(["a", "b"]);
   });
-
-  it("preserves the complete wind ranking when fares are not required", () => {
-    const ids = selectDisplayDealIds([
-      { id: "windy-missing", ridePct: 100, hasPrice: false },
-      { id: "windy-priced", ridePct: 80, hasPrice: true },
-      { id: "weak-priced", ridePct: 30, hasPrice: true },
-    ], 40, false);
-
-    expect([...ids]).toEqual(["windy-missing", "windy-priced", "weak-priced"]);
-  });
 });

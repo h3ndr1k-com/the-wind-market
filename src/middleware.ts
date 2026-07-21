@@ -31,7 +31,6 @@ const PUBLIC_ROUTES = [
   // using the auth cookie the browser always sends (works in Brave/Arc/
   // incognito where client-side getSession can't read it). This replaces the
   // old client-side sign-in card, which raced and bounced authed users.
-  "/gate",    // legacy — now redirects to /login, but exempt to avoid loops
   "/privacy",
   "/terms",
   "/safety",
@@ -50,7 +49,7 @@ function isPublicRoute(pathname: string): boolean {
 // carve-out, redirecting unauthed users to /login would also redirect /login
 // itself (an infinite, ever-nesting ?from= redirect loop) and 307 the
 // /api/auth/* endpoints, making it impossible to sign in at all.
-const AUTH_ENTRY_ROUTES = ["/login", "/welcome", "/auth", "/api/auth", "/gate"];
+const AUTH_ENTRY_ROUTES = ["/login", "/welcome", "/auth", "/api/auth"];
 
 function isAuthEntryRoute(pathname: string): boolean {
   return AUTH_ENTRY_ROUTES.some(

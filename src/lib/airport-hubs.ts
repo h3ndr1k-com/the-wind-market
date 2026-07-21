@@ -19,6 +19,7 @@ export const REGIONAL_AIRPORT_HUBS: Record<string, string> = {
   RMF: "HRG", // Marsa Alam → Hurghada (Egypt Red Sea coast, ~200km / 3h drive)
   MYD: "MBA", // Malindi → Mombasa (Kenya coast, ~120km / 2h drive)
   PHH: "SGN", // Phan Thiet → Ho Chi Minh City (Vietnam, ~200km / 4h drive)
+  HFA: "TLV", // Haifa → Tel Aviv Ben Gurion (no intl service at HFA, ~1.5h drive)
 };
 
 export function commercialHubFor(iata: string): string {

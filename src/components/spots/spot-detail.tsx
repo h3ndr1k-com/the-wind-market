@@ -16,13 +16,11 @@ import { Footer } from "@/components/layout/footer";
 import { useSportMode, type SportMode } from "@/components/providers/sport-mode-provider";
 import {
   calculateWindValueScore,
-  enumerateWeeklyWindowsForSpot,
   groupForecastByDay,
   isDayKiteable,
   KITEABLE_MIN_PCT,
 } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
-import { useCurrency } from "@/hooks/useCurrency";
 import { SpotMap } from "@/components/spots/spot-map";
 
 // Below-the-fold heavy components — defer to keep initial hydration light.
@@ -30,10 +28,6 @@ import { SpotMap } from "@/components/spots/spot-map";
 // streamed response) and prevents the static fold from waiting on them. Users
 // see the hero + wind summary immediately; charts/tables stream in as they
 // scroll. Combined hydration cost trim: ~300-500ms on mobile.
-const DateOptimizer = dynamic(
-  () => import("@/components/deals/date-optimizer").then((m) => m.DateOptimizer),
-  { ssr: false, loading: () => null },
-);
 const QuiverRecommendation = dynamic(
   () => import("@/components/spots/quiver-recommendation").then((m) => m.QuiverRecommendation),
   { ssr: false, loading: () => null },
@@ -280,6 +274,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
               status={flightLoading && !dealPrice ? "loading" : hasPrice ? "price" : "unavailable"}
               price={hasPrice ? toChipPrice(dealPrice!) : null}
               unavailableDeepLink={buildSkyscannerUrl(origin, dest, priceDepart, priceReturn)}
+              estimateUsd={dealPrice?.estimateUsd ?? null}
               size="md"
             />
             {hasPrice && dealPrice!.isDeal && dealPrice!.baselineValue != null && (
@@ -978,17 +973,15 @@ function BestSeasonTile({ spot, hourly }: BestSeasonTileProps) {
 }
 
 // ---- MonthPanel -------------------------------------------------------------
-// Renders the Wind by Month chart and (when ?month=X is in the URL) the
-// "Best Windows in [Month]" panel below it. Suspense-wrapped because
-// useSearchParams bails the page out of static rendering otherwise.
+// Renders the Wind by Month chart, retitled to the ?month=X in the URL when
+// present. Suspense-wrapped because useSearchParams bails the page out of
+// static rendering otherwise.
 interface MonthPanelProps {
   spot: KiteSpot;
 }
 
 function MonthPanelContent({ spot }: MonthPanelProps) {
   const searchParams = useSearchParams();
-  const { origin: profileOrigin } = useOriginAirport();
-  const { currency } = useCurrency();
 
   const monthParam = searchParams.get("month");
   const monthIdx = (() => {
@@ -996,14 +989,6 @@ function MonthPanelContent({ spot }: MonthPanelProps) {
     const n = Number(monthParam);
     return Number.isInteger(n) && n >= 0 && n <= 11 ? n : null;
   })();
-
-  const urlOrigin = searchParams.get("origin") ?? "";
-  const effectiveOrigin = (urlOrigin || profileOrigin || "").toUpperCase();
-
-  const monthWindows = useMemo(() => {
-    if (monthIdx == null) return [];
-    return enumerateWeeklyWindowsForSpot(spot, 180, 7, 1, new Set([monthIdx]));
-  }, [spot, monthIdx]);
 
   if (!spot.kiteableHoursByMonth) return null;
 
@@ -1025,65 +1010,6 @@ function MonthPanelContent({ spot }: MonthPanelProps) {
         />
       </section>
 
-      {monthIdx != null && monthWindows.length > 0 && (
-        <section className="mt-6">
-          <div className="flex items-center gap-3 mb-3">
-            <span className="material-symbols-outlined text-primary">tune</span>
-            <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
-              Best Windows in {MONTH_NAMES_FULL[monthIdx]}
-            </h3>
-          </div>
-          {effectiveOrigin ? (
-            <DateOptimizer
-              spot={spot}
-              tripLenDays={7}
-              origin={effectiveOrigin}
-              currency={currency}
-              allowedMonthIdx={monthIdx}
-            />
-          ) : (
-            <div className="flex flex-col gap-2">
-              {monthWindows.map((w) => (
-                <div
-                  key={w.departISO}
-                  className="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-surface-container-low border border-outline-variant/20"
-                >
-                  <div className="min-w-[120px]">
-                    <div className="text-sm font-bold text-on-surface tabular-nums">
-                      {shortDate(w.departISO)} – {shortDate(w.returnISO)}
-                    </div>
-                    <div className="text-[10px] uppercase tracking-widest text-on-surface-variant">
-                      {w.monthName}
-                    </div>
-                  </div>
-                  <div className="flex-1 flex items-center gap-2 min-w-[140px]">
-                    <div className="flex-1 h-1.5 bg-surface-container-high rounded-full overflow-hidden min-w-[40px]">
-                      <div
-                        className="h-full bg-primary rounded-full"
-                        style={{
-                          width: `${Math.max(3, Math.min(100, (w.hoursPerDay / 10) * 100))}%`,
-                        }}
-                      />
-                    </div>
-                    <span className="text-xs font-medium text-on-surface-variant tabular-nums whitespace-nowrap">
-                      {w.hoursPerDay.toFixed(1)}h/day
-                    </span>
-                  </div>
-                </div>
-              ))}
-              <a
-                href="/profile"
-                className="self-start mt-2 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/30 text-primary text-[11px] font-bold tracking-widest uppercase hover:bg-primary/20 transition-colors"
-              >
-                Set your origin to see prices →
-              </a>
-            </div>
-          )}
-          <p className="text-[11px] text-on-surface-variant/70 mt-3">
-            Wind data: 5-yr avg, ≥15 kts. Prices: single adult economy.
-          </p>
-        </section>
-      )}
     </>
   );
 }

@@ -17,7 +17,6 @@ const EXEMPT_PREFIXES = [
   "/safety",
   "/support",
   "/api",
-  "/gate",
 ];
 
 function isExemptPath(pathname: string | null): boolean {

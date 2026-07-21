@@ -35,7 +35,6 @@ import { useCurrency } from "@/hooks/useCurrency";
 import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlightPricesBatch";
 import { compareDealMetrics, type DealSortMetrics } from "@/lib/deal-sort";
 import { passesFlightResultFilters } from "@/lib/flight-result-filter";
-import { selectDisplayDealIds } from "@/lib/deal-result-selection";
 import {
   INITIAL_PRICE_CARD_COUNT,
   INITIAL_COLD_PRICE_ROUTE_COUNT,
@@ -95,14 +94,12 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
 
 // WIND_POOL_LIMIT is the wind-forecast pool ceiling. Open-Meteo is free +
 // cached, so fixed-date searches compare a wide worldwide set before pricing.
-// It stays decoupled from the paid Duffel fan-out below.
+// It stays decoupled from the paid Duffel fan-out below. Wide so genuinely-windy
+// spots past the climatology top-12 still surface into the top page.
 const WIND_POOL_LIMIT = 200;
 // Batch/cache-check four times the visible page so real cached fares can backfill
 // provider misses. Only the first visible-page count may reach live fallback.
 const PRICE_CANDIDATE_MULTIPLIER = 4;
-// Do not pad a fixed-date recommendation page with marginal wind merely to hit
-// ten cards. Forty percent is roughly four rideable daylight hours per day.
-const DEFAULT_RECOMMENDED_RIDE_PCT = 40;
 // 10-then-Load More: the reveal gate below holds the loader until wind and at
 // least the first five card-level fare outcomes have settled. The provider pass
 // covers one primary route for all ten first-page destinations, so the initial
@@ -1143,8 +1140,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const activeSpots = usingClimatology ? climatologySpots : rankedSpots;
 
   // Lift flight prices up to the parent so we can sort Best Price by them.
-  // Cards still call useFlightPriceAnalysis individually for quartiles, but
-  // their useFlightPrice call short-circuits when an injected price is passed.
+  // Cards' useFlightPrice call short-circuits when an injected price is passed.
   // Flight prices fetch for the visible slice only — provider quota
   // (Duffel/SerpAPI) is real money and we shouldn't pay for routes the user
   // can't see.
@@ -1680,42 +1676,15 @@ function DealsClientInner({ spots }: DealsClientProps) {
     liftedPrices,
   ]);
 
-  // Once the quote pass settles, price-dependent sorts require usable wind AND
-  // a real fare. "Most Wind" remains a literal wind ranking: quote availability
-  // cannot remove destinations or collapse its pagination. Explicit min-ride
-  // filters remain the user's authority; the 40% floor only supplies the
-  // default for the price-dependent modes.
-  const displayDestinations = useMemo(() => {
-    if (!origin || !pricesSettled) return filteredDestinations;
-    const rows = filteredDestinations.map((ranked) => {
-      const w = windowForDestination(ranked.destination.id);
-      const key = routeKey({
-        origin,
-        destination: representativeAirport(ranked.destination),
-        depart: w.depart,
-        returnDate: w.returnDate,
-        maxStops,
-      });
-      return {
-        id: ranked.destination.id,
-        ridePct: ridePctOf(ranked.best),
-        hasPrice: !!liftedPrices.get(key),
-      };
-    });
-    const floor = minRide ?? DEFAULT_RECOMMENDED_RIDE_PCT;
-    const selectedIds = selectDisplayDealIds(rows, floor, sortMode !== "windOnly");
-    return filteredDestinations.filter((ranked) => selectedIds.has(ranked.destination.id));
-  }, [
-    filteredDestinations,
-    origin,
-    pricesSettled,
-    windowForDestination,
-    maxStops,
-    liftedPrices,
-    minRide,
-    ridePctOf,
-    sortMode,
-  ]);
+  // The page always fills to a full page — no wind-quality display gate.
+  // Product decision (Hendrik, 2026-07-20): "10 results every time, doesn't
+  // matter what location." A prior branch (#67) gated the settled set to a 40%
+  // ride-quality floor, which collapsed weak-wind worldwide searches to 2–5
+  // cards; that is deliberately NOT applied. Explicit min-ride user filters
+  // still narrow `filteredDestinations` upstream. Kept as a named alias so the
+  // downstream render/coverage/pagination code (which reads displayDestinations)
+  // stays untouched.
+  const displayDestinations = filteredDestinations;
 
   // OBS-02: log the top-3 of the list the page actually RENDERS, with the
   // same ridePct the cards display. Logging any upstream pool here makes the
@@ -2670,22 +2639,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
                       : null;
                     return { ranked, w, k };
                   });
-                // While fares are in flight, a card renders only once its
-                // fare attempt has RESOLVED (real price or explicit null) —
-                // pending cards stay behind the fare progress bar below
-                // instead of sitting as price-less shells. Once the batch has
-                // settled AND the wave cursor is exhausted, any still-unpriced
-                // cards render anyway: a max-price/duration filter can leave
-                // visible cards outside the batched route set, and holding
-                // those back would hide them forever. No origin → no fares to
-                // wait for; everything renders.
-                const faresInFlight =
-                  !!origin &&
-                  !(initialPriceBatchSettled && coldPricedCount >= visibleCount);
-                const displayed = faresInFlight
-                  ? entries.filter((e) => e.k && liftedPrices.has(e.k))
-                  : entries;
-                return displayed.map(({ ranked, w, k }, i) => {
+                // Every visible card renders immediately. Pre-estimate, cards
+                // were held back until their fare RESOLVED (price-less shells
+                // looked broken); with the modeled-estimate floor every card
+                // shows a price instantly and the real fare swaps in when its
+                // wave lands. Holding cards back made a cold worldwide search
+                // sit at 2 results with a "dead" Load More for minutes.
+                return entries.map(({ ranked, w, k }, i) => {
                 const injected = k && liftedPrices.has(k)
                   ? liftedPrices.get(k) ?? null
                   : undefined;
@@ -2720,7 +2680,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
             <div className="max-w-xl mx-auto mt-8 px-6" aria-live="polite">
               <ProgressBar
                 value={visibleFareCoverage.done / visibleFareCoverage.target}
-                label={`Checking fares · ${visibleFareCoverage.done} of ${visibleFareCoverage.target} destinations`}
+                label="Checking…"
               />
             </div>
           )}

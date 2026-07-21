@@ -12,9 +12,7 @@ export interface DealResultAvailability {
 export function selectDisplayDealIds(
   rows: DealResultAvailability[],
   minimumRidePct: number,
-  requirePrice = true,
 ): Set<string> {
-  if (!requirePrice) return new Set(rows.map((row) => row.id));
   const priced = rows.filter((row) => row.hasPrice);
   if (priced.length === 0) return new Set(rows.map((row) => row.id));
   const strong = priced.filter((row) => row.ridePct >= minimumRidePct);
