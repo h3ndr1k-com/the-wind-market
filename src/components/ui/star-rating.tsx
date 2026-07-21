@@ -31,9 +31,10 @@ const SIZE_TOKENS = {
 
 export function StarRating({ score, size = "sm", showNumeric = false }: StarRatingProps) {
   const clamped = Math.max(0, Math.min(5, score));
-  // The numeric label carries the decimal precision. Stars use whole, fully
-  // filled purple glyphs so Wind Value never renders a half-outline icon.
-  const full = Math.round(clamped);
+  // Stars snap to the nearest half; 4.5 renders 4 filled + 1 half-filled glyph.
+  const rounded = Math.round(clamped * 2) / 2;
+  const full = Math.floor(rounded);
+  const hasHalf = rounded % 1 !== 0;
 
   const tokens = SIZE_TOKENS[size];
   const filledStarClass = tokens.glow
@@ -50,6 +51,18 @@ export function StarRating({ score, size = "sm", showNumeric = false }: StarRati
         style={{ fontVariationSettings: "'FILL' 1" }}
       >
         star
+      </span>
+    );
+  }
+
+  if (hasHalf) {
+    stars.push(
+      <span
+        key="half"
+        className={filledStarClass}
+        style={{ fontVariationSettings: "'FILL' 1" }}
+      >
+        star_half
       </span>
     );
   }

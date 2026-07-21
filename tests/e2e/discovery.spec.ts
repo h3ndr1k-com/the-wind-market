@@ -31,7 +31,7 @@ test("keyboard users can skip repeated navigation", async ({ page }) => {
   await expect(page.locator("#main-content")).toBeFocused();
 });
 
-test("the initial deals loader waits for five live-fare outcomes", async ({ page }) => {
+test("the initial deals page fills immediately with estimated fares", async ({ page }) => {
   let markBatchStarted!: () => void;
   let releaseBatch!: () => void;
   const batchStarted = new Promise<void>((resolve) => {
@@ -102,21 +102,18 @@ test("the initial deals loader waits for five live-fare outcomes", async ({ page
   await page.goto(
     `/deals?from=YUL&date_mode=fixed&depart=${depart}&return=${returning}`,
   );
-  // Fixed-date searches now complete the worldwide wind comparison before
-  // opening the fare batch, so wait for the intercepted request rather than
-  // assuming the UI has already moved past its wind-progress phase.
   await batchStarted;
-  const progress = page.getByRole("progressbar", { name: /checking live fares/i });
-  await expect(progress).toBeVisible();
 
-  // The fare request is deliberately unresolved: cards must remain behind
-  // the loader instead of appearing with five independent price skeletons.
-  await expect(progress).toBeVisible();
-  await expect(progress).toHaveAccessibleName(/0 of 5/);
-  await expect(page.getByText("#05", { exact: true })).toHaveCount(0);
-
-  releaseBatch();
-  await expect(progress).toBeHidden({ timeout: 15_000 });
+  // New contract (Hendrik, 2026-07-20): the page fills to a full page
+  // IMMEDIATELY. Even with the live fare batch deliberately stalled, every
+  // card renders its distance-model estimate price instead of a skeleton or a
+  // hold-back — no card sits hidden behind the loader waiting on a fare.
   await expect(page.getByText("#05", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Loading fare")).toHaveCount(0);
+
+  // Real fares swap in once the batch resolves; the full page stays full and
+  // no fare skeletons are left behind.
+  releaseBatch();
+  await expect(page.getByLabel("Loading fare")).toHaveCount(0);
+  await expect(page.getByText("#05", { exact: true })).toBeVisible();
 });

@@ -16,7 +16,7 @@ vi.mock("@/lib/travelpayouts");
 vi.mock("@/lib/duffel");
 
 import { selectCandidates, type CandidateSpot, type OriginRef } from "@/lib/scoring";
-import { priceCandidates, priceRoute, priceRoutes } from "@/lib/pricing";
+import { priceCandidates, priceRoute, priceRouteCore, priceRoutes } from "@/lib/pricing";
 import * as tp from "@/lib/__mocks__/travelpayouts";
 import * as duffel from "@/lib/__mocks__/duffel";
 import type { KiteSpot } from "@/types";
@@ -110,7 +110,7 @@ describe("priceRoute / priceRoutes (trending + spot-page path)", () => {
   it("priceRoute returns a real current price + deal vs typical", async () => {
     tp.__setBaseline("YUL", "AUA", MONTH, { typicalValue: 1000, cheapestSeen: 700, currency: "USD" });
     tp.__setCurrent("YUL", "AUA", DEPART, RETURN, { value: 700, currency: "USD", numConnections: 0, ticketLink: "https://x" });
-    const r = await priceRoute("YUL", "AUA", DEPART, RETURN);
+    const r = await priceRouteCore("YUL", "AUA", DEPART, RETURN, MONTH);
     expect(r.currentValue).toBe(700);
     expect(r.baselineValue).toBe(1000);
     expect(r.dealPct).toBe(30);
@@ -121,14 +121,14 @@ describe("priceRoute / priceRoutes (trending + spot-page path)", () => {
 
   it("priceRoute falls to Duffel on a Travelpayouts miss", async () => {
     duffel.__setOffer("YUL", "MCT", DEPART, RETURN, { value: 1100, currency: "USD", numConnections: 1, deepLink: "https://d", offerId: "o1", expiresAt: null });
-    const r = await priceRoute("YUL", "MCT", DEPART, RETURN);
+    const r = await priceRouteCore("YUL", "MCT", DEPART, RETURN, MONTH);
     expect(r.currentValue).toBe(1100);
     expect(r.source).toBe("duffel");
     expect(duffel.__calls.getLiveOffer).toBe(1);
   });
 
   it("priceRoute marks priceUnavailable when no source has data (no fake price)", async () => {
-    const r = await priceRoute("YUL", "ZZZ", DEPART, RETURN);
+    const r = await priceRouteCore("YUL", "ZZZ", DEPART, RETURN, MONTH);
     expect(r.currentValue).toBeNull();
     expect(r.priceUnavailable).toBe(true);
     expect(r.isDeal).toBe(false);
@@ -176,5 +176,32 @@ describe("Phase 2 — 50 simulated searches across varied origins", () => {
       // Every returned candidate that had data shows a real price.
       expect(results.every((r) => r.currentValue != null)).toBe(true);
     }
+  });
+});
+
+describe("estimate fallback — providers miss on a real route", () => {
+  it("keeps priceUnavailable semantics, sets estimateUsd, writes no cache", async () => {
+    // MRS and TLV are both real, coord-resolvable airports; no TP/Duffel data.
+    const pricesCacheEarly = await import("@/lib/flight-prices-cache");
+    vi.mocked(pricesCacheEarly.setCurrentPrice).mockClear();
+    const r = await priceRoute("MRS", "TLV", DEPART, RETURN);
+    expect(r.priceUnavailable).toBe(true);
+    expect(r.currentValue).toBeNull();
+    expect(r.isDeal).toBe(false);
+    expect(r.dealPct).toBeNull();
+    expect(r.estimateUsd).not.toBeNull();
+    expect(r.estimateUsd!).toBeGreaterThan(300);
+    expect(r.estimateUsd!).toBeLessThan(1000);
+    const pricesCache = await import("@/lib/flight-prices-cache");
+    expect(vi.mocked(pricesCache.setCurrentPrice)).not.toHaveBeenCalled();
+  });
+
+  it("real price present ⇒ no estimate attached", async () => {
+    tp.__setBaseline("MRS", "TLV", MONTH, { typicalValue: 700, cheapestSeen: 500, currency: "USD" });
+    tp.__setCurrent("MRS", "TLV", DEPART, RETURN, { value: 480, currency: "USD", numConnections: 0, ticketLink: "https://x" });
+    const r = await priceRoute("MRS", "TLV", DEPART, RETURN);
+    expect(r.priceUnavailable).toBe(false);
+    expect(r.currentValue).toBe(480);
+    expect(r.estimateUsd).toBeNull();
   });
 });

@@ -152,12 +152,12 @@ export function TrendingCard({ ranked, index, score, price, depart, returnDate, 
           </div>
         </div>
 
-        {/* Price line renders ONLY with a real resolved price (plus a
-            "usually {baseline}" note when it's a deal). No price → no chip, no
-            CTA, no filler text — the min-height keeps card layouts aligned
-            whether or not the line is present. */}
+        {/* Price line: real resolved price (plus a "usually {baseline}" note
+            when it's a deal), or the modeled "≈ $X est." fallback when every
+            provider missed. Nothing at all only when even the estimate is
+            unresolvable — the min-height keeps card layouts aligned. */}
         <div className="mb-3 flex items-center gap-2 flex-wrap min-h-[20px]">
-          {price?.currentValue != null && (
+          {price?.currentValue != null ? (
             <>
               <FlightPriceChip
                 status="price"
@@ -174,6 +174,15 @@ export function TrendingCard({ ranked, index, score, price, depart, returnDate, 
                 </span>
               )}
             </>
+          ) : (
+            price?.estimateUsd != null && (
+              <FlightPriceChip
+                status="unavailable"
+                estimateUsd={price.estimateUsd}
+                size="sm"
+                noLink
+              />
+            )
           )}
         </div>
 
@@ -285,7 +294,11 @@ export function TrendingSpots({
         ? prices.get(e.ranked.spot.nearestAirport.toUpperCase())
         : undefined,
     }));
-    const priced = withPrice.filter((e) => e.price?.currentValue != null);
+    // A modeled estimate counts as "priced" for row membership — a card with
+    // "≈ $X est." beats dropping the destination from the row entirely.
+    const priced = withPrice.filter(
+      (e) => e.price?.currentValue != null || e.price?.estimateUsd != null,
+    );
     const shown = priced.length > 0 ? priced : withPrice.map((e) => ({ ...e, price: undefined }));
     return shown.slice(0, TRENDING_COUNT);
   }, [clustered, prices, pricingEnabled, pricesSettled]);

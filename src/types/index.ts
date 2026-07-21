@@ -86,11 +86,6 @@ export interface HourlyWind {
   waveHeightM?: number;
 }
 
-export interface SpotForecast {
-  spot: KiteSpot;
-  hourly: HourlyWind[];
-}
-
 export interface RankedSpot {
   spot: KiteSpot;
   windScore: number;
@@ -144,30 +139,12 @@ export interface OpenMeteoMarineResponse {
   };
 }
 
-export interface MockFlight {
-  id: string;
-  airline: string;
-  origin: string;
-  destination: string;
-  departureTime: string;
-  arrivalTime: string;
-  durationMinutes: number;
-  stops: number;
-  priceUsd: number;
-  bookingUrl: string;
-}
-
 export interface RankedLocation {
   location: KiteLocation;
   bestSpot: RankedSpot;
   spotCount: number;
   avgWindSpeedKts: number;
   compositeScore: number;
-}
-
-export interface TripSearch {
-  departDate: Date;
-  returnDate: Date;
 }
 
 // --- Search Window Types ---
@@ -366,21 +343,6 @@ export interface FlightPrice {
   sampleCount?: number;               // # observations in 90-day window
   isDeal?: boolean;                   // price <= 70% of median AND samples >= 3
   discountPct?: number;               // (median - amount) / median * 100; 0 unless samples >= 3 and below median
-}
-
-export interface FlightPriceQuery {
-  origin: string;           // IATA airport code, e.g. "AMS"
-  destination: string;      // IATA airport code, e.g. "FUE"
-  depart: string;           // YYYY-MM-DD
-  returnDate?: string;      // YYYY-MM-DD, omit for one-way
-  adults?: number;          // 1-9, default 1
-  currency?: string;        // ISO 4217, default "EUR"
-}
-
-export interface CombinedRankedSpot extends RankedSpot {
-  flightPrice: FlightPrice | null;
-  flightPriceLoading: boolean;
-  windValueStars: number; // from calculateWindValueScore() in scoring.ts
 }
 
 // --- User Profile Types ---

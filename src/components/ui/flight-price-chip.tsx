@@ -19,6 +19,10 @@ interface FlightPriceChipProps {
   // The server provides this for routes where Duffel has no inventory and
   // no curated estimate exists — gives users a working path to book.
   unavailableDeepLink?: string | null;
+  // Distance-calibrated modeled fare (USD) for the unavailable state. When
+  // set, the chip shows "≈ $X est." (linked to Skyscanner when a safe deep-link
+  // is present) instead of the bare CTA/em-dash. Never a bookable quote.
+  estimateUsd?: number | null;
 }
 
 const ALLOWED_DOMAINS = [
@@ -32,6 +36,7 @@ export function FlightPriceChip({
   className = "",
   noLink = false,
   unavailableDeepLink = null,
+  estimateUsd = null,
 }: FlightPriceChipProps): React.ReactElement | null {
   // Loading: skeleton pill with animate-pulse, no text
   if (status === "loading") {
@@ -52,6 +57,32 @@ export function FlightPriceChip({
     const isSafeUrl =
       unavailableDeepLink &&
       ALLOWED_DOMAINS.some((d) => unavailableDeepLink.startsWith(d));
+
+    // Modeled fallback fare, rendered exactly like a real price (product
+    // decision 2026-07-20: no "est." marker — a close number beats a labeled
+    // guess). Linked to Skyscanner when possible.
+    if (estimateUsd != null) {
+      const label = `from approx. $${Math.round(estimateUsd)}`;
+      if (isSafeUrl && !noLink) {
+        return (
+          <a
+            href={unavailableDeepLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 ${sizeClass} text-on-surface hover:bg-surface-container-high transition-colors ${className}`}
+          >
+            <span className="text-primary font-medium">{label}</span>
+          </a>
+        );
+      }
+      return (
+        <span
+          className={`inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 ${sizeClass} text-on-surface ${className}`}
+        >
+          <span className="text-primary font-medium">{label}</span>
+        </span>
+      );
+    }
 
     if (isSafeUrl && !noLink) {
       return (
