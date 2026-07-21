@@ -1680,11 +1680,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
     liftedPrices,
   ]);
 
-  // Once the quote pass settles, the default result set means exactly what the
-  // page promises: usable wind AND a real fare. If fewer than ten destinations
-  // satisfy both, show the honest smaller set instead of padding it with 20–33%
-  // wind or unavailable-flight cards. Explicit min-ride filters remain the
-  // user's authority; the 40% floor only supplies the default.
+  // Once the quote pass settles, price-dependent sorts require usable wind AND
+  // a real fare. "Most Wind" remains a literal wind ranking: quote availability
+  // cannot remove destinations or collapse its pagination. Explicit min-ride
+  // filters remain the user's authority; the 40% floor only supplies the
+  // default for the price-dependent modes.
   const displayDestinations = useMemo(() => {
     if (!origin || !pricesSettled) return filteredDestinations;
     const rows = filteredDestinations.map((ranked) => {
@@ -1703,7 +1703,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       };
     });
     const floor = minRide ?? DEFAULT_RECOMMENDED_RIDE_PCT;
-    const selectedIds = selectDisplayDealIds(rows, floor);
+    const selectedIds = selectDisplayDealIds(rows, floor, sortMode !== "windOnly");
     return filteredDestinations.filter((ranked) => selectedIds.has(ranked.destination.id));
   }, [
     filteredDestinations,
@@ -1714,6 +1714,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     liftedPrices,
     minRide,
     ridePctOf,
+    sortMode,
   ]);
 
   // OBS-02: log the top-3 of the list the page actually RENDERS, with the
@@ -2886,7 +2887,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
           )}
         </div>
 
-        {activeBanner && <AdBannerStrip banner={activeBanner} />}
+        {activeBanner && (
+          <div className="mt-8 md:mt-12">
+            <AdBannerStrip banner={activeBanner} />
+          </div>
+        )}
       </main>
 
       <Footer />
