@@ -40,12 +40,27 @@ function mostCommon<T>(values: readonly T[]): T {
 }
 
 function buildFromSpots(spots: readonly KiteSpot[]): Destination[] {
+  // Generated spot imports can contain a legacy duplicate without a
+  // destinationId even though another spot from the same location already
+  // has the correct cluster. Reuse that unambiguous location mapping instead
+  // of silently dropping the spot from worldwide search results.
+  const idsByLocation = new Map<string, Set<string>>();
+  for (const spot of spots) {
+    if (!spot.destinationId || !spot.locationSlug) continue;
+    const ids = idsByLocation.get(spot.locationSlug) ?? new Set<string>();
+    ids.add(spot.destinationId);
+    idsByLocation.set(spot.locationSlug, ids);
+  }
+
   const grouped = new Map<string, KiteSpot[]>();
   for (const spot of spots) {
-    if (!spot.destinationId) continue;
-    const list = grouped.get(spot.destinationId);
+    const locationIds = spot.locationSlug ? idsByLocation.get(spot.locationSlug) : undefined;
+    const inferredId = locationIds?.size === 1 ? [...locationIds][0] : undefined;
+    const destinationId = spot.destinationId ?? inferredId;
+    if (!destinationId) continue;
+    const list = grouped.get(destinationId);
     if (list) list.push(spot);
-    else grouped.set(spot.destinationId, [spot]);
+    else grouped.set(destinationId, [spot]);
   }
 
   const destinations: Destination[] = [];
@@ -76,7 +91,10 @@ function getDefaultCache(): DefaultCache {
   }
   defaultCache = { destinations, bySpot };
   if (!skipWarned) {
-    const skipped = KITE_SPOTS.filter((s) => !s.destinationId);
+    const includedIds = new Set(
+      destinations.flatMap((destination) => destination.spots.map((spot) => spot.id)),
+    );
+    const skipped = KITE_SPOTS.filter((spot) => !includedIds.has(spot.id));
     if (skipped.length > 0) {
       console.warn(
         `[destinations] ${skipped.length} spot(s) skipped (missing destinationId): ${skipped
@@ -355,23 +373,23 @@ export function representativeAirport(dest: Destination): string {
 // constituent than the one that earned the rank, causing the visible
 // numbers to jump non-monotonically down the list.
 //
-// Spots without a destinationId are dropped (they're rare pre-clustering edge
-// cases — callers can render those as degenerate single-spot destinations
-// downstream if needed). `spots` preserves input order so the +N expand pill
-// also matches the active sort.
+// A spot missing destinationId can still use the unambiguous location mapping
+// resolved in the default registry above. `spots` preserves input order so the
+// +N expand pill also matches the active sort.
 export function aggregateSpotsByDestination(
   spots: readonly RankedSpot[],
 ): RankedDestination[] {
+  const cache = getDefaultCache();
   const grouped = new Map<string, RankedSpot[]>();
   for (const ranked of spots) {
-    const destId = ranked.spot.destinationId;
+    const destId = ranked.spot.destinationId ?? cache.bySpot.get(ranked.spot.id)?.id;
     if (!destId) continue;
     const list = grouped.get(destId);
     if (list) list.push(ranked);
     else grouped.set(destId, [ranked]);
   }
 
-  const destLookup = new Map(getDefaultCache().destinations.map((d) => [d.id, d]));
+  const destLookup = new Map(cache.destinations.map((d) => [d.id, d]));
 
   const result: RankedDestination[] = [];
   for (const [destId, members] of grouped) {

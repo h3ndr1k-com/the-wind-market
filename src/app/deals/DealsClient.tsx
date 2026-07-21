@@ -2847,7 +2847,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
           )}
         </div>
 
-        {activeBanner && <AdBannerStrip banner={activeBanner} />}
+        {activeBanner && (
+          <div className="mt-8 md:mt-12">
+            <AdBannerStrip banner={activeBanner} />
+          </div>
+        )}
       </main>
 
       <Footer />
