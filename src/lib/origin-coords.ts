@@ -40,6 +40,11 @@ const ORIGIN_COORDS: Record<string, { lat: number; lon: number }> = {
   BCN: { lat: 41.2971, lon: 2.0785 },
   LIS: { lat: 38.7756, lon: -9.1354 },
   FCO: { lat: 41.8003, lon: 12.2389 },
+  // Oceania
+  // PER is also the ticketing hub for Cocos (Keeling). price-estimate.ts proxies
+  // an airport by the mean position of its spots, and Cocos sits ~2900km offshore
+  // — without a real entry here that mean lands PER in the Indian Ocean.
+  PER: { lat: -31.9403, lon: 115.9669 },
 };
 
 /** Resolve an origin airport IATA to an OriginRef, or null if unknown. */

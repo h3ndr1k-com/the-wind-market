@@ -57,12 +57,16 @@ export interface KiteSpot {
   // Realistic trip when the closest airport has no ticketable Duffel inventory.
   // When set, `nearestAirport` is REWRITTEN to the commercial hub you'd actually
   // buy a ticket to (e.g. BGI for Bequia), and this block describes the local
-  // leg from hub → spot (ferry, drive, small plane, boat, shuttle). Populated
+  // leg from hub → spot (ferry, drive, small plane, boat, shuttle, or a
+  // scheduled onward flight — e.g. PER → CCK for Cocos). Note this rewrite is
+  // KiteSpot-only: the matching KITE_LOCATIONS entry keeps the physically
+  // nearest airport, since location-detail renders it as "Nearest Airport".
+  // Populated
   // for ~20-50 spots by scripts/audit_indirect_airports.py (Plan 03.2-02).
   // Most spots have no transfer — they're direct flights and this field is undefined.
   transfer?: {
     fromAirport: string;            // commercial hub IATA the ticket lands at, e.g. "BGI"
-    mode: "ferry" | "drive" | "small-plane" | "boat" | "shuttle";
+    mode: "ferry" | "drive" | "small-plane" | "boat" | "shuttle" | "flight";
     approxDurationHours: number;    // e.g. 1.0 = 1hr; stored as approx so stale data isn't precision-misleading
     approxCostUsd?: number;         // optional, e.g. 35 = $35 one-way per person
     notes?: string;                 // optional freeform, e.g. "ferries every 2hrs from Bridgetown"

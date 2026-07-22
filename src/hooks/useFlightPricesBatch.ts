@@ -45,32 +45,145 @@ const warmTriggered = new Set<string>();
 const SPA_PRICE_TTL_MS = 10 * 60 * 1000;
 const spaPriceCache = new Map<string, { value: FlightPrice | null; cachedAt: number }>();
 
+// Mirror of the SPA cache in sessionStorage. The in-memory Map alone only
+// survives client-side navigation — a hard reload, a restored tab, or an
+// external hop and back dropped every fare and re-ran the whole pricing
+// cascade, which is what "it reloads everything when I go back" actually was.
+// Wind already persists (localStorage, useWindData); prices did not.
+// sessionStorage, not localStorage: fares are per-visit and the TTL is 10min,
+// so there is no value in outliving the tab.
+const PRICE_SS_KEY = "kite_price_cache_v1";
+const PRICE_SS_MAX_ENTRIES = 600;
+type PersistedPrice = { v: FlightPrice | null; c: number };
+
+let flushHandle: ReturnType<typeof setTimeout> | null = null;
+
+function flushSpaPriceCache() {
+  flushHandle = null;
+  if (typeof window === "undefined") return;
+  const now = Date.now();
+  const fresh = Array.from(spaPriceCache.entries())
+    .filter(([, e]) => now - e.cachedAt <= SPA_PRICE_TTL_MS)
+    .sort((a, b) => b[1].cachedAt - a[1].cachedAt)
+    .slice(0, PRICE_SS_MAX_ENTRIES);
+  const out: Record<string, PersistedPrice> = {};
+  for (const [k, e] of fresh) out[k] = { v: e.value, c: e.cachedAt };
+  try {
+    sessionStorage.setItem(PRICE_SS_KEY, JSON.stringify(out));
+  } catch {
+    // Quota or privacy mode — in-memory only, same as before.
+  }
+}
+
+// Commits land one route at a time; serializing the whole store per commit
+// would be O(n²) over a ~300-route page. Coalesce into one write.
+function scheduleFlush() {
+  if (typeof window === "undefined" || flushHandle) return;
+  flushHandle = setTimeout(flushSpaPriceCache, 500);
+}
+
+function hydrateSpaPriceCache() {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = sessionStorage.getItem(PRICE_SS_KEY);
+    if (!raw) return;
+    const store = JSON.parse(raw) as Record<string, PersistedPrice>;
+    const now = Date.now();
+    for (const [k, e] of Object.entries(store)) {
+      if (now - e.c <= SPA_PRICE_TTL_MS) spaPriceCache.set(k, { value: e.v, cachedAt: e.c });
+    }
+  } catch {
+    // Corrupt payload — start cold rather than crash the page.
+  }
+}
+
+hydrateSpaPriceCache();
+
+if (typeof window !== "undefined") {
+  // A tab closed inside the 500ms coalesce window would otherwise lose the
+  // last wave of fares — exactly the ones the user was looking at.
+  window.addEventListener("pagehide", () => {
+    if (flushHandle) clearTimeout(flushHandle);
+    flushSpaPriceCache();
+  });
+}
+
 function spaCacheKey(r: PriceRoute, currency: string, maxStops?: number | null): string {
   return clientRouteKey({ ...r, currency: r.currency ?? currency, maxStops });
 }
 
-function readSpaCache(key: string): FlightPrice | null | undefined {
+// Returns a { value } box rather than the value itself so a cached null (a
+// final "no inventory" result) is distinguishable from a cache miss.
+function readSpaCache(key: string): { value: FlightPrice | null } | undefined {
   const entry = spaPriceCache.get(key);
   if (!entry) return undefined;
   if (Date.now() - entry.cachedAt > SPA_PRICE_TTL_MS) {
     spaPriceCache.delete(key);
     return undefined;
   }
-  return entry.value;
+  return entry;
 }
 
-function writeSpaCache(key: string, value: FlightPrice) {
+function writeSpaCache(key: string, value: FlightPrice | null) {
   spaPriceCache.set(key, { value, cachedAt: Date.now() });
+  scheduleFlush();
 }
 
 // A null can mean genuine no inventory, but it can also be a network error,
-// rate limit, or an incomplete fast lookup. The SPA cache does not carry the
-// server's reason, so persisting null here turns a temporary failure into an
-// authoritative result for ten minutes and prevents a remount from retrying.
-// Successful quotes are safe to reuse; unavailable routes can rely on the
-// server's reason-aware negative cache instead.
-export function shouldPersistSpaPrice(value: FlightPrice | null): value is FlightPrice {
-  return value !== null;
+// rate limit, or an incomplete fast lookup — and caching the latter would turn
+// a temporary failure into an authoritative result for ten minutes. The caller
+// knows which it is (processRoute derives `retryable` from the server's reason
+// code / status), so it passes `isFinal`. Only a final null is persisted.
+//
+// Not persisting final nulls was the reason back-navigation to /deals rebuilt
+// from scratch: every no-inventory route missed the cache on remount and
+// re-entered the live Duffel cascade, holding the reveal gate ~20s.
+export function shouldPersistSpaPrice(
+  value: FlightPrice | null,
+  isFinal: boolean,
+): boolean {
+  return value !== null || isFinal;
+}
+
+// Reasons the server returns with a 200 + amount:null that mean "this route has
+// no fare", as opposed to "we couldn't find out right now". Only these make a
+// null safe to cache. See src/app/api/flights/price/route.ts.
+const TERMINAL_NULL_REASONS = new Set(["no_results", "too_far_out", "no_source"]);
+
+/**
+ * Classify one /api/flights/price response into three INDEPENDENT properties.
+ * They are not derivable from one another, and collapsing any two caused a real
+ * bug: `cacheable` from "not retryable" cached unknown 4xx as "no flights", and
+ * `pendingRetry` from "not cacheable" hung the reveal on a retry-exhausted 429.
+ *
+ *  - retryable:    worth one more attempt (throttle / transient upstream)
+ *  - cacheable:    a genuine "no fare" — safe to persist as a negative result
+ *  - pendingRetry: another attempt IS queued, so the committed null is a
+ *                  placeholder. Always false on the retry pass, which is last.
+ */
+export function classifyFareOutcome(res: {
+  ok: boolean;
+  status: number;
+  hasPrice: boolean;
+  reason?: string;
+  isRetry?: boolean;
+}): { retryable: boolean; cacheable: boolean; pendingRetry: boolean } {
+  if (res.hasPrice) return { retryable: false, cacheable: true, pendingRetry: false };
+
+  const retryable = res.ok
+    // L1 negative-cache echoes of a throttle/transient failure are worth one
+    // more shot; no_results/too_far_out/no_source are final.
+    ? res.reason === "rate_limited" || res.reason === "api_error"
+    // 503 = flight_api_unavailable (Duffel retries exhausted, usually 429s on a
+    // cold burst); 429 = our own per-IP limiter. Every 5xx is transient — with
+    // nulls now cached, misreading a 500/502/504 would poison the route.
+    : res.status >= 500 || res.status === 429;
+
+  return {
+    retryable,
+    cacheable: res.ok && TERMINAL_NULL_REASONS.has(res.reason ?? ""),
+    pendingRetry: retryable && !res.isRetry,
+  };
 }
 
 export function splitLiveFallbacks<T extends { livePriority?: number }>(
@@ -98,6 +211,23 @@ interface UseFlightPricesBatchResult {
   // per-route fallback (the only path that ever receives a deepLinkUrl); a
   // route resolved from the batch L2 read is always a real price, never null.
   deepLinks: Map<string, string | null>;
+  // Keys currently holding a null that is NOT a terminal "no fare" — a throttle
+  // or a transient API failure. The value is a placeholder that a retry may
+  // still replace with a real fare, so a consumer gating a first paint must not
+  // count these as resolved: doing so reveals a modeled fallback price that
+  // then changes under the user. Budget-deferred batch misses are deliberately
+  // NOT provisional: their null is final for the current wave (no retry is
+  // queued in this run — a later wave advance re-queues them via
+  // batchOnlyMissesRef), and the reveal gate never depends on them because the
+  // livePriority ordering keeps the first INITIAL_PRICE_CARD_COUNT routes
+  // inside the INITIAL_COLD_PRICE_ROUTE_COUNT live budget.
+  provisional: Set<string>;
+  // Keys whose null is a budget-deferred batch miss: final for the current
+  // wave (NOT provisional — no retry is queued in this run), but a later wave
+  // advance will re-fetch them live. Consumers deciding what may still CHANGE
+  // (e.g. the /deals card freeze) must treat these as unresolved, or a card
+  // showing only a modeled estimate gets pinned before its real fare arrives.
+  deferred: Set<string>;
   loading: boolean;
   // True once the CURRENT routes-set's full pipeline (batch → fallback pool →
   // bounded retry pass) has completed. Unlike `loading`, never false-positive
@@ -124,7 +254,7 @@ export function useFlightPricesBatch(
     const m = new Map<string, FlightPrice | null>();
     for (const r of routes) {
       const cached = readSpaCache(sck(r));
-      if (cached !== undefined) m.set(rk(r), cached);
+      if (cached) m.set(rk(r), cached.value);
     }
     return m;
   };
@@ -132,6 +262,10 @@ export function useFlightPricesBatch(
   const [prices, setPrices] = useState<Map<string, FlightPrice | null>>(seedFromCache);
   const [deepLinks, setDeepLinks] = useState<Map<string, string | null>>(new Map());
   const deepLinksRef = useRef<Map<string, string | null>>(deepLinks);
+  const [provisional, setProvisional] = useState<Set<string>>(new Set());
+  const provisionalRef = useRef<Set<string>>(provisional);
+  const [deferred, setDeferred] = useState<Set<string>>(new Set());
+  const deferredRef = useRef<Set<string>>(deferred);
   const [pending, setPending] = useState(0);
   // Sig of the last routes-set whose FULL pipeline (batch → fallback pool →
   // bounded retry pass) ran to completion. `settled` is the only signal that
@@ -184,13 +318,21 @@ export function useFlightPricesBatch(
     for (const r of routes) {
       const k = rk(r);
       const promotedBatchMiss = batchOnlyMissesRef.current.has(k);
-      if ((!promotedBatchMiss && pricesRef.current.has(k)) || inFlightRef.current.has(k)) continue;
+      // A provisional key is a placeholder whose retry may have been cancelled
+      // by this very sig change. Treat it as unresolved so it is re-queued —
+      // otherwise the dedup filter skips it, nothing ever clears the flag, and
+      // a consumer gating on terminal coverage waits forever.
+      const isProvisional = provisionalRef.current.has(k);
+      if (
+        (!promotedBatchMiss && !isProvisional && pricesRef.current.has(k)) ||
+        inFlightRef.current.has(k)
+      ) continue;
       if (promotedBatchMiss) batchOnlyMissesRef.current.delete(k);
 
       const cached = readSpaCache(sck(r));
-      if (cached !== undefined) {
+      if (cached) {
         const next = new Map(pricesRef.current);
-        next.set(k, cached);
+        next.set(k, cached.value);
         pricesRef.current = next;
         // Schedule a single setPrices below after the loop completes.
         continue;
@@ -240,15 +382,43 @@ export function useFlightPricesBatch(
       value: FlightPrice | null,
       route: PriceRoute,
       deepLink?: string | null,
+      // Two INDEPENDENT properties of this outcome. `cacheable` = the null is a
+      // real "no fare" worth persisting. `pendingRetry` = another attempt is
+      // queued, so the value on screen is a placeholder. Conflating them
+      // deadlocked the reveal: a retry-exhausted 429 is not cacheable but IS
+      // final for rendering, and treating it as pending held the loader forever.
+      { cacheable = false, pendingRetry = false, budgetDeferred = false } = {},
     ) => {
       const next = new Map(pricesRef.current);
       next.set(key, value);
       pricesRef.current = next;
       setPrices(next);
-      // Persist successful fares so back-navigation is instant. Never persist
-      // a reason-less null: it may be a transient failure and would suppress
-      // the next route lookup entirely.
-      if (shouldPersistSpaPrice(value)) writeSpaCache(sck(route), value);
+      // Track/clear provisional status alongside the value so a retry that
+      // lands a real fare also clears the flag.
+      const wasProvisional = provisionalRef.current.has(key);
+      const isProvisional = value === null && pendingRetry;
+      if (wasProvisional !== isProvisional) {
+        const nextProvisional = new Set(provisionalRef.current);
+        if (isProvisional) nextProvisional.add(key);
+        else nextProvisional.delete(key);
+        provisionalRef.current = nextProvisional;
+        setProvisional(nextProvisional);
+      }
+      // Same bookkeeping for budget-deferred misses: any later commit for the
+      // key (the promoted live fetch) clears the flag automatically.
+      const wasDeferred = deferredRef.current.has(key);
+      const isDeferred = value === null && budgetDeferred;
+      if (wasDeferred !== isDeferred) {
+        const nextDeferred = new Set(deferredRef.current);
+        if (isDeferred) nextDeferred.add(key);
+        else nextDeferred.delete(key);
+        deferredRef.current = nextDeferred;
+        setDeferred(nextDeferred);
+      }
+      // Persist successful fares AND final nulls so back-navigation is instant.
+      // A transient null (network error, 429/503, negative-cache echo) is never
+      // persisted — it must stay retryable on the next visit.
+      if (shouldPersistSpaPrice(value, cacheable)) writeSpaCache(sck(route), value);
       if (deepLink !== undefined) {
         const nextLinks = new Map(deepLinksRef.current);
         nextLinks.set(key, deepLink);
@@ -328,7 +498,7 @@ export function useFlightPricesBatch(
       inFlightRef.current.add(key);
       try {
         if (!r.origin || !r.destination || !r.depart) {
-          commit(key, null, r);
+          commit(key, null, r, null, { cacheable: true });
           return false;
         }
         const url = new URL("/api/flights/price", window.location.origin);
@@ -353,32 +523,33 @@ export function useFlightPricesBatch(
         // The network call already happened; dropping the result would force
         // the next sig change to re-fetch — root cause of the rate-limit
         // cascade on /deals.
-        let price: FlightPrice | null = null;
-        let fallbackDeepLink: string | null = null;
-        let retryable = false;
-        if (res.ok && json.amount != null) {
-          price = mapPriceResponse(json, !!r.returnDate);
-        } else if (res.ok) {
-          // No bookable price — the server still gives us a Skyscanner deep
-          // link for most reasons (no_results, too_far_out, no_source); only
-          // api_error withholds it (transient, better to retry than offer a
-          // stale fallback). See src/app/api/flights/price/route.ts.
-          fallbackDeepLink = json.deepLinkUrl ?? null;
-          // L1 negative-cache echoes of a throttle/transient failure are worth
-          // one more shot; no_results/too_far_out/no_source are final.
-          retryable = json.reason === "rate_limited" || json.reason === "api_error";
-        } else {
-          // 503 = flight_api_unavailable (Duffel retries exhausted — usually
-          // 429s on a cold burst); 429 = our own per-IP limiter. Both transient.
-          retryable = res.status === 503 || res.status === 429;
-        }
-        commit(key, price, r, fallbackDeepLink);
-        return retryable && price === null;
+        const hasPrice = res.ok && json.amount != null;
+        const price = hasPrice ? mapPriceResponse(json, !!r.returnDate) : null;
+        // No bookable price — the server still gives us a Skyscanner deep link
+        // for most reasons (no_results, too_far_out, no_source); only api_error
+        // withholds it. See src/app/api/flights/price/route.ts.
+        const fallbackDeepLink = !hasPrice && res.ok ? json.deepLinkUrl ?? null : null;
+        const outcome = classifyFareOutcome({
+          ok: res.ok,
+          status: res.status,
+          hasPrice,
+          reason: json.reason,
+          isRetry,
+        });
+        // `pendingRetry` promises a follow-up attempt. A cancelled run's retry
+        // pass never executes, so its in-flight commits must not claim one —
+        // the successor effect skips in-flight keys, so a provisional flag left
+        // here would never be cleared and would hold the reveal open forever.
+        commit(key, price, r, fallbackDeepLink, {
+          ...outcome,
+          pendingRetry: outcome.pendingRetry && !cancelled,
+        });
+        return outcome.retryable;
       } catch {
         // Network failures are transient. Commit null so this attempt settles,
         // then send the route through the same single bounded retry pass used
         // for 429/503 responses.
-        commit(key, null, r);
+        commit(key, null, r, null, { pendingRetry: !isRetry && !cancelled });
         return true;
       } finally {
         inFlightRef.current.delete(key);
@@ -405,8 +576,14 @@ export function useFlightPricesBatch(
       const { deferred } = split;
       for (const r of deferred) {
         const key = rk(r);
+        // A deferred null is FINAL for this wave, not provisional: no retry is
+        // queued in this run, so flagging it pendingRetry would hold consumers
+        // gating on resolution forever when no wave advance is coming (e.g.
+        // single-spot flex, where the cold cursor starts at visibleCount).
+        // batchOnlyMissesRef makes the key re-queueable when a later wave DOES
+        // lift maxLiveFallbacks (sig change re-runs this effect).
         batchOnlyMissesRef.current.add(key);
-        commit(key, null, r);
+        commit(key, null, r, undefined, { budgetDeferred: true });
         setPending((n) => Math.max(0, n - 1));
       }
 
@@ -513,5 +690,5 @@ export function useFlightPricesBatch(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 
-  return { prices, deepLinks, loading: pending > 0, settled: settledSig === sig };
+  return { prices, deepLinks, provisional, deferred, loading: pending > 0, settled: settledSig === sig };
 }

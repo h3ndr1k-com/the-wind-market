@@ -10,7 +10,6 @@ const ready = (overrides: Partial<InitialDealsLoadState> = {}): InitialDealsLoad
   hasOrigin: true,
   targetCards: 5,
   resolvedCards: 5,
-  priceBatchSettled: true,
   ...overrides,
 });
 
@@ -20,9 +19,13 @@ describe("initial deals loading gate", () => {
     expect(shouldBlockInitialDeals(ready())).toBe(false);
   });
 
-  it("stays closed during the retry pass even when all keys have values", () => {
-    expect(shouldBlockInitialDeals(ready({ priceBatchSettled: false }))).toBe(true);
-    expect(initialDealsLoadProgress(ready({ priceBatchSettled: false }))).toBe(0.95);
+  it("reveals as soon as the visible cards are priced, without waiting for the rest of the cohort", () => {
+    expect(shouldBlockInitialDeals(ready())).toBe(false);
+    expect(initialDealsLoadProgress(ready())).toBe(1);
+  });
+
+  it("reports partial progress while the visible cards are still resolving", () => {
+    expect(initialDealsLoadProgress(ready({ resolvedCards: 0 }))).toBe(0.25);
   });
 
   it("supports searches with fewer than five results", () => {

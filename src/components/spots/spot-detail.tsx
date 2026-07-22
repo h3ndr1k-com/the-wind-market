@@ -21,6 +21,7 @@ import {
   KITEABLE_MIN_PCT,
 } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
+import { isAllowedBookingUrl } from "@/lib/affiliate-links";
 import { SpotMap } from "@/components/spots/spot-map";
 
 // Below-the-fold heavy components — defer to keep initial hydration light.
@@ -294,8 +295,13 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
           </div>
 
           <a
+            // Provider deep links come from the price cache / API responses and
+            // must pass the same host allowlist as every other booking href —
+            // this was the one render site that skipped it.
             href={
-              (hasPrice && dealPrice!.deepLink) ||
+              (hasPrice &&
+                isAllowedBookingUrl(dealPrice!.deepLink) &&
+                dealPrice!.deepLink) ||
               buildSkyscannerUrl(origin, dest, priceDepart, priceReturn)
             }
             target="_blank"
@@ -303,7 +309,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
             className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary text-on-primary font-bold text-sm uppercase tracking-wider hover:opacity-90 transition-opacity"
           >
             <span className="material-symbols-outlined text-sm">open_in_new</span>
-            Book Skyscanner
+            Book your flight
           </a>
         </div>
       ) : (

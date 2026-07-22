@@ -10,6 +10,38 @@
 const FALLBACK_MARKER = process.env.NEXT_PUBLIC_AFFILIATE_MARKER ?? "";
 const BOOKING_AID = process.env.NEXT_PUBLIC_BOOKING_AID ?? FALLBACK_MARKER;
 
+// Hosts a provider-supplied booking deep link may point at before we render it
+// as an href. Both are our own affiliate partners: Duffel-sourced fares carry a
+// Skyscanner URL, Travelpayouts-sourced fares carry an affiliate-wrapped
+// Aviasales URL (see wrapTravelpayoutsLink). Aviasales was missing here, so
+// every Travelpayouts fare failed the check and rendered a price with no Book
+// CTA at all — a dead end on the page, and no commission on the click.
+export const ALLOWED_BOOKING_HOSTS = [
+  "www.skyscanner.net",
+  "www.aviasales.com",
+];
+
+// Matched on the parsed hostname, never with startsWith on the raw string: a
+// prefix check accepts "https://www.aviasales.com.evil.test/" and
+// "https://www.aviasales.com@evil.test/", both of which navigate to evil.test.
+// These URLs come from a provider response / the price cache and are rendered
+// straight into an href, so a compromised or spoofed value would otherwise be a
+// phishing primitive.
+export function isAllowedBookingUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === "https:" &&
+      !parsed.username &&
+      !parsed.password &&
+      ALLOWED_BOOKING_HOSTS.includes(parsed.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 // Skyscanner search URL for a route, built at call time. Used as the fallback
 // CTA when Duffel returns no bookable price (common for thin-inventory
 // destinations) — gives users a working path to search flights. Date format:
@@ -40,15 +72,30 @@ export function buildSkyscannerSearchUrl(destination: string): string {
 // (not a secret). Link still works without it (no commission earned).
 export function wrapTravelpayoutsLink(link: string): string {
   if (!link) return "";
-  const base = link.startsWith("http") ? link : `https://www.aviasales.com${link}`;
-  if (!FALLBACK_MARKER) return base;
+  // TP normally sends a relative path, but absolute links do occur (regional
+  // shards like aviasales.ru, search.aviasales.com). Passed through raw they
+  // fail the render-time isAllowedBookingUrl check and the fare renders with no
+  // booking link — the exact dead-end this module exists to prevent, back
+  // silently. So every output is re-rooted onto the canonical allowed host —
+  // the input host is only checked for INTENT (is this an Aviasales search at
+  // all?), never trusted: anything non-Aviasales (tp.media redirectors etc.)
+  // returns "" and callers fall through to the Skyscanner CTA instead of an
+  // unclickable price. Parsing WITH a base handles relative paths, absolute
+  // URLs of any scheme casing, and protocol-relative //host/... uniformly —
+  // string-prefix sniffing misclassified "HTTPS://..." as a path.
+  let parsed: URL;
   try {
-    const url = new URL(base);
-    url.searchParams.set("marker", FALLBACK_MARKER);
-    return url.toString();
+    parsed = new URL(link, "https://www.aviasales.com");
   } catch {
-    return base;
+    return "";
   }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
+  if (!/(^|\.)aviasales\.[a-z]{2,6}$/.test(parsed.hostname)) return "";
+  const url = new URL(
+    `https://www.aviasales.com${parsed.pathname}${parsed.search}${parsed.hash}`,
+  );
+  if (FALLBACK_MARKER) url.searchParams.set("marker", FALLBACK_MARKER);
+  return url.toString();
 }
 
 export function buildBookingUrl(

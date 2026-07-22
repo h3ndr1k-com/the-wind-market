@@ -3,22 +3,27 @@ export interface InitialDealsLoadState {
   hasOrigin: boolean;
   targetCards: number;
   resolvedCards: number;
-  priceBatchSettled: boolean;
 }
 
 /**
- * Keep the first reveal behind one coherent gate: wind must be ready and the
- * initial priced-card set must have completed its full quote pipeline,
- * including the bounded retry pass. A resolved null still counts as complete
- * because the card can render its final fallback instead of a fare skeleton.
+ * Keep the first reveal behind one coherent gate: wind must be ready and every
+ * card the user is about to see must have a settled fare outcome. A resolved
+ * null still counts as complete because the card can render its final fallback
+ * instead of a fare skeleton.
+ *
+ * Deliberately NOT gated on the whole batch settling. The pricing cohort is
+ * ~40 routes (10 visible cards × a candidate-window multiplier), and waiting on
+ * all of them meant one throttled route held the page behind a progress bar for
+ * ~20s while the five visible cards had been priced for most of it — most
+ * visibly on back-navigation. Blocking also bought nothing in exchange: the
+ * price-aware re-sort is gated on `pricesSettled` independently, so the list
+ * reorders when the batch settles whether or not the loader was up. The loader
+ * never prevented the reorder, it just hid the working page in front of it.
  */
 export function shouldBlockInitialDeals(state: InitialDealsLoadState): boolean {
   if (state.windLoading) return true;
   if (!state.hasOrigin || state.targetCards === 0) return false;
-  return (
-    state.resolvedCards < state.targetCards ||
-    !state.priceBatchSettled
-  );
+  return state.resolvedCards < state.targetCards;
 }
 
 /** Determinate progress for the initial wind + first-card fare gate. */
@@ -30,8 +35,6 @@ export function initialDealsLoadProgress(state: InitialDealsLoadState): number {
     1,
     Math.max(0, state.resolvedCards / state.targetCards),
   );
-  if (fareProgress === 1 && state.priceBatchSettled) return 1;
-  // Wind accounts for the first quarter. Cap below 100% while the retry pass
-  // is still open so the bar never claims completion before it can disappear.
-  return Math.min(0.95, 0.25 + fareProgress * 0.7);
+  // Wind accounts for the first quarter, the visible cards' fares the rest.
+  return Math.min(1, 0.25 + fareProgress * 0.75);
 }

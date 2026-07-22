@@ -1154,6 +1154,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
   const {
     prices: liftedPrices,
+    provisional: provisionalPriceKeys,
+    deferred: deferredPriceKeys,
     loading: pricesLoading,
     settled: pricesSettled,
   } = useFlightPricesBatch(priceRoutes, maxStops, coldPricedCount);
@@ -1627,8 +1629,19 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // never stay stuck below a lower one.
   const rankingContextSig = `${origin}|${departStr}|${returnStr}|${sportMode}|${sortMode}|${maxStops ?? ""}`;
   const [stableDestinationIds, setStableDestinationIds] = useState<string[]>([]);
+  // Cards already on screen must never reshuffle under the reader. The page now
+  // reveals as soon as the visible cards are priced rather than waiting for the
+  // whole cohort, so the price-aware re-sort below would otherwise land seconds
+  // AFTER the user started reading (up to ~20s on a cold origin).
+  //
+  // Holds the actual IDs on screen, not a count into stableDestinationIds: a
+  // filter change rewrites which destinations render, and a positional count
+  // would then freeze whichever IDs happen to occupy those slots. Grows as Load
+  // More exposes more cards; re-ranking applies only below it.
+  const frozenIdsRef = useRef<string[]>([]);
   useEffect(() => {
     setStableDestinationIds([]);
+    frozenIdsRef.current = [];
   }, [rankingContextSig]);
   useEffect(() => {
     if (dedupedDestinations.length === 0) return;
@@ -1726,6 +1739,51 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // First-paint coverage is deliberately card-based, not route-count-based.
   // Flex cards may price several candidate windows, but the reveal contract is
   // about what the user sees: five cards with no fare skeletons remaining.
+  // A key counts as covered only when its fare outcome is FINAL. A provisional
+  // null (throttled or transient) is a placeholder the retry pass may replace
+  // with a real fare — revealing on it flashes a modeled price that then
+  // changes under the user. (Budget-deferred misses are final-for-the-wave,
+  // not provisional, and never among the gate cards — see the hook's
+  // `provisional` doc.)
+  const isFareResolved = useCallback(
+    (key: string) => liftedPrices.has(key) && !provisionalPriceKeys.has(key),
+    [liftedPrices, provisionalPriceKeys],
+  );
+
+  // Destination IDs whose card-level fare outcome is final. Drives the freeze
+  // logic below: only these cards are ever frozen, because freezing a card
+  // BEFORE its fare exists pins it at its wind-order position and the settle
+  // re-sort can then never rank it by price. Budget-deferred keys are excluded
+  // even though the reveal gate counts them: their null is final only for the
+  // current wave — a later wave advance fetches the real fare, and a card
+  // frozen on its modeled estimate could never move to its priced rank
+  // (Load More pages 2+ hit exactly this).
+  const resolvedDestinationIds = useMemo(() => {
+    const resolved = new Set<string>();
+    if (!origin) return resolved;
+    for (const ranked of rankedDestinations) {
+      const window = windowForDestination(ranked.destination.id);
+      const key = routeKey({
+        origin,
+        destination: representativeAirport(ranked.destination),
+        depart: window.depart,
+        returnDate: window.returnDate,
+        maxStops,
+      });
+      if (isFareResolved(key) && !deferredPriceKeys.has(key)) {
+        resolved.add(ranked.destination.id);
+      }
+    }
+    return resolved;
+  }, [
+    origin,
+    rankedDestinations,
+    windowForDestination,
+    maxStops,
+    isFareResolved,
+    deferredPriceKeys,
+  ]);
+
   const initialFareCoverage = useMemo(() => {
     if (!origin) return { done: 0, target: 0 };
 
@@ -1740,7 +1798,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
           returnDate: option.returnISO,
           maxStops,
         });
-        if (liftedPrices.has(key)) done += 1;
+        if (isFareResolved(key)) done += 1;
       }
       return { done, target: initial.length };
     }
@@ -1756,7 +1814,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
         returnDate: window.returnDate,
         maxStops,
       });
-      if (liftedPrices.has(key)) done += 1;
+      if (isFareResolved(key)) done += 1;
     }
     return { done, target: initial.length };
   }, [
@@ -1767,22 +1825,46 @@ function DealsClientInner({ spots }: DealsClientProps) {
     displayDestinations,
     windowForDestination,
     maxStops,
-    liftedPrices,
+    isFareResolved,
   ]);
 
+  // Background pricing progress for wave scheduling. This never blocks cards.
+  const priceProgress = useMemo(() => {
+    if (!origin) return { done: 0, target: 0 }; // no origin = no flight calls
+    const keys = priceRoutes.map((r) => routeKey({ ...r, maxStops }));
+    const done = keys.filter((k) => liftedPrices.has(k)).length;
+    return { done, target: keys.length };
+  }, [origin, priceRoutes, liftedPrices, maxStops]);
+
+  // Used by the wave scheduler and the re-sort below. It does not gate result
+  // rendering: wind cards are useful before a fare exists.
+  const allKeysDone =
+    priceProgress.target > 0 && priceProgress.done === priceProgress.target;
+  // `settled` is authoritative through the retry pass. The all-keys fallback
+  // covers churn where the batch signature changes after every route has
+  // finished — same-length route swaps, or a successor run whose whole queue
+  // was deduped against a superseded run's still-in-flight fetches (the hook
+  // never latches `settled` to the new sig in either case).
+  const initialPriceBatchSettled =
+    pricesSettled || (allKeysDone && !pricesLoading);
+
   // Sync the visible order to the price-aware ranking once the fare batch has
-  // SETTLED (pricesSettled = every batched route resolved, INCLUDING the retry
-  // pass — so a transient 429/503 null that a retry will replace with a real
-  // discounted fare cannot trigger a premature, wrong reorder). Gated on
-  // pricesSettled ALONE, not on per-card coverage: a max-price/duration filter
+  // SETTLED (every batched route resolved, INCLUDING the retry pass — so a
+  // transient 429/503 null that a retry will replace with a real discounted
+  // fare cannot trigger a premature, wrong reorder). Gated on batch-level
+  // settledness ALONE, not on per-card coverage: a max-price/duration filter
   // can pull a visible card outside the batched route set, and requiring 100%
   // coverage there would deadlock the re-sort forever — a card with no batched
-  // fare simply keeps its wind-value position. Not one-shot: it re-syncs
-  // whenever the settled ranking changes (Load more, filter changes, late
-  // retries), so a high-value card can never stay stuck below a lower one. Until
-  // settle the list stays in the wind-led base order; no origin → stays there.
+  // fare simply keeps its wind-value position. Uses initialPriceBatchSettled
+  // (settled OR all-keys-committed) rather than raw pricesSettled: the hook can
+  // leave `settled` false forever after route-signature churn, and gating on it
+  // alone would leave the page permanently wind-ordered. Not one-shot: it
+  // re-syncs whenever the settled ranking changes (Load more, filter changes,
+  // late retries), so a high-value card can never stay stuck below a lower one.
+  // Until settle the list stays in the wind-led base order; no origin → stays
+  // there.
   useEffect(() => {
-    if (!origin || !pricesSettled) return;
+    if (!origin || !initialPriceBatchSettled) return;
     // Reorder WITHIN the cohort we actually priced; never let an unpriced
     // destination from deeper in the comparison pool displace a quoted card.
     // The old full-list sync did exactly that on DUB: 9/10 quotes returned,
@@ -1798,30 +1880,39 @@ function DealsClientInner({ spots }: DealsClientProps) {
         .map((r) => r.destination.id)
         .filter((id) => !cohortIds.has(id)),
     ];
+    // Hold whatever the user has already seen; rank only what sits below it.
+    // Frozen IDs that dropped out of the ranking (filtered away) fall off
+    // rather than reserving a slot.
+    const live = new Set(nextIds);
+    const frozen = frozenIdsRef.current.filter((id) => live.has(id));
+    const frozenSet = new Set(frozen);
+    const merged = [...frozen, ...nextIds.filter((id) => !frozenSet.has(id))];
+    // The settled, price-ranked order is now what the user reads — freeze the
+    // visible slice IN THAT ORDER so late retries and Load More re-syncs only
+    // reorder below the fold. Restricted to fare-resolved cards: a Load More
+    // can re-run this effect while `settled` still reflects the previous route
+    // set, and freezing the new page's unpriced cards then would pin them at
+    // wind-order positions before their fares exist (the bug this replaces —
+    // the old reveal-time freeze grabbed the whole visible slice while only
+    // the first INITIAL_PRICE_CARD_COUNT fares had settled, so "Best Deals"
+    // page 1 stayed permanently wind-ordered).
+    frozenIdsRef.current = merged
+      .slice(0, visibleCount)
+      .filter((id) => resolvedDestinationIds.has(id));
     setStableDestinationIds((current) =>
-      current.length === nextIds.length && current.every((id, i) => id === nextIds[i])
+      current.length === merged.length &&
+        current.every((id, i) => id === merged[i])
         ? current
-        : nextIds,
+        : merged,
     );
-  }, [origin, pricesSettled, rankedDestinations, pricingCohort.ids]);
-
-  // Background pricing progress for wave scheduling. This never blocks cards.
-  const priceProgress = useMemo(() => {
-    if (!origin) return { done: 0, target: 0 }; // no origin = no flight calls
-    const keys = priceRoutes.map((r) => routeKey({ ...r, maxStops }));
-    const done = keys.filter((k) => liftedPrices.has(k)).length;
-    return { done, target: keys.length };
-  }, [origin, priceRoutes, liftedPrices, maxStops]);
-
-  // Used by the background wave scheduler. It does not gate result rendering:
-  // wind cards are useful before a fare exists.
-  const allKeysDone =
-    priceProgress.target > 0 && priceProgress.done === priceProgress.target;
-  // `settled` is authoritative through the retry pass. The all-keys fallback
-  // covers rare same-length route churn where the batch signature changes
-  // after every route has finished and `settled` cannot latch to the new sig.
-  const initialPriceBatchSettled =
-    pricesSettled || (allKeysDone && !pricesLoading);
+  }, [
+    origin,
+    initialPriceBatchSettled,
+    rankedDestinations,
+    pricingCohort.ids,
+    visibleCount,
+    resolvedDestinationIds,
+  ]);
 
   // Gate the initial reveal on wind plus five completed card-level fare
   // outcomes. Later cards and Load More pages still fill progressively.
@@ -1872,7 +1963,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     hasOrigin: !!origin,
     targetCards: initialFareCoverage.target,
     resolvedCards: initialFareCoverage.done,
-    priceBatchSettled: initialPriceBatchSettled,
   };
   const rawShow = shouldBlockInitialDeals(initialLoadState);
   const initialLoadValue = initialDealsLoadProgress(initialLoadState);
@@ -1883,6 +1973,25 @@ function DealsClientInner({ spots }: DealsClientProps) {
   useEffect(() => {
     if (!hasRevealed && !rawShow) setHasRevealed(true);
   }, [hasRevealed, rawShow]);
+
+  // Seed the frozen set at reveal with ONLY the cards whose fares the gate
+  // actually waited on (the fare-resolved ones — in practice the first
+  // INITIAL_PRICE_CARD_COUNT). The rest of the visible slice stays unfrozen so
+  // the settle re-sort can rank it by price; freezing the whole slice here
+  // locked cards 6–10 into wind order before their fares existed, permanently
+  // disabling price-aware ranking on page 1. After settle, the re-sort effect
+  // above owns the freeze (it captures the ranked visible slice), so this only
+  // fires while the set is empty: first reveal, and re-arming after a
+  // sort/stops change clears it (where the re-sort effect usually wins the
+  // same commit and this no-ops).
+  useEffect(() => {
+    if (rawShow || frozenIdsRef.current.length > 0) return;
+    const seed = displayDestinations
+      .slice(0, visibleCount)
+      .map((r) => r.destination.id)
+      .filter((id) => resolvedDestinationIds.has(id));
+    if (seed.length > 0) frozenIdsRef.current = seed;
+  }, [rawShow, displayDestinations, visibleCount, resolvedDestinationIds]);
   const showLoader = useMinDuration(!hasRevealed && rawShow, 400);
 
   // Cold-window wave advance: release the next COLD_PRICE_WAVE destinations to
@@ -2050,9 +2159,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
 
           <div className="relative px-6 md:px-12 pt-8 pb-12 max-w-6xl mx-auto w-full">
             {/* Back link sits self-aligned left so it doesn't fight with
-                the centered heading below. */}
+                the centered heading below. Goes to the home search, not
+                history.back() — after a few searches back() lands on the
+                previous deals view, not where the label promises. */}
             <button
-              onClick={() => router.back()}
+              onClick={() => router.push("/")}
               className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary transition-colors mb-6"
             >
               <span className="material-symbols-outlined text-sm">arrow_back</span>
@@ -2565,13 +2676,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 <div className="w-full max-w-sm">
                   <ProgressBar
                     value={initialLoadValue}
-                    label={
-                      loading
-                        ? "Checking wind conditions…"
-                        : initialFareCoverage.target > 0
-                          ? `Checking live fares — ${initialFareCoverage.done} of ${initialFareCoverage.target}`
-                          : "Preparing deals…"
-                    }
+                    label="Checking the wind…"
                   />
                 </div>
               </div>

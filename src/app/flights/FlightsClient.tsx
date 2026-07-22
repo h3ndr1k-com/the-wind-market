@@ -9,10 +9,7 @@ import { Footer } from "@/components/layout/footer";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { countryToFlag } from "@/lib/country-flag";
 import { getAirportByIata } from "@/lib/airports";
-
-const ALLOWED_BOOKING_DOMAINS = [
-  "https://www.skyscanner.net",
-];
+import { buildSkyscannerUrl, isAllowedBookingUrl } from "@/lib/affiliate-links";
 
 function formatDuration(min: number | undefined): string | null {
   if (!min || min <= 0) return null;
@@ -86,9 +83,16 @@ export function FlightsClient() {
   const departDayLabel = formatDate(depart);
   const returnDayLabel = formatDate(returnDate);
 
-  const isSafeBooking =
-    price?.deepLinkUrl &&
-    ALLOWED_BOOKING_DOMAINS.some((d) => price.deepLinkUrl.startsWith(d));
+  // Booking CTA URL. Prefer the partner deep link when it points at an allowed
+  // domain; otherwise fall back to a plain Skyscanner route search. Every
+  // priced route must offer a way out — a price with no booking link is a dead
+  // end (Travelpayouts/estimate-tier fares carry no Skyscanner deepLinkUrl).
+  const bookingUrl =
+    isAllowedBookingUrl(price?.deepLinkUrl)
+      ? price!.deepLinkUrl
+      : origin && destination && depart
+        ? buildSkyscannerUrl(origin, destination, depart, returnDate || null)
+        : null;
 
   return (
     <>
@@ -179,9 +183,9 @@ export function FlightsClient() {
                   ? `Our pricing partner returned an error (${error}). The route itself may still be flyable — try Skyscanner for live availability.`
                   : "This route might require multiple connections, fly seasonally, or have no scheduled service yet. Skyscanner aggregates from every airline — give it a shot."}
               </p>
-              {origin && destination && depart && (
+              {bookingUrl && (
                 <a
-                  href={`https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${depart.replace(/-/g, "").slice(2)}/${returnDate ? returnDate.replace(/-/g, "").slice(2) + "/" : ""}`}
+                  href={bookingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-5 py-2.5 text-sm font-bold uppercase tracking-widest shadow-lg hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-[0.98] transition-all"
@@ -348,14 +352,14 @@ export function FlightsClient() {
               </div>
 
               {/* Book CTA */}
-              {isSafeBooking && (
+              {bookingUrl && (
                 <a
-                  href={price.deepLinkUrl}
+                  href={bookingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block w-full text-center bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold px-8 py-4 rounded-xl hover:opacity-90 transition-all text-sm uppercase tracking-wider"
                 >
-                  Book on Skyscanner →
+                  Book your flight →
                 </a>
               )}
 
