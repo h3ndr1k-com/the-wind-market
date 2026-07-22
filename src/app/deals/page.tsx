@@ -53,7 +53,7 @@ function DealsShell() {
           <div className="w-full max-w-sm">
             <ProgressBar
               indeterminate
-              label="Preparing wind and live fares…"
+              label="Checking live fares…"
             />
           </div>
         </div>
