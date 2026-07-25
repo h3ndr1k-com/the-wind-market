@@ -509,10 +509,11 @@ export function useFlightPricesBatch(
         url.searchParams.set("adults", String(r.adults ?? 1));
         url.searchParams.set("currency", r.currency ?? resolvedCurrency);
         if (maxStops != null) url.searchParams.set("max_stops", String(maxStops));
-        // These per-route calls ARE the cold cascade — fast mode (single RT
-        // search, tight retry budget) keeps a 26-route burst inside Duffel's
-        // rate budget. retry=1 tells the server to bypass its 45s rate_limited
-        // negative-cache entry so the retry pass actually reaches Duffel.
+        // These per-route calls ARE the cold cascade — fast mode keeps the
+        // retry budget tight while still comparing sparse round trips with
+        // separate one-way tickets. retry=1 tells the server to bypass its
+        // 45s rate_limited negative-cache entry so the retry pass actually
+        // reaches Duffel.
         url.searchParams.set("fast", "1");
         if (isRetry) url.searchParams.set("retry", "1");
 
