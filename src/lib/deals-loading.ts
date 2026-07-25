@@ -6,24 +6,13 @@ export interface InitialDealsLoadState {
 }
 
 /**
- * Keep the first reveal behind one coherent gate: wind must be ready and every
- * card the user is about to see must have a settled fare outcome. A resolved
- * null still counts as complete because the card can render its final fallback
- * instead of a fare skeleton.
- *
- * Deliberately NOT gated on the whole batch settling. The pricing cohort is
- * ~40 routes (10 visible cards × a candidate-window multiplier), and waiting on
- * all of them meant one throttled route held the page behind a progress bar for
- * ~20s while the five visible cards had been priced for most of it — most
- * visibly on back-navigation. Blocking also bought nothing in exchange: the
- * price-aware re-sort is gated on `pricesSettled` independently, so the list
- * reorders when the batch settles whether or not the loader was up. The loader
- * never prevented the reorder, it just hid the working page in front of it.
+ * Wind data determines the dated trip options, so it is the only requirement
+ * for the first reveal. Fares continue to load on individual cards afterwards.
+ * A slow or unavailable flight provider must never hide otherwise useful
+ * travel dates behind a page-level progress bar.
  */
 export function shouldBlockInitialDeals(state: InitialDealsLoadState): boolean {
-  if (state.windLoading) return true;
-  if (!state.hasOrigin || state.targetCards === 0) return false;
-  return state.resolvedCards < state.targetCards;
+  return state.windLoading;
 }
 
 /** Determinate progress for the initial wind + first-card fare gate. */

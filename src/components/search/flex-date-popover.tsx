@@ -168,6 +168,10 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
                 mode="range"
                 selected={selectedRange}
                 onSelect={handleRangeSelect}
+                // Once a trip has both dates, the next day click begins a
+                // fresh range. This avoids making people clear the old
+                // departure before they can choose a new travel period.
+                resetOnSelect
                 disabled={[{ before: today }, { after: maxDate }]}
                 numberOfMonths={1}
                 style={RDP_THEME}

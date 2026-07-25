@@ -14,9 +14,13 @@ const ready = (overrides: Partial<InitialDealsLoadState> = {}): InitialDealsLoad
 });
 
 describe("initial deals loading gate", () => {
-  it("waits until all five initial cards have settled fare outcomes", () => {
-    expect(shouldBlockInitialDeals(ready({ resolvedCards: 4 }))).toBe(true);
-    expect(shouldBlockInitialDeals(ready())).toBe(false);
+  it("reveals dated cards as soon as wind data is ready, while fares continue loading", () => {
+    expect(shouldBlockInitialDeals(ready({ resolvedCards: 0 }))).toBe(false);
+    expect(shouldBlockInitialDeals(ready({ resolvedCards: 4 }))).toBe(false);
+  });
+
+  it("keeps the loader up only while trip wind data is resolving", () => {
+    expect(shouldBlockInitialDeals(ready({ windLoading: true }))).toBe(true);
   });
 
   it("reveals as soon as the visible cards are priced, without waiting for the rest of the cohort", () => {

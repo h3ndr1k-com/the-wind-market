@@ -1914,8 +1914,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
     resolvedDestinationIds,
   ]);
 
-  // Gate the initial reveal on wind plus five completed card-level fare
-  // outcomes. Later cards and Load More pages still fill progressively.
+  // Gate the initial reveal on wind data only. Dated destination cards are
+  // useful before a fare returns, and their own fare states fill progressively.
   //
   // TRIP-CONTEXT LATCH: once the gate first opens (loader becomes hideable),
   // stay open until the user changes fundamental trip context (airport,
@@ -2086,23 +2086,19 @@ function DealsClientInner({ spots }: DealsClientProps) {
         .flatMap((r, index) => {
           const destination = representativeAirport(r.destination);
           const livePriority = index;
-          const candidates = candidateWindowsByDestination.get(r.destination.id);
-          if (candidates && candidates.length > 0) {
-            const c = candidates[0];
-            return [{
-              origin,
-              destination,
-              depart: c.depart,
-              returnDate: c.returnDate,
-              livePriority,
-            }];
-          }
+          // The initial reveal gate and each destination card both resolve
+          // their dates through windowForDestination. Use that exact window
+          // for the first flex fare request too: the windiest pre-price
+          // option is not always candidates[0]. Pricing a different week
+          // left the displayed card without a matching result, permanently
+          // stalling the five-card loader at 81% (4 of 5 resolved).
+          const window = windowForDestination(r.destination.id);
           return [
             {
               origin,
               destination,
-              depart: effectiveDepart,
-              returnDate: effectiveReturn,
+              depart: window.depart,
+              returnDate: window.returnDate,
               livePriority,
             },
           ];
@@ -2134,9 +2130,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   }, [
     pricingDestinations,
     origin,
-    candidateWindowsByDestination,
-    effectiveDepart,
-    effectiveReturn,
+    windowForDestination,
     visibleCount,
     isFlexMode,
     isMonthFlex,
