@@ -510,10 +510,9 @@ export function useFlightPricesBatch(
         url.searchParams.set("currency", r.currency ?? resolvedCurrency);
         if (maxStops != null) url.searchParams.set("max_stops", String(maxStops));
         // These per-route calls ARE the cold cascade — fast mode keeps the
-        // retry budget tight while still comparing sparse round trips with
-        // separate one-way tickets. retry=1 tells the server to bypass its
-        // 45s rate_limited negative-cache entry so the retry pass actually
-        // reaches Duffel.
+        // retry budget tight and only split-checks an obvious sparse-quote
+        // outlier. retry=1 tells the server to bypass its 45s rate_limited
+        // negative-cache entry so the retry pass actually reaches Duffel.
         url.searchParams.set("fast", "1");
         if (isRetry) url.searchParams.set("retry", "1");
 

@@ -454,8 +454,8 @@ export function DestinationCard({
                       {formatCurrencyAmount(priceAmount, priceCurrency)}
                     </span>
                   ) : fallbackEstimateUsd != null ? (
-                    <span className="text-lg font-headline font-bold tabular-nums">
-                      {formatCurrencyAmount(fallbackEstimateUsd, "USD")}
+                    <span className="text-lg font-headline font-bold tabular-nums text-on-surface-variant">
+                      Est. {formatCurrencyAmount(fallbackEstimateUsd, "USD")}
                     </span>
                   ) : loading ? (
                     <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
@@ -486,8 +486,8 @@ export function DestinationCard({
                         {formatCurrencyAmount(priceAmount, priceCurrency)}
                       </span>
                     ) : fallbackEstimateUsd != null ? (
-                      <span className="text-xl font-headline font-bold">
-                        {formatCurrencyAmount(fallbackEstimateUsd, "USD")}
+                      <span className="text-xl font-headline font-bold text-on-surface-variant">
+                        Est. {formatCurrencyAmount(fallbackEstimateUsd, "USD")}
                       </span>
                     ) : loading ? (
                       <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
