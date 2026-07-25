@@ -96,16 +96,38 @@ function hasUsableData(map: Map<string, HourlyWind[]>): boolean {
   return false;
 }
 
+// Memory-only cache read, safe to call during render. Unlike getCached it never
+// touches localStorage, so it returns null on the server and on a cold client —
+// the two cases that must match for hydration. A hit only ever happens on a
+// client-side remount within the tab, which the server never rendered.
+export function getCachedFromMemory(key: string): Map<string, HourlyWind[]> | null {
+  const memEntry = spaCache.get(key);
+  if (!memEntry) return null;
+  if (Date.now() - memEntry.fetchedAt > SPA_CACHE_TTL_MS || !hasUsableData(memEntry.data)) {
+    spaCache.delete(key);
+    return null;
+  }
+  return memEntry.data;
+}
+
+/**
+ * Mount/key-change seed: what `forecasts` and `loading` should be before any
+ * effect runs, given a memory-cache hit. A warm hit must report loading=false
+ * in the SAME render, not one commit later — /deals' loader gate reads
+ * `loading` and a single true frame arms a 400ms min-duration spinner over
+ * data that is already in hand.
+ */
+export function windSeedState(
+  idCount: number,
+  cached: Map<string, HourlyWind[]> | null,
+): { forecasts: Map<string, HourlyWind[]> | null; loading: boolean } {
+  return { forecasts: cached, loading: idCount > 0 && cached === null };
+}
+
 function getCached(key: string): Map<string, HourlyWind[]> | null {
   // Memory hit
-  const memEntry = spaCache.get(key);
-  if (memEntry) {
-    if (Date.now() - memEntry.fetchedAt > SPA_CACHE_TTL_MS || !hasUsableData(memEntry.data)) {
-      spaCache.delete(key);
-    } else {
-      return memEntry.data;
-    }
-  }
+  const fromMemory = getCachedFromMemory(key);
+  if (fromMemory) return fromMemory;
   // localStorage hit (post-reload). Rehydrate into memory so subsequent calls
   // skip the JSON.parse cost.
   const ls = readLS();
@@ -171,13 +193,35 @@ async function fetchWindChunks(
 export function useWindData(spotIds: string[]) {
   const idsKey = spotIds.join(",");
 
-  // Initial state intentionally `null` on both SSR and client first paint —
-  // localStorage access is deferred to useEffect to avoid a hydration mismatch
-  // (server can't see LS; client can). Cache hits land synchronously inside the
-  // first useEffect tick, so users still see data before any network round-trip.
-  const [forecasts, setForecasts] = useState<Map<string, HourlyWind[]> | null>(null);
-  const [loading, setLoading] = useState(spotIds.length > 0);
+  // Seed from the in-memory SPA cache during render (never localStorage — that
+  // read stays in the effect to avoid a hydration mismatch, since the server
+  // can't see LS). The memory Map is empty on the server and on a cold client,
+  // so first paint is unchanged; it's only populated on a client-side remount
+  // within the tab, which is exactly the back-navigation case. Without this
+  // seed, a warm remount still rendered `loading: true` for one commit before
+  // the effect corrected it — enough to trip /deals' loader gate and hold the
+  // page behind a 400ms min-duration spinner with all the data already in hand.
+  const [forecasts, setForecasts] = useState<Map<string, HourlyWind[]> | null>(
+    () => windSeedState(spotIds.length, getCachedFromMemory(idsKey)).forecasts,
+  );
+  const [loading, setLoading] = useState(
+    () => windSeedState(spotIds.length, getCachedFromMemory(idsKey)).loading,
+  );
   const [error, setError] = useState<string | null>(null);
+
+  // Same seed, for an idsKey that changes mid-session (sport toggle, month
+  // change, Load More) rather than on mount — the lazy initializers above only
+  // run once. Adjusting state during render is React's supported alternative to
+  // a set-state effect here: it re-renders before paint, so a warm switch never
+  // commits a `loading: true` frame. Cold keys fall through to the effect.
+  const [seededKey, setSeededKey] = useState(idsKey);
+  if (seededKey !== idsKey) {
+    const seed = windSeedState(spotIds.length, getCachedFromMemory(idsKey));
+    setSeededKey(idsKey);
+    setForecasts(seed.forecasts);
+    setLoading(seed.loading);
+    setError(null);
+  }
 
   useEffect(() => {
     if (spotIds.length === 0) {
