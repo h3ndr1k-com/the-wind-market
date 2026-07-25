@@ -5,11 +5,11 @@ const MONTHS = [
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-// Daylight kiting window (hours) used as the denominator for the per-month
-// "% kiteable" readout. kiteableHoursByMonth is avg kiteable hours/day; a
-// 24h denominator would understate (nobody kites overnight), so we express
-// it as a share of a rideable day. Tune if the climatology source changes.
-const KITING_DAY_HOURS = 12;
+// Denominator for the per-month "% kiteable" readout. Must match the
+// upstream refresh_climatology_from_ts.py sampling window (9am-6pm local,
+// 10 hourly buckets) — using a bigger number here silently clamps every
+// month to 100% for windy spots instead of showing the real spread.
+const KITING_DAY_HOURS = 10;
 
 interface WindProfileChartProps {
   kiteableHoursByMonth: number[];

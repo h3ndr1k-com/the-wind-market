@@ -2670,7 +2670,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 <div className="w-full max-w-sm">
                   <ProgressBar
                     value={initialLoadValue}
-                    label="Checking the wind…"
+                    label="Checking your deals…"
                   />
                 </div>
               </div>
