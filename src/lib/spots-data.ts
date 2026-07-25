@@ -2177,7 +2177,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     name: "St-Francois",
     country: "Guadeloupe",
     lat: 16.25,
-    lon: 61.26,
+    lon: -61.26,
     conditions: ["chop", "flat"],
     skillLevels: ["beginner", "intermediate", "advanced"],
     bestMonths: [6, 7, 8, 9],

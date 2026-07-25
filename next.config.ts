@@ -33,6 +33,13 @@ function iconAutofixPlugin() {
 
 const nextConfig: NextConfig = {
   pageExtensions: ["ts", "tsx", "mdx"],
+  experimental: {
+    // Default staleTimes.dynamic is 0 — every back/forward nav to a dynamic
+    // route (e.g. /deals, which is searchParams-driven) remounts the page
+    // and re-runs its full fetch chain from scratch. 30s lets the client
+    // router cache reuse the page when a user taps into a spot and back.
+    staleTimes: { dynamic: 30 },
+  },
   async redirects() {
     // Beta password gate replaced by magic-link auth in v3.0 — send saved
     // bookmarks to the login page.
