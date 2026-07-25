@@ -367,10 +367,9 @@ async function duffelSearch(
 const MIN_RT_OFFERS_FOR_TRUST = 8;
 
 // Lookup tuning for the cold-cascade path (/deals per-route fallback).
-// fast: single RT search only (no split-fallback pair), tighter retry budget
-//   inside duffelSearch. Trade-off: a fast result on a thin route may miss the
-//   cheaper one-way-split total — the warm cron / a later normal lookup
-//   overwrites the cache row with the split-checked price.
+// fast: tighter retry budget inside duffelSearch. It does not change price
+// selection: even the progressive /deals path must compare a sparse
+// round-trip result with separate one-way tickets before presenting a fare.
 // bypassRateLimitedCache: treat an L1 `rate_limited` negative entry (45s TTL)
 //   as a miss. The client's single 4s retry pass sets this — without it, the
 //   retry would just read back the negative entry cached by its own first
@@ -557,10 +556,13 @@ export async function fetchCheapestPrice(
       // thin, search each leg independently and take the cheaper of {round-trip
       // total, cheapest-out + cheapest-in}. Gated on rtCount so only the routes
       // that need it pay the two extra Duffel calls. Best-effort: a leg failing
-      // (429, 503) just leaves the round-trip result intact. Skipped entirely
-      // in fast mode — the cold cascade needs "a price" over "the split-optimal
-      // price", and the extra pair per route is what blew the Duffel budget.
-      if (returnDate && !opts.fast && rtCount < MIN_RT_OFFERS_FOR_TRUST) {
+      // (429, 503) just leaves the round-trip result intact. This comparison
+      // is required in fast mode too: a sparse, carrier-locked round trip can
+      // be thousands more expensive than the cheapest two one-way tickets.
+      // The progressive UI already reveals dated cards before fare lookup
+      // completes, so correctness takes priority over returning a fast but
+      // materially misleading quote.
+      if (returnDate && rtCount < MIN_RT_OFFERS_FOR_TRUST) {
         try {
           const [outOffersRaw, inOffersRaw] = await Promise.all([
             duffelSearch([{ origin, destination, departure_date: depart, max_connections: cap }], adults, currency),
