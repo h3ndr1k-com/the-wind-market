@@ -6,6 +6,7 @@ import { FlightPrice } from "@/types";
 import { convertAmount, decimalPlacesFor } from "@/lib/fx-rates";
 import { logFlightPrice } from "@/lib/flight-price-history";
 import { cacheTtlMs } from "@/lib/flight-cache";
+import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { l1RouteKey } from "@/lib/route-key";
 
 // --- Config ---
@@ -365,11 +366,34 @@ async function duffelSearch(
 // one-way inventory). Below this threshold we re-price as two independent
 // one-ways and take whichever total is cheaper.
 const MIN_RT_OFFERS_FOR_TRUST = 8;
+const FAST_SPLIT_RECHECK_MULTIPLIER = 2.5;
+
+export function shouldCompareSplitFare({
+  returnDate,
+  rtCount,
+  roundTripAmount,
+  baselineAmount,
+  fast,
+}: {
+  returnDate: string | undefined;
+  rtCount: number;
+  roundTripAmount: number | null;
+  baselineAmount: number | null;
+  fast: boolean;
+}): boolean {
+  if (!returnDate || rtCount >= MIN_RT_OFFERS_FOR_TRUST) return false;
+  if (!fast || roundTripAmount == null) return true;
+  return (
+    baselineAmount != null &&
+    roundTripAmount >= baselineAmount * FAST_SPLIT_RECHECK_MULTIPLIER
+  );
+}
 
 // Lookup tuning for the cold-cascade path (/deals per-route fallback).
-// fast: tighter retry budget inside duffelSearch. It does not change price
-// selection: even the progressive /deals path must compare a sparse
-// round-trip result with separate one-way tickets before presenting a fare.
+// fast: tighter retry budget and one round-trip lookup by default. Sparse
+// results are split-checked when no round trip exists or its fare is ≥2.5× the
+// route baseline, catching carrier-locked outliers without tripling every
+// cold lookup.
 // bypassRateLimitedCache: treat an L1 `rate_limited` negative entry (45s TTL)
 //   as a miss. The client's single 4s retry pass sets this — without it, the
 //   retry would just read back the negative entry cached by its own first
@@ -556,13 +580,18 @@ export async function fetchCheapestPrice(
       // thin, search each leg independently and take the cheaper of {round-trip
       // total, cheapest-out + cheapest-in}. Gated on rtCount so only the routes
       // that need it pay the two extra Duffel calls. Best-effort: a leg failing
-      // (429, 503) just leaves the round-trip result intact. This comparison
-      // is required in fast mode too: a sparse, carrier-locked round trip can
-      // be thousands more expensive than the cheapest two one-way tickets.
-      // The progressive UI already reveals dated cards before fare lookup
-      // completes, so correctness takes priority over returning a fast but
-      // materially misleading quote.
-      if (returnDate && rtCount < MIN_RT_OFFERS_FOR_TRUST) {
+      // (429, 503) just leaves the round-trip result intact. Standard lookups
+      // always compare sparse round trips; the progressive fast path does so
+      // only when the quote is an obvious outlier versus the route baseline.
+      const roundTripAmount = chosen ? parseFloat(chosen.total_amount) : null;
+      const baselineAmount = estimateRouteFareUsd(origin, destination);
+      if (shouldCompareSplitFare({
+        returnDate,
+        rtCount,
+        roundTripAmount,
+        baselineAmount,
+        fast: !!opts.fast,
+      })) {
         try {
           const [outOffersRaw, inOffersRaw] = await Promise.all([
             duffelSearch([{ origin, destination, departure_date: depart, max_connections: cap }], adults, currency),

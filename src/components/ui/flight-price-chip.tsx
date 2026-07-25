@@ -58,11 +58,9 @@ export function FlightPriceChip({
       unavailableDeepLink &&
       ALLOWED_DOMAINS.some((d) => unavailableDeepLink.startsWith(d));
 
-    // Modeled fallback fare, rendered exactly like a real price (product
-    // decision 2026-07-20: no "est." marker — a close number beats a labeled
-    // guess). Linked to Skyscanner when possible.
+    // Modeled fallback fare. It is a planning signal, not a live quote.
     if (estimateUsd != null) {
-      const label = `from approx. $${Math.round(estimateUsd)}`;
+      const label = `estimated from $${Math.round(estimateUsd)}`;
       if (isSafeUrl && !noLink) {
         return (
           <a

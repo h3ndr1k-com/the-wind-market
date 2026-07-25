@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildSkyscannerUrl,
   noResultsCacheTtlMs,
+  shouldCompareSplitFare,
   sliceStops,
   sliceEndpoints,
 } from "./flight-api";
@@ -106,5 +107,31 @@ describe("noResultsCacheTtlMs", () => {
 
   it("retains the provider-saving TTL for far-future empty inventory", () => {
     expect(noResultsCacheTtlMs("2026-09-20", now)).toBe(24 * 60 * 60 * 1000);
+  });
+});
+
+describe("shouldCompareSplitFare", () => {
+  it("keeps the fast path to one request for ordinary sparse quotes", () => {
+    expect(
+      shouldCompareSplitFare({
+        returnDate: "2026-09-08",
+        rtCount: 3,
+        roundTripAmount: 1400,
+        baselineAmount: 1000,
+        fast: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("checks a high sparse round-trip quote against separate one-way fares", () => {
+    expect(
+      shouldCompareSplitFare({
+        returnDate: "2026-09-08",
+        rtCount: 3,
+        roundTripAmount: 5000,
+        baselineAmount: 1300,
+        fast: true,
+      }),
+    ).toBe(true);
   });
 });

@@ -33,8 +33,8 @@ const FlightQuerySchema = z.object({
   // User's Max Stops preference: 0=nonstop, 1, 2, or absent=any (server caps
   // any/null at ≤1 stop as the anti-junk default — see fetchCheapestPrice).
   max_stops: z.coerce.number().int().min(0).max(2).optional(),
-  // fast=1: cold-cascade lookup with a tight retry budget. It still compares
-  // a sparse round trip against two one-way tickets before returning a fare.
+  // fast=1: cold-cascade lookup with a tight retry budget. It split-checks a
+  // missing or implausibly high sparse round-trip quote before returning it.
   // Set by useFlightPricesBatch's per-route fallback.
   fast: z.enum(["0", "1"]).optional(),
   // retry=1: the client's single post-settle retry pass. Bypasses the L1
