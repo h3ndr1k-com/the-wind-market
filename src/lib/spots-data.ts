@@ -20,7 +20,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "lsp",
     closestCity: "Adicora (Paraguan\u00e1)",
     continent: "Americas",
-    kiteableHoursByMonth: [14.95, 15.6, 15.78, 15.92, 16.98, 17.08, 16.76, 15.48, 13.32, 11.65, 11.31, 14.43],
+    kiteableHoursByMonth: [5.61, 6.53, 6.57, 7.08, 8.11, 8.26, 8.22, 6.43, 4.36, 2.45, 2.37, 4.77],
   },
   {
     id: "ambergris-caye",
@@ -59,7 +59,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "anu",
     closestCity: "Saint John's",
     continent: "Americas",
-    kiteableHoursByMonth: [11.86, 12.42, 12.3, 11.37, 12.01, 12.78, 13.29, 11.79, 9.64, 9.76, 10.53, 12.0],
+    kiteableHoursByMonth: [1.87, 2.59, 2.33, 0.95, 1.03, 1.94, 2.31, 1.25, 0.61, 0.54, 0.84, 2.12],
   },
   {
     id: "atlantis",
@@ -98,7 +98,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "lir",
     closestCity: "La Cruz / Liberia",
     continent: "Americas",
-    kiteableHoursByMonth: [15.31, 16.97, 13.51, 11.8, 7.61, 6.69, 9.83, 8.13, 6.37, 6.36, 7.71, 13.27],
+    kiteableHoursByMonth: [5.06, 6.25, 5.1, 1.92, 0.46, 0.26, 0.58, 0.18, 0.01, 0.09, 0.59, 2.8],
   },
   {
     id: "bahia-inglesa",
@@ -148,7 +148,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "gcm",
     closestCity: "George Town (Cayman)",
     continent: "Americas",
-    kiteableHoursByMonth: [11.88, 12.18, 10.97, 10.59, 8.79, 10.65, 11.73, 9.64, 9.31, 10.38, 12.0, 13.54],
+    kiteableHoursByMonth: [2.79, 2.09, 1.74, 1.18, 0.54, 0.8, 0.41, 0.46, 0.35, 1.3, 2.19, 3.04],
   },
   {
     id: "barra-da-tijuca-rio-de-janeiro",
@@ -221,7 +221,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "aua",
     closestCity: "San Nicolas",
     continent: "Americas",
-    kiteableHoursByMonth: [14.89, 14.82, 15.63, 15.01, 16.18, 16.03, 16.75, 14.34, 12.97, 11.02, 11.13, 13.91],
+    kiteableHoursByMonth: [5.52, 6.61, 6.51, 6.99, 8.05, 8.01, 7.97, 6.21, 4.26, 2.65, 2.57, 5.37],
   },
   {
     id: "british-virgin-islands",
@@ -237,7 +237,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "eis",
     closestCity: "Road Town (Tortola)",
     continent: "Americas",
-    kiteableHoursByMonth: [13.75, 13.92, 13.54, 13.26, 12.42, 13.69, 15.42, 13.66, 12.06, 10.94, 12.86, 13.11],
+    kiteableHoursByMonth: [3.83, 4.88, 3.77, 3.06, 2.66, 3.77, 4.97, 3.45, 1.82, 1.76, 2.32, 4.46],
   },
   {
     id: "bucerias",
@@ -269,7 +269,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "gig_1",
     closestCity: "B\u00fazios",
     continent: "Americas",
-    kiteableHoursByMonth: [9.17, 8.05, 9.36, 7.85, 8.49, 8.01, 8.62, 9.82, 11.84, 9.98, 10.05, 9.43],
+    kiteableHoursByMonth: [1.26, 0.61, 0.34, 0.19, 0.28, 0.2, 0.47, 1.04, 2.38, 1.43, 1.18, 0.83],
   },
   {
     id: "cabarete",
@@ -317,7 +317,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "cun",
     closestCity: "Canc\u00fan",
     continent: "Americas",
-    kiteableHoursByMonth: [9.07, 9.38, 10.68, 10.36, 9.59, 8.46, 7.59, 6.33, 6.28, 7.94, 7.76, 8.7],
+    kiteableHoursByMonth: [0.32, 0.4, 0.66, 0.71, 0.29, 0.17, 0.02, 0.04, 0.03, 0.17, 0.27, 0.22],
   },
   {
     id: "cap-chevalier",
@@ -333,7 +333,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "fdf",
     closestCity: "Le Vauclin",
     continent: "Americas",
-    kiteableHoursByMonth: [11.26, 11.1, 11.0, 10.73, 10.84, 11.5, 11.55, 9.52, 7.56, 8.5, 9.72, 9.39],
+    kiteableHoursByMonth: [1.52, 2.01, 1.56, 0.46, 0.94, 1.67, 1.53, 0.54, 0.47, 0.3, 0.47, 1.65],
   },
   {
     id: "cape-cod",
@@ -349,7 +349,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "bos",
     closestCity: "Hyannis",
     continent: "Americas",
-    kiteableHoursByMonth: [16.1, 16.01, 15.25, 12.91, 12.38, 10.77, 10.43, 10.12, 11.6, 12.42, 15.52, 15.93],
+    kiteableHoursByMonth: [5.49, 5.34, 5.05, 4.06, 2.97, 2.57, 1.9, 1.62, 3.0, 4.03, 5.17, 5.18],
   },
   {
     id: "cape-hatteras",
@@ -365,7 +365,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "orf_0",
     closestCity: "Buxton / Avon / Salvo",
     continent: "Americas",
-    kiteableHoursByMonth: [15.88, 15.91, 16.05, 14.79, 14.04, 11.83, 12.91, 11.82, 13.74, 13.98, 15.43, 15.68],
+    kiteableHoursByMonth: [5.42, 5.74, 5.61, 4.71, 3.65, 2.82, 3.44, 2.3, 3.45, 4.06, 4.55, 5.15],
   },
   {
     id: "carilo",
@@ -447,7 +447,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "snu",
     closestCity: "Caibari\u00e9n",
     continent: "Americas",
-    kiteableHoursByMonth: [11.58, 13.16, 12.41, 12.44, 9.42, 9.38, 12.24, 10.59, 9.39, 11.18, 13.49, 13.44],
+    kiteableHoursByMonth: [3.33, 4.05, 3.89, 2.7, 2.07, 1.26, 2.23, 1.94, 1.04, 2.68, 3.58, 3.96],
   },
   {
     id: "chaguaramas-trinidad",
@@ -479,7 +479,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "ord",
     closestCity: "Chicago",
     continent: "Americas",
-    kiteableHoursByMonth: [10.27, 10.81, 11.26, 11.81, 10.12, 10.01, 8.03, 8.63, 8.79, 10.52, 10.13, 8.97],
+    kiteableHoursByMonth: [1.37, 1.63, 1.83, 2.02, 1.28, 0.88, 0.38, 0.49, 0.74, 1.66, 1.65, 1.36],
   },
   {
     id: "clover-point-bc",
@@ -563,7 +563,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "axa",
     closestCity: "The Valley (Anguilla)",
     continent: "Americas",
-    kiteableHoursByMonth: [14.31, 14.26, 14.01, 13.3, 12.88, 14.19, 15.8, 13.63, 11.86, 11.58, 13.17, 13.15],
+    kiteableHoursByMonth: [4.23, 5.13, 4.23, 3.51, 3.31, 4.52, 5.82, 3.74, 2.05, 1.99, 2.74, 4.79],
   },
   {
     id: "cozumel",
@@ -595,7 +595,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "for",
     closestCity: "Fortaleza",
     continent: "Americas",
-    kiteableHoursByMonth: [10.16, 9.61, 7.55, 7.23, 9.39, 10.25, 11.68, 12.85, 14.03, 13.75, 12.47, 11.87],
+    kiteableHoursByMonth: [0.01, 0.05, 0.0, 0.01, 0.02, 0.07, 0.38, 1.26, 2.4, 1.95, 0.86, 0.4],
   },
   {
     id: "curacao",
@@ -611,7 +611,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "cur",
     closestCity: "Willemstad",
     continent: "Americas",
-    kiteableHoursByMonth: [13.61, 13.66, 14.57, 14.22, 15.81, 15.37, 15.02, 12.97, 11.71, 10.09, 9.85, 11.69],
+    kiteableHoursByMonth: [4.45, 5.44, 5.47, 6.25, 7.78, 7.52, 6.73, 4.82, 3.03, 1.95, 1.7, 3.79],
   },
   {
     id: "dominica",
@@ -627,7 +627,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "dom",
     closestCity: "Roseau",
     continent: "Americas",
-    kiteableHoursByMonth: [11.14, 10.66, 10.82, 10.39, 10.68, 11.54, 11.84, 9.74, 7.32, 8.41, 9.86, 9.46],
+    kiteableHoursByMonth: [1.49, 1.88, 1.65, 0.75, 1.12, 1.9, 1.83, 0.79, 0.49, 0.4, 0.8, 1.67],
   },
   {
     id: "el-cuyo-yucatan",
@@ -661,7 +661,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "tyl",
     closestCity: "M\u00e1ncora",
     continent: "Americas",
-    kiteableHoursByMonth: [9.91, 8.51, 7.92, 8.5, 10.44, 10.9, 11.15, 11.58, 11.68, 11.47, 11.21, 11.29],
+    kiteableHoursByMonth: [0.59, 0.26, 0.08, 0.32, 0.79, 1.27, 1.15, 1.73, 1.35, 1.34, 1.3, 1.26],
   },
   {
     id: "el-yaque",
@@ -677,7 +677,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "pmv",
     closestCity: "El Yaque (Margarita)",
     continent: "Americas",
-    kiteableHoursByMonth: [12.42, 12.77, 13.59, 13.3, 13.36, 11.52, 10.8, 8.81, 8.5, 9.28, 10.41, 10.74],
+    kiteableHoursByMonth: [2.44, 3.84, 4.25, 4.21, 3.72, 2.08, 0.91, 0.44, 0.19, 0.65, 0.76, 1.79],
   },
   {
     id: "eleuthera",
@@ -752,7 +752,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "ggt",
     closestCity: "George Town (Exuma)",
     continent: "Americas",
-    kiteableHoursByMonth: [11.76, 13.29, 12.9, 12.34, 9.3, 9.41, 12.12, 11.04, 9.67, 10.89, 12.82, 13.22],
+    kiteableHoursByMonth: [3.31, 3.88, 3.15, 2.48, 2.28, 1.07, 1.85, 1.73, 1.12, 2.8, 3.47, 4.07],
   },
   {
     id: "falmounth",
@@ -784,7 +784,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "aua",
     closestCity: "Palm Beach / Oranjestad",
     continent: "Americas",
-    kiteableHoursByMonth: [15.57, 15.49, 16.46, 15.94, 17.24, 16.92, 17.42, 14.78, 13.3, 11.25, 11.37, 14.24],
+    kiteableHoursByMonth: [6.52, 7.45, 7.35, 7.81, 8.68, 8.88, 8.71, 7.29, 5.04, 3.08, 3.08, 6.39],
   },
   {
     id: "fort-lauderdale-fl",
@@ -834,7 +834,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "pls",
     closestCity: "Providenciales",
     continent: "Americas",
-    kiteableHoursByMonth: [13.38, 14.2, 13.57, 13.37, 11.09, 11.77, 14.81, 13.44, 11.21, 10.41, 12.85, 14.15],
+    kiteableHoursByMonth: [4.05, 5.18, 4.31, 3.31, 3.28, 3.67, 5.04, 3.65, 1.49, 2.31, 3.47, 4.49],
   },
   {
     id: "grand-cayman",
@@ -868,7 +868,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "gnd",
     closestCity: "St. George's",
     continent: "Americas",
-    kiteableHoursByMonth: [10.52, 10.86, 10.92, 10.64, 11.11, 10.78, 9.98, 7.88, 7.19, 7.86, 9.33, 9.04],
+    kiteableHoursByMonth: [0.96, 1.2, 1.11, 0.74, 1.02, 1.05, 0.72, 0.24, 0.09, 0.28, 0.41, 1.51],
   },
   {
     id: "halifax",
@@ -932,7 +932,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "ygr",
     closestCity: "Cap-aux-Meules (\u00celes-de-la-Madeleine)",
     continent: "Americas",
-    kiteableHoursByMonth: [18.74, 18.92, 16.06, 15.37, 13.38, 12.89, 12.04, 13.02, 14.05, 15.21, 19.57, 19.31],
+    kiteableHoursByMonth: [6.91, 6.52, 5.98, 5.29, 4.17, 3.63, 2.95, 3.48, 4.99, 5.46, 6.93, 6.98],
   },
   {
     id: "isla-blanca-cancun",
@@ -966,7 +966,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mga",
     closestCity: "Moyogalpa / Altagracia",
     continent: "Americas",
-    kiteableHoursByMonth: [12.2, 12.72, 10.14, 9.03, 6.83, 7.2, 10.31, 8.27, 7.19, 6.64, 7.77, 11.66],
+    kiteableHoursByMonth: [3.29, 3.3, 1.85, 0.93, 0.63, 0.86, 1.67, 0.69, 0.39, 0.2, 0.64, 2.33],
   },
   {
     id: "islamorada-fl",
@@ -982,7 +982,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mia",
     closestCity: "Islamorada (Florida Keys)",
     continent: "Americas",
-    kiteableHoursByMonth: [11.48, 11.12, 11.88, 11.55, 8.37, 8.4, 8.49, 9.16, 8.24, 11.54, 12.27, 13.08],
+    kiteableHoursByMonth: [2.66, 2.08, 2.23, 1.88, 1.24, 0.56, 0.21, 0.67, 1.02, 2.58, 2.49, 2.45],
   },
   {
     id: "island-view-beach-bc",
@@ -1016,7 +1016,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "jjd",
     closestCity: "Jericoacoara (Jeri)",
     continent: "Americas",
-    kiteableHoursByMonth: [10.03, 9.27, 7.28, 6.7, 8.37, 9.35, 11.15, 12.54, 14.51, 15.05, 13.56, 12.54],
+    kiteableHoursByMonth: [0.17, 0.16, 0.0, 0.0, 0.0, 0.01, 0.21, 1.32, 3.47, 3.94, 2.86, 1.6],
   },
   {
     id: "northwest-jobos",
@@ -1216,7 +1216,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "pdp",
     closestCity: "Jos\u00e9 Ignacio / Punta del Este",
     continent: "Americas",
-    kiteableHoursByMonth: [10.11, 9.76, 9.23, 8.85, 9.19, 8.54, 9.34, 10.34, 9.83, 10.6, 11.18, 10.57],
+    kiteableHoursByMonth: [1.3, 1.2, 1.21, 1.48, 1.25, 1.54, 1.25, 1.54, 1.52, 1.95, 1.65, 1.75],
   },
   {
     id: "lake-of-two-mountains-qc",
@@ -1257,7 +1257,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "oes",
     closestCity: "Las Grutas / San Antonio Oeste",
     continent: "Americas",
-    kiteableHoursByMonth: [10.66, 10.68, 10.74, 10.52, 9.66, 10.37, 10.23, 9.93, 10.5, 10.18, 11.17, 10.71],
+    kiteableHoursByMonth: [2.08, 1.94, 1.75, 1.61, 1.23, 1.97, 1.83, 2.08, 2.04, 2.08, 2.13, 2.26],
   },
   {
     id: "long-beach-bc",
@@ -1323,7 +1323,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "pmv",
     closestCity: "Porlamar / El Yaque",
     continent: "Americas",
-    kiteableHoursByMonth: [10.77, 11.23, 12.1, 11.76, 11.93, 9.89, 9.26, 7.13, 6.79, 7.49, 8.84, 9.19],
+    kiteableHoursByMonth: [1.61, 2.43, 2.55, 2.26, 2.12, 1.38, 0.65, 0.36, 0.17, 0.46, 0.54, 1.56],
   },
   {
     id: "matanzas",
@@ -1339,7 +1339,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "scl",
     closestCity: "Matanzas (Navidad)",
     continent: "Americas",
-    kiteableHoursByMonth: [10.27, 9.46, 9.13, 8.04, 5.61, 6.72, 6.1, 7.12, 7.85, 8.98, 10.47, 10.66],
+    kiteableHoursByMonth: [1.74, 1.15, 1.1, 0.33, 0.08, 0.5, 0.24, 0.36, 0.23, 1.19, 2.41, 2.38],
   },
   {
     id: "maui",
@@ -1355,7 +1355,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "ogg",
     closestCity: "Pa'ia / Kahului",
     continent: "Americas",
-    kiteableHoursByMonth: [7.3, 12.08, 11.13, 13.51, 12.73, 15.62, 17.28, 15.45, 14.02, 10.94, 12.51, 10.27],
+    kiteableHoursByMonth: [1.9, 2.59, 2.74, 3.64, 3.65, 4.79, 6.54, 5.04, 3.95, 2.58, 3.56, 2.98],
   },
   {
     id: "mead-s-bay",
@@ -1371,7 +1371,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "axa",
     closestCity: "The Valley",
     continent: "Americas",
-    kiteableHoursByMonth: [14.31, 14.26, 14.01, 13.3, 12.88, 14.19, 15.8, 13.63, 11.86, 11.58, 13.17, 13.15],
+    kiteableHoursByMonth: [4.23, 5.13, 4.23, 3.51, 3.31, 4.52, 5.82, 3.74, 2.05, 1.99, 2.74, 4.79],
   },
   {
     id: "miami",
@@ -1421,7 +1421,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "nas",
     closestCity: "Nassau (New Providence)",
     continent: "Americas",
-    kiteableHoursByMonth: [10.59, 10.86, 11.43, 11.14, 8.4, 8.29, 9.64, 9.67, 8.58, 11.06, 11.18, 11.61],
+    kiteableHoursByMonth: [2.38, 2.17, 1.95, 1.39, 1.04, 0.33, 0.26, 0.62, 0.78, 2.02, 2.24, 2.16],
   },
   {
     id: "nimpkish-lake-bc",
@@ -1498,7 +1498,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "skb",
     closestCity: "Basseterre (St. Kitts)",
     continent: "Americas",
-    kiteableHoursByMonth: [10.78, 10.76, 10.8, 10.07, 9.9, 11.09, 12.51, 10.49, 8.72, 8.68, 9.59, 10.05],
+    kiteableHoursByMonth: [1.44, 1.88, 1.69, 0.61, 0.63, 1.29, 1.79, 1.03, 0.58, 0.3, 0.6, 1.75],
   },
   {
     id: "san-francisco-ocean-beach",
@@ -1514,7 +1514,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "sfo",
     closestCity: "San Francisco (Sunset)",
     continent: "Americas",
-    kiteableHoursByMonth: [8.33, 9.25, 10.57, 12.1, 12.82, 13.54, 12.78, 12.12, 10.47, 8.72, 7.69, 7.45],
+    kiteableHoursByMonth: [0.88, 1.67, 1.31, 2.3, 2.78, 3.27, 2.55, 1.93, 1.36, 0.59, 0.57, 0.67],
   },
   {
     id: "orient-bay",
@@ -1530,7 +1530,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "sxm",
     closestCity: "Orient Bay (Saint Martin)",
     continent: "Americas",
-    kiteableHoursByMonth: [14.25, 14.2, 14.01, 13.23, 12.78, 14.12, 15.76, 13.57, 11.82, 11.59, 13.16, 13.16],
+    kiteableHoursByMonth: [4.24, 5.11, 4.25, 3.45, 3.25, 4.53, 5.72, 3.65, 2.02, 1.95, 2.78, 4.75],
   },
   {
     id: "pacasmayo",
@@ -1546,7 +1546,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "tru",
     closestCity: "Pacasmayo",
     continent: "Americas",
-    kiteableHoursByMonth: [10.62, 9.83, 9.3, 11.35, 13.08, 12.71, 12.41, 12.68, 12.92, 13.23, 12.27, 11.44],
+    kiteableHoursByMonth: [0.49, 0.18, 0.18, 1.24, 1.41, 1.33, 1.15, 1.44, 1.89, 1.75, 1.08, 0.58],
   },
   {
     id: "paracuru",
@@ -1562,7 +1562,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "for",
     closestCity: "Paracuru",
     continent: "Americas",
-    kiteableHoursByMonth: [10.0, 9.45, 7.41, 7.05, 9.19, 10.15, 11.49, 12.83, 14.21, 13.9, 12.64, 12.21],
+    kiteableHoursByMonth: [0.02, 0.07, 0.0, 0.02, 0.02, 0.03, 0.35, 1.63, 3.18, 2.56, 1.36, 0.66],
   },
   {
     id: "parc-national-oka",
@@ -1596,7 +1596,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "pty_0",
     closestCity: "Pedas\u00ed",
     continent: "Americas",
-    kiteableHoursByMonth: [11.07, 13.24, 10.6, 8.5, 5.71, 5.88, 5.22, 5.0, 5.38, 5.69, 6.61, 8.59],
+    kiteableHoursByMonth: [1.95, 3.29, 1.75, 0.56, 0.05, 0.01, 0.01, 0.02, 0.01, 0.04, 0.16, 0.35],
   },
   {
     id: "pigeon-point-tobaggo",
@@ -1628,7 +1628,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mdq",
     closestCity: "Pinamar / Mar del Plata",
     continent: "Americas",
-    kiteableHoursByMonth: [10.88, 10.27, 10.32, 10.0, 9.49, 9.3, 9.27, 10.58, 9.52, 10.49, 10.72, 10.51],
+    kiteableHoursByMonth: [1.6, 1.27, 1.32, 1.2, 1.11, 1.37, 1.32, 1.49, 1.28, 1.52, 2.02, 1.75],
   },
   {
     id: "pipers-lagoon-bc",
@@ -1662,7 +1662,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "nat",
     closestCity: "Natal",
     continent: "Americas",
-    kiteableHoursByMonth: [9.54, 9.91, 8.65, 8.57, 9.74, 10.49, 12.02, 12.62, 13.13, 12.15, 10.72, 10.51],
+    kiteableHoursByMonth: [0.23, 0.17, 0.08, 0.31, 0.16, 0.78, 1.96, 3.06, 2.84, 2.01, 0.78, 0.47],
   },
   {
     id: "plage-des-cantons",
@@ -1703,7 +1703,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mvd_1",
     closestCity: "Montevideo",
     continent: "Americas",
-    kiteableHoursByMonth: [10.31, 9.83, 9.71, 9.06, 9.5, 8.64, 9.88, 10.77, 10.37, 10.99, 11.29, 10.6],
+    kiteableHoursByMonth: [0.85, 0.93, 0.88, 1.11, 1.0, 1.14, 1.06, 1.22, 1.33, 1.51, 1.23, 1.06],
   },
   {
     id: "popoyo",
@@ -1719,7 +1719,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mga",
     closestCity: "Popoyo (Tola)",
     continent: "Americas",
-    kiteableHoursByMonth: [15.91, 16.95, 13.65, 12.05, 7.96, 7.59, 11.52, 9.32, 7.34, 6.62, 7.53, 13.38],
+    kiteableHoursByMonth: [6.35, 7.04, 5.9, 2.63, 1.2, 1.1, 2.56, 1.23, 0.36, 0.27, 0.92, 4.27],
   },
   {
     id: "port-alberni",
@@ -1769,7 +1769,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "pls",
     closestCity: "Providenciales",
     continent: "Americas",
-    kiteableHoursByMonth: [13.38, 14.2, 13.57, 13.37, 11.09, 11.77, 14.81, 13.44, 11.21, 10.41, 12.85, 14.15],
+    kiteableHoursByMonth: [4.05, 5.18, 4.31, 3.31, 3.28, 3.67, 5.04, 3.65, 1.49, 2.31, 3.47, 4.49],
   },
   {
     id: "puerto-madryn",
@@ -1831,7 +1831,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "baq",
     closestCity: "Santa Ver\u00f3nica / Barranquilla",
     continent: "Americas",
-    kiteableHoursByMonth: [12.33, 14.41, 12.47, 10.02, 6.12, 4.92, 6.71, 5.84, 5.19, 4.88, 5.64, 9.81],
+    kiteableHoursByMonth: [2.36, 4.13, 3.62, 1.07, 0.06, 0.02, 0.13, 0.01, 0.0, 0.01, 0.08, 0.91],
   },
   {
     id: "san-juan-punta-las-marias",
@@ -1847,7 +1847,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "sju",
     closestCity: "San Juan",
     continent: "Americas",
-    kiteableHoursByMonth: [9.9, 9.77, 10.64, 10.07, 8.92, 10.46, 12.46, 10.69, 8.73, 7.49, 8.62, 9.34],
+    kiteableHoursByMonth: [0.62, 0.83, 0.71, 0.36, 0.09, 0.4, 1.07, 0.56, 0.27, 0.06, 0.08, 0.49],
   },
   {
     id: "punta-san-carlos",
@@ -1863,7 +1863,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "tij",
     closestCity: "Punta San Carlos (remote)",
     continent: "Americas",
-    kiteableHoursByMonth: [7.86, 8.71, 11.06, 12.03, 12.81, 11.65, 10.15, 9.77, 10.78, 9.23, 8.06, 7.73],
+    kiteableHoursByMonth: [0.53, 0.66, 1.61, 2.48, 2.84, 1.26, 0.95, 0.75, 0.94, 0.66, 0.61, 0.65],
   },
   {
     id: "punta-del-este",
@@ -1879,7 +1879,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "pdp",
     closestCity: "Punta del Este",
     continent: "Americas",
-    kiteableHoursByMonth: [10.01, 9.59, 9.13, 8.78, 9.31, 8.71, 9.46, 10.42, 9.56, 10.38, 10.69, 10.01],
+    kiteableHoursByMonth: [0.98, 0.97, 1.07, 1.18, 1.2, 1.41, 1.29, 1.48, 1.28, 1.52, 1.3, 1.24],
   },
   {
     id: "comodoro-rivadavia-rada-tilly",
@@ -1895,7 +1895,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "crd",
     closestCity: "Comodoro Rivadavia / Rada Tilly",
     continent: "Americas",
-    kiteableHoursByMonth: [10.99, 10.76, 11.93, 10.45, 9.62, 8.63, 9.61, 10.68, 11.05, 11.19, 12.16, 11.33],
+    kiteableHoursByMonth: [2.55, 2.08, 2.38, 1.95, 1.7, 1.88, 1.9, 2.46, 2.37, 2.41, 3.07, 2.85],
   },
   {
     id: "rio-grande",
@@ -1911,7 +1911,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "rig",
     closestCity: "Rio Grande",
     continent: "Americas",
-    kiteableHoursByMonth: [9.94, 9.99, 9.51, 9.44, 9.52, 9.23, 9.37, 10.01, 10.55, 11.21, 11.28, 11.07],
+    kiteableHoursByMonth: [1.32, 1.16, 0.98, 1.3, 1.27, 1.18, 1.34, 1.46, 1.7, 2.2, 1.87, 1.52],
   },
   {
     id: "roatan",
@@ -1927,7 +1927,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "rtb",
     closestCity: "Coxen Hole / West Bay",
     continent: "Americas",
-    kiteableHoursByMonth: [12.56, 12.82, 13.71, 14.04, 13.88, 12.23, 13.93, 11.0, 10.25, 9.13, 9.74, 10.95],
+    kiteableHoursByMonth: [3.05, 3.85, 4.21, 4.43, 4.62, 5.46, 4.3, 3.24, 1.81, 1.39, 1.35, 2.34],
   },
   {
     id: "sainte-anne-des-plaines",
@@ -1984,7 +1984,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "adz",
     closestCity: "San Andr\u00e9s",
     continent: "Americas",
-    kiteableHoursByMonth: [14.74, 15.32, 13.04, 12.16, 10.87, 10.37, 15.31, 11.21, 8.48, 8.07, 10.85, 15.16],
+    kiteableHoursByMonth: [4.91, 5.22, 3.32, 2.1, 2.51, 3.63, 5.62, 2.47, 0.67, 0.51, 2.32, 5.54],
   },
   {
     id: "san-andres-pe",
@@ -2016,7 +2016,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "pty_1",
     closestCity: "Guna Yala (San Blas Islands)",
     continent: "Americas",
-    kiteableHoursByMonth: [12.8, 14.87, 12.02, 9.49, 6.32, 6.13, 5.9, 5.88, 6.36, 6.4, 8.61, 11.1],
+    kiteableHoursByMonth: [2.91, 3.9, 2.98, 0.96, 0.17, 0.07, 0.06, 0.04, 0.08, 0.27, 0.87, 1.79],
   },
   {
     id: "san-clemente-del-tuyu",
@@ -2080,7 +2080,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "uvf",
     closestCity: "Vieux Fort",
     continent: "Americas",
-    kiteableHoursByMonth: [11.31, 11.25, 11.27, 11.07, 11.35, 11.72, 11.34, 9.19, 7.53, 8.55, 9.88, 9.41],
+    kiteableHoursByMonth: [1.02, 1.26, 1.2, 0.23, 0.68, 1.12, 0.98, 0.16, 0.11, 0.25, 0.19, 1.08],
   },
   {
     id: "shippagan",
@@ -2119,7 +2119,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "bgi",
     closestCity: "Bridgetown",
     continent: "Americas",
-    kiteableHoursByMonth: [12.09, 11.99, 11.89, 11.41, 11.79, 12.3, 11.65, 9.26, 7.46, 8.93, 10.72, 10.03],
+    kiteableHoursByMonth: [1.93, 2.79, 2.11, 0.77, 1.76, 2.72, 1.89, 0.51, 0.42, 0.59, 0.76, 2.33],
   },
   {
     id: "sisal-yucatan",
@@ -2153,7 +2153,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "bro",
     closestCity: "South Padre Island",
     continent: "Americas",
-    kiteableHoursByMonth: [10.78, 11.51, 12.15, 12.83, 11.71, 11.21, 10.19, 8.83, 7.75, 9.58, 10.2, 9.06],
+    kiteableHoursByMonth: [2.12, 2.6, 2.77, 2.85, 2.7, 1.56, 1.28, 0.89, 0.49, 1.25, 1.54, 2.09],
   },
   {
     id: "squamish",
@@ -2185,7 +2185,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "ptp_0",
     closestCity: "Saint-Fran\u00e7ois (Guadeloupe)",
     continent: "Americas",
-    kiteableHoursByMonth: [11.73, 8.66, 7.21, 5.58, 10.06, 21.47, 26.55, 20.79, 16.11, 8.41, 11.47, 13.79],
+    kiteableHoursByMonth: [1.22, 1.6, 1.38, 0.25, 0.43, 0.86, 1.23, 0.58, 0.43, 0.24, 0.38, 1.25],
   },
   {
     id: "st-croix",
@@ -2201,7 +2201,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "stx",
     closestCity: "Christiansted",
     continent: "Americas",
-    kiteableHoursByMonth: [11.87, 11.9, 11.71, 11.25, 10.66, 11.95, 14.15, 12.41, 10.73, 9.8, 10.65, 11.07],
+    kiteableHoursByMonth: [1.63, 2.09, 1.94, 0.76, 0.69, 1.04, 2.17, 1.4, 0.85, 0.36, 0.69, 2.21],
   },
   {
     id: "st-timothy-beach-qc",
@@ -2251,7 +2251,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "ptp_1",
     closestCity: "Sainte-Anne (Guadeloupe)",
     continent: "Americas",
-    kiteableHoursByMonth: [9.97, 9.71, 10.05, 9.48, 9.71, 10.61, 11.25, 9.54, 7.56, 8.04, 8.82, 8.81],
+    kiteableHoursByMonth: [0.79, 0.92, 1.05, 0.15, 0.36, 0.64, 0.94, 0.34, 0.32, 0.08, 0.22, 0.95],
   },
   {
     id: "stella-maris-salvador-de-bahia",
@@ -2390,7 +2390,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "orf_1",
     closestCity: "Virginia Beach",
     continent: "Americas",
-    kiteableHoursByMonth: [10.56, 10.28, 10.92, 10.55, 10.27, 8.15, 7.55, 7.33, 9.41, 8.57, 9.12, 9.08],
+    kiteableHoursByMonth: [1.87, 1.67, 1.87, 1.47, 0.87, 0.37, 0.28, 0.23, 1.29, 1.16, 1.38, 1.06],
   },
   {
     id: "willows-beach-bc",
@@ -2474,7 +2474,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "aal_0",
     closestCity: "Aalborg",
     continent: "Europe",
-    kiteableHoursByMonth: [11.13, 11.22, 9.29, 9.69, 9.09, 8.5, 9.96, 8.23, 8.61, 10.56, 9.88, 9.86],
+    kiteableHoursByMonth: [1.63, 1.84, 1.21, 1.34, 0.82, 0.74, 1.01, 0.67, 0.88, 1.41, 1.26, 1.54],
   },
   {
     id: "apani-punta-pene",
@@ -2586,7 +2586,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "lil",
     closestCity: "Boulogne-sur-mer",
     continent: "Europe",
-    kiteableHoursByMonth: [12.16, 13.11, 11.11, 11.58, 9.48, 9.84, 10.48, 9.57, 9.74, 10.6, 12.23, 12.68],
+    kiteableHoursByMonth: [2.74, 3.36, 2.66, 1.43, 1.52, 1.38, 1.77, 1.41, 1.4, 2.04, 2.78, 3.31],
   },
   {
     id: "camber-sands",
@@ -2602,7 +2602,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "lgw",
     closestCity: "Camber / Rye",
     continent: "Europe",
-    kiteableHoursByMonth: [9.81, 11.08, 10.26, 10.31, 8.38, 8.87, 9.35, 8.83, 8.54, 9.05, 9.99, 10.34],
+    kiteableHoursByMonth: [1.81, 2.59, 2.15, 1.03, 0.98, 0.92, 1.26, 1.0, 1.05, 1.32, 1.73, 2.35],
   },
   {
     id: "capo-miseno",
@@ -2666,7 +2666,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "ost",
     closestCity: "De Panne",
     continent: "Europe",
-    kiteableHoursByMonth: [11.09, 11.93, 9.8, 10.8, 8.78, 8.73, 9.44, 8.82, 8.8, 9.14, 10.66, 11.17],
+    kiteableHoursByMonth: [2.13, 2.42, 2.0, 1.05, 0.92, 0.7, 1.03, 0.71, 0.94, 1.2, 1.51, 2.12],
   },
   {
     id: "didim",
@@ -2698,7 +2698,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "dub",
     closestCity: "Dublin",
     continent: "Europe",
-    kiteableHoursByMonth: [10.38, 11.75, 10.57, 9.86, 8.35, 8.86, 8.75, 9.23, 9.35, 9.84, 9.95, 10.94],
+    kiteableHoursByMonth: [2.34, 2.72, 1.97, 1.17, 0.81, 0.79, 0.53, 0.83, 0.86, 1.14, 1.44, 2.09],
   },
   {
     id: "dunkerke",
@@ -2714,7 +2714,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "lil",
     closestCity: "Dunkerque",
     continent: "Europe",
-    kiteableHoursByMonth: [10.37, 11.35, 9.57, 10.46, 8.51, 8.47, 9.11, 8.46, 8.47, 8.69, 9.99, 10.45],
+    kiteableHoursByMonth: [1.88, 2.27, 1.88, 0.96, 0.9, 0.66, 0.98, 0.69, 0.84, 0.89, 1.3, 1.97],
   },
   {
     id: "el-medano-tenerife",
@@ -2850,7 +2850,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "fue",
     closestCity: "Corralejo",
     continent: "Europe",
-    kiteableHoursByMonth: [9.05, 9.17, 10.5, 10.03, 10.45, 10.44, 11.86, 11.26, 9.39, 8.07, 8.19, 8.32],
+    kiteableHoursByMonth: [0.95, 1.64, 1.7, 1.1, 1.39, 0.87, 2.06, 1.54, 0.78, 0.37, 0.84, 0.62],
   },
   {
     id: "genova",
@@ -2923,7 +2923,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mpl",
     closestCity: "Montpellier / Perpignan",
     continent: "Europe",
-    kiteableHoursByMonth: [15.3, 14.82, 14.58, 13.7, 10.68, 10.77, 10.7, 10.44, 11.81, 11.82, 14.71, 14.31],
+    kiteableHoursByMonth: [5.75, 4.81, 4.32, 3.66, 3.28, 2.37, 2.48, 2.25, 2.8, 3.78, 5.48, 4.4],
   },
   {
     id: "gott-bay-tiree-island",
@@ -2939,7 +2939,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "tre",
     closestCity: "Tiree (Scarinish)",
     continent: "Europe",
-    kiteableHoursByMonth: [18.02, 18.33, 15.0, 14.04, 12.84, 13.16, 12.38, 15.01, 14.8, 17.61, 15.99, 17.79],
+    kiteableHoursByMonth: [6.41, 7.0, 5.24, 4.14, 3.27, 3.46, 2.67, 4.1, 4.86, 6.11, 5.76, 6.11],
   },
   {
     id: "grado-pinieta",
@@ -2971,7 +2971,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "lis",
     closestCity: "Cascais (Lisbon)",
     continent: "Europe",
-    kiteableHoursByMonth: [9.24, 9.46, 10.14, 10.79, 11.52, 11.48, 12.02, 12.67, 9.98, 9.67, 8.89, 9.04],
+    kiteableHoursByMonth: [1.85, 1.87, 2.11, 1.4, 2.12, 2.37, 2.84, 2.94, 1.49, 1.02, 1.24, 1.27],
   },
   {
     id: "habo-ljung",
@@ -2987,7 +2987,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "cph",
     closestCity: "Lomma / Malm\u00f6",
     continent: "Europe",
-    kiteableHoursByMonth: [12.13, 12.22, 9.68, 9.52, 9.8, 8.56, 10.44, 8.57, 9.41, 11.02, 10.32, 10.28],
+    kiteableHoursByMonth: [2.16, 2.24, 1.38, 1.77, 1.17, 0.84, 1.23, 0.89, 1.4, 1.91, 1.61, 1.7],
   },
   {
     id: "hanko-finland",
@@ -3019,7 +3019,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "gdn",
     closestCity: "Hel",
     continent: "Europe",
-    kiteableHoursByMonth: [12.19, 12.09, 9.57, 10.39, 9.31, 8.5, 9.23, 8.13, 8.92, 10.63, 9.36, 10.3],
+    kiteableHoursByMonth: [2.24, 2.26, 1.32, 1.66, 0.77, 0.58, 1.05, 0.53, 1.05, 1.86, 1.3, 1.88],
   },
   {
     id: "henne-strand",
@@ -3035,7 +3035,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "bll",
     closestCity: "Henne Strand",
     continent: "Europe",
-    kiteableHoursByMonth: [11.19, 11.55, 9.25, 9.71, 9.31, 8.63, 10.13, 8.64, 8.57, 10.56, 9.51, 10.51],
+    kiteableHoursByMonth: [2.52, 2.68, 1.85, 1.84, 1.41, 1.16, 1.53, 1.21, 1.5, 2.11, 2.03, 2.36],
   },
   {
     id: "hoorn",
@@ -3067,7 +3067,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "bll",
     closestCity: "Hvide Sande",
     continent: "Europe",
-    kiteableHoursByMonth: [12.96, 13.24, 10.67, 11.13, 10.85, 10.09, 11.77, 10.1, 9.93, 12.3, 10.98, 11.86],
+    kiteableHoursByMonth: [3.19, 3.63, 2.73, 2.62, 2.36, 1.88, 2.43, 2.09, 2.37, 3.18, 2.96, 3.25],
   },
   {
     id: "ijmuiden-and-wijk-aan-zee",
@@ -3117,7 +3117,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "aal_1",
     closestCity: "Klitm\u00f8ller (Cold Hawaii)",
     continent: "Europe",
-    kiteableHoursByMonth: [13.61, 13.79, 10.78, 11.46, 11.24, 10.51, 12.06, 10.66, 10.09, 12.81, 11.46, 12.24],
+    kiteableHoursByMonth: [3.47, 3.62, 2.88, 2.75, 2.53, 2.12, 2.75, 2.07, 2.54, 3.25, 2.94, 3.3],
   },
   {
     id: "kremasti",
@@ -3183,7 +3183,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "snn",
     closestCity: "Lahinch",
     continent: "Europe",
-    kiteableHoursByMonth: [10.03, 12.08, 9.94, 10.12, 8.82, 9.26, 9.24, 10.31, 9.25, 10.03, 10.6, 12.0],
+    kiteableHoursByMonth: [2.51, 2.66, 2.05, 1.24, 0.9, 1.03, 0.84, 1.32, 1.13, 1.34, 1.78, 2.77],
   },
   {
     id: "lanzarote",
@@ -3215,7 +3215,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "gdn",
     closestCity: "\u0141eba",
     continent: "Europe",
-    kiteableHoursByMonth: [12.04, 12.07, 9.06, 9.92, 8.57, 8.11, 9.37, 7.86, 8.62, 10.37, 9.15, 10.42],
+    kiteableHoursByMonth: [2.26, 2.25, 1.17, 1.58, 0.7, 0.58, 1.13, 0.68, 1.07, 1.82, 1.45, 2.1],
   },
   {
     id: "liepaja-latvia",
@@ -3265,7 +3265,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "lgw",
     closestCity: "Littlehampton",
     continent: "Europe",
-    kiteableHoursByMonth: [10.17, 11.46, 10.62, 10.23, 8.41, 8.96, 9.69, 9.13, 8.94, 9.82, 10.97, 11.39],
+    kiteableHoursByMonth: [1.91, 2.59, 2.1, 0.85, 0.85, 0.87, 1.22, 0.99, 1.13, 1.4, 1.81, 2.52],
   },
   {
     id: "longniddry",
@@ -3281,7 +3281,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "edi",
     closestCity: "Edinburgh (Longniddry)",
     continent: "Europe",
-    kiteableHoursByMonth: [11.4, 12.25, 8.85, 8.81, 7.94, 8.79, 8.51, 9.51, 8.64, 10.57, 8.59, 10.61],
+    kiteableHoursByMonth: [2.38, 2.97, 2.15, 1.1, 1.02, 1.15, 0.73, 1.01, 1.13, 1.53, 1.48, 2.35],
   },
   {
     id: "malcesine-garda",
@@ -3347,7 +3347,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mrs",
     closestCity: "Marseille",
     continent: "Europe",
-    kiteableHoursByMonth: [9.44, 9.67, 10.57, 10.81, 8.01, 9.2, 9.45, 8.96, 9.87, 8.71, 9.11, 9.03],
+    kiteableHoursByMonth: [2.04, 1.99, 2.28, 1.94, 1.52, 1.22, 1.35, 1.36, 1.53, 1.65, 1.5, 1.65],
   },
   {
     id: "medemblik",
@@ -3537,7 +3537,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "bes",
     closestCity: "Penhors / Pouldreuzic",
     continent: "Europe",
-    kiteableHoursByMonth: [9.92, 10.39, 11.2, 9.84, 8.76, 8.12, 8.95, 8.33, 8.84, 9.58, 11.71, 11.05],
+    kiteableHoursByMonth: [2.75, 2.98, 2.47, 1.07, 1.02, 0.5, 0.55, 0.65, 0.94, 1.41, 2.5, 3.04],
   },
   {
     id: "peniche",
@@ -3553,7 +3553,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "lis",
     closestCity: "Peniche",
     continent: "Europe",
-    kiteableHoursByMonth: [9.89, 9.97, 10.84, 10.88, 11.74, 11.23, 10.97, 11.7, 10.18, 10.48, 9.36, 10.09],
+    kiteableHoursByMonth: [2.0, 2.13, 2.23, 1.53, 2.05, 1.83, 2.05, 1.73, 1.34, 1.2, 1.37, 1.59],
   },
   {
     id: "pirlanta",
@@ -3603,7 +3603,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "cag",
     closestCity: "Sant'Antioco / Cagliari",
     continent: "Europe",
-    kiteableHoursByMonth: [9.9, 9.19, 11.02, 11.59, 8.83, 10.34, 9.67, 9.8, 9.73, 9.46, 9.44, 9.38],
+    kiteableHoursByMonth: [2.32, 1.76, 2.51, 2.14, 1.51, 1.21, 1.43, 1.05, 1.19, 1.08, 1.54, 1.77],
   },
   {
     id: "corsica-porto-pollo",
@@ -3635,7 +3635,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "olb",
     closestCity: "Palau (Sardinia)",
     continent: "Europe",
-    kiteableHoursByMonth: [12.62, 11.27, 12.69, 13.06, 10.11, 10.69, 11.64, 10.65, 10.79, 9.54, 12.46, 10.89],
+    kiteableHoursByMonth: [3.67, 3.09, 3.46, 2.89, 2.84, 2.38, 2.69, 2.11, 2.37, 2.35, 2.66, 2.84],
   },
   {
     id: "parnu-estonia",
@@ -3699,7 +3699,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "bll",
     closestCity: "R\u00f8m\u00f8 (Lakolk)",
     continent: "Europe",
-    kiteableHoursByMonth: [18.35, 18.3, 14.07, 14.41, 13.83, 12.92, 15.74, 12.74, 13.87, 16.9, 16.74, 17.61],
+    kiteableHoursByMonth: [5.86, 5.84, 4.6, 4.16, 3.92, 3.42, 4.48, 3.52, 4.04, 5.49, 5.31, 5.99],
   },
   {
     id: "rosses-point",
@@ -3715,7 +3715,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "noc",
     closestCity: "Sligo",
     continent: "Europe",
-    kiteableHoursByMonth: [13.0, 14.02, 11.75, 11.61, 10.0, 10.68, 11.02, 12.1, 11.58, 12.9, 13.33, 15.05],
+    kiteableHoursByMonth: [3.02, 3.49, 2.58, 1.66, 0.97, 1.3, 1.05, 1.76, 1.91, 2.24, 2.54, 3.29],
   },
   {
     id: "sarenal-mallorca",
@@ -3765,7 +3765,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "edi",
     closestCity: "St Andrews (Fife)",
     continent: "Europe",
-    kiteableHoursByMonth: [10.65, 11.79, 9.17, 9.68, 8.65, 9.02, 8.69, 9.82, 9.18, 11.24, 8.85, 10.56],
+    kiteableHoursByMonth: [2.1, 2.88, 2.22, 1.4, 1.21, 1.1, 0.81, 1.04, 1.19, 1.55, 1.56, 2.28],
   },
   {
     id: "san-pere-pescador",
@@ -3893,7 +3893,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "dub",
     closestCity: "Skerries (Dublin area)",
     continent: "Europe",
-    kiteableHoursByMonth: [9.54, 10.8, 10.1, 9.34, 7.85, 8.22, 8.23, 8.93, 8.89, 9.59, 9.45, 10.74],
+    kiteableHoursByMonth: [1.6, 2.08, 1.57, 0.93, 0.54, 0.52, 0.32, 0.59, 0.64, 0.73, 1.08, 1.62],
   },
   {
     id: "south-of-oslo",
@@ -3989,7 +3989,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "ber",
     closestCity: "\u015awinouj\u015bcie",
     continent: "Europe",
-    kiteableHoursByMonth: [11.94, 12.18, 9.58, 10.78, 9.35, 8.5, 9.31, 8.34, 9.03, 10.13, 9.53, 10.07],
+    kiteableHoursByMonth: [2.21, 1.94, 1.27, 1.55, 1.03, 0.61, 0.86, 0.49, 0.94, 1.43, 1.14, 1.59],
   },
   {
     id: "sylt",
@@ -4021,7 +4021,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "gib",
     closestCity: "Tarifa",
     continent: "Europe",
-    kiteableHoursByMonth: [11.65, 13.12, 11.0, 11.14, 10.53, 11.22, 9.9, 9.14, 9.6, 10.87, 8.66, 9.1],
+    kiteableHoursByMonth: [1.81, 2.98, 2.59, 2.63, 2.44, 1.89, 1.78, 2.01, 1.97, 2.49, 1.47, 1.86],
   },
   {
     id: "tenerife",
@@ -4053,7 +4053,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "lpa",
     closestCity: "Vargas (Gran Canaria)",
     continent: "Europe",
-    kiteableHoursByMonth: [9.0, 9.82, 12.02, 12.18, 14.09, 13.7, 17.86, 16.54, 12.57, 9.83, 9.62, 7.28],
+    kiteableHoursByMonth: [2.58, 3.57, 4.13, 3.56, 4.93, 5.38, 8.69, 7.41, 4.6, 2.34, 2.22, 1.34],
   },
   {
     id: "lefkada-vassiliki-greece",
@@ -4110,7 +4110,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "brs",
     closestCity: "Weston-super-Mare",
     continent: "Europe",
-    kiteableHoursByMonth: [10.51, 12.76, 10.85, 10.44, 9.26, 9.36, 10.16, 9.67, 9.46, 9.53, 10.79, 11.98],
+    kiteableHoursByMonth: [2.37, 3.05, 2.43, 1.36, 1.22, 1.34, 1.35, 1.34, 1.37, 1.57, 2.03, 2.43],
   },
   {
     id: "zadar",
@@ -4174,7 +4174,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "vnx",
     closestCity: "Vilanculos",
     continent: "Africa",
-    kiteableHoursByMonth: [12.68, 13.63, 13.09, 11.1, 9.21, 13.1, 10.02, 12.34, 11.46, 11.52, 11.07, 10.33],
+    kiteableHoursByMonth: [2.28, 2.19, 2.74, 1.61, 1.08, 2.21, 2.15, 1.86, 1.69, 1.82, 1.71, 1.25],
   },
   {
     id: "cape-verde-boa-vista",
@@ -4229,7 +4229,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "myd",
     closestCity: "Malindi",
     continent: "Africa",
-    kiteableHoursByMonth: [8.38, 8.53, 7.96, 9.34, 12.47, 13.22, 12.08, 11.85, 11.14, 9.66, 6.17, 6.54],
+    kiteableHoursByMonth: [0.0, 0.02, 0.01, 0.36, 1.5, 2.54, 1.8, 0.47, 0.18, 0.07, 0.03, 0.0],
   },
   {
     id: "coetivy",
@@ -4245,7 +4245,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "sez",
     closestCity: "Coetivy Island",
     continent: "Africa",
-    kiteableHoursByMonth: [9.76, 10.9, 7.48, 6.25, 10.37, 13.63, 15.31, 15.32, 14.41, 10.1, 7.4, 9.63],
+    kiteableHoursByMonth: [1.0, 1.16, 0.3, 0.04, 1.14, 3.02, 4.61, 5.15, 4.12, 0.63, 0.16, 1.16],
   },
   {
     id: "dahab",
@@ -4261,7 +4261,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "ssh",
     closestCity: "Dahab",
     continent: "Africa",
-    kiteableHoursByMonth: [8.68, 9.79, 10.32, 9.74, 11.05, 11.21, 9.94, 10.8, 11.2, 9.89, 8.63, 8.18],
+    kiteableHoursByMonth: [0.52, 1.02, 2.1, 1.71, 1.56, 2.7, 1.53, 2.09, 2.23, 0.85, 0.41, 0.79],
   },
   {
     id: "dakar-senegal",
@@ -4316,7 +4316,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "dur",
     closestCity: "Durban",
     continent: "Africa",
-    kiteableHoursByMonth: [10.31, 10.19, 10.86, 9.26, 8.72, 7.41, 8.77, 10.23, 10.51, 11.31, 10.64, 10.42],
+    kiteableHoursByMonth: [1.78, 1.66, 1.62, 1.27, 0.63, 0.84, 1.03, 1.6, 1.95, 2.65, 2.33, 1.91],
   },
   {
     id: "essaouira-morocco",
@@ -4348,7 +4348,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "hrg",
     closestCity: "Hurghada",
     continent: "Africa",
-    kiteableHoursByMonth: [11.71, 12.79, 12.77, 12.14, 13.34, 14.67, 13.18, 15.07, 14.39, 13.65, 11.71, 10.44],
+    kiteableHoursByMonth: [2.24, 2.83, 3.51, 3.21, 3.09, 4.91, 3.87, 5.2, 5.22, 2.9, 1.61, 1.67],
   },
   {
     id: "langebaan",
@@ -4380,7 +4380,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mru",
     closestCity: "Le Morne Village",
     continent: "Africa",
-    kiteableHoursByMonth: [11.18, 13.76, 12.11, 11.9, 12.99, 13.7, 13.69, 14.28, 14.68, 12.11, 10.67, 10.35],
+    kiteableHoursByMonth: [1.97, 2.21, 2.29, 2.62, 3.44, 4.79, 5.21, 4.43, 4.5, 2.55, 1.38, 1.83],
   },
   {
     id: "luderitz-namibia",
@@ -4412,7 +4412,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "cpt_0",
     closestCity: "Cape Town (Muizenberg)",
     continent: "Africa",
-    kiteableHoursByMonth: [12.15, 11.69, 11.71, 10.72, 9.22, 10.35, 10.55, 11.08, 11.27, 12.06, 12.16, 12.56],
+    kiteableHoursByMonth: [3.9, 3.2, 2.82, 2.14, 1.4, 2.3, 2.07, 2.05, 2.4, 2.64, 3.51, 3.3],
   },
   {
     id: "nyali",
@@ -4428,7 +4428,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mba",
     closestCity: "Mombasa (Nyali)",
     continent: "Africa",
-    kiteableHoursByMonth: [8.36, 8.63, 7.96, 9.09, 11.2, 11.92, 11.02, 10.33, 9.72, 8.49, 6.32, 6.03],
+    kiteableHoursByMonth: [0.1, 0.07, 0.0, 0.17, 0.31, 0.75, 0.63, 0.09, 0.01, 0.04, 0.0, 0.0],
   },
   {
     id: "ras-sudr",
@@ -4444,7 +4444,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "cai",
     closestCity: "Ras Sudr",
     continent: "Africa",
-    kiteableHoursByMonth: [7.53, 8.75, 9.35, 11.39, 10.68, 12.18, 10.93, 11.96, 11.49, 11.12, 8.68, 7.6],
+    kiteableHoursByMonth: [0.6, 0.7, 0.95, 1.79, 1.57, 2.25, 1.28, 1.58, 1.93, 0.97, 0.28, 0.37],
   },
   {
     id: "ras-el-jebel",
@@ -4492,7 +4492,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "hrg",
     closestCity: "Safaga",
     continent: "Africa",
-    kiteableHoursByMonth: [10.15, 12.06, 12.0, 11.59, 13.16, 14.12, 12.62, 14.48, 14.19, 13.17, 11.54, 10.0],
+    kiteableHoursByMonth: [1.21, 2.0, 2.66, 2.5, 2.62, 4.14, 3.13, 4.11, 4.66, 2.73, 1.36, 1.11],
   },
   {
     id: "sal",
@@ -4508,7 +4508,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "sid",
     closestCity: "Santa Maria",
     continent: "Africa",
-    kiteableHoursByMonth: [11.76, 13.61, 13.26, 12.08, 12.73, 11.78, 9.12, 8.79, 10.47, 10.44, 11.97, 12.3],
+    kiteableHoursByMonth: [3.79, 4.54, 4.2, 2.87, 2.48, 1.56, 0.45, 0.35, 0.62, 1.22, 2.02, 2.75],
   },
   {
     id: "sharm-el-sheikh",
@@ -4579,7 +4579,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "rmf",
     closestCity: "Marsa Alam",
     continent: "Africa",
-    kiteableHoursByMonth: [11.54, 13.36, 13.47, 12.83, 14.77, 14.71, 11.2, 12.62, 14.84, 13.3, 11.69, 11.89],
+    kiteableHoursByMonth: [2.12, 2.72, 3.35, 3.41, 3.7, 4.8, 2.29, 2.95, 4.84, 2.95, 1.3, 1.99],
   },
   {
     id: "watamu",
@@ -4595,7 +4595,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "myd",
     closestCity: "Watamu",
     continent: "Africa",
-    kiteableHoursByMonth: [8.25, 8.52, 8.1, 9.59, 12.54, 13.34, 12.27, 11.91, 11.07, 9.56, 6.33, 6.19],
+    kiteableHoursByMonth: [0.01, 0.02, 0.01, 0.39, 1.4, 2.61, 1.77, 0.43, 0.17, 0.06, 0.03, 0.0],
   },
   {
     id: "zanzibar",
@@ -4659,7 +4659,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "doh",
     closestCity: "Al Wakrah",
     continent: "Asia",
-    kiteableHoursByMonth: [9.46, 10.86, 10.16, 9.41, 12.27, 10.6, 10.53, 8.76, 8.59, 8.06, 7.91, 7.49],
+    kiteableHoursByMonth: [1.45, 1.84, 1.74, 1.56, 1.92, 3.08, 1.61, 0.9, 0.55, 0.53, 0.54, 0.88],
   },
   {
     id: "alacati",
@@ -4691,7 +4691,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "bah_0",
     closestCity: "Manama",
     continent: "Asia",
-    kiteableHoursByMonth: [10.2, 11.41, 10.75, 9.46, 12.11, 11.17, 10.99, 9.05, 9.41, 8.74, 8.67, 8.11],
+    kiteableHoursByMonth: [1.97, 2.22, 1.94, 1.58, 1.72, 3.14, 1.85, 1.16, 0.92, 0.73, 1.11, 1.62],
   },
   {
     id: "aqtau-kust",
@@ -4707,7 +4707,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "sco",
     closestCity: "Aqtau",
     continent: "Asia",
-    kiteableHoursByMonth: [12.48, 11.24, 11.26, 11.37, 11.48, 10.82, 10.55, 9.48, 10.88, 11.22, 12.97, 12.48],
+    kiteableHoursByMonth: [3.23, 2.45, 2.77, 3.03, 2.35, 1.59, 1.74, 1.08, 1.68, 2.67, 3.42, 3.1],
   },
   {
     id: "araneb-island",
@@ -4769,7 +4769,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "sll",
     closestCity: "Salalah",
     continent: "Asia",
-    kiteableHoursByMonth: [10.28, 9.35, 10.14, 11.42, 14.27, 15.14, 14.72, 15.65, 14.32, 9.84, 8.39, 9.51],
+    kiteableHoursByMonth: [1.22, 0.92, 1.03, 2.04, 3.88, 4.23, 5.42, 4.46, 3.36, 1.17, 0.6, 1.05],
   },
   {
     id: "athaiba",
@@ -4801,7 +4801,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "sgn_0",
     closestCity: "Phan R\u00ed C\u1eeda",
     continent: "Asia",
-    kiteableHoursByMonth: [10.92, 12.04, 10.98, 8.09, 7.8, 7.57, 9.09, 9.33, 8.06, 5.73, 9.84, 10.49],
+    kiteableHoursByMonth: [1.62, 2.89, 1.93, 0.86, 0.11, 0.08, 0.27, 0.45, 0.12, 0.24, 0.69, 0.83],
   },
   {
     id: "bagasbas-beach",
@@ -4977,7 +4977,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mle_0",
     closestCity: "Bodufinolhu Resort",
     continent: "Asia",
-    kiteableHoursByMonth: [9.38, 9.54, 7.42, 6.61, 13.12, 8.5, 7.58, 9.03, 9.63, 11.56, 9.72, 9.75],
+    kiteableHoursByMonth: [0.41, 0.41, 0.24, 0.18, 2.79, 0.36, 0.71, 0.6, 0.75, 2.0, 1.58, 0.95],
   },
   {
     id: "boracay-bulabog-beach",
@@ -5183,7 +5183,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "tsa",
     closestCity: "New Taipei City (Tamsui)",
     continent: "Asia",
-    kiteableHoursByMonth: [10.52, 10.14, 8.58, 7.9, 7.97, 7.44, 7.47, 6.75, 8.7, 12.13, 10.47, 11.44],
+    kiteableHoursByMonth: [0.89, 0.84, 0.57, 0.4, 0.29, 0.86, 0.99, 0.78, 0.88, 2.18, 1.52, 1.82],
   },
   {
     id: "diamond-beach",
@@ -5215,7 +5215,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "bah_1",
     closestCity: "Durrat Al Bahrain",
     continent: "Asia",
-    kiteableHoursByMonth: [9.69, 11.67, 11.53, 10.26, 11.29, 11.36, 9.92, 9.95, 11.16, 9.34, 8.4, 9.3],
+    kiteableHoursByMonth: [1.58, 2.34, 2.26, 1.83, 1.76, 2.35, 1.18, 1.04, 1.35, 0.71, 0.49, 0.79],
   },
   {
     id: "eilat-naval-center",
@@ -5311,7 +5311,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mct_1",
     closestCity: "Muscat",
     continent: "Asia",
-    kiteableHoursByMonth: [10.01, 9.14, 10.03, 11.31, 14.17, 14.89, 14.32, 15.35, 14.16, 9.67, 8.21, 9.19],
+    kiteableHoursByMonth: [1.12, 0.93, 1.07, 2.05, 3.71, 3.87, 5.11, 3.98, 3.0, 1.16, 0.64, 1.03],
   },
   {
     id: "masirah-island-gazebo",
@@ -5327,7 +5327,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mct_2",
     closestCity: "Masirah",
     continent: "Asia",
-    kiteableHoursByMonth: [9.11, 7.87, 7.95, 9.99, 12.83, 13.72, 16.29, 14.88, 10.54, 7.58, 6.7, 8.88],
+    kiteableHoursByMonth: [0.88, 0.21, 0.37, 0.92, 2.98, 3.68, 6.85, 4.37, 0.96, 0.47, 0.68, 1.03],
   },
   {
     id: "goa",
@@ -5391,7 +5391,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "phh",
     closestCity: "Mui Ne / Phan Thiet",
     continent: "Asia",
-    kiteableHoursByMonth: [9.48, 11.4, 10.59, 7.94, 7.85, 7.79, 9.21, 9.51, 8.39, 5.53, 8.74, 9.02],
+    kiteableHoursByMonth: [0.94, 2.2, 1.42, 0.57, 0.08, 0.04, 0.2, 0.34, 0.12, 0.11, 0.34, 0.4],
   },
   {
     id: "hua-hin",
@@ -5494,7 +5494,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "tpe_0",
     closestCity: "Miaoli (Jhunan)",
     continent: "Asia",
-    kiteableHoursByMonth: [13.25, 13.25, 10.4, 9.88, 9.62, 9.73, 8.55, 7.79, 9.03, 15.74, 13.41, 15.52],
+    kiteableHoursByMonth: [3.4, 3.4, 2.07, 1.79, 1.25, 1.98, 1.54, 0.95, 1.65, 4.61, 3.93, 5.08],
   },
   {
     id: "jinha-beach",
@@ -5647,7 +5647,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mle_1",
     closestCity: "Kuredu Resort",
     continent: "Asia",
-    kiteableHoursByMonth: [10.65, 10.64, 8.15, 6.33, 12.98, 12.59, 11.4, 11.56, 10.23, 10.85, 6.48, 9.23],
+    kiteableHoursByMonth: [1.3, 1.6, 0.35, 0.02, 2.65, 2.33, 2.19, 1.98, 1.42, 1.77, 0.61, 1.28],
   },
   {
     id: "lombok-indonesia",
@@ -5766,7 +5766,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "sgn_0",
     closestCity: "Phan Thiet (Mui Ne)",
     continent: "Asia",
-    kiteableHoursByMonth: [9.48, 11.4, 10.59, 7.94, 7.85, 7.79, 9.21, 9.51, 8.39, 5.53, 8.74, 9.02],
+    kiteableHoursByMonth: [0.94, 2.2, 1.42, 0.57, 0.08, 0.04, 0.2, 0.34, 0.12, 0.11, 0.34, 0.4],
   },
   {
     id: "mc-donald-s-beach",
@@ -5782,7 +5782,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "kwi",
     closestCity: "Kuwait City",
     continent: "Asia",
-    kiteableHoursByMonth: [9.15, 9.62, 9.71, 9.06, 10.36, 11.04, 10.77, 9.44, 9.56, 7.99, 8.47, 8.07],
+    kiteableHoursByMonth: [1.27, 1.33, 1.56, 1.38, 1.11, 3.45, 2.44, 1.28, 0.95, 0.45, 0.65, 0.79],
   },
   {
     id: "meeru-island",
@@ -5798,7 +5798,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mle_2",
     closestCity: "Meeru Resort",
     continent: "Asia",
-    kiteableHoursByMonth: [10.97, 10.85, 8.01, 6.66, 13.4, 11.71, 10.26, 10.94, 10.25, 11.1, 7.27, 9.41],
+    kiteableHoursByMonth: [1.69, 1.54, 0.19, 0.02, 3.06, 1.41, 1.56, 1.58, 1.21, 2.02, 0.8, 1.05],
   },
   {
     id: "mosque",
@@ -6013,7 +6013,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "sgn_0",
     closestCity: "Phu Quy Island",
     continent: "Asia",
-    kiteableHoursByMonth: [9.89, 8.66, 5.37, 2.97, 2.01, 5.33, 7.15, 7.63, 4.95, 4.64, 8.45, 10.56],
+    kiteableHoursByMonth: [8.97, 7.88, 4.89, 2.71, 1.88, 4.93, 6.53, 7.01, 4.54, 4.24, 7.68, 9.61],
   },
   {
     id: "phu-quy-island-skate-park",
@@ -6029,7 +6029,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "sgn_0",
     closestCity: "Phu Quy Island",
     continent: "Asia",
-    kiteableHoursByMonth: [9.88, 8.6, 5.27, 2.91, 1.89, 5.18, 7.07, 7.55, 4.94, 4.58, 8.36, 10.54],
+    kiteableHoursByMonth: [8.96, 7.83, 4.79, 2.65, 1.76, 4.78, 6.47, 6.93, 4.55, 4.19, 7.58, 9.59],
   },
   {
     id: "pierre-and-friends",
@@ -6212,7 +6212,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mct_2",
     closestCity: "Masirah",
     continent: "Asia",
-    kiteableHoursByMonth: [9.08, 7.94, 8.21, 10.53, 13.44, 14.91, 17.2, 16.56, 11.64, 7.76, 6.82, 8.95],
+    kiteableHoursByMonth: [0.75, 0.21, 0.35, 1.02, 3.38, 4.59, 7.63, 5.74, 1.35, 0.52, 0.56, 0.87],
   },
   {
     id: "ras-el-chekka",
@@ -6459,7 +6459,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mct_2",
     closestCity: "Sur Masirah",
     continent: "Asia",
-    kiteableHoursByMonth: [8.9, 8.1, 8.37, 11.08, 13.85, 15.35, 17.94, 17.32, 11.88, 7.8, 6.58, 8.77],
+    kiteableHoursByMonth: [0.62, 0.21, 0.47, 1.1, 3.72, 4.84, 7.78, 6.12, 1.63, 0.56, 0.38, 0.66],
   },
   {
     id: "tam-tam",
