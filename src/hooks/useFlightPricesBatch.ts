@@ -67,16 +67,18 @@ interface UseFlightPricesBatchResult {
 }
 
 /**
- * Two-speed Deals pricing:
- * 1) one cache-only batch read; cards/list membership never depend on a live API
- * 2) one quiet refresh of the fixed set, max three concurrent, updating only
- *    successful fares in place. A failure preserves the cached fare + timestamp.
+ * Discovery half of two-speed Deals pricing: one cache-only batch read.
+ * Cards/list membership never depend on a live API. The separate
+ * useFlightPricesRefresh hook is started only after the fixed ten are chosen.
  */
 export function useFlightPricesBatch(
   routes: PriceRoute[],
   maxStops?: number | null,
   maxLiveFallbacks: number = Number.POSITIVE_INFINITY,
 ): UseFlightPricesBatchResult {
+  // Kept for caller compatibility while cache reads and live refreshes are
+  // separated. Passing zero makes that intent explicit at the Deals call site.
+  void maxLiveFallbacks;
   const { currency: resolvedCurrency } = useCurrency();
   const [prices, setPrices] = useState<Map<string, FlightPrice | null>>(() => new Map());
   const [loading, setLoading] = useState(false);
@@ -161,63 +163,6 @@ export function useFlightPricesBatch(
         }
       }
 
-      // Refresh this exact fixed set once per SPA search. Starting the refresh
-      // is recorded before requests launch, so back-navigation does not restart
-      // the same provider work.
-      if (!active || refreshedSearches.has(sig)) return;
-      refreshedSearches.add(sig);
-      const { live } = splitLiveFallbacks(routes, maxLiveFallbacks);
-      let cursor = 0;
-      const worker = async () => {
-        while (active && cursor < live.length) {
-          const r = live[cursor++];
-          const startedAt = performance.now();
-          const key = routeKey({ ...r, maxStops });
-          try {
-            const url = new URL("/api/flights/price", window.location.origin);
-            url.searchParams.set("origin", r.origin.toUpperCase());
-            url.searchParams.set("destination", r.destination.toUpperCase());
-            url.searchParams.set("depart", r.depart);
-            if (r.returnDate) url.searchParams.set("return", r.returnDate);
-            url.searchParams.set("adults", String(r.adults ?? 1));
-            url.searchParams.set("currency", r.currency ?? resolvedCurrency);
-            url.searchParams.set("live", "1");
-            url.searchParams.set("fast", "1");
-            if (maxStops != null) url.searchParams.set("max_stops", String(maxStops));
-            const response = await fetch(url.toString(), { signal: controller.signal });
-            const json = await response.json();
-            const elapsed = Math.round(performance.now() - startedAt);
-            console.log(JSON.stringify({
-              event: "deal_candidate_refresh",
-              searchId,
-              spot: r.spot ?? r.destination,
-              candidateRank:
-                r.candidateRank ??
-                (r.livePriority != null ? r.livePriority + 1 : null),
-              cacheKey: `${r.origin}→${r.destination}→${r.depart.slice(0, 7)}`,
-              cacheHit: pricesRef.current.get(key) != null,
-              cacheAgeMinutes: null,
-              liveRequestStarted: true,
-              liveRequestMs: elapsed,
-              liveResult: response.ok && json.amount != null ? "price" : (json.reason ?? `http_${response.status}`),
-              dropReason: null,
-            }));
-            if (!active || !response.ok || json.amount == null) continue;
-            const refreshed = {
-              ...mapPriceResponse(json, !!r.returnDate),
-              priceCheckedAt: json.cachedAt ?? new Date().toISOString(),
-            };
-            const next = new Map(pricesRef.current);
-            next.set(key, refreshed);
-            pricesRef.current = next;
-            spaPriceCache.set(spaCacheKey(r, resolvedCurrency, maxStops), refreshed);
-            setPrices(new Map(next));
-          } catch {
-            // Retain the prior cached fare and its original checked time.
-          }
-        }
-      };
-      await Promise.all(Array.from({ length: Math.min(3, live.length) }, worker));
     })();
 
     return () => {
@@ -236,4 +181,108 @@ export function useFlightPricesBatch(
     loading,
     settled: settledSig === sig,
   };
+}
+
+/**
+ * Quietly refresh only the already-frozen cards. Successful live responses
+ * replace card content; failures produce no map entry, so the cached fare and
+ * its checked timestamp remain untouched.
+ */
+export function useFlightPricesRefresh(
+  routes: PriceRoute[],
+  maxStops?: number | null,
+): Map<string, FlightPrice> {
+  const { currency: resolvedCurrency } = useCurrency();
+  const [updates, setUpdates] = useState<Map<string, FlightPrice>>(new Map());
+  const updatesRef = useRef(updates);
+  const sig = useMemo(
+    () =>
+      `${maxStops ?? ""}#` +
+      routes
+        .map(
+          (r) =>
+            `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? resolvedCurrency}`,
+        )
+        .join(","),
+    [routes, maxStops, resolvedCurrency],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    updatesRef.current = new Map();
+    setUpdates(new Map());
+    if (routes.length === 0 || refreshedSearches.has(sig)) {
+      return () => controller.abort();
+    }
+    refreshedSearches.add(sig);
+    const searchId = `refresh-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    let cursor = 0;
+    const worker = async () => {
+      while (active && cursor < routes.length) {
+        const r = routes[cursor++];
+        const startedAt = performance.now();
+        const key = routeKey({ ...r, maxStops });
+        try {
+          const url = new URL("/api/flights/price", window.location.origin);
+          url.searchParams.set("origin", r.origin.toUpperCase());
+          url.searchParams.set("destination", r.destination.toUpperCase());
+          url.searchParams.set("depart", r.depart);
+          if (r.returnDate) url.searchParams.set("return", r.returnDate);
+          url.searchParams.set("adults", String(r.adults ?? 1));
+          url.searchParams.set("currency", r.currency ?? resolvedCurrency);
+          url.searchParams.set("live", "1");
+          url.searchParams.set("fast", "1");
+          if (maxStops != null) url.searchParams.set("max_stops", String(maxStops));
+          const response = await fetch(url.toString(), {
+            signal: controller.signal,
+          });
+          const json = await response.json();
+          console.log(JSON.stringify({
+            event: "deal_candidate_refresh",
+            searchId,
+            spot: r.spot ?? r.destination,
+            candidateRank:
+              r.candidateRank ??
+              (r.livePriority != null ? r.livePriority + 1 : null),
+            cacheKey: `${r.origin}→${r.destination}→${r.depart.slice(0, 7)}`,
+            cacheHit: true,
+            cacheAgeMinutes: null,
+            liveRequestStarted: true,
+            liveRequestMs: Math.round(performance.now() - startedAt),
+            liveResult:
+              response.ok && json.amount != null
+                ? "price"
+                : (json.reason ?? `http_${response.status}`),
+            dropReason: null,
+          }));
+          if (!active || !response.ok || json.amount == null) continue;
+          const refreshed: FlightPrice = {
+            ...mapPriceResponse(json, !!r.returnDate),
+            priceCheckedAt: json.cachedAt ?? new Date().toISOString(),
+          };
+          const next = new Map(updatesRef.current);
+          next.set(key, refreshed);
+          updatesRef.current = next;
+          spaPriceCache.set(
+            spaCacheKey(r, resolvedCurrency, maxStops),
+            refreshed,
+          );
+          setUpdates(new Map(next));
+        } catch {
+          // Keep the cached discovery fare.
+        }
+      }
+    };
+    void Promise.all(
+      Array.from({ length: Math.min(3, routes.length) }, worker),
+    );
+    return () => {
+      active = false;
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig]);
+
+  return updates;
 }

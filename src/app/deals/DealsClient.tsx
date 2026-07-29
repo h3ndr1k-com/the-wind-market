@@ -32,8 +32,14 @@ import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useCurrency } from "@/hooks/useCurrency";
-import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlightPricesBatch";
+import {
+  useFlightPricesBatch,
+  useFlightPricesRefresh,
+  routeKey,
+  type PriceRoute,
+} from "@/hooks/useFlightPricesBatch";
 import { compareDealMetrics, type DealSortMetrics } from "@/lib/deal-sort";
+import { selectFixedDeals } from "@/lib/deal-cache-selection";
 import { passesFlightResultFilters } from "@/lib/flight-result-filter";
 import {
   INITIAL_COLD_PRICE_ROUTE_COUNT,
@@ -100,8 +106,11 @@ const WIND_POOL_LIMIT = 200;
 // Batch/cache-check a broad wind-ranked cohort so cached fares can backfill
 // provider misses without allowing mediocre previously-cached destinations to
 // define the page. The server schema caps one batch at 100 routes.
-const PRICE_CANDIDATE_MULTIPLIER = 1;
+const PRICE_CANDIDATE_MULTIPLIER = 3;
 const PRICE_BATCH_ROUTE_LIMIT = 100;
+// Survives client navigation so returning from a card restores the exact same
+// ten IDs even if a background refresh populated another candidate meanwhile.
+const fixedDealSelections = new Map<string, string[]>();
 // 10-then-Load More: the reveal gate below holds the loader until wind and at
 // least five confirmed fares are ready. Remaining confirmed cards appear as
 // paced background waves fill the first page.
@@ -753,8 +762,20 @@ function DealsClientInner({ spots }: DealsClientProps) {
       flexTripLen,
       MIN_CLIMATOLOGY_HOURS,
       allowedMonthIdxs,
+      // An explicitly chosen month means "show me the best valid wind in this
+      // month", even when a spot's broad curated peak-season tags omit it.
+      // Plausibility + hours thresholds still apply. Default "Any month"
+      // continues to respect curated bestMonths.
+      !isMonthFlex,
     );
-  }, [isFlexMode, filteredSpots, flexTripLen, allowedMonthIdxs, FLEX_HORIZON_MONTHS]);
+  }, [
+    isFlexMode,
+    filteredSpots,
+    flexTripLen,
+    allowedMonthIdxs,
+    FLEX_HORIZON_MONTHS,
+    isMonthFlex,
+  ]);
 
   // Per-destination CANDIDATE trip windows for the cluster's top spot: ≤3
   // weekly (Saturday) windows spread across the destination's peak month, via
@@ -1157,7 +1178,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     prices: liftedPrices,
     loading: pricesLoading,
     settled: pricesSettled,
-  } = useFlightPricesBatch(priceRoutes, maxStops, coldPricedCount);
+  } = useFlightPricesBatch(priceRoutes, maxStops, 0);
 
   // destinationId → representative (commercial-hub) IATA. Built once from the
   // pre-filter spot set so the routeKey lookups below resolve even before the
@@ -1641,34 +1662,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
     liftedPrices,
   ]);
 
-  // Hold the visible order in the price-INDEPENDENT wind base while fares
-  // stream in, then sync to the price-aware order once fares have fully SETTLED
-  // (past retries) — so the list doesn't jump under the pointer mid-stream, yet
-  // always converges to the correct Best-Value/Best-Deals order. The sync is
-  // NOT one-shot: it re-fires whenever the settled ranking changes (Load more
-  // prices a new page, a filter changes the set, a late retry replaces a
-  // transient null with a real discounted fare), so a displayed-best card can
-  // never stay stuck below a lower one.
-  const rankingContextSig = `${origin}|${departStr}|${returnStr}|${sportMode}|${sortMode}|${maxStops ?? ""}`;
-  const [stableDestinationIds, setStableDestinationIds] = useState<string[]>([]);
-  useEffect(() => {
-    setStableDestinationIds([]);
-  }, [rankingContextSig]);
-  useEffect(() => {
-    if (dedupedDestinations.length === 0) return;
-    setStableDestinationIds((current) =>
-      current.length > 0 ? current : dedupedDestinations.map((r) => r.destination.id),
-    );
-  }, [dedupedDestinations]);
-  const sortedDestinations = useMemo(() => {
-    if (stableDestinationIds.length === 0) return rankedDestinations;
-    const position = new Map(stableDestinationIds.map((id, i) => [id, i]));
-    return [...rankedDestinations].sort((a, b) => {
-      const ai = position.get(a.destination.id) ?? Number.POSITIVE_INFINITY;
-      const bi = position.get(b.destination.id) ?? Number.POSITIVE_INFINITY;
-      return ai - bi;
-    });
-  }, [rankedDestinations, stableDestinationIds]);
+  // This ranking reads only the completed discovery-cache snapshot. Live
+  // refreshes live in a separate map below, so they cannot reorder this list.
+  const sortedDestinations = rankedDestinations;
 
   // Flight-dependent filters live at the list level so ranks, counts, and
   // pagination describe exactly what is rendered. Unresolved quotes remain in
@@ -1699,6 +1695,143 @@ function DealsClientInner({ spots }: DealsClientProps) {
     maxStops,
     liftedPrices,
   ]);
+
+  // Cache-based backfill: inspect a broader wind-ranked pool, then freeze the
+  // best visibleCount destinations that already have a real cached fare.
+  // Cache presence is stable discovery data; live responses are deliberately
+  // absent from `liftedPrices` and therefore cannot generate membership.
+  const fixedSelectionSig = `${pricingCohortSig}|${visibleCount}`;
+  const cachedFixedIds = fixedDealSelections.get(fixedSelectionSig) ?? [];
+  const [fixedSelection, setFixedSelection] = useState<{
+    sig: string;
+    ids: string[];
+    ready: boolean;
+  }>({
+    sig: fixedSelectionSig,
+    ids: cachedFixedIds,
+    ready: cachedFixedIds.length > 0,
+  });
+  useEffect(() => {
+    const routePoolReady =
+      !origin ||
+      (priceRoutes.length >= pricingDestinations.length &&
+        priceRoutes.length > 0);
+    if (
+      !pricingCohortReady ||
+      !routePoolReady ||
+      (origin && !pricesSettled)
+    ) return;
+    const restored = fixedDealSelections.get(fixedSelectionSig);
+    if (restored?.length) {
+      setFixedSelection({ sig: fixedSelectionSig, ids: restored, ready: true });
+      return;
+    }
+    const cohortIds = new Set(pricingCohort.ids);
+    const pool = filteredDestinations.filter((ranked) =>
+      cohortIds.has(ranked.destination.id),
+    );
+    const hasCachedFare = (ranked: (typeof pool)[number]): boolean => {
+      if (!origin) return true;
+      const window = windowForDestination(ranked.destination.id);
+      return (
+        liftedPrices.get(
+          routeKey({
+            origin,
+            destination: representativeAirport(ranked.destination),
+            depart: window.depart,
+            returnDate: window.returnDate,
+            maxStops,
+          }),
+        ) != null
+      );
+    };
+    const priced = pool.filter(hasCachedFare);
+    const ids = selectFixedDeals(pool, hasCachedFare, visibleCount)
+      .map((ranked) => ranked.destination.id);
+    fixedDealSelections.set(fixedSelectionSig, ids);
+    setFixedSelection({ sig: fixedSelectionSig, ids, ready: true });
+    console.log(
+      `[deals] searchId=${fixedSelectionSig} ${pool.length} candidates → ${ids.length} shown cachedFares=${priced.length} dropReason=${ids.length < visibleCount ? "insufficient_candidates" : "none"}`,
+    );
+    pool.forEach((ranked, index) => {
+      const shown = ids.includes(ranked.destination.id);
+      console.log(JSON.stringify({
+        event: "deal_candidate_selection",
+        searchId: fixedSelectionSig,
+        spot: ranked.best.spot.name,
+        candidateRank: index + 1,
+        cacheKey: origin
+          ? `${origin}→${representativeAirport(ranked.destination)}→${effectiveDepart.slice(0, 7)}→${isFlexMode ? flexTripLen : tripDays}d`
+          : null,
+        cacheHit: hasCachedFare(ranked),
+        cacheAgeMinutes: null,
+        liveRequestStarted: false,
+        liveRequestMs: null,
+        liveResult: null,
+        dropReason: shown
+          ? null
+          : hasCachedFare(ranked)
+            ? "below_display_cut"
+            : "cache_miss_backfilled",
+      }));
+    });
+  }, [
+    pricingCohortReady,
+    pricingCohort.ids,
+    pricingDestinations.length,
+    priceRoutes.length,
+    origin,
+    pricesSettled,
+    fixedSelectionSig,
+    filteredDestinations,
+    windowForDestination,
+    liftedPrices,
+    maxStops,
+    visibleCount,
+    effectiveDepart,
+    isFlexMode,
+    flexTripLen,
+    tripDays,
+  ]);
+  const fixedSelectionReady =
+    fixedSelection.sig === fixedSelectionSig && fixedSelection.ready;
+
+  const selectedPriceRoutes = useMemo(() => {
+    if (!origin || !fixedSelectionReady) return [];
+    if (isSingleSpotFlex) return priceRoutes.slice(0, visibleCount);
+    const destinationById = new Map(
+      pricingDestinations.map((ranked) => [ranked.destination.id, ranked]),
+    );
+    return fixedSelection.ids.flatMap((id, index) => {
+      const ranked = destinationById.get(id);
+      if (!ranked) return [];
+      const window = windowForDestination(id);
+      return [{
+        origin,
+        destination: representativeAirport(ranked.destination),
+        depart: window.depart,
+        returnDate: window.returnDate,
+        livePriority: index,
+        candidateRank: index + 1,
+        spot: ranked.best.spot.name,
+      }];
+    });
+  }, [
+    origin,
+    fixedSelectionReady,
+    fixedSelection.ids,
+    isSingleSpotFlex,
+    priceRoutes,
+    visibleCount,
+    pricingDestinations,
+    windowForDestination,
+  ]);
+  const refreshedPrices = useFlightPricesRefresh(selectedPriceRoutes, maxStops);
+  const cardPrices = useMemo(() => {
+    const merged = new Map(liftedPrices);
+    for (const [key, price] of refreshedPrices) merged.set(key, price);
+    return merged;
+  }, [liftedPrices, refreshedPrices]);
 
   // Live APIs enrich this fixed cohort; they never decide whether a card exists.
   // Cache misses remain visible and can be filled by the quiet refresh.
@@ -1732,11 +1865,21 @@ function DealsClientInner({ spots }: DealsClientProps) {
   );
   const displayDestinations = useMemo(() => {
     if (!origin) return filteredDestinations;
-    const fixedIds = new Set(pricingCohort.ids);
-    return filteredDestinations.filter((ranked) =>
-      fixedIds.has(ranked.destination.id),
+    if (!fixedSelectionReady) return [];
+    const byId = new Map(
+      filteredDestinations.map((ranked) => [ranked.destination.id, ranked]),
     );
-  }, [filteredDestinations, origin, pricingCohort.ids]);
+    return fixedSelection.ids
+      .map((id) => byId.get(id))
+      .filter(
+        (ranked): ranked is (typeof filteredDestinations)[number] => !!ranked,
+      );
+  }, [
+    filteredDestinations,
+    origin,
+    fixedSelectionReady,
+    fixedSelection.ids,
+  ]);
 
   // OBS-02: log the top-3 of the list the page actually RENDERS, with the
   // same ridePct the cards display. Logging any upstream pool here makes the
@@ -1880,7 +2023,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const initialLoadState = {
     windLoading: loading,
     hasOrigin: !!origin,
-    priceCandidatesReady: pricingCohortReady,
+    priceCandidatesReady:
+      pricingCohortReady && (!origin || fixedSelectionReady),
   };
   const rawShow = shouldBlockInitialDeals(initialLoadState);
   const initialLoadValue = initialDealsLoadProgress(initialLoadState);
@@ -2603,7 +2747,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                       maxStops,
                     })
                   : null;
-                const injected = k ? liftedPrices.get(k) : undefined;
+                const injected = k ? cardPrices.get(k) : undefined;
                 // Per-window ride pct: each card displays its OWN month's
                 // climatology, not a global average. Same 10-hour daylight
                 // denominator as climatologySpots so the percentages line
@@ -2652,8 +2796,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 return entries.map(({ ranked, w, k }, i) => {
                 const injected = k
                   ? pricesSettled
-                    ? (liftedPrices.get(k) ?? null)
-                    : liftedPrices.get(k)
+                    ? (cardPrices.get(k) ?? null)
+                    : cardPrices.get(k)
                   : undefined;
                 return (
                   <DestinationCard

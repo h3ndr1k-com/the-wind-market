@@ -18,6 +18,7 @@ import { dealsFirstPaintWindows, type DestWarmWindow } from "@/lib/warm-windows"
 import { regionForCountry } from "@/lib/regions";
 import { ymdLocal } from "@/lib/utils";
 import { trendingEntries, trendingTripWindow } from "@/lib/trending-window";
+import { isClimatologyKiteable } from "@/lib/scoring";
 
 export interface RoutePlan {
   origin: string;
@@ -27,7 +28,7 @@ export interface RoutePlan {
 }
 
 const TOP_SPOTS_PER_MONTH = 30;
-const POPULAR_REGION_TOP_N = 10;
+const POPULAR_REGION_TOP_N = 20;
 const POPULAR_MONTHS_AHEAD = 6;
 // Match the horizon cap in flight-api.ts — don't burn Duffel quota on dates
 // past airline inventory loading.
@@ -109,18 +110,29 @@ export function popularRegionMonthWarmWindows(
       const seenAirports = new Set<string>();
       const ranked = destinations
         .filter((destination) => regionForCountry(destination.country) === region)
-        .map((destination) => ({
-          destination,
-          airport: representativeAirport(destination).toUpperCase().trim(),
-          wind: Math.max(
-            ...destination.spots.map(
-              (spot) =>
-                spot.kiteableHoursByMonth?.[monthIndex] ??
-                spot.meanWindKtsByMonth?.[monthIndex] ??
-                0,
-            ),
-          ),
-        }))
+        .map((destination) => {
+          // Match Deals' exact month-flex eligibility gate: curated peak
+          // season + minimum kiteable hours + latitude plausibility.
+          const eligible = destination.spots.filter((spot) =>
+            // Explicit region/month discovery uses the same mode as Deals:
+            // valid climatology for that month, without requiring the broad
+            // curated bestMonths tag to include it.
+            isClimatologyKiteable(spot, monthIndex, 2, false),
+          );
+          return {
+            destination,
+            airport: representativeAirport(destination).toUpperCase().trim(),
+            wind:
+              eligible.length > 0
+                ? Math.max(
+                    ...eligible.map(
+                      (spot) =>
+                        spot.kiteableHoursByMonth?.[monthIndex] ?? 0,
+                    ),
+                  )
+                : 0,
+          };
+        })
         .filter((entry) => entry.wind > 0)
         .sort(
           (a, b) =>
