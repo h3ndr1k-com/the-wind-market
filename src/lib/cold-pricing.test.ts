@@ -5,6 +5,8 @@ import {
   INITIAL_PRICE_CARD_COUNT,
   shouldAdvanceColdWave,
   advanceColdCursor,
+  requiredColdSearchCount,
+  revealableConfirmedIndexes,
   type ColdWaveState,
 } from "./cold-pricing";
 
@@ -13,8 +15,8 @@ import {
 const base = (over: Partial<ColdWaveState> = {}): ColdWaveState => ({
   isFlexMode: false,
   coldPricedCount: INITIAL_COLD_PRICE_ROUTE_COUNT,
-  visibleCount: 20,
-  destinationCount: 30,
+  searchLimit: 30,
+  requiredSearchCount: 30,
   priceRoutesLen: INITIAL_COLD_PRICE_ROUTE_COUNT,
   pricesSettled: true,
   allKeysDone: true,
@@ -25,17 +27,17 @@ it("prioritizes five cards before the first reveal", () => {
   expect(INITIAL_PRICE_CARD_COUNT).toBe(5);
 });
 
-it("prices one primary route for all ten first-page destinations", () => {
-  expect(INITIAL_COLD_PRICE_ROUTE_COUNT).toBe(10);
+it("starts four primary routes without exceeding the provider burst budget", () => {
+  expect(INITIAL_COLD_PRICE_ROUTE_COUNT).toBe(4);
 });
 
 describe("advanceColdCursor", () => {
-  it("adds one background wave after the initial ten routes", () => {
+  it("adds one background route after the initial wave", () => {
     expect(advanceColdCursor(INITIAL_COLD_PRICE_ROUTE_COUNT, 20)).toBe(
       INITIAL_COLD_PRICE_ROUTE_COUNT + COLD_PRICE_WAVE,
     );
   });
-  it("caps at visibleCount (partial final wave)", () => {
+  it("caps at the candidate search limit", () => {
     expect(advanceColdCursor(9, 10)).toBe(10);
   });
 });
@@ -45,9 +47,17 @@ describe("shouldAdvanceColdWave", () => {
     expect(shouldAdvanceColdWave(base())).toBe(true);
   });
 
-  it("terminates at visibleCount (cursor already at the end)", () => {
+  it("terminates when every gap above the result frontier was searched", () => {
     expect(
-      shouldAdvanceColdWave(base({ coldPricedCount: 10, visibleCount: 10 })),
+      shouldAdvanceColdWave(
+        base({ coldPricedCount: 16, requiredSearchCount: 16 }),
+      ),
+    ).toBe(false);
+  });
+
+  it("terminates when every candidate route has been inspected", () => {
+    expect(
+      shouldAdvanceColdWave(base({ coldPricedCount: 10, searchLimit: 10 })),
     ).toBe(false);
   });
 
@@ -60,13 +70,13 @@ describe("shouldAdvanceColdWave", () => {
     // holds the previous 10 — advancing now would skip a wave (16→20) at once.
     expect(
       shouldAdvanceColdWave(
-        base({ coldPricedCount: 16, visibleCount: 20, priceRoutesLen: 10 }),
+        base({ coldPricedCount: 16, priceRoutesLen: 10 }),
       ),
     ).toBe(false);
     // Once routes catch up to the cursor (16), advancing is allowed.
     expect(
       shouldAdvanceColdWave(
-        base({ coldPricedCount: 16, visibleCount: 20, priceRoutesLen: 16 }),
+        base({ coldPricedCount: 16, priceRoutesLen: 16 }),
       ),
     ).toBe(true);
   });
@@ -89,28 +99,71 @@ describe("shouldAdvanceColdWave", () => {
     ).toBe(true);
   });
 
-  it("fewer destinations than one wave: expected clamps to destinationCount", () => {
-    // Only 2 destinations exist; the cursor is 3 but routes cap at 2.
+  it("fewer candidates than one wave: expected clamps to the search limit", () => {
+    // Only 2 candidate routes exist; the cursor is 3 but routes cap at 2.
     expect(
       shouldAdvanceColdWave(
-        base({ coldPricedCount: 3, destinationCount: 2, priceRoutesLen: 2, visibleCount: 10 }),
+        base({
+          coldPricedCount: 3,
+          searchLimit: 2,
+          priceRoutesLen: 2,
+          requiredSearchCount: 2,
+        }),
       ),
-    ).toBe(true);
-    // Routes not yet caught up to the 3 available → wait.
+    ).toBe(false);
+    // Before the cursor reaches the limit, routes still have to catch up.
     expect(
       shouldAdvanceColdWave(
-        base({ coldPricedCount: 3, destinationCount: 2, priceRoutesLen: 1, visibleCount: 10 }),
+        base({ coldPricedCount: 1, searchLimit: 2, priceRoutesLen: 0 }),
       ),
     ).toBe(false);
   });
 
-  it("no destinations: never advances (expected === 0)", () => {
+  it("no candidates: never advances", () => {
     expect(
-      shouldAdvanceColdWave(base({ destinationCount: 0, priceRoutesLen: 0 })),
+      shouldAdvanceColdWave(base({ searchLimit: 0, priceRoutesLen: 0 })),
     ).toBe(false);
   });
 
   it("cold start before the first route set is built: does not advance", () => {
     expect(shouldAdvanceColdWave(base({ priceRoutesLen: 0 }))).toBe(false);
+  });
+});
+
+describe("requiredColdSearchCount", () => {
+  it("searches the full cohort when fewer than the target have confirmed fares", () => {
+    expect(requiredColdSearchCount([true, false, true], 3, 3)).toBe(3);
+  });
+
+  it("does not let deeper cached fares skip higher-ranked gaps", () => {
+    expect(
+      requiredColdSearchCount(
+        [true, false, true, true, false, true, true],
+        5,
+        7,
+      ),
+    ).toBe(5);
+  });
+
+  it("requires no live work when the highest-ranked target is already confirmed", () => {
+    expect(requiredColdSearchCount([true, true, true, false], 3, 4)).toBe(0);
+  });
+
+  it("clamps empty targets and search limits", () => {
+    expect(requiredColdSearchCount([false], 0, 1)).toBe(0);
+    expect(requiredColdSearchCount([], 1, 10)).toBe(0);
+  });
+});
+
+describe("revealableConfirmedIndexes", () => {
+  it("hides deep cached fares until higher-ranked gaps have been searched", () => {
+    const confirmed = [true, false, true, false, true];
+    expect([...revealableConfirmedIndexes(confirmed, 0)]).toEqual([0]);
+    expect([...revealableConfirmedIndexes(confirmed, 2)]).toEqual([0, 2]);
+    expect([...revealableConfirmedIndexes(confirmed, 4)]).toEqual([0, 2, 4]);
+  });
+
+  it("reveals a fully cached leading block immediately", () => {
+    expect([...revealableConfirmedIndexes([true, true, false], 0)]).toEqual([0, 1]);
   });
 });

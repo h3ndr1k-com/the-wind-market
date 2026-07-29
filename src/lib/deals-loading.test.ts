@@ -10,19 +10,23 @@ const ready = (overrides: Partial<InitialDealsLoadState> = {}): InitialDealsLoad
   hasOrigin: true,
   targetCards: 5,
   resolvedCards: 5,
-  priceBatchSettled: true,
+  priceSearchExhausted: false,
   ...overrides,
 });
 
 describe("initial deals loading gate", () => {
-  it("waits until all five initial cards have settled fare outcomes", () => {
+  it("waits until all five initial cards have confirmed fares", () => {
     expect(shouldBlockInitialDeals(ready({ resolvedCards: 4 }))).toBe(true);
     expect(shouldBlockInitialDeals(ready())).toBe(false);
   });
 
-  it("stays closed during the retry pass even when all keys have values", () => {
-    expect(shouldBlockInitialDeals(ready({ priceBatchSettled: false }))).toBe(true);
-    expect(initialDealsLoadProgress(ready({ priceBatchSettled: false }))).toBe(0.95);
+  it("unblocks after the candidate search is exhausted with fewer fares", () => {
+    const exhausted = ready({
+      resolvedCards: 3,
+      priceSearchExhausted: true,
+    });
+    expect(shouldBlockInitialDeals(exhausted)).toBe(false);
+    expect(initialDealsLoadProgress(exhausted)).toBe(1);
   });
 
   it("supports searches with fewer than five results", () => {

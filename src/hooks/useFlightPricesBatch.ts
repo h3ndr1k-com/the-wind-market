@@ -84,10 +84,19 @@ export function splitLiveFallbacks<T extends { livePriority?: number }>(
   const budget = Number.isFinite(maxLiveFallbacks)
     ? Math.max(0, Math.floor(maxLiveFallbacks))
     : prioritized.length;
-  return {
-    live: prioritized.slice(0, budget),
-    deferred: prioritized.slice(budget),
-  };
+  const live: T[] = [];
+  const deferred: T[] = [];
+  prioritized.forEach((route, index) => {
+    // livePriority is the route's stable position in the original cohort.
+    // Comparing it with the cursor makes 10→13 release exactly priorities
+    // 10–12. Slicing the remaining misses by 13 incorrectly released thirteen
+    // NEW routes on the second wave and recreated the provider burst.
+    const admitted = route.livePriority != null
+      ? route.livePriority < budget
+      : index < budget;
+    (admitted ? live : deferred).push(route);
+  });
+  return { live, deferred };
 }
 
 interface UseFlightPricesBatchResult {
