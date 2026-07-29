@@ -75,6 +75,10 @@ describe("buildWarmPlan (default mode — /deals worker-pool plan)", () => {
     );
     expect(caribbean).toHaveLength(10);
     expect(caribbeanAirports.size).toBe(10);
+    expect(caribbean.map((window) => window.destination)).toEqual([
+      "POS", "TAB", "VRA", "HAV", "BQN",
+      "CMW", "CCC", "MBJ", "POP", "HOG",
+    ]);
     const yulJanuary = plan.filter(
       (route) =>
         route.origin === "YUL" &&

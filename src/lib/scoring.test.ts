@@ -5,6 +5,7 @@ import {
   calculateWindDealScore, flightValueStars,
   flexCandidateWindows, FLEX_MAX_WINDIEST_DAYS,
   rankSpotsForWindow,
+  findSpotsBestMonths,
 } from "./scoring";
 import { HourlyWind, KiteSpot } from "@/types";
 
@@ -32,6 +33,28 @@ function hour(t: string, speed: number, gust = speed + 5, dir = 90): HourlyWind 
     gustSpeedKts: gust,
   };
 }
+
+describe("explicit month climatology", () => {
+  it("can rank valid January wind outside a broad curated bestMonths tag", () => {
+    const candidate: KiteSpot = {
+      ...spot("january-valid", [7]),
+      kiteableHoursByMonth: [5, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0],
+    };
+    expect(
+      findSpotsBestMonths([candidate], 12, 7, 2, new Set([0])),
+    ).toHaveLength(0);
+    expect(
+      findSpotsBestMonths(
+        [candidate],
+        12,
+        7,
+        2,
+        new Set([0]),
+        false,
+      ),
+    ).toHaveLength(1);
+  });
+});
 
 function dayHours(date: string, speedByHour: Record<number, number>): HourlyWind[] {
   return Array.from({ length: 24 }, (_, h) => {

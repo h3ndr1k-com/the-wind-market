@@ -890,8 +890,10 @@ export function isClimatologyKiteable(
   spot: KiteSpot,
   monthZeroIndex: number,
   minHoursPerDay: number = MIN_CLIMATOLOGY_HOURS_PER_DAY,
+  respectBestMonths = true,
 ): boolean {
   if (
+    respectBestMonths &&
     spot.bestMonths.length > 0 &&
     !spot.bestMonths.includes(monthZeroIndex + 1)
   ) {
@@ -911,6 +913,7 @@ export function findSpotsBestMonths(
   tripLenDays: number,
   minHoursPerDay: number = 2,
   allowedMonthIdxs?: Set<number>,
+  respectBestMonths = true,
 ): SpotBestMonth[] {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -940,7 +943,14 @@ export function findSpotsBestMonths(
       // can never surface different sets (no "shown on home, 0 on /deals"
       // dead-end). Drops off-season months (winter-peak spot in a summer
       // search), sub-threshold months, and corrupted climatology cells.
-      if (!isClimatologyKiteable(spot, mIdx, minHoursPerDay)) continue;
+      if (
+        !isClimatologyKiteable(
+          spot,
+          mIdx,
+          minHoursPerDay,
+          respectBestMonths,
+        )
+      ) continue;
       const hours = hoursArr[mIdx] ?? 0;
       // Strictly-better OR equal-but-closer (lower offset wins).
       if (hours > bestScore || (hours === bestScore && offset < bestOffset)) {
