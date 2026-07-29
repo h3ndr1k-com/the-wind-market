@@ -182,6 +182,7 @@ export async function getMonthWindows(
   month: string, // "YYYY-MM"
   tripLenDays: number,
   maxStops?: number | null,
+  toleranceDays = 2,
 ): Promise<TpMonthWindow[] | null> {
   const rows = await tpPricesForDates(
     {
@@ -196,7 +197,11 @@ export async function getMonthWindows(
   );
   if (!rows) return null;
   const todayYmd = new Date().toISOString().slice(0, 10);
-  return pickMonthWindows(rows, tripLenDays, { todayYmd, maxStops });
+  return pickMonthWindows(rows, tripLenDays, {
+    todayYmd,
+    maxStops,
+    toleranceDays,
+  });
 }
 
 /**

@@ -21,14 +21,18 @@
 // run picks them up.
 
 import { NextRequest, NextResponse } from "next/server";
-import { fetchCheapestPrice } from "@/lib/flight-api";
+import { buildSkyscannerUrl, fetchCheapestPrice } from "@/lib/flight-api";
 import { setCachedPrice, type RouteKey } from "@/lib/flight-cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { priceRoutes } from "@/lib/pricing";
 import {
+  getMonthWindows,
+  TRAVELPAYOUTS_CONFIGURED,
+} from "@/lib/travelpayouts";
+import type { FlightPrice } from "@/types";
+import {
   buildWarmPlan,
   homepageWarmTargets,
-  planKey,
   type RoutePlan,
 } from "@/lib/warm-prices-plan";
 
@@ -38,7 +42,7 @@ export const maxDuration = 60;
 // Known user markets. Always unioned into the origin set (beta_signups
 // origins first, these fill the remaining MAX_ORIGINS slots) so real markets
 // like DUB get warmed even when no beta signup recorded that airport.
-const FALLBACK_ORIGINS = ["JFK", "AMS", "LHR", "CDG", "MIA", "YUL", "DUB"];
+const FALLBACK_ORIGINS = ["YUL", "JFK", "AMS", "LHR", "CDG", "MIA", "DUB"];
 const MAX_ORIGINS = 10;
 const HARD_ROUTE_CAP = 200;
 // Stop launching new Duffel lookups after this much wall clock — leaves
@@ -142,17 +146,57 @@ async function sortStalestFirst(candidates: RoutePlan[]): Promise<RoutePlan[]> {
   if (candidates.length === 0) return candidates;
   try {
     const supabase = createServiceClient();
-    const keys = candidates.map(planKey);
+    const logicalKey = (
+      origin: string,
+      destination: string,
+      depart: string,
+      returnDate: string | null,
+    ) => {
+      const tripDays = returnDate
+        ? Math.round(
+            (new Date(`${returnDate}T12:00:00Z`).getTime() -
+              new Date(`${depart}T12:00:00Z`).getTime()) /
+              86_400_000,
+          )
+        : "OW";
+      return `${origin.toUpperCase()}|${destination.toUpperCase()}|${depart.slice(0, 7)}|${tripDays}`;
+    };
+    const keys = candidates.map((route) =>
+      logicalKey(
+        route.origin,
+        route.destination,
+        route.depart,
+        route.returnDate,
+      ),
+    );
     const now = Date.now();
     const meta = new Map<string, { fetchedAt: number; expired: boolean }>();
-    // Chunk the .in() reads — expanded mode can plan ~3k keys, too long for
-    // one query string. A few round-trips of 200 keys is still cheap.
-    const CHUNK = 200;
-    for (let i = 0; i < keys.length; i += CHUNK) {
+    const destinations = [
+      ...new Set(candidates.map((route) => route.destination.toUpperCase())),
+    ];
+    const origins = [
+      ...new Set(candidates.map((route) => route.origin.toUpperCase())),
+    ];
+    const months = candidates.map((route) => route.depart.slice(0, 7)).sort();
+    const firstDepart = `${months[0]}-01`;
+    const afterLast = new Date(
+      `${months[months.length - 1]}-01T12:00:00Z`,
+    );
+    afterLast.setUTCMonth(afterLast.getUTCMonth() + 1);
+    const afterLastDepart = afterLast.toISOString().slice(0, 10);
+    // Query the logical discovery dimensions, not exact route keys. TP warming
+    // writes the provider's actual cheapest week, which is intentionally
+    // different from the planner's anchor Saturday but still satisfies the
+    // same month + trip-length cache key.
+    const CHUNK = 100;
+    for (let i = 0; i < destinations.length; i += CHUNK) {
       const { data, error } = await supabase
         .from("flight_price_cache")
-        .select("route_key, fetched_at, expires_at")
-        .in("route_key", keys.slice(i, i + CHUNK));
+        .select("route_key, origin, destination, depart, return_date, fetched_at, expires_at")
+        .in("origin", origins)
+        .in("destination", destinations.slice(i, i + CHUNK))
+        .gte("depart", firstDepart)
+        .lt("depart", afterLastDepart);
       if (error) {
         console.warn(`[warm-prices] recency_lookup_error msg=${error.message}`);
         return candidates;
@@ -160,12 +204,28 @@ async function sortStalestFirst(candidates: RoutePlan[]): Promise<RoutePlan[]> {
       for (const row of data ?? []) {
         const r = row as {
           route_key: string;
+          origin: string;
+          destination: string;
+          depart: string;
+          return_date: string | null;
           fetched_at: string;
           expires_at: string;
         };
+        // Cron warms the uncapped tier. A nonstop/CAP row does not mean the
+        // logical uncapped discovery key is covered.
+        if (/\|(NS|CAP1|CAP2)$/.test(r.route_key)) continue;
         const expiresAt = new Date(r.expires_at).getTime();
-        meta.set(r.route_key, {
-          fetchedAt: new Date(r.fetched_at).getTime() || 0,
+        const key = logicalKey(
+          r.origin,
+          r.destination,
+          r.depart,
+          r.return_date,
+        );
+        const fetchedAt = new Date(r.fetched_at).getTime() || 0;
+        const existing = meta.get(key);
+        if (existing && existing.fetchedAt >= fetchedAt) continue;
+        meta.set(key, {
+          fetchedAt,
           expired: Number.isNaN(expiresAt) || expiresAt <= now,
         });
       }
@@ -233,6 +293,10 @@ async function handle(request: NextRequest): Promise<NextResponse> {
         const priced = await Promise.race([
           priceRoutes(origin, dests, homepage.depart, homepage.returnDate, {
             currentPriceMaxAgeMs: HOMEPAGE_FRESH_MS,
+            // Do not spend the live-provider budget before the Deals worker
+            // begins. Cached/TP fares are sufficient for homepage discovery;
+            // exact live checks happen on commitment.
+            allowLive: false,
           }),
           new Promise<null>((r) => setTimeout(() => r(null), HOMEPAGE_PER_ORIGIN_MS)),
         ]);
@@ -272,6 +336,64 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       const route = plan[nextIndex++];
       attempted += 1;
       try {
+        // Discovery cache primary source: Travelpayouts' recent REAL cached
+        // fares for this route/month/trip length. The previous warmer only
+        // called Duffel; a production run found 43 TP fares for the homepage
+        // and then wrote 0/59 Deals rows because every Duffel lookup failed.
+        // Persist the provider's actual depart/return dates. The discovery
+        // reader matches by month + trip length, so it can reuse this fare for
+        // any flexible week in the same search month.
+        const tripLengthDays = Math.round(
+          (new Date(`${route.returnDate}T12:00:00Z`).getTime() -
+            new Date(`${route.depart}T12:00:00Z`).getTime()) /
+            86_400_000,
+        );
+        const monthWindows = TRAVELPAYOUTS_CONFIGURED
+          ? await getMonthWindows(
+              route.origin,
+              route.destination,
+              route.depart.slice(0, 7),
+              tripLengthDays,
+              null,
+              0,
+            )
+          : null;
+        const tpWindow = monthWindows?.[0];
+        if (tpWindow) {
+          const price: FlightPrice = {
+            amount: tpWindow.value.toFixed(2),
+            amountUsd: tpWindow.value,
+            currency: "USD",
+            isRoundTrip: true,
+            deepLinkUrl:
+              tpWindow.ticketLink ||
+              buildSkyscannerUrl(
+                route.origin,
+                route.destination,
+                tpWindow.departDate,
+                tpWindow.returnDate,
+              ),
+            flightOfferId: "",
+            lastTicketingDate: null,
+            outboundStops: tpWindow.numConnections,
+            returnStops: tpWindow.numConnections,
+          };
+          await setCachedPrice(
+            {
+              origin: route.origin,
+              destination: route.destination,
+              depart: tpWindow.departDate,
+              returnDate: tpWindow.returnDate,
+              currency: "USD",
+            },
+            price,
+          );
+          written += 1;
+          continue;
+        }
+
+        // Month cache miss: fall through to the live provider for the planned
+        // exact window. This remains bounded by WARM_CONCURRENCY=2.
         // No maxStops arg → warms the uncapped tier (the common "no
         // preference" case), so most /deals visitors hit a cheapest-first
         // real price instead of an artificially ≤1-stop-capped one.

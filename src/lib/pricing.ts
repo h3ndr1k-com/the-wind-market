@@ -70,6 +70,7 @@ async function resolveCurrent(
   departDate: string,
   returnDate: string | undefined,
   currentPriceMaxAgeMs?: number,
+  allowLive = true,
 ): Promise<{ value: number; currency: string; source: PriceSource; numConnections: number | null; deepLink: string | null } | null> {
   // 1. short-TTL cache
   const cached = await cacheGetCurrent(
@@ -94,6 +95,7 @@ async function resolveCurrent(
     );
     return { value: tp.value, currency: tp.currency, source: "travelpayouts", numConnections: tp.numConnections, deepLink: tp.ticketLink };
   }
+  if (!allowLive) return null;
   // 3. live Duffel (only reached on a Travelpayouts miss)
   const live = await getLiveOffer(origin, dest, departDate, returnDate);
   if (live) {
@@ -148,9 +150,17 @@ export async function priceRouteCore(
   returnDate: string | undefined,
   month: string,
   currentPriceMaxAgeMs?: number,
+  allowLive = true,
 ): Promise<RoutePrice> {
   const [current, baseline] = await Promise.all([
-    resolveCurrent(originIata, destIata, departDate, returnDate, currentPriceMaxAgeMs),
+    resolveCurrent(
+      originIata,
+      destIata,
+      departDate,
+      returnDate,
+      currentPriceMaxAgeMs,
+      allowLive,
+    ),
     resolveBaseline(originIata, destIata, month),
   ]);
 
@@ -194,7 +204,7 @@ export async function priceRoutes(
   dests: string[],
   departDate: string,
   returnDate?: string,
-  options?: { currentPriceMaxAgeMs?: number },
+  options?: { currentPriceMaxAgeMs?: number; allowLive?: boolean },
 ): Promise<Map<string, RoutePrice>> {
   const month = departDate.slice(0, 7);
   const unique = [...new Set(dests.map((d) => d.toUpperCase()))];
@@ -213,6 +223,7 @@ export async function priceRoutes(
           returnDate,
           month,
           options?.currentPriceMaxAgeMs,
+          options?.allowLive ?? true,
         ),
       );
     }

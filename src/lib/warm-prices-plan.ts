@@ -93,7 +93,10 @@ export function popularRegionMonthWarmWindows(
   ] as const;
   const out: DestWarmWindow[] = [];
 
-  for (let offset = 1; offset <= monthsAhead; offset++) {
+  // Farthest month first. Near-term windows tend to already have exact rows;
+  // the edge of the six-month horizon is where broad flexible searches are
+  // coldest (and where the YUL→Caribbean→January acceptance case sits in July).
+  for (let offset = monthsAhead; offset >= 1; offset--) {
     const month = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + offset, 1, 12));
     const monthIndex = month.getUTCMonth();
     const departDate = firstSaturday(month.getUTCFullYear(), monthIndex);
@@ -103,10 +106,12 @@ export function popularRegionMonthWarmWindows(
     const ret = returnDate.toISOString().slice(0, 10);
 
     for (const region of regions) {
+      const seenAirports = new Set<string>();
       const ranked = destinations
         .filter((destination) => regionForCountry(destination.country) === region)
         .map((destination) => ({
           destination,
+          airport: representativeAirport(destination).toUpperCase().trim(),
           wind: Math.max(
             ...destination.spots.map(
               (spot) =>
@@ -122,10 +127,18 @@ export function popularRegionMonthWarmWindows(
             b.wind - a.wind ||
             a.destination.id.localeCompare(b.destination.id),
         )
+        // Deals also dedupes destination clusters that share one commercial
+        // hub. Warm ten distinct route keys, not ten cards that collapse to
+        // BGI/AUA duplicates.
+        .filter((entry) => {
+          if (!entry.airport || seenAirports.has(entry.airport)) return false;
+          seenAirports.add(entry.airport);
+          return true;
+        })
         .slice(0, topN);
       for (const entry of ranked) {
         out.push({
-          destination: representativeAirport(entry.destination),
+          destination: entry.airport,
           depart,
           returnDate: ret,
         });
@@ -264,8 +277,8 @@ export function buildWarmPlan(
   const fullPlan = expanded
     ? buildExpandedPlan(origins, today)
     : dedupePlan([
-        ...buildDealsPlan(origins, TOP_SPOTS_PER_MONTH),
         ...buildRegionalPlan(origins, today),
+        ...buildDealsPlan(origins, TOP_SPOTS_PER_MONTH),
       ]);
   const horizonLimit = today.getTime() + MAX_ADVANCE_DAYS * 86_400_000;
   const plan = fullPlan.filter(
