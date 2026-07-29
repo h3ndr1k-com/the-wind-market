@@ -127,6 +127,26 @@ describe("priceRoute / priceRoutes (trending + spot-page path)", () => {
     expect(duffel.__calls.getLiveOffer).toBe(1);
   });
 
+  it("can keep scheduled discovery warming cache-only without spending Duffel quota", async () => {
+    duffel.__setOffer("YUL", "MCT", DEPART, RETURN, {
+      value: 1100,
+      currency: "USD",
+      numConnections: 1,
+      deepLink: "https://d",
+      offerId: "o1",
+      expiresAt: null,
+    });
+    const map = await priceRoutes(
+      "YUL",
+      ["MCT"],
+      DEPART,
+      RETURN,
+      { allowLive: false },
+    );
+    expect(map.get("MCT")?.priceUnavailable).toBe(true);
+    expect(duffel.__calls.getLiveOffer).toBe(0);
+  });
+
   it("priceRoute marks priceUnavailable when no source has data (no fake price)", async () => {
     const r = await priceRouteCore("YUL", "ZZZ", DEPART, RETURN, MONTH);
     expect(r.currentValue).toBeNull();

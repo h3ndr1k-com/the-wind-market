@@ -67,10 +67,14 @@ describe("buildWarmPlan (default mode — /deals worker-pool plan)", () => {
     const january = popularRegionMonthWarmWindows(TODAY).filter(
       (window) => window.depart.startsWith("2027-01-"),
     );
+    // Caribbean is emitted first for each month; its ten warm targets must be
+    // ten distinct commercial hubs, matching Deals' own hub dedupe.
+    const caribbean = january.slice(0, 10);
     const caribbeanAirports = new Set(
-      january.map((window) => window.destination),
+      caribbean.map((window) => window.destination),
     );
-    expect(caribbeanAirports.size).toBeGreaterThanOrEqual(10);
+    expect(caribbean).toHaveLength(10);
+    expect(caribbeanAirports.size).toBe(10);
     const yulJanuary = plan.filter(
       (route) =>
         route.origin === "YUL" &&
@@ -78,6 +82,16 @@ describe("buildWarmPlan (default mode — /deals worker-pool plan)", () => {
         caribbeanAirports.has(route.destination),
     );
     expect(yulJanuary.length).toBeGreaterThanOrEqual(10);
+    expect(
+      plan
+        .slice(0, ORIGINS.length * 10)
+        .filter(
+          (route) =>
+            route.origin === "YUL" &&
+            route.depart.startsWith("2027-01-") &&
+            caribbeanAirports.has(route.destination),
+        ),
+    ).toHaveLength(10);
     for (const route of yulJanuary) {
       const tripDays =
         (new Date(`${route.returnDate}T12:00:00Z`).getTime() -
