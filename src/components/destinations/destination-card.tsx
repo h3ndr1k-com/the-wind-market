@@ -19,7 +19,6 @@ import {
 } from "@/lib/destinations";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useRegisterPrice } from "@/contexts/price-registry";
-import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { formatCurrencyAmount } from "@/lib/currencies";
 import { StarRating } from "@/components/ui/star-rating";
 
@@ -70,6 +69,18 @@ function formatDateRange(
 function parseISO(iso: string): Date | null {
   const d = new Date(iso + "T12:00:00");
   return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function priceAgeLabel(checkedAt: string | undefined): string | null {
+  if (!checkedAt) return null;
+  const ageMs = Date.now() - new Date(checkedAt).getTime();
+  if (!Number.isFinite(ageMs)) return null;
+  const minutes = Math.max(0, Math.round(ageMs / 60_000));
+  if (minutes < 2) return "Price checked just now";
+  if (minutes < 60) return `Price checked ${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `Price checked ${hours}h ago`;
+  return `Price checked ${Math.round(hours / 24)}d ago`;
 }
 
 // Per-leg stops → a compact label. "Nonstop" only when both known legs are 0;
@@ -182,19 +193,7 @@ export function DestinationCard({
   const priceCurrency = price?.currency ?? "";
   const priceAmount = price ? Math.round(parseFloat(price.amount)) : null;
 
-  // Modeled fallback fare, computed client-side (the estimator is pure and the
-  // spots catalog is already in the bundle). Covers both the batch-injected and
-  // per-card price paths without threading a new field through the hooks.
-  // Shown IMMEDIATELY while the real fare is still in flight — the wave-paced
-  // batch can take 30s+ on a cold search, and an instant near-enough number
-  // beats a skeleton; the real fare replaces it when its wave lands.
-  const fallbackEstimateUsd = useMemo(
-    () =>
-      price == null && origin
-        ? estimateRouteFareUsd(origin, commercialAirport, { oneWay: !returnDate })
-        : null,
-    [price, origin, commercialAirport, returnDate],
-  );
+  const checkedLabel = priceAgeLabel(price?.priceCheckedAt);
 
   // Per-leg stops label. "Nonstop" only when BOTH legs are nonstop; otherwise
   // spell out each leg (omitting a leg whose stops we don't know). A round-trip
@@ -453,10 +452,6 @@ export function DestinationCard({
                     <span className="text-lg font-headline font-bold tabular-nums">
                       {formatCurrencyAmount(priceAmount, priceCurrency)}
                     </span>
-                  ) : fallbackEstimateUsd != null ? (
-                    <span className="text-lg font-headline font-bold tabular-nums text-on-surface-variant">
-                      Est. {formatCurrencyAmount(fallbackEstimateUsd, "USD")}
-                    </span>
                   ) : loading ? (
                     <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
                   ) : skyscannerHref ? (
@@ -484,10 +479,6 @@ export function DestinationCard({
                     {price && priceAmount != null ? (
                       <span className="text-xl font-headline font-bold">
                         {formatCurrencyAmount(priceAmount, priceCurrency)}
-                      </span>
-                    ) : fallbackEstimateUsd != null ? (
-                      <span className="text-xl font-headline font-bold text-on-surface-variant">
-                        Est. {formatCurrencyAmount(fallbackEstimateUsd, "USD")}
                       </span>
                     ) : loading ? (
                       <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
@@ -535,6 +526,11 @@ export function DestinationCard({
                 {price?.stopsExceedFilter && (
                   <span className="block text-[9px] text-on-surface-variant/70 italic mt-0.5 sm:text-right">
                     no nonstop available
+                  </span>
+                )}
+                {checkedLabel && (
+                  <span className="block text-[9px] text-on-surface-variant mt-0.5 sm:text-right">
+                    {checkedLabel}
                   </span>
                 )}
               </>

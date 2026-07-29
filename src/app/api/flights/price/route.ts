@@ -40,6 +40,9 @@ const FlightQuerySchema = z.object({
   // retry=1: the client's single post-settle retry pass. Bypasses the L1
   // `rate_limited` negative-cache entry so the retry actually reaches Duffel.
   retry: z.enum(["0", "1"]).optional(),
+  // live=1 is reserved for a user's commitment click and the bounded
+  // background refresh. It bypasses both persistent and in-memory caches.
+  live: z.enum(["0", "1"]).optional(),
 });
 
 export async function GET(request: Request): Promise<NextResponse> {
@@ -75,6 +78,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   } = parsed.data;
   const fast = parsed.data.fast === "1";
   const bypassRateLimitedCache = parsed.data.retry === "1";
+  const forceLive = parsed.data.live === "1";
 
   // 3. Rate limit check — must run before ANY external API call (RATE-02, RATE-03)
   const rateCheck = checkRateLimit(ip);
@@ -106,7 +110,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     // L2 read-through (skipped naturally if L1 already hit upstream — we
     // can't see L1 from here, so we always try L2; on cold start L1 is empty
     // anyway, and on a warm instance L1 is still cheaper than the next call).
-    const l2 = await getCachedPrice(routeKeyInput);
+    const l2 = forceLive ? null : await getCachedPrice(routeKeyInput);
     if (l2) {
       // l2 is canonical USD. Deal detection runs in USD (amount vs USD median);
       // convertFlightPrice then converts amount + median90d together into the
@@ -155,7 +159,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       adults,
       "USD", // fetch canonical USD; convert to the display `currency` below
       maxStops ?? null,
-      { fast, bypassRateLimitedCache },
+      { fast, bypassRateLimitedCache, forceLive },
     );
 
     // L2 write-through. Fire-and-forget — never block the user response on a

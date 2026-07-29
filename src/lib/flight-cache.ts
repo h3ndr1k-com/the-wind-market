@@ -37,6 +37,7 @@ const FlightPriceSchema = z.object({
   sampleCount: z.number().optional(),
   isDeal: z.boolean().optional(),
   discountPct: z.number().optional(),
+  priceCheckedAt: z.string().optional(),
 });
 
 export interface RouteKey {
@@ -157,6 +158,104 @@ export async function getCachedPricesBatch(
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
     console.warn(`[flight-cache] batch_read_exception msg=${msg}`);
+    return out;
+  }
+}
+
+export interface CachedFlightPrice {
+  price: FlightPrice;
+  fetchedAt: string;
+  cacheKey: string;
+  exactDates: boolean;
+}
+
+function tripLengthDays(depart: string, returnDate?: string | null): number | null {
+  if (!returnDate) return null;
+  const start = new Date(`${depart}T12:00:00Z`).getTime();
+  const end = new Date(`${returnDate}T12:00:00Z`).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+  return Math.round((end - start) / 86_400_000);
+}
+
+/**
+ * Discovery read: return the newest REAL cached fare for the logical key
+ * origin → destination → travel month → trip length. Unlike checkout cache
+ * reads, this intentionally keeps expired rows: the UI labels their real
+ * checked time and a failed background refresh must not erase useful history.
+ *
+ * Exact-date rows win when available; otherwise the newest row in the same
+ * month with the same trip length is used. No provider API is called here.
+ */
+export async function getDiscoveryPricesBatch(
+  routes: RouteKey[],
+): Promise<Map<string, CachedFlightPrice>> {
+  const out = new Map<string, CachedFlightPrice>();
+  if (routes.length === 0) return out;
+  try {
+    const supabase = createServiceClient();
+    const origins = [...new Set(routes.map((r) => r.origin.toUpperCase()))];
+    const destinations = [...new Set(routes.map((r) => r.destination.toUpperCase()))];
+    const months = routes.map((r) => r.depart.slice(0, 7)).sort();
+    const firstDepart = `${months[0]}-01`;
+    const afterLastMonthDate = new Date(`${months[months.length - 1]}-01T12:00:00Z`);
+    afterLastMonthDate.setUTCMonth(afterLastMonthDate.getUTCMonth() + 1);
+    const afterLastDepart = afterLastMonthDate.toISOString().slice(0, 10);
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select("route_key, origin, destination, depart, return_date, payload, fetched_at")
+      .in("origin", origins)
+      .in("destination", destinations)
+      .gte("depart", firstDepart)
+      .lt("depart", afterLastDepart)
+      .order("fetched_at", { ascending: false });
+    if (error) {
+      console.warn(`[flight-cache] discovery_read_error msg=${error.message}`);
+      return out;
+    }
+
+    const rows = (data ?? []).flatMap((raw) => {
+      const row = raw as {
+        route_key: string;
+        origin: string;
+        destination: string;
+        depart: string;
+        return_date: string | null;
+        payload: unknown;
+        fetched_at: string;
+      };
+      const parsed = FlightPriceSchema.safeParse(row.payload);
+      return parsed.success ? [{ ...row, price: parsed.data }] : [];
+    });
+
+    for (const requested of routes) {
+      const requestedKey = routeKey(requested);
+      const requestedMonth = requested.depart.slice(0, 7);
+      const requestedTripLength = tripLengthDays(requested.depart, requested.returnDate);
+      const requestedSuffix = requestedKey.match(/\|(NS|CAP1|CAP2)$/)?.[0] ?? "";
+      const candidates = rows.filter((row) => {
+        const rowSuffix = row.route_key.match(/\|(NS|CAP1|CAP2)$/)?.[0] ?? "";
+        return (
+          row.origin.toUpperCase() === requested.origin.toUpperCase() &&
+          row.destination.toUpperCase() === requested.destination.toUpperCase() &&
+          row.depart.slice(0, 7) === requestedMonth &&
+          tripLengthDays(row.depart, row.return_date) === requestedTripLength &&
+          rowSuffix === requestedSuffix
+        );
+      });
+      const exact = candidates.find((row) => row.route_key === requestedKey);
+      const chosen = exact ?? candidates[0];
+      if (!chosen) continue;
+      out.set(requestedKey, {
+        price: { ...chosen.price, priceCheckedAt: chosen.fetched_at },
+        fetchedAt: chosen.fetched_at,
+        cacheKey: `${requested.origin.toUpperCase()}→${requested.destination.toUpperCase()}→${requestedMonth}→${requestedTripLength ?? "OW"}d${requestedSuffix}`,
+        exactDates: !!exact,
+      });
+    }
+    return out;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "unknown";
+    console.warn(`[flight-cache] discovery_read_exception msg=${msg}`);
     return out;
   }
 }

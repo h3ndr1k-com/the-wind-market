@@ -14,7 +14,8 @@
 
 import { routeKey } from "@/lib/flight-cache";
 import { buildDestinations, representativeAirport } from "@/lib/destinations";
-import { dealsFirstPaintWindows } from "@/lib/warm-windows";
+import { dealsFirstPaintWindows, type DestWarmWindow } from "@/lib/warm-windows";
+import { regionForCountry } from "@/lib/regions";
 import { ymdLocal } from "@/lib/utils";
 import { trendingEntries, trendingTripWindow } from "@/lib/trending-window";
 
@@ -26,6 +27,8 @@ export interface RoutePlan {
 }
 
 const TOP_SPOTS_PER_MONTH = 30;
+const POPULAR_REGION_TOP_N = 10;
+const POPULAR_MONTHS_AHEAD = 6;
 // Match the horizon cap in flight-api.ts — don't burn Duffel quota on dates
 // past airline inventory loading.
 const MAX_ADVANCE_DAYS = 180;
@@ -54,6 +57,92 @@ function buildDealsPlan(origins: string[], topN: number): RoutePlan[] {
         depart: w.depart,
         returnDate: w.returnDate,
       });
+    }
+  }
+  return plan;
+}
+
+function firstSaturday(year: number, monthIndex: number): Date {
+  const d = new Date(Date.UTC(year, monthIndex, 1, 12));
+  d.setUTCDate(1 + ((6 - d.getUTCDay() + 7) % 7));
+  return d;
+}
+
+/**
+ * Cache coverage for the exact discovery dimensions users search: popular
+ * region × travel month × seven-night trip. This complements the global
+ * first-paint peak windows, which could leave an explicit Caribbean/January
+ * search cold even though all of its candidates were excellent for January.
+ */
+export function popularRegionMonthWarmWindows(
+  today: Date,
+  monthsAhead = POPULAR_MONTHS_AHEAD,
+  topN = POPULAR_REGION_TOP_N,
+): DestWarmWindow[] {
+  const destinations = buildDestinations();
+  const regions = [
+    "Caribbean",
+    "Central America",
+    "North America",
+    "South America",
+    "Europe",
+    "Africa",
+    "Middle East",
+    "Asia",
+    "Oceania",
+  ] as const;
+  const out: DestWarmWindow[] = [];
+
+  for (let offset = 1; offset <= monthsAhead; offset++) {
+    const month = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + offset, 1, 12));
+    const monthIndex = month.getUTCMonth();
+    const departDate = firstSaturday(month.getUTCFullYear(), monthIndex);
+    const returnDate = new Date(departDate);
+    returnDate.setUTCDate(returnDate.getUTCDate() + 7);
+    const depart = departDate.toISOString().slice(0, 10);
+    const ret = returnDate.toISOString().slice(0, 10);
+
+    for (const region of regions) {
+      const ranked = destinations
+        .filter((destination) => regionForCountry(destination.country) === region)
+        .map((destination) => ({
+          destination,
+          wind: Math.max(
+            ...destination.spots.map(
+              (spot) =>
+                spot.kiteableHoursByMonth?.[monthIndex] ??
+                spot.meanWindKtsByMonth?.[monthIndex] ??
+                0,
+            ),
+          ),
+        }))
+        .filter((entry) => entry.wind > 0)
+        .sort(
+          (a, b) =>
+            b.wind - a.wind ||
+            a.destination.id.localeCompare(b.destination.id),
+        )
+        .slice(0, topN);
+      for (const entry of ranked) {
+        out.push({
+          destination: representativeAirport(entry.destination),
+          depart,
+          returnDate: ret,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function buildRegionalPlan(origins: string[], today: Date): RoutePlan[] {
+  const plan: RoutePlan[] = [];
+  // Window-first interleaving spreads every hourly capped run across origins
+  // instead of letting one origin consume the entire never-cached tier.
+  for (const window of popularRegionMonthWarmWindows(today)) {
+    for (const origin of origins) {
+      if (window.destination === origin) continue;
+      plan.push({ origin, ...window });
     }
   }
   return plan;
@@ -174,7 +263,10 @@ export function buildWarmPlan(
 ): { plan: RoutePlan[]; skippedHorizon: number } {
   const fullPlan = expanded
     ? buildExpandedPlan(origins, today)
-    : dedupePlan(buildDealsPlan(origins, TOP_SPOTS_PER_MONTH));
+    : dedupePlan([
+        ...buildDealsPlan(origins, TOP_SPOTS_PER_MONTH),
+        ...buildRegionalPlan(origins, today),
+      ]);
   const horizonLimit = today.getTime() + MAX_ADVANCE_DAYS * 86_400_000;
   const plan = fullPlan.filter(
     (r) => new Date(r.depart + "T12:00:00Z").getTime() <= horizonLimit,

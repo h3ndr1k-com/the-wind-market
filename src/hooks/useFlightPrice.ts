@@ -24,6 +24,9 @@ interface UseFlightPriceOptions {
   // unavailable) is broadcast to the registry so parent components can sort
   // on it. No-op when omitted or when no provider is mounted above the hook.
   spotId?: string;
+  // Commitment surfaces use a genuinely current provider quote instead of a
+  // discovery-cache read.
+  live?: boolean;
 }
 
 interface UseFlightPriceResult {
@@ -74,6 +77,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
         url.searchParams.set("adults", String(opts.adults ?? 1));
         url.searchParams.set("currency", effectiveCurrency);
         if (opts.maxStops != null) url.searchParams.set("max_stops", String(opts.maxStops));
+        if (opts.live) url.searchParams.set("live", "1");
 
         const res = await fetch(url.toString());
         if (cancelled) return;
@@ -124,6 +128,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
     opts.returnDate,
     opts.adults,
     opts.maxStops,
+    opts.live,
     effectiveCurrency,
   ]);
 
