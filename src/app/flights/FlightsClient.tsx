@@ -61,6 +61,7 @@ export function FlightsClient() {
     depart: depart || null,
     returnDate: returnDate || null,
     maxStops,
+    live: true,
   });
 
   const totalAmount = price ? Math.round(parseFloat(price.amount)) : null;
@@ -153,10 +154,15 @@ export function FlightsClient() {
 
           {/* Loading skeleton */}
           {loading && (
-            <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 p-6 space-y-4 animate-pulse">
+            <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 p-6 space-y-4" aria-live="polite">
+              <p className="text-sm font-semibold text-on-surface">
+                Checking latest fare…
+              </p>
+              <div className="space-y-4 animate-pulse">
               <div className="h-8 w-32 bg-surface-container rounded" />
               <div className="h-4 w-48 bg-surface-container rounded" />
               <div className="h-4 w-40 bg-surface-container rounded" />
+              </div>
             </div>
           )}
 

@@ -41,7 +41,6 @@ import {
   shouldAdvanceColdWave,
   advanceColdCursor,
   requiredColdSearchCount,
-  revealableConfirmedIndexes,
 } from "@/lib/cold-pricing";
 import {
   initialDealsLoadProgress,
@@ -101,7 +100,7 @@ const WIND_POOL_LIMIT = 200;
 // Batch/cache-check a broad wind-ranked cohort so cached fares can backfill
 // provider misses without allowing mediocre previously-cached destinations to
 // define the page. The server schema caps one batch at 100 routes.
-const PRICE_CANDIDATE_MULTIPLIER = 10;
+const PRICE_CANDIDATE_MULTIPLIER = 1;
 const PRICE_BATCH_ROUTE_LIMIT = 100;
 // 10-then-Load More: the reveal gate below holds the loader until wind and at
 // least five confirmed fares are ready. Remaining confirmed cards appear as
@@ -1701,11 +1700,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
     liftedPrices,
   ]);
 
-  // A deal card is revealable only when its exact route has a confirmed fare.
-  // Null (provider exhausted/unavailable) and undefined (still searching) stay
-  // hidden; the wave scheduler keeps inspecting deeper candidates to backfill
-  // the requested page. Without an origin there is no route to price, so retain
-  // the wind-only discovery behavior.
+  // Live APIs enrich this fixed cohort; they never decide whether a card exists.
+  // Cache misses remain visible and can be filled by the quiet refresh.
   const confirmedPricingByPriority = useMemo(
     () =>
       pricingDestinations.map((ranked) => {
@@ -1734,39 +1730,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
       maxDurationHrs,
     ],
   );
-  const revealablePricingIds = useMemo(() => {
-    const revealableIndexes = revealableConfirmedIndexes(
-      confirmedPricingByPriority,
-      coldPricedCount,
-    );
-    return new Set(
-      pricingDestinations
-        .filter((_, index) => revealableIndexes.has(index))
-        .map((ranked) => ranked.destination.id),
-    );
-  }, [confirmedPricingByPriority, coldPricedCount, pricingDestinations]);
   const displayDestinations = useMemo(() => {
     if (!origin) return filteredDestinations;
-    return filteredDestinations.filter((ranked) => {
-      if (!revealablePricingIds.has(ranked.destination.id)) return false;
-      const window = windowForDestination(ranked.destination.id);
-      const key = routeKey({
-        origin,
-        destination: representativeAirport(ranked.destination),
-        depart: window.depart,
-        returnDate: window.returnDate,
-        maxStops,
-      });
-      return liftedPrices.get(key) != null;
-    });
-  }, [
-    filteredDestinations,
-    origin,
-    revealablePricingIds,
-    windowForDestination,
-    maxStops,
-    liftedPrices,
-  ]);
+    const fixedIds = new Set(pricingCohort.ids);
+    return filteredDestinations.filter((ranked) =>
+      fixedIds.has(ranked.destination.id),
+    );
+  }, [filteredDestinations, origin, pricingCohort.ids]);
 
   // OBS-02: log the top-3 of the list the page actually RENDERS, with the
   // same ridePct the cards display. Logging any upstream pool here makes the
@@ -1834,40 +1804,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
     target: confirmedPriceTarget,
   };
 
-  // Sync the visible order to the price-aware ranking once the fare batch has
-  // SETTLED (pricesSettled = every batched route resolved, INCLUDING the retry
-  // pass — so a transient 429/503 null that a retry will replace with a real
-  // discounted fare cannot trigger a premature, wrong reorder). Gated on
-  // pricesSettled ALONE, not on per-card coverage: a max-price/duration filter
-  // can pull a visible card outside the batched route set, and requiring 100%
-  // coverage there would deadlock the re-sort forever — a card with no batched
-  // fare simply keeps its wind-value position. Not one-shot: it re-syncs
-  // whenever the settled ranking changes (Load more, filter changes, late
-  // retries), so a high-value card can never stay stuck below a lower one. Until
-  // settle the list stays in the wind-led base order; no origin → stays there.
-  useEffect(() => {
-    if (!origin || !pricesSettled) return;
-    // Reorder WITHIN the cohort we actually priced; never let an unpriced
-    // destination from deeper in the comparison pool displace a quoted card.
-    // The old full-list sync did exactly that on DUB: 9/10 quotes returned,
-    // then eight unrelated unpriced cards moved into view, making the page
-    // appear to have only two fares.
-    const cohortIds = new Set(pricingCohort.ids);
-    const pricedPageIds = rankedDestinations
-      .map((r) => r.destination.id)
-      .filter((id) => cohortIds.has(id));
-    const nextIds = [
-      ...pricedPageIds,
-      ...rankedDestinations
-        .map((r) => r.destination.id)
-        .filter((id) => !cohortIds.has(id)),
-    ];
-    setStableDestinationIds((current) =>
-      current.length === nextIds.length && current.every((id, i) => id === nextIds[i])
-        ? current
-        : nextIds,
-    );
-  }, [origin, pricesSettled, rankedDestinations, pricingCohort.ids]);
+  // Provider refreshes never re-sort the snapshot. They only replace the
+  // fare content on an existing card.
 
   // Route-outcome progress for wave scheduling. Only confirmed price values
   // become cards; null outcomes merely let the scheduler advance.
@@ -1892,11 +1830,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       : pricingSearchLimit === 0
       ? !pricesLoading && (!isMonthFlex || tpMonthReady)
       : coldPricedCount >= requiredSearchCount && initialPriceBatchSettled;
-  const backgroundPricingActive =
-    !!origin &&
-    !priceSearchExhausted &&
-    (confirmedPriceCount < confirmedPriceTarget ||
-      coldPricedCount < requiredSearchCount);
+  const backgroundPricingActive = false;
 
   // Gate the full-page loader only on wind ranking and candidate preparation.
   // Confirmed fare cards reveal progressively; live fare work never owns the
@@ -2062,6 +1996,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
               depart: c.depart,
               returnDate: c.returnDate,
               livePriority,
+              spot: r.best.spot.name,
+              candidateRank: index + 1,
             }];
           }
           return [
@@ -2071,6 +2007,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
               depart: effectiveDepart,
               returnDate: effectiveReturn,
               livePriority,
+              spot: r.best.spot.name,
+              candidateRank: index + 1,
             },
           ];
         })
@@ -2711,10 +2649,12 @@ function DealsClientInner({ spots }: DealsClientProps) {
                       : null;
                     return { ranked, w, k };
                   });
-                // displayDestinations contains confirmed fares only, so cards
-                // appear progressively without estimate or Skyscanner shells.
                 return entries.map(({ ranked, w, k }, i) => {
-                const injected = k ? liftedPrices.get(k) : undefined;
+                const injected = k
+                  ? pricesSettled
+                    ? (liftedPrices.get(k) ?? null)
+                    : liftedPrices.get(k)
+                  : undefined;
                 return (
                   <DestinationCard
                     key={ranked.destination.id}
@@ -2735,23 +2675,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
               })()
             )}
           </div>
-
-          {/* Fare-progress bar: stands in for the not-yet-priced cards.
-              Each wave that resolves reveals its cards above and shrinks
-              this remainder. Hidden without an origin (nothing to price)
-              and in single-spot flex (its own loader handles dates). */}
-          {!showLoader && backgroundPricingActive &&
-            visibleFareCoverage.target > 0 && (
-            <div className="max-w-xl mx-auto mt-8 px-6" aria-live="polite">
-              <ProgressBar
-                value={Math.min(
-                  0.95,
-                  visibleFareCoverage.done / visibleFareCoverage.target,
-                )}
-                label="Checking live fares…"
-              />
-            </div>
-          )}
 
           {/* Load more — in single-spot flex it walks more date windows;
               in regular mode it walks more destinations. Both branches

@@ -403,6 +403,9 @@ export function shouldCompareSplitFare({
 export interface FetchPriceOptions {
   fast?: boolean;
   bypassRateLimitedCache?: boolean;
+  // Commitment/background-refresh path: skip the per-instance L1 cache and
+  // ask the provider for a genuinely current offer.
+  forceLive?: boolean;
 }
 
 // --- Main exported function ---
@@ -452,7 +455,7 @@ export async function fetchCheapestPrice(
     cached = undefined; // retry pass: go back to Duffel despite the 45s hold
   }
 
-  if (cached && now - cached.fetchedAt < ttlFor(cached, depart)) {
+  if (!opts.forceLive && cached && now - cached.fetchedAt < ttlFor(cached, depart)) {
     const ttl = ttlFor(cached, depart);
     const stale = now - cached.fetchedAt > ttl * 0.9;
     console.log(

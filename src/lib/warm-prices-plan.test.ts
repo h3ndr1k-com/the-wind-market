@@ -3,6 +3,7 @@ import {
   buildWarmPlan,
   buildOriginWarmPlan,
   homepageWarmTargets,
+  popularRegionMonthWarmWindows,
   planKey,
 } from "./warm-prices-plan";
 import { dealsFirstPaintWindows } from "./warm-windows";
@@ -12,7 +13,7 @@ import { ymdLocal } from "./utils";
 // UTC noon — unambiguous instant so the UTC-based trending window is
 // deterministic regardless of the test machine's timezone.
 const TODAY = new Date("2026-07-16T12:00:00Z");
-const ORIGINS = ["JFK", "DUB"];
+const ORIGINS = ["JFK", "DUB", "YUL"];
 const PINNED = trendingTripWindow(TODAY);
 
 function ymdPlus(days: number): string {
@@ -59,6 +60,30 @@ describe("buildWarmPlan (default mode — /deals worker-pool plan)", () => {
           planKeys.has(`${origin}|${w.destination}|${w.depart}|${w.returnDate}`),
         ).toBe(true);
       }
+    }
+  });
+
+  it("covers ten Caribbean candidates for a seven-night January search", () => {
+    const january = popularRegionMonthWarmWindows(TODAY).filter(
+      (window) => window.depart.startsWith("2027-01-"),
+    );
+    const caribbeanAirports = new Set(
+      january.map((window) => window.destination),
+    );
+    expect(caribbeanAirports.size).toBeGreaterThanOrEqual(10);
+    const yulJanuary = plan.filter(
+      (route) =>
+        route.origin === "YUL" &&
+        route.depart.startsWith("2027-01-") &&
+        caribbeanAirports.has(route.destination),
+    );
+    expect(yulJanuary.length).toBeGreaterThanOrEqual(10);
+    for (const route of yulJanuary) {
+      const tripDays =
+        (new Date(`${route.returnDate}T12:00:00Z`).getTime() -
+          new Date(`${route.depart}T12:00:00Z`).getTime()) /
+        86_400_000;
+      expect(tripDays).toBe(7);
     }
   });
 });

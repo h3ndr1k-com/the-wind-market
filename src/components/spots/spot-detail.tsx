@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Badge } from "@/components/ui/badge";
-import { KiteSpot, KiteLocation, HourlyWind, FlightPrice } from "@/types";
+import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { getSpotImage } from "@/lib/spot-images";
 import { getSpotOverview } from "@/lib/spot-content";
@@ -62,8 +62,7 @@ import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useProfile } from "@/hooks/useProfile";
 import { useWindData } from "@/hooks/useWindData";
-import { useDealPrices } from "@/hooks/useDealPrices";
-import type { RoutePrice } from "@/lib/pricing";
+import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
 import { SpotAlertButton } from "@/components/ui/spot-alert-button";
 import { HotelBookingButtons } from "@/components/affiliate/hotel-booking-buttons";
@@ -195,19 +194,6 @@ function TripLine({ spot }: { spot: KiteSpot }) {
   );
 }
 
-// Adapt the deal-engine RoutePrice to the FlightPrice shape FlightPriceChip
-// renders (only amount + currency are read by the chip).
-function toChipPrice(rp: RoutePrice): FlightPrice {
-  return {
-    amount: String(rp.currentValue ?? 0),
-    currency: rp.currency,
-    isRoundTrip: true,
-    deepLinkUrl: rp.deepLink ?? "",
-    flightOfferId: "",
-    lastTicketingDate: null,
-  };
-}
-
 function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
   const { origin } = useOriginAirport();
   const searchParams = useSearchParams();
@@ -231,31 +217,31 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
   const alertDepart = departStr ?? fallbackDepart;
   const alertReturn = returnStr ?? fallbackReturn;
 
-  // Price the same window the card showed, falling back to +30/+37 so a direct
-  // or shared /spots link with no date params still prices (was alert-only
-  // before — the missing depart param is why the price stopped showing when
-  // arriving from a Trending card). Routed through the deal engine: stable,
-  // cached, no split-one-way inflation, with deal detection.
+  // Opening a destination is a commitment signal: check the exact window live.
+  // Discovery cards stay cache-first; this surface intentionally re-quotes.
   const priceDepart = departStr ?? fallbackDepart;
   const priceReturn = returnStr ?? fallbackReturn;
   const dest = spot.nearestAirport;
-  const { prices: dealPrices, loading: flightLoading } = useDealPrices({
+  const {
+    price: livePrice,
+    loading: flightLoading,
+    unavailableDeepLink,
+  } = useFlightPrice({
     origin: origin || null,
-    dests: [dest],
+    destination: dest,
     depart: priceDepart,
     returnDate: priceReturn,
-    cacheDays: 7,
+    live: true,
   });
-  const dealPrice = dealPrices.get(dest.toUpperCase());
-  const hasPrice = !!dealPrice && !dealPrice.priceUnavailable && dealPrice.currentValue != null;
+  const hasPrice = !!livePrice;
 
   // RANK-04: price per kiteable hour — guard against zero kiteable hours
   const pricePerKiteableHour: string | null = (() => {
     if (!hasPrice || kiteableHours === 0) return null;
-    const total = dealPrice!.currentValue!;
+    const total = parseFloat(livePrice!.amount);
     if (total <= 0) return null;
     const perHour = total / kiteableHours;
-    return `${dealPrice!.currency} ${Math.round(perHour)}`;
+    return `${livePrice!.currency} ${Math.round(perHour)}`;
   })();
 
   return (
@@ -271,18 +257,17 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
 
           <div className="flex flex-wrap items-center gap-3">
             <FlightPriceChip
-              status={flightLoading && !dealPrice ? "loading" : hasPrice ? "price" : "unavailable"}
-              price={hasPrice ? toChipPrice(dealPrice!) : null}
-              unavailableDeepLink={buildSkyscannerUrl(origin, dest, priceDepart, priceReturn)}
-              estimateUsd={dealPrice?.estimateUsd ?? null}
+              status={flightLoading ? "loading" : hasPrice ? "price" : "unavailable"}
+              price={livePrice}
+              unavailableDeepLink={
+                unavailableDeepLink ??
+                buildSkyscannerUrl(origin, dest, priceDepart, priceReturn)
+              }
               size="md"
             />
-            {hasPrice && dealPrice!.isDeal && dealPrice!.baselineValue != null && (
-              <span className="text-sm text-on-surface-variant">
-                usually{" "}
-                <span className="line-through">
-                  {dealPrice!.currency} {Math.round(dealPrice!.baselineValue)}
-                </span>
+            {flightLoading && (
+              <span className="text-sm text-on-surface-variant" aria-live="polite">
+                Checking latest fare…
               </span>
             )}
             {pricePerKiteableHour && (
@@ -295,7 +280,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
 
           <a
             href={
-              (hasPrice && dealPrice!.deepLink) ||
+              (hasPrice && livePrice!.deepLinkUrl) ||
               buildSkyscannerUrl(origin, dest, priceDepart, priceReturn)
             }
             target="_blank"
@@ -343,7 +328,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
             destination={spot.nearestAirport}
             departEarliest={alertDepart}
             departLatest={alertReturn}
-            defaultPriceUsd={hasPrice ? dealPrice!.currentValue : null}
+            defaultPriceUsd={hasPrice ? parseFloat(livePrice!.amount) : null}
             size="sm"
           />
         </div>

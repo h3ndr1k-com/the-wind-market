@@ -88,7 +88,10 @@ function authorized(request: NextRequest): boolean {
 async function resolveOrigins(): Promise<string[]> {
   try {
     const supabase = createServiceClient();
-    const seen = new Set<string>();
+    // Product-critical launch markets are guaranteed a slot. Previously ten
+    // profile airports could fill the cap before YUL was unioned, making the
+    // Montreal acceptance search permanently cold.
+    const seen = new Set<string>(FALLBACK_ORIGINS);
 
     // Try `profiles` first (future schema).
     try {
@@ -118,12 +121,6 @@ async function resolveOrigins(): Promise<string[]> {
       }
     }
 
-    // Union fallback markets in AFTER user origins — beta signups claim
-    // MAX_ORIGINS slots first, known markets (incl. DUB) fill the rest.
-    for (const iata of FALLBACK_ORIGINS) {
-      if (seen.size >= MAX_ORIGINS) break;
-      seen.add(iata);
-    }
     return Array.from(seen).slice(0, MAX_ORIGINS);
   } catch (err) {
     console.warn(

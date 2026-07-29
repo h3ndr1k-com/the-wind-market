@@ -343,6 +343,11 @@ export interface FlightPrice {
   sampleCount?: number;               // # observations in 90-day window
   isDeal?: boolean;                   // price <= 70% of median AND samples >= 3
   discountPct?: number;               // (median - amount) / median * 100; 0 unless samples >= 3 and below median
+  // When this provider quote was actually checked. Discovery cards surface
+  // this explicitly and may keep an older real fare while a quiet refresh
+  // fails; it must never be replaced with "now" merely because the cache was
+  // read now.
+  priceCheckedAt?: string;
 }
 
 // --- User Profile Types ---
