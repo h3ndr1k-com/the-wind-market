@@ -36,7 +36,6 @@ import { useFlightPricesBatch, routeKey, type PriceRoute } from "@/hooks/useFlig
 import { compareDealMetrics, type DealSortMetrics } from "@/lib/deal-sort";
 import { passesFlightResultFilters } from "@/lib/flight-result-filter";
 import {
-  INITIAL_PRICE_CARD_COUNT,
   INITIAL_COLD_PRICE_ROUTE_COUNT,
   COLD_WAVE_COOLDOWN_MS,
   shouldAdvanceColdWave,
@@ -1835,15 +1834,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     target: confirmedPriceTarget,
   };
 
-  // First-paint coverage counts real prices only. Null fare outcomes never
-  // satisfy the reveal gate or produce placeholder cards.
-  const initialFareCoverage = {
-    done: Math.min(confirmedPriceCount, INITIAL_PRICE_CARD_COUNT),
-    target: origin
-      ? Math.min(INITIAL_PRICE_CARD_COUNT, confirmedPriceTarget)
-      : 0,
-  };
-
   // Sync the visible order to the price-aware ranking once the fare batch has
   // SETTLED (pricesSettled = every batched route resolved, INCLUDING the retry
   // pass — so a transient 429/503 null that a retry will replace with a real
@@ -1908,8 +1898,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
     (confirmedPriceCount < confirmedPriceTarget ||
       coldPricedCount < requiredSearchCount);
 
-  // Gate the initial reveal on wind plus five confirmed, rank-safe fare cards.
-  // Later cards and Load More pages still fill progressively.
+  // Gate the full-page loader only on wind ranking and candidate preparation.
+  // Confirmed fare cards reveal progressively; live fare work never owns the
+  // whole page.
   //
   // TRIP-CONTEXT LATCH: once the gate first opens (loader becomes hideable),
   // stay open until the user changes fundamental trip context (airport,
@@ -1953,11 +1944,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
     console.log(`[deals] all_visible_prices_settled_ms=${Math.round(performance.now() - searchStartedAtRef.current)}`);
   }, [visibleFareCoverage.done, visibleFareCoverage.target]);
   const initialLoadState = {
-    windLoading: loading || (!!origin && !pricingCohortReady),
+    windLoading: loading,
     hasOrigin: !!origin,
-    targetCards: initialFareCoverage.target,
-    resolvedCards: initialFareCoverage.done,
-    priceSearchExhausted,
+    priceCandidatesReady: pricingCohortReady,
   };
   const rawShow = shouldBlockInitialDeals(initialLoadState);
   const initialLoadValue = initialDealsLoadProgress(initialLoadState);
@@ -2655,9 +2644,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     label={
                       loading
                         ? "Checking wind conditions…"
-                        : initialFareCoverage.target > 0
-                          ? "Checking live fares…"
-                          : "Preparing deals…"
+                        : "Preparing deals…"
                     }
                   />
                 </div>

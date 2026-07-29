@@ -8,33 +8,32 @@ import {
 const ready = (overrides: Partial<InitialDealsLoadState> = {}): InitialDealsLoadState => ({
   windLoading: false,
   hasOrigin: true,
-  targetCards: 5,
-  resolvedCards: 5,
-  priceSearchExhausted: false,
+  priceCandidatesReady: true,
   ...overrides,
 });
 
 describe("initial deals loading gate", () => {
-  it("waits until all five initial cards have confirmed fares", () => {
-    expect(shouldBlockInitialDeals(ready({ resolvedCards: 4 }))).toBe(true);
+  it("opens as soon as wind ranking and the fare candidate pool are ready", () => {
+    expect(shouldBlockInitialDeals(ready({ priceCandidatesReady: false }))).toBe(true);
     expect(shouldBlockInitialDeals(ready())).toBe(false);
   });
 
-  it("unblocks after the candidate search is exhausted with fewer fares", () => {
-    const exhausted = ready({
-      resolvedCards: 3,
-      priceSearchExhausted: true,
-    });
-    expect(shouldBlockInitialDeals(exhausted)).toBe(false);
-    expect(initialDealsLoadProgress(exhausted)).toBe(1);
+  it("does not wait for any confirmed fare", () => {
+    expect(shouldBlockInitialDeals(ready())).toBe(false);
+    expect(initialDealsLoadProgress(ready())).toBe(1);
   });
 
-  it("supports searches with fewer than five results", () => {
-    expect(shouldBlockInitialDeals(ready({ targetCards: 3, resolvedCards: 3 }))).toBe(false);
+  it("shows candidate preparation as a bounded intermediate step", () => {
+    const preparing = ready({ priceCandidatesReady: false });
+    expect(shouldBlockInitialDeals(preparing)).toBe(true);
+    expect(initialDealsLoadProgress(preparing)).toBe(0.7);
   });
 
-  it("does not wait for fares when no origin or result exists", () => {
-    expect(shouldBlockInitialDeals(ready({ hasOrigin: false, resolvedCards: 0 }))).toBe(false);
-    expect(shouldBlockInitialDeals(ready({ targetCards: 0, resolvedCards: 0 }))).toBe(false);
+  it("does not wait for a fare candidate pool without an origin", () => {
+    expect(
+      shouldBlockInitialDeals(
+        ready({ hasOrigin: false, priceCandidatesReady: false }),
+      ),
+    ).toBe(false);
   });
 });

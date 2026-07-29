@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   COLD_PRICE_WAVE,
   INITIAL_COLD_PRICE_ROUTE_COUNT,
-  INITIAL_PRICE_CARD_COUNT,
   shouldAdvanceColdWave,
   advanceColdCursor,
   requiredColdSearchCount,
@@ -21,10 +20,6 @@ const base = (over: Partial<ColdWaveState> = {}): ColdWaveState => ({
   pricesSettled: true,
   allKeysDone: true,
   ...over,
-});
-
-it("prioritizes five cards before the first reveal", () => {
-  expect(INITIAL_PRICE_CARD_COUNT).toBe(5);
 });
 
 it("starts four primary routes without exceeding the provider burst budget", () => {

@@ -12,10 +12,6 @@
 // (initial advance, Load More, flex↔fixed, in-flight churn, tiny result sets)
 // are unit-testable without rendering the whole page. See cold-pricing.test.ts.
 
-// The reveal gate waits for five confirmed, rank-safe fare cards. Provider
-// scheduling is intentionally controlled by the separate route cursor below.
-export const INITIAL_PRICE_CARD_COUNT = 5;
-
 // Start below the provider's measured 10–15 search/min budget. One itinerary
 // can expand to three provider searches (round trip + split legs), so releasing
 // all ten first-page routes at once can create a 30-search burst.
