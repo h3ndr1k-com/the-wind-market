@@ -22,7 +22,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { buildSkyscannerUrl, fetchCheapestPrice } from "@/lib/flight-api";
-import { setCachedPrice, type RouteKey } from "@/lib/flight-cache";
+import {
+  setCachedPrice,
+  setCachedPriceMiss,
+  type RouteKey,
+} from "@/lib/flight-cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { priceRoutes } from "@/lib/pricing";
 import {
@@ -420,9 +424,29 @@ async function handle(request: NextRequest): Promise<NextResponse> {
           // Empty result (no_results, no_source, api_error) — counts as failed
           // for the summary so we can see how many routes Duffel didn't price.
           failed += 1;
+          await setCachedPriceMiss(
+            {
+              origin: route.origin,
+              destination: route.destination,
+              depart: route.depart,
+              returnDate: route.returnDate,
+              currency: "USD",
+            },
+            result.reason ?? "no_results",
+          );
         }
       } catch (err) {
         failed += 1;
+        await setCachedPriceMiss(
+          {
+            origin: route.origin,
+            destination: route.destination,
+            depart: route.depart,
+            returnDate: route.returnDate,
+            currency: "USD",
+          },
+          "warm_exception",
+        );
         console.warn(
           `[warm-prices] route_failed origin=${route.origin} dest=${route.destination} depart=${route.depart} msg=${err instanceof Error ? err.message : "unknown"}`,
         );
