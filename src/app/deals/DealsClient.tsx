@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind, Region } from "@/types";
+import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind, Region, type FlightPrice } from "@/types";
 import {
   rankSpotsForWindow,
   rankSpotsByClimatology,
@@ -69,6 +69,12 @@ import {
 } from "@/contexts/price-registry";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
+
+type MonthFlexWindow = {
+  depart: string;
+  returnDate: string;
+  price: FlightPrice;
+};
 
 interface DealsClientProps {
   spots: KiteSpot[];
@@ -775,7 +781,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // priceRoutes fan-out so we never price the placeholder Saturdays first and
   // the TP dates second (a full duplicate fetch cycle).
   const [tpMonthWindows, setTpMonthWindows] = useState<
-    Map<string, Array<{ depart: string; returnDate: string }>>
+    Map<string, MonthFlexWindow[]>
   >(new Map());
   const [tpMonthReady, setTpMonthReady] = useState(false);
 
@@ -1152,13 +1158,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // with the batch for the 120/min rate limit and silently rendered "—" on
   // 429s. State + effect breaks the sortedSpots ↔ liftedPrices TDZ cycle.
   const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
-  const {
-    prices: liftedPrices,
-    provisional: provisionalPriceKeys,
-    deferred: deferredPriceKeys,
-    loading: pricesLoading,
-    settled: pricesSettled,
-  } = useFlightPricesBatch(priceRoutes, maxStops, coldPricedCount);
 
   // destinationId → representative (commercial-hub) IATA. Built once from the
   // pre-filter spot set so the routeKey lookups below resolve even before the
@@ -1230,7 +1229,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     }
 
     (async () => {
-      const results = new Map<string, Array<{ depart: string; returnDate: string }>>();
+      const results = new Map<string, MonthFlexWindow[]>();
       const CHUNK = 6;
       for (let i = 0; i < requests.length && !cancelled; i += CHUNK) {
         await Promise.all(
@@ -1239,8 +1238,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
               const p = new URLSearchParams({
                 origin,
                 dest: req.airport,
-                month: req.month,
-                tripLen: String(flexTripLen),
+              month: req.month,
+              tripLen: String(flexTripLen),
+              currency,
               });
               if (maxStops != null) p.set("maxStops", String(maxStops));
               const res = await fetch(`/api/flights/month-windows?${p.toString()}`, {
@@ -1248,12 +1248,40 @@ function DealsClientInner({ spots }: DealsClientProps) {
               });
               if (!res.ok) return;
               const json = (await res.json()) as {
-                windows?: Array<{ depart: string; returnDate: string }>;
+                windows?: Array<{
+                  depart: string;
+                  returnDate: string;
+                  amount: string;
+                  amountUsd?: number;
+                  currency: string;
+                  numConnections?: number;
+                  deepLinkUrl?: string;
+                }>;
               };
               if (json.windows && json.windows.length > 0) {
+                const windows = json.windows.flatMap((w): MonthFlexWindow[] => {
+                  const amount = parseFloat(w.amount);
+                  if (!Number.isFinite(amount) || amount <= 0) return [];
+                  return [{
+                    depart: w.depart,
+                    returnDate: w.returnDate,
+                    price: {
+                      amount: w.amount,
+                      currency: w.currency,
+                      amountUsd: w.amountUsd ?? (w.currency.toUpperCase() === "USD" ? amount : undefined),
+                      isRoundTrip: true,
+                      deepLinkUrl: w.deepLinkUrl ?? "",
+                      flightOfferId: "",
+                      lastTicketingDate: null,
+                      outboundStops: w.numConnections,
+                      returnStops: w.numConnections,
+                    },
+                  }];
+                });
+                if (windows.length === 0) return;
                 results.set(
                   req.destId,
-                  json.windows.map((w) => ({ depart: w.depart, returnDate: w.returnDate })),
+                  windows,
                 );
               }
             } catch {
@@ -1275,7 +1303,47 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // Keyed on the content signature (see comment above) — the request list
     // itself is read from the ref so identity churn can't restart the sweep.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMonthFlex, origin, monthFlexSig]);
+  }, [isMonthFlex, origin, monthFlexSig, currency]);
+
+  // The month sweep already supplies a real cached fare for each returned
+  // window. Seed the shared route-keyed price map with those quotes so every
+  // card, sorter, and ROI-window resolver reads the same authoritative result.
+  // Destinations missing a month-window quote deliberately remain absent here;
+  // the regular batch resolver is then their fallback path.
+  const monthFlexSeedPrices = useMemo(() => {
+    const prices = new Map<string, FlightPrice>();
+    if (!isMonthFlex || !origin) return prices;
+    for (const [destId, windows] of tpMonthWindows) {
+      const destination = airportByDestination.get(destId);
+      if (!destination) continue;
+      for (const window of windows) {
+        prices.set(
+          routeKey({
+            origin,
+            destination,
+            depart: window.depart,
+            returnDate: window.returnDate,
+            maxStops,
+          }),
+          window.price,
+        );
+      }
+    }
+    return prices;
+  }, [isMonthFlex, origin, tpMonthWindows, airportByDestination, maxStops]);
+
+  const {
+    prices: liftedPrices,
+    provisional: provisionalPriceKeys,
+    deferred: deferredPriceKeys,
+    loading: pricesLoading,
+    settled: pricesSettled,
+  } = useFlightPricesBatch(
+    priceRoutes,
+    maxStops,
+    coldPricedCount,
+    monthFlexSeedPrices,
+  );
 
   // The cheapest-day pick: among a destination's candidate DAYS, choose the one
   // that maximizes wind-per-dollar = windPct ÷ flight price.

@@ -239,6 +239,7 @@ export function useFlightPricesBatch(
   routes: PriceRoute[],
   maxStops?: number | null,
   maxLiveFallbacks: number = Number.POSITIVE_INFINITY,
+  seedPrices?: ReadonlyMap<string, FlightPrice>,
 ): UseFlightPricesBatchResult {
   const { currency: resolvedCurrency } = useCurrency();
 
@@ -251,8 +252,12 @@ export function useFlightPricesBatch(
   // leave a cached revisit with one rendered "loading" frame before the
   // effect below could restore its prices. Keep the route signature available
   // before state is initialized so the cache can seed synchronously.
+  const seedSig = [...(seedPrices?.entries() ?? [])]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => `${key}=${value.amount}:${value.currency}`)
+    .join(",");
   const sig =
-    `${maxStops ?? ""}#${maxLiveFallbacks}#` +
+    `${maxStops ?? ""}#${maxLiveFallbacks}#${seedSig}#` +
     routes
       .map((r) => `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? resolvedCurrency}|${r.livePriority ?? ""}`)
       .join(",");
@@ -261,8 +266,13 @@ export function useFlightPricesBatch(
   // cards instantly with no loader flicker. Only seeds keys present in the
   // requested route set so the map stays bounded.
   const seedFromCache = (): Map<string, FlightPrice | null> => {
-    const m = new Map<string, FlightPrice | null>();
+    const m = new Map<string, FlightPrice | null>(seedPrices);
     for (const r of routes) {
+      const provided = seedPrices?.get(rk(r));
+      if (provided) {
+        m.set(rk(r), provided);
+        continue;
+      }
       const cached = readSpaCache(sck(r));
       if (cached) m.set(rk(r), cached.value);
     }
@@ -323,6 +333,18 @@ export function useFlightPricesBatch(
     lastKeyRef.current = sig;
 
     if (!routes.length) {
+      // Month-flex may receive its authoritative cached fares one render
+      // before DealsClient derives the corresponding batch routes. Keep those
+      // seeds available for the ROI/window resolver instead of clearing them
+      // during that short handoff.
+      if (seedPrices && seedPrices.size > 0) {
+        const seeded = new Map<string, FlightPrice | null>(seedPrices);
+        setPrices(seeded);
+        pricesRef.current = seeded;
+        setPending(0);
+        setSettledSig(sig);
+        return;
+      }
       setPrices(new Map());
       pricesRef.current = new Map();
       setDeepLinks(new Map());
@@ -338,6 +360,14 @@ export function useFlightPricesBatch(
     const queue: PriceRoute[] = [];
     for (const r of routes) {
       const k = rk(r);
+      const provided = seedPrices?.get(k);
+      if (provided) {
+        // Persist the trusted month-sweep quote alongside ordinary batch
+        // results so a back-navigation can restore it without repeating the
+        // month request.
+        writeSpaCache(sck(r), provided);
+        continue;
+      }
       const promotedBatchMiss = batchOnlyMissesRef.current.has(k);
       // A provisional key is a placeholder whose retry may have been cancelled
       // by this very sig change. Treat it as unresolved so it is re-queued —

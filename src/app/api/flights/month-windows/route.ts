@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getMonthWindows } from "@/lib/travelpayouts";
+import { convertFlightPrice } from "@/lib/fx-rates";
 
 const QuerySchema = z.object({
   origin: z.string().regex(/^[A-Z]{2,3}$/),
@@ -18,6 +19,7 @@ const QuerySchema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}$/),
   tripLen: z.coerce.number().int().min(1).max(30),
   maxStops: z.coerce.number().int().min(0).max(2).optional(),
+  currency: z.string().length(3).toUpperCase().default("USD"),
 });
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -28,11 +30,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     month: sp.get("month") ?? "",
     tripLen: sp.get("tripLen") ?? "",
     maxStops: sp.get("maxStops") ?? undefined,
+    currency: sp.get("currency") ?? "USD",
   });
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_params" }, { status: 400 });
   }
-  const { origin, dest, month, tripLen, maxStops } = parsed.data;
+  const { origin, dest, month, tripLen, maxStops, currency } = parsed.data;
 
   // Only current or future months make sense; reject past months so a stale
   // link can't burn an upstream call on unbookable dates.
@@ -43,17 +46,32 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   try {
     const windows = await getMonthWindows(origin, dest, month, tripLen, maxStops ?? null);
-    return NextResponse.json(
-      {
-        windows: (windows ?? []).map((w) => ({
-          depart: w.departDate,
-          returnDate: w.returnDate,
+    const pricedWindows = await Promise.all(
+      (windows ?? []).map(async (w) => {
+        const price = await convertFlightPrice({
           amount: w.value.toFixed(2),
           currency: w.currency,
+          amountUsd: w.currency.toUpperCase() === "USD" ? w.value : undefined,
+          isRoundTrip: true,
+          deepLinkUrl: w.ticketLink,
+          flightOfferId: "",
+          lastTicketingDate: null,
+          outboundStops: w.numConnections,
+          returnStops: w.numConnections,
+        }, currency);
+        return {
+          depart: w.departDate,
+          returnDate: w.returnDate,
+          amount: price.amount,
+          amountUsd: w.currency.toUpperCase() === "USD" ? w.value : undefined,
+          currency: price.currency,
           numConnections: w.numConnections,
           deepLinkUrl: w.ticketLink,
-        })),
-      },
+        };
+      }),
+    );
+    return NextResponse.json(
+      { windows: pricedWindows },
       {
         headers: {
           // Fares are cached data the user asked to re-check ~weekly. Empty
