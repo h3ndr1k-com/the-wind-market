@@ -39,6 +39,14 @@ const FlightPriceSchema = z.object({
   discountPct: z.number().optional(),
   priceCheckedAt: z.string().optional(),
 });
+const CachedPriceMissSchema = z.object({
+  unavailable: z.literal(true),
+  reason: z.string(),
+});
+const StoredPricePayloadSchema = z.union([
+  FlightPriceSchema,
+  CachedPriceMissSchema,
+]);
 
 export interface RouteKey {
   origin: string;
@@ -103,11 +111,12 @@ export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {
     const expiresAt = new Date(data.expires_at as string).getTime();
     if (Number.isNaN(expiresAt) || expiresAt <= Date.now()) return null;
 
-    const parsed = FlightPriceSchema.safeParse(data.payload);
+    const parsed = StoredPricePayloadSchema.safeParse(data.payload);
     if (!parsed.success) {
       console.warn(`[flight-cache] payload_invalid key=${key} — treating as miss`);
       return null;
     }
+    if ("unavailable" in parsed.data) return null;
     return parsed.data;
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
@@ -147,11 +156,12 @@ export async function getCachedPricesBatch(
       };
       const expiresAt = new Date(r.expires_at).getTime();
       if (Number.isNaN(expiresAt) || expiresAt <= now) continue;
-      const parsed = FlightPriceSchema.safeParse(r.payload);
+      const parsed = StoredPricePayloadSchema.safeParse(r.payload);
       if (!parsed.success) {
         console.warn(`[flight-cache] batch_payload_invalid key=${r.route_key} — skipping`);
         continue;
       }
+      if ("unavailable" in parsed.data) continue;
       out.set(r.route_key, parsed.data);
     }
     return out;
@@ -223,8 +233,10 @@ export async function getDiscoveryPricesBatch(
         payload: unknown;
         fetched_at: string;
       };
-      const parsed = FlightPriceSchema.safeParse(row.payload);
-      return parsed.success ? [{ ...row, price: parsed.data }] : [];
+      const parsed = StoredPricePayloadSchema.safeParse(row.payload);
+      return parsed.success && !("unavailable" in parsed.data)
+        ? [{ ...row, price: parsed.data }]
+        : [];
     });
 
     for (const requested of routes) {
@@ -287,5 +299,42 @@ export async function setCachedPrice(
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
     console.warn(`[flight-cache] write_exception msg=${msg}`);
+  }
+}
+
+/**
+ * Short-lived negative marker used only by the scheduled warmer. It prevents
+ * the same provider miss from occupying the first worker slot every run while
+ * later destinations starve. Discovery readers skip this payload, so it never
+ * appears as a fare and never changes the fixed card count.
+ */
+export async function setCachedPriceMiss(
+  r: RouteKey,
+  reason: string,
+  ttlMs = 45 * 60 * 1000,
+): Promise<void> {
+  try {
+    const supabase = createServiceClient();
+    const key = routeKey(r);
+    const now = Date.now();
+    const { error } = await supabase.from(TABLE).upsert(
+      {
+        route_key: key,
+        origin: r.origin.toUpperCase(),
+        destination: r.destination.toUpperCase(),
+        depart: r.depart,
+        return_date: r.returnDate ?? null,
+        payload: { unavailable: true, reason },
+        fetched_at: new Date(now).toISOString(),
+        expires_at: new Date(now + ttlMs).toISOString(),
+      },
+      { onConflict: "route_key" },
+    );
+    if (error) {
+      console.warn(`[flight-cache] miss_write_error key=${key} msg=${error.message}`);
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "unknown";
+    console.warn(`[flight-cache] miss_write_exception msg=${msg}`);
   }
 }
