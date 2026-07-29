@@ -176,6 +176,15 @@ export function DestinationCard({
     discountPct: price?.discountPct ?? 0,
   });
   const windValueStars = windDealScore.displayStars;
+  // A Wind Value score promises that both wind and fare data informed it.
+  // Until a fare arrives, calculateWindDealScore intentionally falls back to
+  // wind-only math; showing that as a 5.0 value score made missing flights
+  // look like exceptional deals. Keep the actual score out of the UI until a
+  // real fare is available (or explicitly report that it is unavailable).
+  const hasFareForValue = price != null;
+  const valueStatus = loading
+    ? "Checking data…"
+    : "Fare unavailable";
   const isEpic = ridePct >= 80;
 
   const dateRange = formatDateRange(depart, returnDate);
@@ -360,20 +369,36 @@ export function DestinationCard({
                   Wind value
                 </span>
                 <div className="sm:mb-1">
-                  <StarRating score={windValueStars} size="sm" />
+                  {hasFareForValue ? (
+                    <StarRating score={windValueStars} size="sm" />
+                  ) : (
+                    <span className="text-xs text-on-surface-variant">
+                      {valueStatus}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
             <div className="flex items-baseline gap-1 mt-1 sm:mt-0">
-              <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
-                {windValueStars.toFixed(1)}
-              </span>
-              <span className="text-xs text-on-surface-variant">/ 5</span>
+              {hasFareForValue ? (
+                <>
+                  <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
+                    {windValueStars.toFixed(1)}
+                  </span>
+                  <span className="text-xs text-on-surface-variant">/ 5</span>
+                </>
+              ) : (
+                <span className="text-lg sm:text-xl font-headline font-bold text-on-surface-variant tabular-nums">
+                  —
+                </span>
+              )}
             </div>
             <span className="text-xs text-on-surface-variant block mt-0.5">
               {priceAmount != null
                 ? `${ridePctDisplay}% ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
-                : `${ridePctDisplay}%`}
+                : hasFareForValue
+                  ? `${ridePctDisplay}%`
+                  : "Needs flight data"}
             </span>
             <div className="flex items-baseline justify-end mt-1 sm:mt-0">
               <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">

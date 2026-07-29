@@ -247,6 +247,16 @@ export function useFlightPricesBatch(
   const rk = (r: PriceRoute) => routeKey({ ...r, maxStops });
   const sck = (r: PriceRoute) => spaCacheKey(r, resolvedCurrency, maxStops);
 
+  // The routes array is rebuilt after the deals page mounts. That used to
+  // leave a cached revisit with one rendered "loading" frame before the
+  // effect below could restore its prices. Keep the route signature available
+  // before state is initialized so the cache can seed synchronously.
+  const sig =
+    `${maxStops ?? ""}#${maxLiveFallbacks}#` +
+    routes
+      .map((r) => `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? resolvedCurrency}|${r.livePriority ?? ""}`)
+      .join(",");
+
   // Seed initial state from the SPA cache so re-navigating to /deals shows
   // cards instantly with no loader flicker. Only seeds keys present in the
   // requested route set so the map stays bounded.
@@ -272,6 +282,11 @@ export function useFlightPricesBatch(
   // survives the retry-pass delay — `loading`/key-presence both look "done"
   // during it. Sig-keyed so a routes change flips it false automatically.
   const [settledSig, setSettledSig] = useState<string | null>(null);
+  // `priceRoutes` starts empty on a fresh DealsClient mount, then is filled in
+  // an effect. Re-seed during the render where that route set arrives so
+  // back-navigation paints cached fares immediately rather than briefly
+  // showing "Checking…" and fare estimates.
+  const [seededSig, setSeededSig] = useState(sig);
   const lastKeyRef = useRef<string>("");
   // Mirror of `prices` accessible inside effects/workers without re-running on
   // every Map mutation. Used to dedupe the queue against already-resolved
@@ -287,15 +302,21 @@ export function useFlightPricesBatch(
   // queue despite the null already present in pricesRef.
   const batchOnlyMissesRef = useRef<Set<string>>(new Set());
 
-  // The routes array changes identity on every render. Build a stable key
-  // from the routes contents so we only refetch when something material
-  // actually changed. resolvedCurrency is folded in so the sig flips when
-  // the user picks a new currency in Profile > Preferences.
-  const sig =
-    `${maxStops ?? ""}#${maxLiveFallbacks}#` +
-    routes
-      .map((r) => `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? resolvedCurrency}|${r.livePriority ?? ""}`)
-      .join(",");
+  if (seededSig !== sig) {
+    const seeded = seedFromCache();
+    setSeededSig(sig);
+    setPrices(seeded);
+    pricesRef.current = seeded;
+    setDeepLinks(new Map());
+    deepLinksRef.current = new Map();
+    setProvisional(new Set());
+    provisionalRef.current = new Set();
+    setDeferred(new Set());
+    deferredRef.current = new Set();
+    // A fully cached route set is already terminal. Mark it settled in the
+    // same render; cache misses remain pending for the effect to resolve.
+    setSettledSig(seeded.size === routes.length ? sig : null);
+  }
 
   useEffect(() => {
     if (sig === lastKeyRef.current) return;

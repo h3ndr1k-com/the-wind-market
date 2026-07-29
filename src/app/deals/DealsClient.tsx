@@ -2670,7 +2670,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 <div className="w-full max-w-sm">
                   <ProgressBar
                     value={initialLoadValue}
-                    label="Checking your deals…"
+                    label="Checking data…"
                   />
                 </div>
               </div>
@@ -2779,7 +2779,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
             <div className="max-w-xl mx-auto mt-8 px-6" aria-live="polite">
               <ProgressBar
                 value={visibleFareCoverage.done / visibleFareCoverage.target}
-                label="Checking…"
+                label="Checking data…"
               />
             </div>
           )}
