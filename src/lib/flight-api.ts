@@ -585,7 +585,7 @@ export async function fetchCheapestPrice(
       // only when the quote is an obvious outlier versus the route baseline.
       const roundTripAmount = chosen ? parseFloat(chosen.total_amount) : null;
       const baselineAmount = estimateRouteFareUsd(origin, destination);
-      if (shouldCompareSplitFare({
+      if (returnDate && shouldCompareSplitFare({
         returnDate,
         rtCount,
         roundTripAmount,
