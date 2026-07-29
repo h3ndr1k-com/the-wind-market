@@ -49,15 +49,23 @@ describe("shouldPersistSpaPrice", () => {
 });
 
 describe("splitLiveFallbacks", () => {
-  it("spends a bounded live budget on the highest-priority batch misses", () => {
+  it("admits only routes below the stable priority cursor", () => {
     const routes = [
-      { destination: "LOW", livePriority: 9 },
+      { destination: "NEXT", livePriority: 13 },
+      { destination: "TEN", livePriority: 10 },
+      { destination: "TWELVE", livePriority: 12 },
       { destination: "BEST", livePriority: 0 },
-      { destination: "MID", livePriority: 4 },
     ];
-    const split = splitLiveFallbacks(routes, 2);
-    expect(split.live.map((r) => r.destination)).toEqual(["BEST", "MID"]);
-    expect(split.deferred.map((r) => r.destination)).toEqual(["LOW"]);
+    const split = splitLiveFallbacks(routes, 13);
+    expect(split.live.map((r) => r.destination)).toEqual(["BEST", "TEN", "TWELVE"]);
+    expect(split.deferred.map((r) => r.destination)).toEqual(["NEXT"]);
+  });
+
+  it("a cursor increase from ten to thirteen releases only three new routes", () => {
+    const remaining = [10, 11, 12, 13].map((livePriority) => ({ livePriority }));
+    const split = splitLiveFallbacks(remaining, 13);
+    expect(split.live.map((r) => r.livePriority)).toEqual([10, 11, 12]);
+    expect(split.deferred.map((r) => r.livePriority)).toEqual([13]);
   });
 
   it("does not mutate the caller's route order", () => {

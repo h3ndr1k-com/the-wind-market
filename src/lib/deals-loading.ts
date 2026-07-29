@@ -1,37 +1,23 @@
 export interface InitialDealsLoadState {
   windLoading: boolean;
   hasOrigin: boolean;
-  targetCards: number;
-  resolvedCards: number;
-  priceBatchSettled: boolean;
+  priceCandidatesReady: boolean;
 }
 
 /**
- * Keep the first reveal behind one coherent gate: wind must be ready and the
- * initial priced-card set must have completed its full quote pipeline,
- * including the bounded retry pass. A resolved null still counts as complete
- * because the card can render its final fallback instead of a fare skeleton.
+ * The full-page loader covers only the work required to construct the result
+ * pool. Fare confirmation is progressive: each card appears when its own real
+ * price arrives, while remaining searches continue below the results.
  */
 export function shouldBlockInitialDeals(state: InitialDealsLoadState): boolean {
   if (state.windLoading) return true;
-  if (!state.hasOrigin || state.targetCards === 0) return false;
-  return (
-    state.resolvedCards < state.targetCards ||
-    !state.priceBatchSettled
-  );
+  if (!state.hasOrigin) return false;
+  return !state.priceCandidatesReady;
 }
 
-/** Determinate progress for the initial wind + first-card fare gate. */
+/** Determinate progress for wind ranking + fare-candidate preparation. */
 export function initialDealsLoadProgress(state: InitialDealsLoadState): number {
   if (state.windLoading) return 0.1;
-  if (!state.hasOrigin || state.targetCards === 0) return 1;
-
-  const fareProgress = Math.min(
-    1,
-    Math.max(0, state.resolvedCards / state.targetCards),
-  );
-  if (fareProgress === 1 && state.priceBatchSettled) return 1;
-  // Wind accounts for the first quarter. Cap below 100% while the retry pass
-  // is still open so the bar never claims completion before it can disappear.
-  return Math.min(0.95, 0.25 + fareProgress * 0.7);
+  if (!state.hasOrigin || state.priceCandidatesReady) return 1;
+  return 0.7;
 }
