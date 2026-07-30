@@ -1723,7 +1723,18 @@ function DealsClientInner({ spots }: DealsClientProps) {
     ) return;
     const restored = fixedDealSelections.get(fixedSelectionSig);
     if (restored?.length) {
-      setFixedSelection({ sig: fixedSelectionSig, ids: restored, ready: true });
+      // Several of this effect's own dependencies (filteredDestinations,
+      // windowForDestination) are rebuilt with new references on every render
+      // regardless of content, so this effect refires every render even when
+      // nothing material changed. Skipping the setState call when the sig and
+      // ids are already current breaks that render -> effect -> setState ->
+      // render cycle instead of feeding it — without this guard the page
+      // hits React's "Maximum update depth exceeded" and re-renders forever.
+      setFixedSelection((prev) =>
+        prev.sig === fixedSelectionSig && prev.ids === restored
+          ? prev
+          : { sig: fixedSelectionSig, ids: restored, ready: true },
+      );
       return;
     }
     const cohortIds = new Set(pricingCohort.ids);
