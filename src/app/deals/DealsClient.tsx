@@ -1986,6 +1986,44 @@ function DealsClientInner({ spots }: DealsClientProps) {
       : coldPricedCount >= requiredSearchCount && initialPriceBatchSettled;
   const backgroundPricingActive = false;
 
+  // When live pricing exhausts (429 cascade) but wind ranking succeeded, keep
+  // the page usable — show wind-ranked cards with "—" prices instead of a blank
+  // "No confirmed fares" wall. displayDestinations can empty when fixedSelection
+  // ids no longer resolve in filteredDestinations after null price resolution.
+  const showWindPriceFallback =
+    !!origin &&
+    priceSearchExhausted &&
+    displayDestinations.length === 0 &&
+    filteredDestinations.length > 0;
+  const cardsToRender = useMemo(() => {
+    if (displayDestinations.length > 0) {
+      return displayDestinations.slice(0, pageLimit);
+    }
+    if (showWindPriceFallback) {
+      return filteredDestinations.slice(0, pageLimit);
+    }
+    return [];
+  }, [
+    displayDestinations,
+    showWindPriceFallback,
+    filteredDestinations,
+    pageLimit,
+  ]);
+  const singleSpotCardsToRender = useMemo(() => {
+    const confirmed = confirmedSingleSpotOptions.slice(0, visibleCount);
+    if (confirmed.length > 0) return confirmed;
+    if (origin && priceSearchExhausted && sortedSingleSpotOptions.length > 0) {
+      return sortedSingleSpotOptions.slice(0, visibleCount);
+    }
+    return confirmed;
+  }, [
+    confirmedSingleSpotOptions,
+    visibleCount,
+    origin,
+    priceSearchExhausted,
+    sortedSingleSpotOptions,
+  ]);
+
   // Gate the full-page loader only on wind ranking and candidate preparation.
   // Confirmed fare cards reveal progressively; live fare work never owns the
   // whole page.
@@ -2169,9 +2207,17 @@ function DealsClientInner({ spots }: DealsClientProps) {
         })
         .sort(
           (a, b) =>
+            (a.livePriority ?? 0) - (b.livePriority ?? 0) ||
             a.destination.localeCompare(b.destination) ||
             a.depart.localeCompare(b.depart),
         );
+    }
+
+    // Release only the cold-cursor prefix to the batch hook so Duffel fan-out
+    // stays inside the ~10-15/min budget instead of pricing the whole cohort
+    // on the first paint.
+    if (!isSingleSpotFlex) {
+      next = next.slice(0, Math.min(coldPricedCount, next.length));
     }
 
     setPriceRoutes((prev) => {
@@ -2728,6 +2774,12 @@ function DealsClientInner({ spots }: DealsClientProps) {
             wide screens forced the eye to ping-pong; one column reads
             top-to-bottom and gives each card more visual weight. */}
         <div className="px-6 md:px-12 pb-12 md:pb-16 max-w-6xl mx-auto w-full">
+          {!showLoader && showWindPriceFallback && (
+            <div className="mb-4 rounded-xl border border-outline-variant/30 bg-surface-container-high/60 px-4 py-3 text-sm text-on-surface-variant">
+              Flight prices are temporarily unavailable — showing wind-ranked
+              destinations. Prices may appear after a refresh.
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4">
             {showLoader ? (
               <div className="min-h-[480px] flex items-center justify-center px-6">
@@ -2748,7 +2800,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
               // gets per-window depart/return and a "Month YYYY" badge
               // (no "Best in" prefix — every card IS a candidate, the
               // sort order is the "best" signal).
-              confirmedSingleSpotOptions.slice(0, visibleCount).map((opt, i) => {
+              singleSpotCardsToRender.map((opt, i) => {
                 const k = origin
                   ? routeKey({
                       origin,
@@ -2789,9 +2841,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 // BOTH the routeKey lookup AND the card props — they
                 // must match or the card silently mis-keys and the
                 // injected price never resolves.
-                const entries = displayDestinations
-                  .slice(0, pageLimit)
-                  .map((ranked) => {
+                const entries = cardsToRender.map((ranked) => {
                     const w = windowForDestination(ranked.destination.id);
                     const k = origin
                       ? routeKey({
@@ -2843,8 +2893,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
               ? sortedSingleSpotOptions.length
               : filteredDestinations.length;
             const shown = isSingleSpotFlex
-              ? Math.min(confirmedSingleSpotOptions.length, visibleCount)
-              : Math.min(displayDestinations.length, pageLimit);
+              ? singleSpotCardsToRender.length
+              : cardsToRender.length;
             const unitLabel = isSingleSpotFlex
               ? total === 1 ? "date" : "dates"
               : total === 1 ? "destination" : "destinations";
@@ -2863,10 +2913,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
               : filteredDestinations.length > pageLimit || hasUnfetchedCandidates;
             if (!hasMore) {
               if (shown === 0) return null;
+              const endLabel = showWindPriceFallback
+                ? `${shown} ${unitLabel} shown · prices unavailable`
+                : `${shown} confirmed ${shown === 1 ? "fare" : "fares"} shown`;
               return (
                 <div className="mt-10 flex items-center justify-center gap-2 border-t border-outline-variant/25 pt-6 text-xs text-on-surface-variant">
                   <span className="material-symbols-outlined text-base text-primary">check_circle</span>
-                  {shown} confirmed {shown === 1 ? "fare" : "fares"} shown
+                  {endLabel}
                 </div>
               );
             }
@@ -2990,7 +3043,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
           {!loading &&
             !!origin &&
             filteredDestinations.length > 0 &&
-            displayDestinations.length === 0 &&
+            cardsToRender.length === 0 &&
             priceSearchExhausted && (
               <div className="text-center py-20">
                 <span className="material-symbols-outlined text-5xl text-outline mb-4 block">

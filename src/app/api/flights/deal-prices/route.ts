@@ -14,6 +14,10 @@ import { priceRoutes, type RoutePrice } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
+// Must stay under useDealPrices' SETTLE_DEADLINE_MS (12s), or a cold batch
+// resolves after the client has already given up and revealed an empty set.
+const PRICE_BUDGET_MS = 9000;
+
 const Body = z.object({
   origin: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "expected 3-letter IATA"),
   depart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD"),
@@ -58,6 +62,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const { origin, depart, return: ret, dests, cacheDays } = parsed.data;
   const priced = await priceRoutes(origin, dests, depart, ret, {
     currentPriceMaxAgeMs: cacheDays ? cacheDays * 24 * 60 * 60 * 1000 : undefined,
+    timeBudgetMs: PRICE_BUDGET_MS,
   });
 
   const prices: Record<string, RoutePrice> = {};

@@ -204,15 +204,26 @@ export async function priceRoutes(
   dests: string[],
   departDate: string,
   returnDate?: string,
-  options?: { currentPriceMaxAgeMs?: number; allowLive?: boolean },
+  options?: { currentPriceMaxAgeMs?: number; allowLive?: boolean; timeBudgetMs?: number },
 ): Promise<Map<string, RoutePrice>> {
   const month = departDate.slice(0, 7);
   const unique = [...new Set(dests.map((d) => d.toUpperCase()))];
   const out = new Map<string, RoutePrice>();
 
+  // Travelpayouts' cached corpus is keyed to date pairs that were actually
+  // searched, so exact-date reads miss on most routes and escalate to a live
+  // Duffel lookup (~6s: create offer request, then fetch offers). At
+  // PRICING_CONCURRENCY that makes a 12-dest batch two waves ≈ 13s. Callers
+  // serving a request pass a budget so the batch returns real prices for what
+  // resolved plus the modeled estimate for the rest, instead of blowing past
+  // the client's reveal deadline and rendering nothing. Fares that land after
+  // the budget still persist via setCurrentPrice, warming the next call.
+  const budget = options?.timeBudgetMs;
+  const deadline = budget == null ? Infinity : Date.now() + budget;
+
   let next = 0;
   async function worker() {
-    while (next < unique.length) {
+    while (next < unique.length && Date.now() < deadline) {
       const dest = unique[next++];
       out.set(
         dest,
@@ -228,10 +239,52 @@ export async function priceRoutes(
       );
     }
   }
-  await Promise.all(
+  const work = Promise.all(
     Array.from({ length: Math.min(PRICING_CONCURRENCY, unique.length) }, worker),
   );
+  if (budget == null) {
+    await work;
+  } else {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      work,
+      new Promise<void>((r) => {
+        timer = setTimeout(r, budget);
+      }),
+    ]);
+    clearTimeout(timer);
+  }
+
+  // Anything still unresolved (never started, or in flight when the budget
+  // expired) falls to the modeled-estimate rung — same honest shape
+  // priceRouteCore emits when every provider misses.
+  for (const dest of unique) {
+    if (!out.has(dest)) out.set(dest, unpricedRoute(dest, originIata, returnDate));
+  }
   return out;
+}
+
+// The "no provider answered" RoutePrice. currentValue null ⇒ priceUnavailable,
+// with estimateUsd carrying the distance-calibrated modeled fare so a card
+// renders "≈ $X" rather than a blank. Never a quote; never cached.
+function unpricedRoute(
+  destIata: string,
+  originIata: string,
+  returnDate: string | undefined,
+): RoutePrice {
+  return {
+    destIata,
+    currentValue: null,
+    baselineValue: null,
+    currency: "USD",
+    dealPct: null,
+    isDeal: false,
+    source: null,
+    deepLink: null,
+    numConnections: null,
+    priceUnavailable: true,
+    estimateUsd: estimateRouteFareUsd(originIata, destIata, { oneWay: !returnDate }),
+  };
 }
 
 /**
