@@ -164,6 +164,52 @@ describe("priceRoute / priceRoutes (trending + spot-page path)", () => {
     expect(map.get("CUN")!.numConnections).toBe(2);
     expect(map.get("CUN")!.currentValue).toBe(800);
   });
+
+  it("timeBudgetMs returns every dest — real prices for what resolved, unpriced for the rest", async () => {
+    // Every dest misses TP, so all fall to a deliberately slow Duffel leg.
+    // Budget expires long before the batch could finish.
+    const dests = Array.from({ length: 24 }, (_, i) => `D${String(i).padStart(2, "0")}`);
+    const realImpl = duffel.getLiveOffer.getMockImplementation()!;
+    duffel.getLiveOffer.mockImplementation(async (_o: string, d: string) => {
+      duffel.__calls.getLiveOffer++;
+      await new Promise((r) => setTimeout(r, 120));
+      return { value: 700, currency: "USD", numConnections: 0, deepLink: "https://d", offerId: d, expiresAt: null };
+    });
+
+    const startedAt = Date.now();
+    const map = await priceRoutes("YUL", dests, DEPART, RETURN, { timeBudgetMs: 150 });
+    const elapsed = Date.now() - startedAt;
+    duffel.getLiveOffer.mockImplementation(realImpl);
+
+    // Returns within the budget (plus scheduling slack), not after all 24 legs.
+    expect(elapsed).toBeLessThan(600);
+    // Never drops a dest: the caller gets one entry per requested airport.
+    expect(map.size).toBe(dests.length);
+    for (const d of dests) {
+      const r = map.get(d)!;
+      // Each entry is either a real price or an honest "unavailable" — never
+      // a half-filled row, and never a modeled estimate posing as a quote.
+      if (r.currentValue == null) {
+        expect(r.priceUnavailable).toBe(true);
+        expect(r.source).toBeNull();
+        expect(r.isDeal).toBe(false);
+      } else {
+        expect(r.priceUnavailable).toBe(false);
+      }
+    }
+    // Budget actually stopped the fan-out rather than running every leg.
+    expect(duffel.__calls.getLiveOffer).toBeLessThan(dests.length);
+  });
+
+  it("no timeBudgetMs prices every dest to completion (cron path unchanged)", async () => {
+    const dests = ["AUA", "CUN", "BON"];
+    for (const d of dests) {
+      tp.__setCurrent("YUL", d, DEPART, RETURN, { value: 500, currency: "USD", numConnections: 0, ticketLink: "x" });
+    }
+    const map = await priceRoutes("YUL", dests, DEPART, RETURN);
+    expect(map.size).toBe(3);
+    expect([...map.values()].every((r) => r.currentValue === 500)).toBe(true);
+  });
 });
 
 describe("Phase 2 — 50 simulated searches across varied origins", () => {

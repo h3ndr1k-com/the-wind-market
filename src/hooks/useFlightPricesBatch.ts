@@ -231,7 +231,6 @@ export function useFlightPricesRefresh(
           if (r.returnDate) url.searchParams.set("return", r.returnDate);
           url.searchParams.set("adults", String(r.adults ?? 1));
           url.searchParams.set("currency", r.currency ?? resolvedCurrency);
-          url.searchParams.set("live", "1");
           url.searchParams.set("fast", "1");
           if (maxStops != null) url.searchParams.set("max_stops", String(maxStops));
           const response = await fetch(url.toString(), {
@@ -275,7 +274,7 @@ export function useFlightPricesRefresh(
       }
     };
     void Promise.all(
-      Array.from({ length: Math.min(3, routes.length) }, worker),
+      Array.from({ length: Math.min(2, routes.length) }, worker),
     );
     return () => {
       active = false;

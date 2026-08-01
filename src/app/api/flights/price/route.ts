@@ -12,6 +12,12 @@ import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
 import { convertFlightPrice } from "@/lib/fx-rates";
 import { dealInfoFor } from "@/lib/flight-price-history";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
+import {
+  getCurrentCached,
+  getMonthWindows,
+  TRAVELPAYOUTS_CONFIGURED,
+} from "@/lib/travelpayouts";
+import type { FlightPrice } from "@/types";
 
 // Zod validation schema for all query params.
 const FlightQuerySchema = z.object({
@@ -149,6 +155,91 @@ export async function GET(request: Request): Promise<NextResponse> {
         },
         { status: 200 }
       );
+    }
+
+    // Travelpayouts cached fares before live Duffel — especially helpful for
+    // far-month /deals searches where L2 is cold but TP's corpus has a price.
+    if (!forceLive && TRAVELPAYOUTS_CONFIGURED) {
+      let tpDepart = depart;
+      let tpReturn = returnDate;
+      let tp = await getCurrentCached(origin, destination, depart, returnDate);
+      if (!tp && returnDate) {
+        const tripLenDays = Math.round(
+          (new Date(`${returnDate}T12:00:00Z`).getTime() -
+            new Date(`${depart}T12:00:00Z`).getTime()) /
+            86_400_000,
+        );
+        const monthWindows = await getMonthWindows(
+          origin,
+          destination,
+          depart.slice(0, 7),
+          tripLenDays,
+          maxStops ?? null,
+        );
+        const window = monthWindows?.[0];
+        if (window) {
+          tpDepart = window.departDate;
+          tpReturn = window.returnDate;
+          tp = {
+            value: window.value,
+            currency: window.currency,
+            numConnections: window.numConnections,
+            ticketLink: window.ticketLink,
+          };
+        }
+      }
+      if (tp) {
+        const usdPrice: FlightPrice = {
+          amount: tp.value.toFixed(2),
+          amountUsd: tp.value,
+          currency: "USD",
+          isRoundTrip: !!returnDate,
+          deepLinkUrl:
+            tp.ticketLink ||
+            buildSkyscannerUrl(origin, destination, tpDepart, tpReturn, maxStops === 0),
+          flightOfferId: "",
+          lastTicketingDate: null,
+          outboundStops: tp.numConnections,
+          returnStops: tp.numConnections,
+        };
+        setCachedPrice(
+          {
+            origin,
+            destination,
+            depart: tpDepart,
+            returnDate: tpReturn,
+            maxStops: maxStops ?? null,
+          },
+          usdPrice,
+        ).catch(() => {});
+        const deal = await dealInfoFor(origin, destination, tp.value);
+        const display = await convertFlightPrice(
+          { ...usdPrice, median90d: deal.median90d ?? undefined },
+          currency,
+        );
+        return NextResponse.json(
+          {
+            amount: display.amount,
+            currency: display.currency,
+            amountUsd: tp.value,
+            deepLinkUrl: display.deepLinkUrl,
+            outboundStops: display.outboundStops,
+            returnStops: display.returnStops,
+            outboundDurationMin: display.outboundDurationMin,
+            carrier: display.carrier,
+            carrierIata: display.carrierIata,
+            flightOfferId: usdPrice.flightOfferId,
+            lastTicketingDate: usdPrice.lastTicketingDate,
+            cachedAt: new Date().toISOString(),
+            stale: false,
+            median90d: display.median90d ?? null,
+            sampleCount: deal.sampleCount,
+            isDeal: deal.isDeal,
+            discountPct: deal.discountPct,
+          },
+          { status: 200 },
+        );
+      }
     }
 
     const { price, reason, cachedAt, stale } = await fetchCheapestPrice(
