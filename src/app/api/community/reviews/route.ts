@@ -169,6 +169,13 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
+    // Unique-violation = one review per (user, spot) from spot_reviews_one_per_user_spot.
+    if (error.code === "23505") {
+      return NextResponse.json(
+        { error: "you already reviewed this spot" },
+        { status: 409 },
+      );
+    }
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
   const [review] = await attachProfiles(supabase, [data as RawReview]);
