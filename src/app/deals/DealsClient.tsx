@@ -2213,12 +2213,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
         );
     }
 
-    // Release only the cold-cursor prefix to the batch hook so Duffel fan-out
-    // stays inside the ~10-15/min budget instead of pricing the whole cohort
-    // on the first paint.
-    if (!isSingleSpotFlex) {
-      next = next.slice(0, Math.min(coldPricedCount, next.length));
-    }
+    // Cache-batch discovery must see the FULL pricing cohort so fixedSelection
+    // can become ready (loader gate). Cold-wave pacing applies only to live
+    // Duffel refresh via selectedPriceRoutes — slicing priceRoutes here made
+    // routePoolReady (len >= cohort) permanently false and stuck the page at 70%.
 
     setPriceRoutes((prev) => {
       if (prev.length !== next.length) return next;
