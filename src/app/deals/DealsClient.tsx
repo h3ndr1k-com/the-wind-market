@@ -51,6 +51,7 @@ import {
 import {
   initialDealsLoadProgress,
   shouldBlockInitialDeals,
+  shouldShowWindExhausted,
 } from "@/lib/deals-loading";
 import { DateOptimizer } from "@/components/deals/date-optimizer";
 import { TopNav } from "@/components/layout/top-nav";
@@ -68,6 +69,7 @@ import { activeBanner } from "@/lib/ads-config";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useMinDuration } from "@/hooks/useMinDuration";
 import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
+import { WindExhaustedCard } from "@/components/deals/wind-exhausted-card";
 import { useProfile } from "@/hooks/useProfile";
 import {
   PriceRegistryProvider,
@@ -2890,12 +2892,17 @@ function DealsClientInner({ spots }: DealsClientProps) {
             const total = isSingleSpotFlex
               ? sortedSingleSpotOptions.length
               : filteredDestinations.length;
+            // Pre-fare wind pool — used so "no more wind" is not claimed when
+            // price/duration filters shrank the visible list.
+            const windPoolSize = isSingleSpotFlex
+              ? sortedSingleSpotOptions.length
+              : sortedDestinations.length;
             const shown = isSingleSpotFlex
               ? singleSpotCardsToRender.length
               : cardsToRender.length;
             const unitLabel = isSingleSpotFlex
-              ? total === 1 ? "date" : "dates"
-              : total === 1 ? "destination" : "destinations";
+              ? shown === 1 ? "date" : "dates"
+              : shown === 1 ? "destination" : "destinations";
             // In fixed-date mode, the live forecast pool grows with
             // visibleCount. Keep Load more available when the current pool is
             // exhausted but matching worldwide candidates have not been
@@ -2911,6 +2918,20 @@ function DealsClientInner({ spots }: DealsClientProps) {
               : filteredDestinations.length > pageLimit || hasUnfetchedCandidates;
             if (!hasMore) {
               if (shown === 0) return null;
+              if (
+                !showWindPriceFallback &&
+                shouldShowWindExhausted({
+                  shown,
+                  poolSize: windPoolSize,
+                  pageLimit,
+                  hasMore: false,
+                  showLoader: false,
+                })
+              ) {
+                return (
+                  <WindExhaustedCard shown={shown} unitLabel={unitLabel} />
+                );
+              }
               const endLabel = showWindPriceFallback
                 ? `${shown} ${unitLabel} shown · prices unavailable`
                 : `${shown} confirmed ${shown === 1 ? "fare" : "fares"} shown`;
