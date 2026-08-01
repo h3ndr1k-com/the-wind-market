@@ -46,6 +46,42 @@ export function getSpotOverview(id?: string | null): string | null {
   return SPOT_OVERRIDES[id] ?? SPOT_GENERATED[id]?.overview ?? null;
 }
 
+/**
+ * Short About teaser for spot detail UI (1–2 sentences / ~200 chars).
+ * Full overview stays available via getSpotOverview for JSON-LD.
+ */
+export function getSpotAboutTeaser(
+  id?: string | null,
+  fallbackDescription?: string | null,
+): string | null {
+  const full = getSpotOverview(id) ?? fallbackDescription?.trim() ?? null;
+  if (!full) return null;
+  return truncateToTeaser(full);
+}
+
+function truncateToTeaser(text: string, maxLen = 200): string {
+  const cleaned = text.replace(/\s+/g, " ").trim();
+  if (!cleaned) return cleaned;
+
+  const sentences: string[] = [];
+  let remaining = cleaned;
+  while (sentences.length < 2) {
+    const match = remaining.match(/^(.+?[.!?])(?:\s+|$)/);
+    if (!match) break;
+    const next = [...sentences, match[1]].join(" ");
+    if (next.length > maxLen && sentences.length > 0) break;
+    if (match[1].length > maxLen) break;
+    sentences.push(match[1]);
+    remaining = remaining.slice(match[0].length);
+  }
+  if (sentences.length > 0) return sentences.join(" ");
+
+  if (cleaned.length <= maxLen) return cleaned;
+  const truncated = cleaned.slice(0, maxLen);
+  const lastSpace = truncated.lastIndexOf(" ");
+  return `${(lastSpace > 0 ? truncated.slice(0, lastSpace) : truncated).trimEnd()}…`;
+}
+
 export function getLocationOverview(slug?: string | null): string | null {
   if (!slug) return null;
   return LOCATION_OVERRIDES[slug] ?? LOCATION_GENERATED[slug]?.overview ?? null;

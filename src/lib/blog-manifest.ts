@@ -12,6 +12,8 @@ export interface BlogFrontmatter {
   tags?: string[];
   category?: string;
   hero?: string;
+  /** Spot ids this post is a guide for — used on spot detail "About" CTAs. */
+  spotIds?: string[];
 }
 
 export interface BlogEntry {

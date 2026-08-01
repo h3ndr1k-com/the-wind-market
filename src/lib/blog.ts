@@ -25,3 +25,7 @@ export function getPostsByCategory(category: string): BlogEntry[] {
 export function getPostsByTag(tag: string): BlogEntry[] {
   return getAllPosts().filter((p) => p.frontmatter.tags?.includes(tag));
 }
+
+export function getPostsBySpotId(spotId: string): BlogEntry[] {
+  return getAllPosts().filter((p) => p.frontmatter.spotIds?.includes(spotId));
+}
