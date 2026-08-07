@@ -12,6 +12,7 @@ import { getSpotImageAbsolute } from "@/lib/spot-images";
 import { getSpotOverview } from "@/lib/spot-content";
 import { getAllSpots } from "@/lib/spots-db";
 import { getGuidesBySpotId } from "@/lib/guides";
+import { getPostsBySpotId } from "@/lib/blog";
 
 // Prerender ALL spots at build. fetchCachedWindForecasts is cache-only — it
 // never fans out to Open-Meteo, so the build does zero live wind calls; the
@@ -63,11 +64,23 @@ export default async function SpotPage({
   const location = spot.locationSlug ? getLocationBySlug(spot.locationSlug) : null;
   const overview = getSpotOverview(spot.id);
   const relatedGuides = getGuidesBySpotId(spot.id);
+  const relatedBlog = getPostsBySpotId(spot.id)[0];
+  // Prefer a spot-guide blog post; fall back to a related guide page.
+  const aboutGuideHref = relatedBlog
+    ? `/blog/${relatedBlog.slug}`
+    : relatedGuides[0]
+      ? `/guides/${relatedGuides[0].slug}`
+      : null;
 
   return (
     <Suspense>
       <JsonLd data={spotSchema(spot, overview)} />
-      <SpotDetail spot={spot} hourly={hourly} location={location} />
+      <SpotDetail
+        spot={spot}
+        hourly={hourly}
+        location={location}
+        aboutGuideHref={aboutGuideHref}
+      />
       {relatedGuides.length > 0 && (
         <aside className="mx-auto max-w-4xl px-4 pb-12">
           <h2 className="mb-3 text-lg font-semibold text-on-surface">Related guides</h2>

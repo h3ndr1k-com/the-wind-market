@@ -90,7 +90,7 @@ export function SpotReviews({
 
       {activeSpotId ? (
         <>
-          <div className="flex items-center gap-2 mb-6">
+          <div className="flex flex-wrap items-center gap-2 mb-6">
             <span className="text-[10px] uppercase tracking-widest text-on-surface-variant/50">
               Sort by
             </span>
@@ -137,7 +137,7 @@ export function SpotReviews({
 
           <div
             className={`mt-6 grid gap-3 ${
-              showVisitFeedback ? "grid-cols-2 max-w-xl" : "grid-cols-1"
+              showVisitFeedback ? "grid-cols-1 sm:grid-cols-2 sm:max-w-xl" : "grid-cols-1"
             }`}
           >
             {showVisitFeedback && (
