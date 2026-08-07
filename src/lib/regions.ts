@@ -74,7 +74,8 @@ export const COUNTRY_TO_REGION: Record<string, Region> = {
   "Sri Lanka": "Asia", "Taiwan": "Asia", "Thailand": "Asia", "Vietnam": "Asia",
 
   // Oceania
-  "Australia": "Oceania", "Fiji": "Oceania", "French Polynesia": "Oceania",
+  "Australia": "Oceania", "Cocos (Keeling) Islands": "Oceania",
+  "Fiji": "Oceania", "French Polynesia": "Oceania",
   "New Caledonia": "Oceania", "New Zealand": "Oceania",
   "Papua New Guinea": "Oceania", "Vanuatu": "Oceania",
 };

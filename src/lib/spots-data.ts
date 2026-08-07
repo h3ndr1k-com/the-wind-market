@@ -6759,7 +6759,8 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "bne",
     closestCity: "Brisbane (Brighton)",
     continent: "Oceania",
-    kiteableHoursByMonth: [0.21, 0.14, 0.09, 0.02, 0.07, 0.01, 0.11, 0.28, 0.42, 0.38, 0.33, 0.11],
+    meanWindKtsByMonth: [7.24, 7.63, 7.18, 6.94, 6.53, 6.32, 6.78, 7.12, 7.6, 7.94, 7.89, 7.32],
+    kiteableHoursByMonth: [0.19, 0.13, 0.08, 0.02, 0.06, 0.01, 0.11, 0.27, 0.4, 0.36, 0.3, 0.1],
   },
   {
     id: "byron-bay-belongil",
@@ -6793,7 +6794,8 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "chc",
     closestCity: "Christchurch",
     continent: "Oceania",
-    kiteableHoursByMonth: [0.86, 0.75, 0.71, 0.71, 0.54, 0.45, 0.75, 0.44, 0.75, 0.77, 0.82, 0.66],
+    meanWindKtsByMonth: [9.31, 9.11, 8.54, 7.7, 6.91, 6.85, 7.21, 7.05, 8.39, 8.76, 9.06, 9.24],
+    kiteableHoursByMonth: [0.82, 0.71, 0.67, 0.66, 0.52, 0.4, 0.7, 0.42, 0.71, 0.74, 0.78, 0.65],
   },
   {
     id: "cocos-keeling",
@@ -6827,7 +6829,8 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "syd_0",
     closestCity: "Sydney (Sans Souci)",
     continent: "Oceania",
-    kiteableHoursByMonth: [0.77, 0.84, 0.73, 0.4, 0.47, 0.37, 0.6, 0.82, 0.83, 0.74, 0.88, 0.78],
+    meanWindKtsByMonth: [9.51, 9.2, 8.63, 7.23, 7.11, 7.15, 7.5, 7.92, 8.82, 9.08, 9.28, 9.24],
+    kiteableHoursByMonth: [0.73, 0.8, 0.69, 0.39, 0.45, 0.34, 0.56, 0.79, 0.78, 0.7, 0.83, 0.74],
   },
   {
     id: "fiji-mamanuca",
@@ -6875,7 +6878,8 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "akl",
     closestCity: "Auckland",
     continent: "Oceania",
-    kiteableHoursByMonth: [1.69, 1.31, 1.11, 1.61, 1.92, 1.68, 2.29, 1.81, 2.43, 2.33, 1.89, 1.63],
+    meanWindKtsByMonth: [10.07, 9.52, 9.26, 9.72, 9.88, 9.86, 10.53, 10.03, 11.05, 11.44, 10.36, 10.31],
+    kiteableHoursByMonth: [1.56, 1.19, 1.04, 1.51, 1.79, 1.57, 2.15, 1.71, 2.3, 2.15, 1.76, 1.53],
   },
   {
     id: "sydney-long-reef-beach",
@@ -6891,7 +6895,8 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "syd_0",
     closestCity: "Sydney (Collaroy)",
     continent: "Oceania",
-    kiteableHoursByMonth: [0.45, 0.37, 0.44, 0.32, 0.42, 0.33, 0.51, 0.52, 0.58, 0.45, 0.45, 0.37],
+    meanWindKtsByMonth: [8.68, 8.51, 8.0, 6.93, 6.9, 7.09, 7.32, 7.46, 8.4, 8.47, 8.68, 8.54],
+    kiteableHoursByMonth: [0.41, 0.35, 0.42, 0.3, 0.4, 0.31, 0.48, 0.5, 0.55, 0.43, 0.43, 0.35],
   },
   {
     id: "new-caledonia-noumea",
@@ -6923,7 +6928,8 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "per",
     closestCity: "Perth (Crawley)",
     continent: "Oceania",
-    kiteableHoursByMonth: [2.83, 1.69, 0.88, 0.6, 0.84, 1.29, 1.9, 1.82, 1.35, 1.58, 1.93, 2.49],
+    meanWindKtsByMonth: [11.84, 10.66, 9.94, 8.85, 8.49, 8.63, 9.88, 9.85, 9.71, 10.55, 10.84, 11.48],
+    kiteableHoursByMonth: [2.74, 1.65, 0.85, 0.56, 0.78, 1.21, 1.8, 1.74, 1.26, 1.51, 1.88, 2.45],
   },
   {
     id: "melbourne-st-kilda-marina",
@@ -6939,7 +6945,8 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "mel",
     closestCity: "Melbourne (St Kilda)",
     continent: "Oceania",
-    kiteableHoursByMonth: [0.71, 0.77, 0.58, 0.5, 0.67, 0.7, 1.3, 1.18, 1.1, 1.09, 0.98, 0.88],
+    meanWindKtsByMonth: [9.12, 9.16, 8.56, 7.81, 8.4, 7.71, 9.01, 9.12, 9.33, 9.26, 9.1, 9.33],
+    kiteableHoursByMonth: [0.69, 0.74, 0.56, 0.47, 0.65, 0.65, 1.22, 1.11, 1.03, 1.03, 0.92, 0.83],
   },
   {
     id: "wellington",
@@ -6955,6 +6962,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "wlg",
     closestCity: "Wellington",
     continent: "Oceania",
+    meanWindKtsByMonth: [11.96, 12.41, 11.2, 11.32, 11.15, 10.58, 11.31, 11.67, 13.16, 12.9, 13.22, 12.25],
     kiteableHoursByMonth: [3.13, 3.41, 2.64, 2.71, 2.52, 2.15, 2.71, 2.87, 4.04, 3.79, 4.12, 3.33],
   },
 ];

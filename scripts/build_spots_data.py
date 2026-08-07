@@ -230,7 +230,8 @@ COUNTRY_TO_REGION: dict[str, str] = {
     "Singapore": "Asia", "South Korea": "Asia", "Sri Lanka": "Asia", "Taiwan": "Asia",
     "Thailand": "Asia", "Vietnam": "Asia",
     # Oceania
-    "Australia": "Oceania", "Fiji": "Oceania", "French Polynesia": "Oceania",
+    "Australia": "Oceania", "Cocos (Keeling) Islands": "Oceania",
+    "Fiji": "Oceania", "French Polynesia": "Oceania",
     "New Caledonia": "Oceania", "New Zealand": "Oceania", "Papua New Guinea": "Oceania",
     "Vanuatu": "Oceania",
 }
