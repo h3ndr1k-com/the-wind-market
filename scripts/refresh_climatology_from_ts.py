@@ -217,10 +217,22 @@ def replace_or_insert_fields(block: str, mean_wind: list[float], kiteable_hours:
     has_kit = bool(KIT_HOURS_RE.search(block))
 
     if has_kit:
-        # Field already exists — update its value (and mean if present)
+        # Field already exists — update its value (and mean if present).
+        # If mean is missing, insert it on the line above kiteableHours.
         block = KIT_HOURS_RE.sub(kit_str, block, count=1)
         if has_mean:
             block = MEAN_WIND_RE.sub(mean_str, block, count=1)
+        else:
+            kit_match = KIT_HOURS_RE.search(block)
+            if kit_match:
+                line_start = block.rfind("\n", 0, kit_match.start()) + 1
+                indent = ""
+                for ch in block[line_start:]:
+                    if ch in " \t":
+                        indent += ch
+                    else:
+                        break
+                block = block[:line_start] + f"{indent}{mean_str},\n" + block[line_start:]
         return block
 
     if has_mean:
