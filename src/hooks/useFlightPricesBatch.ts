@@ -68,8 +68,9 @@ interface UseFlightPricesBatchResult {
 
 /**
  * Discovery half of two-speed Deals pricing: one cache-only batch read.
- * Cards/list membership never depend on a live API. The separate
- * useFlightPricesRefresh hook is started only after the fixed ten are chosen.
+ * Card *membership* never depends on a live API. Reveal timing does: the
+ * separate useFlightPricesRefresh hook runs after the fixed ten are chosen,
+ * and /deals keeps the loader up until that pass settles on a cold cache.
  */
 export function useFlightPricesBatch(
   routes: PriceRoute[],
