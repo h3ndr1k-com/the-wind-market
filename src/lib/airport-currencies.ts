@@ -15,7 +15,7 @@ import { getAirportByIata } from "@/lib/airports";
 
 const BY_CURRENCY: Record<string, string[]> = {
   USD: ["JFK", "LGA", "EWR", "LAX", "SFO", "SEA", "ORD", "MDW", "ATL", "DFW", "IAH", "MIA", "FLL", "MCO", "BOS", "PHL", "DCA", "IAD", "BWI", "DEN", "PHX", "LAS", "SAN", "DTW", "MSP", "STL", "AUS", "TPA", "PDX", "HNL", "OGG", "KOA", "SJC", "OAK", "RDU", "BNA", "PIT", "CLT", "MSY"],
-  CAD: ["YUL", "YYZ", "YVR", "YYC", "YOW", "YEG", "YHZ", "YWG"],
+  CAD: ["YUL", "YYZ", "YVR", "YYC", "YOW", "YEG", "YHZ", "YQB", "YWG"],
   EUR: ["CDG", "ORY", "AMS", "FRA", "MUC", "BER", "DUS", "HAM", "MAD", "BCN", "AGP", "VLC", "BIO", "SVQ", "FCO", "MXP", "LIN", "VCE", "BLQ", "NAP", "BRU", "ATH", "HER", "RHO", "CFU", "MJT", "DUB", "ORK", "HEL", "LIS", "OPO", "FAO", "TFS", "LPA", "ACE", "FUE", "VIE", "WAW", "KRK", "PRG", "BUD", "TLL", "RIX", "VNO", "LJU", "ZAG", "SOF", "OTP", "MLA", "LCA", "PFO"],
   GBP: ["LHR", "LGW", "STN", "LTN", "LCY", "MAN", "BHX", "EDI", "GLA", "BRS"],
   CHF: ["ZRH", "GVA", "BSL"],

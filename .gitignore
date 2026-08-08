@@ -43,6 +43,9 @@ yarn-error.log*
 data/kitespots/.notion-export/
 data/kitespots/*ExportBlock*.zip
 
+# OurAirports raw CSVs (regeneratable via npm run airports:refresh)
+data/airports/*.csv
+
 # Backup produced by spots:from-notion / spots:build (one-step undo only)
 src/lib/spots-data.ts.bak
 

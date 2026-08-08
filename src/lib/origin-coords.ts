@@ -1,24 +1,25 @@
 // src/lib/origin-coords.ts
 // IATA → coordinates for ORIGIN airports (the user's home airport). The deal
 // engine needs origin lat/lon to compute the great-circle distance signal in
-// selectCandidates. airports.ts carries no coordinates and utils.AIRPORTS only
-// holds ~40 global hubs (and is missing common North-American origins like
-// YUL), so this is the canonical origin-coords table. Covers the configured
-// warm origins + common NA/EU home airports; falls back to the utils hub set.
+// selectCandidates.
+//
+// Canonical source is airports.generated.json (via getAirportByIata). A small
+// hand-curated fallback remains for the rare case an origin is set before the
+// generated table knows about it.
 
+import { getAirportByIata, findNearestAirport } from "@/lib/airports";
 import { OriginRef } from "@/lib/scoring";
-import { findNearestAirport } from "@/lib/utils";
 
-// Hand-curated origin coordinates (airport reference points).
+// Hand-curated fallback coords (airport reference points). Prefer generated.
 const ORIGIN_COORDS: Record<string, { lat: number; lon: number }> = {
-  // Canada
-  YUL: { lat: 45.4706, lon: -73.7408 }, // Montréal — the deal engine's canonical origin
+  YUL: { lat: 45.4706, lon: -73.7408 },
   YYZ: { lat: 43.6777, lon: -79.6248 },
   YVR: { lat: 49.1967, lon: -123.1815 },
   YYC: { lat: 51.1315, lon: -114.0106 },
   YOW: { lat: 45.3225, lon: -75.6692 },
   YHZ: { lat: 44.8808, lon: -63.5086 },
-  // USA
+  YQB: { lat: 46.7911, lon: -71.3933 },
+  YWG: { lat: 49.9100, lon: -97.2397 },
   JFK: { lat: 40.6413, lon: -73.7781 },
   EWR: { lat: 40.6895, lon: -74.1745 },
   BOS: { lat: 42.3656, lon: -71.0096 },
@@ -31,7 +32,6 @@ const ORIGIN_COORDS: Record<string, { lat: number; lon: number }> = {
   DFW: { lat: 32.8998, lon: -97.0403 },
   SEA: { lat: 47.4502, lon: -122.3088 },
   PHX: { lat: 33.4373, lon: -112.0078 },
-  // Europe
   AMS: { lat: 52.3086, lon: 4.7639 },
   LHR: { lat: 51.47, lon: -0.4543 },
   CDG: { lat: 49.0097, lon: 2.5479 },
@@ -46,6 +46,14 @@ const ORIGIN_COORDS: Record<string, { lat: number; lon: number }> = {
 export function getOriginRef(iata: string | null | undefined): OriginRef | null {
   if (!iata) return null;
   const code = iata.toUpperCase();
+  const fromCatalog = getAirportByIata(code);
+  if (
+    fromCatalog &&
+    typeof fromCatalog.lat === "number" &&
+    typeof fromCatalog.lon === "number"
+  ) {
+    return { iata: code, lat: fromCatalog.lat, lon: fromCatalog.lon };
+  }
   const hit = ORIGIN_COORDS[code];
   if (hit) return { iata: code, lat: hit.lat, lon: hit.lon };
   return null;
@@ -54,5 +62,5 @@ export function getOriginRef(iata: string | null | undefined): OriginRef | null 
 /** Coordinates → nearest known origin (for geolocated visitors). */
 export function originRefFromCoords(lat: number, lon: number): OriginRef {
   const near = findNearestAirport(lat, lon);
-  return { iata: near.code, lat: near.lat, lon: near.lon };
+  return { iata: near.iata, lat: near.lat, lon: near.lon };
 }

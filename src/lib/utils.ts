@@ -1,3 +1,8 @@
+import {
+  findNearestAirport as findNearestCatalogAirport,
+  getAirportByIata,
+} from "@/lib/airports";
+
 const CARDINALS = [
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
@@ -78,64 +83,21 @@ export interface Airport {
   lon: number;
 }
 
-const AIRPORTS: Airport[] = [
-  { code: "AMS", city: "Amsterdam", lat: 52.3086, lon: 4.7639 },
-  { code: "LHR", city: "London", lat: 51.4700, lon: -0.4543 },
-  { code: "CDG", city: "Paris", lat: 49.0097, lon: 2.5479 },
-  { code: "FRA", city: "Frankfurt", lat: 50.0333, lon: 8.5706 },
-  { code: "MAD", city: "Madrid", lat: 40.4983, lon: -3.5676 },
-  { code: "BCN", city: "Barcelona", lat: 41.2971, lon: 2.0785 },
-  { code: "FCO", city: "Rome", lat: 41.8003, lon: 12.2389 },
-  { code: "IST", city: "Istanbul", lat: 41.2753, lon: 28.7519 },
-  { code: "DXB", city: "Dubai", lat: 25.2532, lon: 55.3657 },
-  { code: "JFK", city: "New York", lat: 40.6413, lon: -73.7781 },
-  { code: "LAX", city: "Los Angeles", lat: 33.9425, lon: -118.4081 },
-  { code: "MIA", city: "Miami", lat: 25.7959, lon: -80.2870 },
-  { code: "ORD", city: "Chicago", lat: 41.9742, lon: -87.9073 },
-  { code: "SFO", city: "San Francisco", lat: 37.6213, lon: -122.3790 },
-  { code: "ATL", city: "Atlanta", lat: 33.6407, lon: -84.4277 },
-  { code: "DFW", city: "Dallas", lat: 32.8998, lon: -97.0403 },
-  { code: "YUL", city: "Montreal", lat: 45.4706, lon: -73.7408 },
-  { code: "YYZ", city: "Toronto", lat: 43.6777, lon: -79.6248 },
-  { code: "GRU", city: "Sao Paulo", lat: -23.4356, lon: -46.4731 },
-  { code: "EZE", city: "Buenos Aires", lat: -34.8222, lon: -58.5358 },
-  { code: "BOG", city: "Bogota", lat: 4.7016, lon: -74.1469 },
-  { code: "CUN", city: "Cancun", lat: 21.0365, lon: -86.8771 },
-  { code: "NRT", city: "Tokyo", lat: 35.7720, lon: 140.3929 },
-  { code: "SIN", city: "Singapore", lat: 1.3644, lon: 103.9915 },
-  { code: "BKK", city: "Bangkok", lat: 13.6900, lon: 100.7501 },
-  { code: "HKG", city: "Hong Kong", lat: 22.3080, lon: 113.9185 },
-  { code: "SYD", city: "Sydney", lat: -33.9461, lon: 151.1772 },
-  { code: "CPT", city: "Cape Town", lat: -33.9715, lon: 18.6021 },
-  { code: "JNB", city: "Johannesburg", lat: -26.1392, lon: 28.2460 },
-  { code: "NBO", city: "Nairobi", lat: -1.3192, lon: 36.9278 },
-  { code: "CMN", city: "Casablanca", lat: 33.3675, lon: -7.5898 },
-  { code: "CAI", city: "Cairo", lat: 30.1219, lon: 31.4056 },
-  { code: "LIS", city: "Lisbon", lat: 38.7756, lon: -9.1354 },
-  { code: "TFS", city: "Tenerife", lat: 28.0445, lon: -16.5725 },
-  { code: "FUE", city: "Fuerteventura", lat: 28.4527, lon: -13.8638 },
-  { code: "MRU", city: "Mauritius", lat: -20.4302, lon: 57.6836 },
-  { code: "ZNZ", city: "Zanzibar", lat: -6.2220, lon: 39.2249 },
-  { code: "MLE", city: "Male", lat: 4.1918, lon: 73.5292 },
-  { code: "DPS", city: "Bali", lat: -8.7482, lon: 115.1672 },
-  { code: "PHX", city: "Phoenix", lat: 33.4373, lon: -112.0078 },
-  { code: "SEA", city: "Seattle", lat: 47.4502, lon: -122.3088 },
-];
-
+// Geo nearest-hub uses the full OurAirports-generated catalog (via airports.ts).
+// Kept as a thin adapter so existing callers that expect `{ code, city, lat, lon }`
+// keep working without importing the richer Airport type from airports.ts.
 export function findNearestAirport(lat: number, lon: number): Airport {
-  let nearest = AIRPORTS[0];
-  let minDist = Infinity;
-  for (const airport of AIRPORTS) {
-    const dist = haversineDistance(lat, lon, airport.lat, airport.lon);
-    if (dist < minDist) {
-      minDist = dist;
-      nearest = airport;
-    }
-  }
-  return nearest;
+  const nearest = findNearestCatalogAirport(lat, lon);
+  return {
+    code: nearest.iata,
+    city: nearest.city,
+    lat: nearest.lat,
+    lon: nearest.lon,
+  };
 }
 
 export function findGeolocationAirportByCode(code: string): Airport | undefined {
-  const normalized = code.trim().toUpperCase();
-  return AIRPORTS.find((airport) => airport.code === normalized);
+  const a = getAirportByIata(code);
+  if (!a || typeof a.lat !== "number" || typeof a.lon !== "number") return undefined;
+  return { code: a.iata, city: a.city, lat: a.lat, lon: a.lon };
 }

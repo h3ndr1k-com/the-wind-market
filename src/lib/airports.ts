@@ -1,20 +1,20 @@
-// Airport metadata for the city/airport autocomplete in origin pickers.
+// Airport metadata for origin pickers, currency defaults, and geo nearest-hub.
 //
-// Sourced from two places:
-//   1. AIRPORTS — manually curated global hubs (~190) with proper city/airport
-//      names. The user types "Toronto" and gets YYZ.
-//   2. KITE_SPOTS — every spot's nearestAirport gets auto-synthesized into an
-//      entry, so niche kite-destination airports (TPS Trapani, BVC Boa Vista,
-//      MZG Magong, etc.) appear in the autocomplete without needing a manual
-//      entry. The synthesized entries use the spot's country as a city proxy
-//      and include all spot names that share the airport, so typing a spot
-//      name finds its nearest airport.
+// Sourced from three places (precedence high → low):
+//   1. AIRPORTS — curated display overrides for major hubs (nicer city/name).
+//   2. airports.generated.json — ~4k bookable IATA airports from OurAirports
+//      (scheduled_service=yes, large|medium|small). Rebuild with:
+//        npm run airports:build
+//   3. KITE_SPOTS — synthesize any kite-destination IATA still missing so
+//      typing a spot name finds its nearest airport.
 //
 // HOW TO EXTEND:
-//   - For named hubs (where users will type a city), add to AIRPORTS below.
-//   - For kite-destination airports, just add the IATA in spots-data.ts —
-//     the autocomplete picks it up automatically.
+//   - Missing commercial origin → re-run `npm run airports:build` (or add a
+//     curated entry below for a nicer label).
+//   - Kite-destination airport → add nearestAirport in spots-data; synthesis
+//     picks it up automatically.
 
+import generated from "@/lib/airports.generated.json";
 import { KITE_SPOTS } from "@/lib/spots-data";
 
 export interface Airport {
@@ -23,8 +23,23 @@ export interface Airport {
   country: string;  // user-friendly country name
   name: string;     // common airport name (no "International Airport" suffix)
   currency: string; // ISO 4217 — what the destination region uses
+  lat?: number;     // WGS84 — present for generated + curated-with-coords
+  lon?: number;
 }
 
+interface GeneratedAirport {
+  iata: string;
+  city: string;
+  country: string;
+  name: string;
+  lat: number;
+  lon: number;
+  isoCountry: string;
+  currency?: string;
+}
+
+// Curated display overrides for hubs users type by city. These win over the
+// raw OurAirports municipality/name (e.g. "Quebec" → "Quebec City").
 export const AIRPORTS: Airport[] = [
   // North America — USD/CAD
   { iata: "JFK", city: "New York", country: "USA", name: "John F. Kennedy", currency: "USD" },
@@ -66,6 +81,8 @@ export const AIRPORTS: Airport[] = [
   { iata: "YOW", city: "Ottawa", country: "Canada", name: "Macdonald-Cartier", currency: "CAD" },
   { iata: "YEG", city: "Edmonton", country: "Canada", name: "Edmonton", currency: "CAD" },
   { iata: "YHZ", city: "Halifax", country: "Canada", name: "Halifax Stanfield", currency: "CAD" },
+  { iata: "YQB", city: "Quebec City", country: "Canada", name: "Jean Lesage", currency: "CAD" },
+  { iata: "YWG", city: "Winnipeg", country: "Canada", name: "James Armstrong Richardson", currency: "CAD" },
 
   // Europe — EUR/GBP/CHF/SEK/NOK/DKK
   { iata: "LHR", city: "London", country: "UK", name: "Heathrow", currency: "GBP" },
@@ -246,9 +263,7 @@ export const AIRPORTS: Airport[] = [
   { iata: "ANU", city: "Antigua", country: "Antigua", name: "V. C. Bird", currency: "XCD" },
 ];
 
-// Country → ISO 4217 currency. Used when synthesizing entries from KITE_SPOTS
-// for airports that aren't in the curated AIRPORTS list. Covers every country
-// that appears as a kite destination; unknown countries fall back to EUR.
+// Country → ISO 4217 currency. Used for generated/synthesized entries.
 const COUNTRY_CURRENCY: Record<string, string> = {
   // Americas
   USA: "USD", "United States": "USD", Canada: "CAD", Mexico: "MXN",
@@ -308,8 +323,33 @@ const COUNTRY_CURRENCY: Record<string, string> = {
   "Cook Islands": "NZD",
 };
 
+// ISO 3166-1 alpha-2 → currency for generated rows whose country name isn't
+// in COUNTRY_CURRENCY (OurAirports uses official names that sometimes differ).
+const ISO_CURRENCY: Record<string, string> = {
+  US: "USD", CA: "CAD", MX: "MXN", BR: "BRL", AR: "ARS", CL: "CLP",
+  CO: "COP", PE: "PEN", UY: "UYU", GB: "GBP", IE: "EUR", FR: "EUR",
+  DE: "EUR", ES: "EUR", IT: "EUR", NL: "EUR", BE: "EUR", AT: "EUR",
+  PT: "EUR", GR: "EUR", FI: "EUR", CH: "CHF", SE: "SEK", NO: "NOK",
+  DK: "DKK", IS: "ISK", PL: "PLN", CZ: "CZK", HU: "HUF", RO: "RON",
+  BG: "BGN", HR: "EUR", TR: "TRY", AU: "AUD", NZ: "NZD", JP: "JPY",
+  KR: "KRW", CN: "CNY", HK: "HKD", TW: "TWD", SG: "SGD", TH: "THB",
+  ID: "IDR", MY: "MYR", PH: "PHP", VN: "VND", IN: "INR", AE: "AED",
+  SA: "SAR", QA: "QAR", KW: "KWD", OM: "OMR", IL: "ILS", ZA: "ZAR",
+  EG: "EGP", MA: "MAD", KE: "KES", TN: "TND", MU: "MUR", CV: "CVE",
+  DO: "DOP", BB: "BBD", JM: "JMD", BS: "BSD",
+};
+
 function currencyForCountry(country: string): string {
   return COUNTRY_CURRENCY[country] ?? "EUR";
+}
+
+function currencyForGenerated(g: GeneratedAirport): string {
+  if (g.currency) return g.currency;
+  return (
+    COUNTRY_CURRENCY[g.country] ??
+    ISO_CURRENCY[g.isoCountry] ??
+    "EUR"
+  );
 }
 
 // Public variant used by useCurrency to derive a currency from a free-text
@@ -321,19 +361,13 @@ export function currencyForCountryName(country: string | null | undefined): stri
   return COUNTRY_CURRENCY[country.trim()] ?? null;
 }
 
-// Synthesize Airport entries from KITE_SPOTS for any IATAs not in the
-// curated AIRPORTS list above. Multiple spots may share one airport (e.g.
-// TPS = Trapani serves 6 Sicilian spots) — we group them and put all spot
-// names in the searchable `name` field so users can find the airport by
-// typing any associated spot name.
-function synthesizeFromSpots(): Airport[] {
-  const curatedIatas = new Set(AIRPORTS.map((a) => a.iata.toUpperCase()));
+function synthesizeFromSpots(knownIatas: Set<string>): Airport[] {
   const byIata = new Map<string, { country: string; spotNames: string[] }>();
 
   for (const spot of KITE_SPOTS) {
     const iata = spot.nearestAirport?.toUpperCase() ?? "";
     if (!iata || !/^[A-Z]{3}$/.test(iata)) continue;
-    if (curatedIatas.has(iata)) continue;
+    if (knownIatas.has(iata)) continue;
 
     const existing = byIata.get(iata);
     if (existing) {
@@ -348,29 +382,56 @@ function synthesizeFromSpots(): Airport[] {
     const remainder = spotNames.length > 3 ? ` (+${spotNames.length - 3} more)` : "";
     return {
       iata,
-      // Best available city proxy — we don't store airport city for
-      // synthesized entries. Country reads sensibly in the suggestion row.
       city: country,
       country,
-      // Spot names go in `name` so the token-prefix matcher finds the
-      // airport when the user types a kite-spot name.
       name: `near ${sample}${remainder}`,
       currency: currencyForCountry(country),
     };
   });
 }
 
-// Unified airport list used by all lookup/search functions. Built once at
-// module load. Curated entries always take precedence — synthesized entries
-// only fill gaps, never override the proper city/name on a hub.
-export const ALL_AIRPORTS: Airport[] = [
-  ...AIRPORTS,
-  ...synthesizeFromSpots(),
-];
+function buildAllAirports(): Airport[] {
+  const overrides = new Map(
+    AIRPORTS.map((a) => [a.iata.toUpperCase(), a] as const),
+  );
+  const byIata = new Map<string, Airport>();
 
-// Quick-lookup map by IATA. Built once at module load.
+  for (const g of generated.airports as GeneratedAirport[]) {
+    const iata = g.iata.toUpperCase();
+    const override = overrides.get(iata);
+    byIata.set(iata, {
+      iata,
+      city: override?.city ?? g.city,
+      country: override?.country ?? g.country,
+      name: override?.name ?? g.name,
+      currency: override?.currency ?? currencyForGenerated(g),
+      lat: g.lat,
+      lon: g.lon,
+    });
+  }
+
+  // Curated hubs missing from OurAirports filter (shouldn't happen often)
+  // still appear so search never regresses for known entries.
+  for (const a of AIRPORTS) {
+    const iata = a.iata.toUpperCase();
+    if (!byIata.has(iata)) {
+      byIata.set(iata, { ...a, iata });
+    }
+  }
+
+  for (const synth of synthesizeFromSpots(new Set(byIata.keys()))) {
+    byIata.set(synth.iata, synth);
+  }
+
+  return Array.from(byIata.values());
+}
+
+// Unified airport list used by all lookup/search functions. Built once at
+// module load. Curated display overrides win over raw OurAirports labels.
+export const ALL_AIRPORTS: Airport[] = buildAllAirports();
+
 const BY_IATA = new Map<string, Airport>(
-  ALL_AIRPORTS.map((a) => [a.iata.toUpperCase(), a])
+  ALL_AIRPORTS.map((a) => [a.iata.toUpperCase(), a]),
 );
 
 export function getAirportByIata(iata: string | null | undefined): Airport | undefined {
@@ -378,18 +439,74 @@ export function getAirportByIata(iata: string | null | undefined): Airport | und
   return BY_IATA.get(iata.toUpperCase());
 }
 
+/** Haversine km — local copy so this module doesn't import utils (cycle risk). */
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/**
+ * Nearest bookable airport to a lat/lon (browser geolocation → origin).
+ * Absolute nearest wins. A curated hub is preferred only when it is within
+ * HUB_PREF_KM of that nearest candidate — so Montreal still maps to YUL
+ * over a closer municipal strip, but Kingston stays on YGK instead of YOW.
+ */
+const HUB_PREF_KM = 25;
+
+export function findNearestAirport(
+  lat: number,
+  lon: number,
+): Airport & { lat: number; lon: number } {
+  const withCoords = ALL_AIRPORTS.filter(
+    (a): a is Airport & { lat: number; lon: number } =>
+      typeof a.lat === "number" && typeof a.lon === "number",
+  );
+
+  let nearest = withCoords[0];
+  let minDist = Infinity;
+  for (const a of withCoords) {
+    const d = haversineKm(lat, lon, a.lat, a.lon);
+    if (d < minDist) {
+      minDist = d;
+      nearest = a;
+    }
+  }
+
+  const curatedNear = AIRPORTS
+    .map((c) => BY_IATA.get(c.iata))
+    .filter(
+      (a): a is Airport & { lat: number; lon: number } =>
+        !!a && typeof a.lat === "number" && typeof a.lon === "number",
+    )
+    .map((a) => ({ a, d: haversineKm(lat, lon, a.lat, a.lon) }))
+    .filter((x) => x.d <= minDist + HUB_PREF_KM)
+    .sort((x, y) => x.d - y.d)[0];
+
+  if (curatedNear) return curatedNear.a;
+  return nearest;
+}
+
+function stripDiacritics(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+const CURATED_IATAS = new Set(AIRPORTS.map((a) => a.iata));
+
 // Token-prefix matcher. Splits the query into whitespace-separated tokens and
 // requires every token to prefix-match some haystack token (city, country,
 // name, IATA). "new yor" → both tokens prefix-match in "New York" + "JFK".
 //
-// Score: lower is better. IATA exact match wins (0). City prefix is next
-// best. Adds a small penalty per matched token's position so multi-word
-// prefixes outrank scattered substring hits.
+// Score: lower is better. IATA exact match wins. City prefix is next best.
 export function searchAirports(query: string, limit = 8): Airport[] {
-  const q = query.trim().toLowerCase();
+  const q = stripDiacritics(query.trim().toLowerCase());
   if (!q) return [];
 
-  // Exact 3-letter IATA short-circuit — common when users paste a known code.
   if (q.length === 3 && /^[a-z]{3}$/.test(q)) {
     const exact = BY_IATA.get(q.toUpperCase());
     if (exact) return [exact];
@@ -399,10 +516,9 @@ export function searchAirports(query: string, limit = 8): Airport[] {
   const scored: Array<{ a: Airport; score: number }> = [];
 
   for (const a of ALL_AIRPORTS) {
-    const haystack = [a.city, a.country, a.name, a.iata]
-      .join(" ")
+    const haystack = stripDiacritics([a.city, a.country, a.name, a.iata].join(" "))
       .toLowerCase()
-      .split(/\s+|[-,()'’]/)
+      .split(/\s+|[-,()/\\'’]/)
       .filter(Boolean);
 
     let allTokensMatch = true;
@@ -413,13 +529,14 @@ export function searchAirports(query: string, limit = 8): Airport[] {
         allTokensMatch = false;
         break;
       }
-      score += matchIdx; // earlier matches score lower (better)
+      score += matchIdx;
     }
     if (!allTokensMatch) continue;
 
-    // Boost: IATA exact match always wins. City prefix beats name/country.
     if (a.iata.toLowerCase() === q) score -= 100;
-    else if (a.city.toLowerCase().startsWith(q)) score -= 50;
+    else if (stripDiacritics(a.city).toLowerCase().startsWith(q)) score -= 50;
+    // Prefer curated hubs slightly when scores tie.
+    if (CURATED_IATAS.has(a.iata)) score -= 5;
 
     scored.push({ a, score });
   }

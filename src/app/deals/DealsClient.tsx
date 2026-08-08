@@ -60,7 +60,8 @@ import {
   aggregateSpotsByDestination,
   representativeAirport,
 } from "@/lib/destinations";
-import { CITY_AIRPORTS } from "@/lib/city-airports";
+import { isKnownAirport } from "@/lib/city-airports";
+import { getAirportByIata } from "@/lib/airports";
 import { monthAbbrevToIdx, findNearestAirport, ymdLocal } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
@@ -184,11 +185,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // ?from=DUB in a shared /deals link must also price flights for a visitor
   // with no stored origin and no geolocation — without this the page shows
   // "Deals for DUB" (display uses the same param) but never fetches a single
-  // price. Only trusted when it resolves against the curated airport table.
+  // price. Trusted when it resolves against the airport catalog.
   const paramOrigin = useMemo(() => {
     const raw = (searchParams.get("from") || "").trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(raw)) return null;
-    return CITY_AIRPORTS.some((a) => a.iata.toUpperCase() === raw) ? raw : null;
+    return isKnownAirport(raw) ? raw : null;
   }, [searchParams]);
   const origin = profileOrigin || paramOrigin || geoOrigin || "";
   // Resolve the DEPARTURE AIRPORT to coordinates so every distance signal
@@ -370,10 +371,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const city = useMemo(() => {
     if (cityParam) return cityParam;
     if (!origin) return "";
-    const match = CITY_AIRPORTS.find(
-      (a) => a.iata.toUpperCase() === origin.toUpperCase(),
-    );
-    return match?.city ?? "";
+    return getAirportByIata(origin)?.city ?? "";
   }, [cityParam, origin]);
 
   // Count active filters for the UI indicator — excludes the default "world" scope

@@ -1,11 +1,11 @@
 // src/lib/city-airports.ts
-// Lightweight city → IATA lookup for the "home base" autocomplete.
-// Curated to the top travel + kite hubs. When a kite-surfer types their home
-// city, we suggest the airport without needing an external API or the full
-// 50k-row airports dataset.
+// Lightweight city → IATA suggestions for profile "home base" autocomplete.
+// Now backed by the full OurAirports-generated catalog via searchAirports —
+// Quebec City, Winnipeg, and every other bookable origin resolve here.
 //
-// If the user's city isn't here, they can still type the IATA code manually.
-// Add entries as needed — search is case-insensitive substring match.
+// Kept as a thin adapter so existing ProfileIdentity imports keep working.
+
+import { searchAirports, getAirportByIata } from "@/lib/airports";
 
 export interface CityAirport {
   city: string;
@@ -13,13 +13,15 @@ export interface CityAirport {
   iata: string;
 }
 
+/** @deprecated Prefer searchAirports — kept for kite-cities merge of hub cities. */
 export const CITY_AIRPORTS: CityAirport[] = [
-  // North America
   { city: "Montreal", country: "Canada", iata: "YUL" },
   { city: "Toronto", country: "Canada", iata: "YYZ" },
   { city: "Vancouver", country: "Canada", iata: "YVR" },
   { city: "Ottawa", country: "Canada", iata: "YOW" },
   { city: "Calgary", country: "Canada", iata: "YYC" },
+  { city: "Quebec City", country: "Canada", iata: "YQB" },
+  { city: "Winnipeg", country: "Canada", iata: "YWG" },
   { city: "New York", country: "USA", iata: "JFK" },
   { city: "Los Angeles", country: "USA", iata: "LAX" },
   { city: "San Francisco", country: "USA", iata: "SFO" },
@@ -34,8 +36,6 @@ export const CITY_AIRPORTS: CityAirport[] = [
   { city: "Washington", country: "USA", iata: "DCA" },
   { city: "Mexico City", country: "Mexico", iata: "MEX" },
   { city: "Cancun", country: "Mexico", iata: "CUN" },
-
-  // Europe
   { city: "Amsterdam", country: "Netherlands", iata: "AMS" },
   { city: "London", country: "UK", iata: "LHR" },
   { city: "Paris", country: "France", iata: "CDG" },
@@ -61,8 +61,6 @@ export const CITY_AIRPORTS: CityAirport[] = [
   { city: "Athens", country: "Greece", iata: "ATH" },
   { city: "Istanbul", country: "Turkey", iata: "IST" },
   { city: "Reykjavik", country: "Iceland", iata: "KEF" },
-
-  // Middle East / Africa / Asia
   { city: "Dubai", country: "UAE", iata: "DXB" },
   { city: "Doha", country: "Qatar", iata: "DOH" },
   { city: "Tel Aviv", country: "Israel", iata: "TLV" },
@@ -78,8 +76,6 @@ export const CITY_AIRPORTS: CityAirport[] = [
   { city: "Sydney", country: "Australia", iata: "SYD" },
   { city: "Melbourne", country: "Australia", iata: "MEL" },
   { city: "Auckland", country: "New Zealand", iata: "AKL" },
-
-  // South America
   { city: "Rio de Janeiro", country: "Brazil", iata: "GIG" },
   { city: "Sao Paulo", country: "Brazil", iata: "GRU" },
   { city: "Fortaleza", country: "Brazil", iata: "FOR" },
@@ -88,14 +84,18 @@ export const CITY_AIRPORTS: CityAirport[] = [
   { city: "Lima", country: "Peru", iata: "LIM" },
 ];
 
-/** Case-insensitive substring match on city or country. */
+/** Case-insensitive airport search backed by the full catalog. */
 export function suggestAirports(query: string, limit = 5): CityAirport[] {
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   if (q.length < 2) return [];
-  return CITY_AIRPORTS.filter(
-    (a) =>
-      a.city.toLowerCase().includes(q) ||
-      a.country.toLowerCase().includes(q) ||
-      a.iata.toLowerCase() === q
-  ).slice(0, limit);
+  return searchAirports(q, limit).map((a) => ({
+    city: a.city,
+    country: a.country,
+    iata: a.iata,
+  }));
+}
+
+/** True when the IATA is a known bookable airport in the catalog. */
+export function isKnownAirport(iata: string | null | undefined): boolean {
+  return !!getAirportByIata(iata);
 }
