@@ -183,17 +183,25 @@ export function useFlightPricesBatch(
   };
 }
 
+export interface UseFlightPricesRefreshResult {
+  updates: Map<string, FlightPrice>;
+  /** True once every selected route has been attempted (hit or miss). */
+  settled: boolean;
+}
+
 /**
- * Quietly refresh only the already-frozen cards. Successful live responses
- * replace card content; failures produce no map entry, so the cached fare and
- * its checked timestamp remain untouched.
+ * Live-price the already-frozen cards. Successful responses replace card
+ * content; failures produce no map entry, so any cached discovery fare and
+ * its checked timestamp remain untouched. `settled` flips only after every
+ * route has been attempted so /deals can gate reveal on a complete pass.
  */
 export function useFlightPricesRefresh(
   routes: PriceRoute[],
   maxStops?: number | null,
-): Map<string, FlightPrice> {
+): UseFlightPricesRefreshResult {
   const { currency: resolvedCurrency } = useCurrency();
   const [updates, setUpdates] = useState<Map<string, FlightPrice>>(new Map());
+  const [settledSig, setSettledSig] = useState<string | null>(null);
   const updatesRef = useRef(updates);
   const sig = useMemo(
     () =>
@@ -212,10 +220,20 @@ export function useFlightPricesRefresh(
     let active = true;
     updatesRef.current = new Map();
     setUpdates(new Map());
-    if (routes.length === 0 || refreshedSearches.has(sig)) {
+
+    if (routes.length === 0) {
+      setSettledSig(sig);
       return () => controller.abort();
     }
-    refreshedSearches.add(sig);
+
+    // Same search already completed this SPA session — do not re-block the
+    // page, and do not re-burn provider quota. Settlement is immediate.
+    if (refreshedSearches.has(sig)) {
+      setSettledSig(sig);
+      return () => controller.abort();
+    }
+
+    setSettledSig(null);
     const searchId = `refresh-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     let cursor = 0;
     const worker = async () => {
@@ -269,13 +287,20 @@ export function useFlightPricesRefresh(
           );
           setUpdates(new Map(next));
         } catch {
-          // Keep the cached discovery fare.
+          // Keep the cached discovery fare; still counts as attempted.
         }
       }
     };
     void Promise.all(
       Array.from({ length: Math.min(2, routes.length) }, worker),
-    );
+    ).then(() => {
+      if (!active) return;
+      // Only mark the SPA "already refreshed" set after a COMPLETE pass.
+      // Adding earlier made aborted mid-flight searches skip forever and
+      // left the reveal gate hanging on a cold reopen of the same sig.
+      refreshedSearches.add(sig);
+      setSettledSig(sig);
+    });
     return () => {
       active = false;
       controller.abort();
@@ -283,5 +308,8 @@ export function useFlightPricesRefresh(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 
-  return updates;
+  return {
+    updates,
+    settled: settledSig === sig,
+  };
 }
