@@ -7,9 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { getSpotImage } from "@/lib/spot-images";
-import { getSpotOverview } from "@/lib/spot-content";
+import { getSpotAboutTeaser } from "@/lib/spot-content";
 import { ymdLocal } from "@/lib/utils";
-import { SPOT_LOCAL_NOTES } from "@/lib/spot-local-notes";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
@@ -157,6 +156,9 @@ interface SpotDetailProps {
   spot: KiteSpot;
   hourly: HourlyWind[];
   location?: KiteLocation | null;
+  /** Link to a full spot guide (blog or guides). Passed from the server page
+   *  so MDX manifests stay out of the client bundle. */
+  aboutGuideHref?: string | null;
 }
 
 // ---- FlightsUI sub-component ------------------------------------------------
@@ -1026,7 +1028,12 @@ function MonthPanel({ spot }: MonthPanelProps) {
 }
 
 // ---- SpotDetail main component ----------------------------------------------
-export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailProps) {
+export function SpotDetail({
+  spot,
+  hourly: serverHourly,
+  location,
+  aboutGuideHref,
+}: SpotDetailProps) {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
@@ -1047,7 +1054,7 @@ export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailP
   const days = useMemo(() => groupForecastByDay(hourly, sportMode), [hourly, sportMode]);
 
   const related = useMemo(() => relatedSpots(spot), [spot]);
-  const overview = getSpotOverview(spot.id);
+  const aboutTeaser = getSpotAboutTeaser(spot.id, spot.description);
 
   const [roseDayIndex, setRoseDayIndex] = useState<number>(-1);
 
@@ -1258,12 +1265,6 @@ export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailP
             </div>
           </div>
 
-          {/* Rider reviews for THIS spot. Same component the community page
-              uses, pinned to this spot (no picker). Reviews live where the
-              booking decision happens — the community tab is the aggregate
-              view, this is the point of use. */}
-          <SpotReviews spotId={spot.id} showVisitFeedback />
-
           {/* Sport toggle: switches between Kite and Wing Foil scoring tables
               and kiteable-hour thresholds. Kept on the spot page only — it's
               where the per-spot conditions actually matter to the rider. */}
@@ -1394,10 +1395,9 @@ export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailP
           <MonthPanel spot={spot} />
 
 
-          {/* Overview prose (data-grounded, from lib/spot-content) → falls back
-              to the short description. Plus curated local notes. Renders in the
-              always-on tree so it ships in the server HTML for crawlers. */}
-          {(overview || spot.description || SPOT_LOCAL_NOTES[spot.id]) && (
+          {/* About: short teaser + optional link to the full guide/blog.
+              Full overview still feeds JSON-LD on the server page. */}
+          {(aboutTeaser || aboutGuideHref) && (
             <section className="relative py-8">
               <div className="flex items-center gap-4 mb-6">
                 <div className="h-[1px] flex-grow bg-outline-variant/30" />
@@ -1406,24 +1406,21 @@ export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailP
                 </h4>
                 <div className="h-[1px] flex-grow bg-outline-variant/30" />
               </div>
-              <div className="space-y-4 max-w-3xl">
-                {overview
-                  ? overview.split("\n\n").map((para, i) => (
-                      <p
-                        key={i}
-                        className="text-on-surface-variant leading-relaxed text-lg"
-                      >
-                        {para}
-                      </p>
-                    ))
-                  : spot.description && (
-                      <p className="text-on-surface-variant leading-relaxed text-lg">
-                        {spot.description}
-                      </p>
-                    )}
-                {SPOT_LOCAL_NOTES[spot.id] && (
+              <div className="space-y-3 max-w-3xl">
+                {aboutTeaser && (
                   <p className="text-on-surface-variant leading-relaxed text-lg">
-                    {SPOT_LOCAL_NOTES[spot.id]}
+                    {aboutTeaser}
+                  </p>
+                )}
+                {aboutGuideHref && (
+                  <p>
+                    <Link
+                      href={aboutGuideHref}
+                      className="inline-flex items-center gap-1 text-primary font-medium hover:underline"
+                    >
+                      Read the full {spot.name} guide
+                      <span aria-hidden="true">→</span>
+                    </Link>
                   </p>
                 )}
               </div>
@@ -1464,6 +1461,11 @@ export function SpotDetail({ spot, hourly: serverHourly, location }: SpotDetailP
               </div>
             </section>
           )}
+
+          {/* Rider reviews — after Related Spots so wind/forecast content stays primary. */}
+          <section className="relative py-8">
+            <SpotReviews spotId={spot.id} showVisitFeedback />
+          </section>
         </div>
       </main>
 

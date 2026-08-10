@@ -52,6 +52,7 @@ import {
   initialDealsLoadProgress,
   shouldBlockInitialDeals,
   shouldShowWindExhausted,
+  visiblePricesReady,
 } from "@/lib/deals-loading";
 import { DateOptimizer } from "@/components/deals/date-optimizer";
 import { TopNav } from "@/components/layout/top-nav";
@@ -1839,12 +1840,25 @@ function DealsClientInner({ spots }: DealsClientProps) {
     pricingDestinations,
     windowForDestination,
   ]);
-  const refreshedPrices = useFlightPricesRefresh(selectedPriceRoutes, maxStops);
+  const {
+    updates: refreshedPrices,
+    settled: refreshSettled,
+  } = useFlightPricesRefresh(selectedPriceRoutes, maxStops);
   const cardPrices = useMemo(() => {
     const merged = new Map(liftedPrices);
     for (const [key, price] of refreshedPrices) merged.set(key, price);
     return merged;
   }, [liftedPrices, refreshedPrices]);
+
+  // Warm path: every fixed card already has a discovery fare → safe to reveal
+  // while quiet refresh continues. Cold path: keep the loader up until the
+  // live pass finishes so we never paint ten blank price chips.
+  const selectedRoutesHaveCachedFares =
+    selectedPriceRoutes.length > 0 &&
+    selectedPriceRoutes.every((r) => {
+      const key = routeKey({ ...r, maxStops });
+      return (cardPrices.get(key) ?? null) != null;
+    });
 
   // Live APIs enrich this fixed cohort; they never decide whether a card exists.
   // Cache misses remain visible and can be filled by the quiet refresh.
@@ -2026,9 +2040,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
     sortedSingleSpotOptions,
   ]);
 
-  // Gate the full-page loader only on wind ranking and candidate preparation.
-  // Confirmed fare cards reveal progressively; live fare work never owns the
-  // whole page.
+  // Gate the full-page loader on wind ranking, candidate preparation, AND the
+  // live price pass for the fixed visible cohort. Cold-cache searches used to
+  // reveal ten wind tiles with blank fares; promotion reliability requires
+  // prices (or honest misses) before the grid appears.
   //
   // TRIP-CONTEXT LATCH: once the gate first opens (loader becomes hideable),
   // stay open until the user changes fundamental trip context (airport,
@@ -2041,6 +2056,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // cards quietly shuffle with no indication that data is reloading).
   // Filter changes (water, skill, min wind, dest scope) intentionally do
   // NOT reset — those are client-side filters with no fetches behind them.
+  // Load More expands the cohort without re-arming this latch; new rows still
+  // price via refresh, but do not re-cover the whole page.
   const tripContextSig = `${origin ?? ""}|${departStr}|${returnStr}|${sportMode}`;
   const searchStartedAtRef = useRef(0);
   const firstResultsMeasuredRef = useRef(false);
@@ -2071,11 +2088,19 @@ function DealsClientInner({ spots }: DealsClientProps) {
     allPricesMeasuredRef.current = true;
     console.log(`[deals] all_visible_prices_settled_ms=${Math.round(performance.now() - searchStartedAtRef.current)}`);
   }, [visibleFareCoverage.done, visibleFareCoverage.target]);
+  const visiblePricesSettled = visiblePricesReady({
+    hasOrigin: !!origin,
+    fixedSelectionReady,
+    selectedRouteCount: selectedPriceRoutes.length,
+    allSelectedHaveFares: selectedRoutesHaveCachedFares,
+    refreshSettled,
+  });
   const initialLoadState = {
     windLoading: loading,
     hasOrigin: !!origin,
     priceCandidatesReady:
       pricingCohortReady && (!origin || fixedSelectionReady),
+    visiblePricesSettled,
   };
   const rawShow = shouldBlockInitialDeals(initialLoadState);
   const initialLoadValue = initialDealsLoadProgress(initialLoadState);
@@ -2789,7 +2814,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     label={
                       loading
                         ? "Checking wind conditions…"
-                        : "Preparing deals…"
+                        : !initialLoadState.priceCandidatesReady
+                          ? "Preparing deals…"
+                          : "Fetching flight prices…"
                     }
                   />
                 </div>

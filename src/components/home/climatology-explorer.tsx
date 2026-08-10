@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { KiteSpot, Region, WindSpeedUnit } from "@/types";
-import { rankSpotsByClimatology, isClimatologyKiteable } from "@/lib/scoring";
+import { rankSpotsByClimatology } from "@/lib/scoring";
+import { aggregateByCountry, CountryEntry } from "@/lib/climatology-countries";
 import { regionForCountry } from "@/lib/regions";
 import { getSpotImage } from "@/lib/spot-images";
 import { countryToFlag } from "@/lib/country-flag";
@@ -191,97 +192,8 @@ function SpotCard({ spot, month, index, windUnit }: SpotCardProps) {
 }
 
 // ──────────────────────────────────────────────────────────────────────────
-// Country aggregation
+// Country card
 // ──────────────────────────────────────────────────────────────────────────
-
-interface CountryEntry {
-  country: string;
-  meanWindKtsForMonth: number;
-  spotCount: number;
-  peakMonth: number;
-  peakKt: number;
-  topSpotNames: string[];
-  monthlyMean: number[];
-}
-
-/**
- * Group spots by country, compute per-country aggregates for the selected
- * month + a year-round seasonality curve. Spots without climatology are
- * skipped silently — they shouldn't drag a country's mean down.
- */
-function aggregateByCountry(spots: KiteSpot[], month: number): CountryEntry[] {
-  const idx = month - 1;
-
-  // Bucket ALL spots by country so eligibility is judged over the same spot
-  // set /deals filters on — not just the mean-wind-enriched subset.
-  const buckets = new Map<string, KiteSpot[]>();
-  for (const s of spots) {
-    const arr = buckets.get(s.country) ?? [];
-    arr.push(s);
-    buckets.set(s.country, arr);
-  }
-
-  const entries: CountryEntry[] = [];
-  for (const [country, list] of buckets) {
-    // GATE (aligned with /deals): only surface a country if ≥1 of its spots
-    // is actually kiteable this month by the same climatology gate
-    // findSpotsBestMonths uses. Without this a country could rank here on
-    // mean wind yet get filtered to "0 destinations" on /deals — a dead-end.
-    if (!list.some((s) => isClimatologyKiteable(s, idx))) continue;
-
-    // The chip + ranking show mean daytime wind, which only the enriched
-    // subset carries. A country that's kiteable but has no mean-wind data is
-    // skipped (no number to display) — same mean-wind-only display as before.
-    const meanWindSpots = list.filter(
-      (s) => Number.isFinite(s.meanWindKtsByMonth?.[idx]),
-    );
-    if (meanWindSpots.length === 0) continue;
-
-    const monthValues = meanWindSpots.map((s) => s.meanWindKtsByMonth![idx]);
-    const meanWindKtsForMonth =
-      monthValues.reduce((a, b) => a + b, 0) / monthValues.length;
-
-    // Year-round mean per month, averaged across the country's mean-wind spots.
-    const monthlyMean: number[] = [];
-    for (let m = 0; m < 12; m++) {
-      const vals = meanWindSpots
-        .map((s) => s.meanWindKtsByMonth![m])
-        .filter((v) => Number.isFinite(v));
-      monthlyMean.push(vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0);
-    }
-
-    let peakMonth = 1;
-    let peakKt = -Infinity;
-    monthlyMean.forEach((v, i) => {
-      if (v > peakKt) {
-        peakKt = v;
-        peakMonth = i + 1;
-      }
-    });
-
-    // Pick the 3 windiest spots in this country for the chosen month.
-    const topSpotNames = [...meanWindSpots]
-      .sort(
-        (a, b) =>
-          (b.meanWindKtsByMonth?.[idx] ?? 0) - (a.meanWindKtsByMonth?.[idx] ?? 0),
-      )
-      .slice(0, 3)
-      .map((s) => s.name);
-
-    entries.push({
-      country,
-      meanWindKtsForMonth,
-      spotCount: meanWindSpots.length,
-      peakMonth,
-      peakKt,
-      topSpotNames,
-      monthlyMean,
-    });
-  }
-
-  entries.sort((a, b) => b.meanWindKtsForMonth - a.meanWindKtsForMonth);
-  return entries;
-}
 
 interface CountryCardProps {
   entry: CountryEntry;
@@ -291,6 +203,32 @@ interface CountryCardProps {
 }
 
 function CountryCard({ entry, month, windUnit, index }: CountryCardProps) {
+  const usesMeanWind = entry.metric === "meanWindKts";
+  const chip = usesMeanWind ? (
+    <div
+      className="px-2.5 py-1 rounded-full border text-xs font-bold whitespace-nowrap"
+      style={(() => {
+        const cs = windChipStyle(entry.scoreForMonth);
+        return { ...cs, borderColor: cs.color };
+      })()}
+      title={`Average wind in ${MONTHS[month - 1]} (10-yr climatology)`}
+    >
+      {formatWindSpeed(entry.scoreForMonth, windUnit)}{" "}
+      <span className="font-medium opacity-70">avg</span>
+    </div>
+  ) : (
+    <div
+      className="px-2.5 py-1 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-bold whitespace-nowrap"
+      title={`Average kiteable hours/day in ${MONTHS[month - 1]} (10-yr climatology)`}
+    >
+      {entry.scoreForMonth.toFixed(1)}h/day
+    </div>
+  );
+
+  const peakLabel = usesMeanWind
+    ? formatWindSpeed(entry.peakValue, windUnit)
+    : `${entry.peakValue.toFixed(1)}h/day`;
+
   return (
     <Link
       // Open the spots listing for this country + month — pure wind/spot
@@ -315,29 +253,19 @@ function CountryCard({ entry, month, windUnit, index }: CountryCardProps) {
             </div>
           </div>
         </div>
-        <div
-          className="px-2.5 py-1 rounded-full border text-xs font-bold whitespace-nowrap"
-          style={(() => {
-            const cs = windChipStyle(entry.meanWindKtsForMonth);
-            return { ...cs, borderColor: cs.color };
-          })()}
-          title={`Average wind in ${MONTHS[month - 1]} (10-yr climatology)`}
-        >
-          {formatWindSpeed(entry.meanWindKtsForMonth, windUnit)}{" "}
-          <span className="font-medium opacity-70">avg</span>
-        </div>
+        {chip}
       </div>
 
       <div className="text-[11px] text-on-surface-variant leading-relaxed">
         Peak in <strong className="text-on-surface">{MONTHS[entry.peakMonth - 1]}</strong>
-        {" "}at {formatWindSpeed(entry.peakKt, windUnit)}.
+        {" "}at {peakLabel}.
         <span className="block text-on-surface-variant/70 mt-1 truncate">
           Top: {entry.topSpotNames.join(" · ")}
         </span>
       </div>
 
       <div className="mt-auto">
-        <Sparkline values={entry.monthlyMean} highlightMonth={month} />
+        <Sparkline values={entry.monthlySeries} highlightMonth={month} />
       </div>
     </Link>
   );
