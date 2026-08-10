@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   initialDealsLoadProgress,
   shouldBlockInitialDeals,
+  shouldShowWindExhausted,
   visiblePricesReady,
   type InitialDealsLoadState,
+  type WindExhaustedState,
 } from "./deals-loading";
 
 const ready = (overrides: Partial<InitialDealsLoadState> = {}): InitialDealsLoadState => ({
@@ -11,6 +13,17 @@ const ready = (overrides: Partial<InitialDealsLoadState> = {}): InitialDealsLoad
   hasOrigin: true,
   priceCandidatesReady: true,
   visiblePricesSettled: true,
+  ...overrides,
+});
+
+const exhausted = (
+  overrides: Partial<WindExhaustedState> = {},
+): WindExhaustedState => ({
+  shown: 4,
+  poolSize: 4,
+  pageLimit: 10,
+  hasMore: false,
+  showLoader: false,
   ...overrides,
 });
 
@@ -84,5 +97,43 @@ describe("visiblePricesReady", () => {
     expect(visiblePricesReady({ ...base, hasOrigin: false })).toBe(true);
     expect(visiblePricesReady({ ...base, fixedSelectionReady: false })).toBe(true);
     expect(visiblePricesReady({ ...base, selectedRouteCount: 0 })).toBe(true);
+  });
+});
+
+describe("shouldShowWindExhausted", () => {
+  it("shows when the wind pool is exhausted below the page target", () => {
+    expect(shouldShowWindExhausted(exhausted())).toBe(true);
+    expect(shouldShowWindExhausted(exhausted({ shown: 8, poolSize: 8 }))).toBe(
+      true,
+    );
+  });
+
+  it("hides when a full page of wind results exists", () => {
+    expect(
+      shouldShowWindExhausted(exhausted({ shown: 10, poolSize: 10 })),
+    ).toBe(false);
+    expect(
+      shouldShowWindExhausted(exhausted({ shown: 20, poolSize: 20, pageLimit: 20 })),
+    ).toBe(false);
+  });
+
+  it("hides when fare filtering shortens the list but wind still remains", () => {
+    expect(
+      shouldShowWindExhausted(exhausted({ shown: 4, poolSize: 8 })),
+    ).toBe(false);
+  });
+
+  it("hides when the wind pool itself fills a page even if filters shrink display", () => {
+    expect(
+      shouldShowWindExhausted(
+        exhausted({ shown: 4, poolSize: 12, pageLimit: 10 }),
+      ),
+    ).toBe(false);
+  });
+
+  it("hides while loading, when more results exist, or when empty", () => {
+    expect(shouldShowWindExhausted(exhausted({ showLoader: true }))).toBe(false);
+    expect(shouldShowWindExhausted(exhausted({ hasMore: true }))).toBe(false);
+    expect(shouldShowWindExhausted(exhausted({ shown: 0 }))).toBe(false);
   });
 });
