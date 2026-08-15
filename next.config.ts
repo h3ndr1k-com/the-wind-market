@@ -68,9 +68,12 @@ const nextConfig: NextConfig = {
   // `root` pins the workspace to this app dir. Without it Next infers the
   // root from the nearest lockfile and, with a stray package-lock.json in the
   // home directory above, wrongly picked /Users/h3ndr1k — a non-deterministic
-  // build warning. The empty-but-present config also silences Next 16's
-  // "webpack config but no turbopack config" error; the webpack callback below
-  // only attaches the dev-only icon-autofix plugin and is a no-op under Turbopack.
+  // build warning. Present so Next 16 does not warn about a webpack config
+  // without a turbopack config. Production CI uses `next build --webpack`
+  // (same as `next dev --webpack`): Turbopack's next/font/google fetcher
+  // 404s on stale Inter v20 gstatic URLs and then fails to resolve
+  // `@vercel/turbopack-next/internal/font/google/font`. The webpack callback
+  // below only attaches the dev-only icon-autofix plugin.
   turbopack: { root: __dirname },
   webpack(config, { dev, isServer }) {
     if (dev && !isServer) {
