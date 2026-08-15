@@ -926,7 +926,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       if (minDaysAhead + flexTripLen <= FORECAST_HORIZON_DAYS) s.add(e.spot.id);
     }
     return s;
-  }, [flexSpotMonths, candidateWindowsByDestination, flexTripLen, FORECAST_HORIZON_DAYS]);
+  }, [flexSpotMonths, candidateWindowsByDestination, flexTripLen]);
 
   // Fixed-date worldwide ranking must compare the complete forecast pool
   // before selecting ten destinations. The old visible-10 + idle-prefetch-50
