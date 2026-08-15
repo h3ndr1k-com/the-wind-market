@@ -28,16 +28,16 @@ const exhausted = (
 });
 
 describe("initial deals loading gate", () => {
-  it("blocks until wind ranking, fare candidates, and visible prices settle", () => {
+  it("blocks until wind ranking and fare candidates are ready, not live prices", () => {
     expect(shouldBlockInitialDeals(ready({ priceCandidatesReady: false }))).toBe(true);
-    expect(shouldBlockInitialDeals(ready({ visiblePricesSettled: false }))).toBe(true);
+    expect(shouldBlockInitialDeals(ready({ visiblePricesSettled: false }))).toBe(false);
     expect(shouldBlockInitialDeals(ready())).toBe(false);
   });
 
-  it("does not open on candidates alone when prices are still settling", () => {
+  it("opens on candidates while prices are still settling", () => {
     const settling = ready({ visiblePricesSettled: false });
-    expect(shouldBlockInitialDeals(settling)).toBe(true);
-    expect(initialDealsLoadProgress(settling)).toBe(0.85);
+    expect(shouldBlockInitialDeals(settling)).toBe(false);
+    expect(initialDealsLoadProgress(settling)).toBe(0.9);
   });
 
   it("shows candidate preparation as a bounded intermediate step", () => {
@@ -70,7 +70,7 @@ describe("initial deals loading gate", () => {
     ).toBe(1);
   });
 
-  it("reaches full progress only after visible prices settle", () => {
+  it("reaches full progress after visible prices settle", () => {
     expect(initialDealsLoadProgress(ready())).toBe(1);
   });
 });

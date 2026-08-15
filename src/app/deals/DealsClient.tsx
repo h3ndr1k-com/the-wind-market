@@ -40,6 +40,10 @@ import {
 } from "@/hooks/useFlightPricesBatch";
 import { compareDealMetrics, type DealSortMetrics } from "@/lib/deal-sort";
 import { selectFixedDeals } from "@/lib/deal-cache-selection";
+import {
+  FORECAST_HORIZON_DAYS,
+  shouldFetchLiveWind,
+} from "@/lib/search-accuracy";
 import { passesFlightResultFilters } from "@/lib/flight-result-filter";
 import {
   INITIAL_COLD_PRICE_ROUTE_COUNT,
@@ -114,9 +118,8 @@ const PRICE_BATCH_ROUTE_LIMIT = 100;
 // Survives client navigation so returning from a card restores the exact same
 // ten IDs even if a background refresh populated another candidate meanwhile.
 const fixedDealSelections = new Map<string, string[]>();
-// 10-then-Load More: the reveal gate below holds the loader until wind and at
-// least five confirmed fares are ready. Remaining confirmed cards appear as
-// paced background waves fill the first page.
+  // 10-then-Load More: reveal as soon as wind ranking has a page. Live fares
+  // hydrate the visible cards in the background; labeled estimates fill blanks.
 const PAGINATION_STRIDE = 10;
 // Pool selection floor: spots below these thresholds are guaranteed off-season
 // for the trip month — not worth a live-forecast fetch. Replaces the old
@@ -628,7 +631,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // out were classified as "within horizon" but live data didn't cover
   // them, so every spot got 0 totalDays and the page rendered "Forecast
   // service temporarily unavailable" instead of falling back to climatology.
-  const FORECAST_HORIZON_DAYS = 14;
   const beyondHorizonInfo = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -932,11 +934,20 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // the prefetch could never enter the page. useWindData bounds each request to
   // 50 spots and fetches the comparison pool in parallel chunks.
   const visibleIds = useMemo(
-    () =>
-      isFlexMode
-        ? candidateIds.filter((id) => inHorizonSpotIds.has(id))
-        : candidateIds.slice(0, WIND_POOL_LIMIT),
-    [isFlexMode, candidateIds, inHorizonSpotIds],
+    () => {
+      if (isFlexMode) return candidateIds.filter((id) => inHorizonSpotIds.has(id));
+      if (
+        !shouldFetchLiveWind({
+          isFlexMode: false,
+          daysUntilDepart: beyondHorizonInfo.daysOut,
+          tripFitsInForecastHorizon: !beyondHorizonInfo.beyond,
+        })
+      ) {
+        return [];
+      }
+      return candidateIds.slice(0, WIND_POOL_LIMIT);
+    },
+    [isFlexMode, candidateIds, inHorizonSpotIds, beyondHorizonInfo],
   );
   const { forecasts: visibleForecasts, loading, error } = useWindData(visibleIds);
   const forecasts: Map<string, HourlyWind[]> | null = visibleForecasts;
@@ -1699,10 +1710,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
     liftedPrices,
   ]);
 
-  // Cache-based backfill: inspect a broader wind-ranked pool, then freeze the
-  // best visibleCount destinations that already have a real cached fare.
-  // Cache presence is stable discovery data; live responses are deliberately
-  // absent from `liftedPrices` and therefore cannot generate membership.
+  // Freeze the wind-ranked visible page. Cache/live fares hydrate chips;
+  // they never decide whether a stronger uncached destination may appear.
   const fixedSelectionSig = `${pricingCohortSig}|${visibleCount}`;
   const cachedFixedIds = fixedDealSelections.get(fixedSelectionSig) ?? [];
   const [fixedSelection, setFixedSelection] = useState<{
@@ -1715,15 +1724,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     ready: cachedFixedIds.length > 0,
   });
   useEffect(() => {
-    const routePoolReady =
-      !origin ||
-      (priceRoutes.length >= pricingDestinations.length &&
-        priceRoutes.length > 0);
-    if (
-      !pricingCohortReady ||
-      !routePoolReady ||
-      (origin && !pricesSettled)
-    ) return;
+    if (!pricingCohortReady) return;
     const restored = fixedDealSelections.get(fixedSelectionSig);
     if (restored?.length) {
       // Several of this effect's own dependencies (filteredDestinations,
@@ -1744,30 +1745,15 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const pool = filteredDestinations.filter((ranked) =>
       cohortIds.has(ranked.destination.id),
     );
-    const hasCachedFare = (ranked: (typeof pool)[number]): boolean => {
-      if (!origin) return true;
-      const window = windowForDestination(ranked.destination.id);
-      return (
-        liftedPrices.get(
-          routeKey({
-            origin,
-            destination: representativeAirport(ranked.destination),
-            depart: window.depart,
-            returnDate: window.returnDate,
-            maxStops,
-          }),
-        ) != null
-      );
-    };
-    const priced = pool.filter(hasCachedFare);
-    const ids = selectFixedDeals(pool, hasCachedFare, visibleCount)
-      .map((ranked) => ranked.destination.id);
+    const ids = selectFixedDeals(pool, visibleCount).map(
+      (ranked) => ranked.destination.id,
+    );
     fixedDealSelections.set(fixedSelectionSig, ids);
     setFixedSelection({ sig: fixedSelectionSig, ids, ready: true });
     console.log(
-      `[deals] searchId=${fixedSelectionSig} ${pool.length} candidates → ${ids.length} shown cachedFares=${priced.length} dropReason=${ids.length < visibleCount ? "insufficient_candidates" : "none"}`,
+      `[deals] searchId=${fixedSelectionSig} ${pool.length} candidates → ${ids.length} shown dropReason=${ids.length < visibleCount ? "insufficient_candidates" : "none"}`,
     );
-    pool.forEach((ranked, index) => {
+    pool.slice(0, visibleCount + 5).forEach((ranked, index) => {
       const shown = ids.includes(ranked.destination.id);
       console.log(JSON.stringify({
         event: "deal_candidate_selection",
@@ -1777,30 +1763,20 @@ function DealsClientInner({ spots }: DealsClientProps) {
         cacheKey: origin
           ? `${origin}→${representativeAirport(ranked.destination)}→${effectiveDepart.slice(0, 7)}→${isFlexMode ? flexTripLen : tripDays}d`
           : null,
-        cacheHit: hasCachedFare(ranked),
+        cacheHit: false,
         cacheAgeMinutes: null,
         liveRequestStarted: false,
         liveRequestMs: null,
         liveResult: null,
-        dropReason: shown
-          ? null
-          : hasCachedFare(ranked)
-            ? "below_display_cut"
-            : "cache_miss_backfilled",
+        dropReason: shown ? null : "below_display_cut",
       }));
     });
   }, [
     pricingCohortReady,
     pricingCohort.ids,
-    pricingDestinations.length,
-    priceRoutes.length,
     origin,
-    pricesSettled,
     fixedSelectionSig,
     filteredDestinations,
-    windowForDestination,
-    liftedPrices,
-    maxStops,
     visibleCount,
     effectiveDepart,
     isFlexMode,
@@ -1850,9 +1826,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return merged;
   }, [liftedPrices, refreshedPrices]);
 
-  // Warm path: every fixed card already has a discovery fare → safe to reveal
-  // while quiet refresh continues. Cold path: keep the loader up until the
-  // live pass finishes so we never paint ten blank price chips.
+  // Warm cache hits skip the live pass for progress metrics. Reveal no longer
+  // waits on this — estimates cover chips until a real fare hydrates.
   const selectedRoutesHaveCachedFares =
     selectedPriceRoutes.length > 0 &&
     selectedPriceRoutes.every((r) => {
@@ -2040,10 +2015,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
     sortedSingleSpotOptions,
   ]);
 
-  // Gate the full-page loader on wind ranking, candidate preparation, AND the
-  // live price pass for the fixed visible cohort. Cold-cache searches used to
-  // reveal ten wind tiles with blank fares; promotion reliability requires
-  // prices (or honest misses) before the grid appears.
+  // Gate the full-page loader on wind ranking and candidate preparation.
+  // Live Duffel hydrates the visible page after reveal; cards show a labeled
+  // estimate instead of a blank chip while that pass runs.
   //
   // TRIP-CONTEXT LATCH: once the gate first opens (loader becomes hideable),
   // stay open until the user changes fundamental trip context (airport,

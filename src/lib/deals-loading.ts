@@ -1,19 +1,20 @@
+import { shouldBlockDealsOnLivePrices } from "./search-accuracy";
+
 export interface InitialDealsLoadState {
   windLoading: boolean;
   hasOrigin: boolean;
   priceCandidatesReady: boolean;
   /**
-   * True once the fixed visible cohort has finished its live price pass
-   * (hits and honest misses alike). Without an origin there is nothing to
-   * wait for, so callers should pass true.
+   * True once the visible cohort has a fare or the quiet live pass finished.
+   * Progress only — first paint does not wait on this.
    */
   visiblePricesSettled: boolean;
 }
 
 /**
- * Warm path (every fixed card already has a discovery fare) can reveal
- * while quiet refresh continues. Cold path waits for the live pass so we
- * never paint a full page of blank price chips.
+ * Whether the visible cohort already has a fare to show (cache hit) or the
+ * quiet live refresh finished. Used for progress metrics. It must NOT gate
+ * first paint — labeled estimates cover blanks while Duffel hydrates.
  */
 export function visiblePricesReady(input: {
   hasOrigin: boolean;
@@ -29,23 +30,23 @@ export function visiblePricesReady(input: {
 }
 
 /**
- * The full-page loader covers wind ranking, fare-candidate selection, AND the
- * first live price pass for the fixed visible cohort. Cards must not appear
- * with blank fares on a cold cache — that is the promotion reliability bar.
+ * Full-page loader covers wind ranking and candidate selection only.
+ * Live Duffel is O(visible cards) and must not hold Worldwide / far-date
+ * searches. Blank chips are illegal; the card shows a labeled estimate instead.
  */
 export function shouldBlockInitialDeals(state: InitialDealsLoadState): boolean {
   if (state.windLoading) return true;
   if (!state.hasOrigin) return false;
   if (!state.priceCandidatesReady) return true;
-  return !state.visiblePricesSettled;
+  return shouldBlockDealsOnLivePrices() && !state.visiblePricesSettled;
 }
 
-/** Determinate progress for wind ranking → candidate prep → price settle. */
+/** Determinate progress for wind ranking → candidate prep. Prices hydrate after reveal. */
 export function initialDealsLoadProgress(state: InitialDealsLoadState): number {
   if (state.windLoading) return 0.1;
   if (!state.hasOrigin) return 1;
   if (!state.priceCandidatesReady) return 0.7;
-  if (!state.visiblePricesSettled) return 0.85;
+  if (!state.visiblePricesSettled) return 0.9;
   return 1;
 }
 
