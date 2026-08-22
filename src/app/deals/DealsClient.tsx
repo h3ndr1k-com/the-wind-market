@@ -2266,7 +2266,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
             {/* Back link sits self-aligned left so it doesn't fight with
                 the centered heading below. */}
             <button
-              onClick={() => router.back()}
+              onClick={() => router.push("/")}
               className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary transition-colors mb-6"
             >
               <span className="material-symbols-outlined text-sm">arrow_back</span>
