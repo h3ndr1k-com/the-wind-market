@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind, Region } from "@/types";
+import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind, Region, UserLocation } from "@/types";
 import {
   rankSpotsForWindow,
   rankSpotsByClimatology,
   scoreWind,
+  scoreProximity,
   calculateWindDealScore,
   kiteableHoursPct,
   findSpotsBestMonths,
@@ -14,6 +15,7 @@ import {
   windScoreForWindow,
   isPlausibleKiteableHours,
   MIN_CLIMATOLOGY_HOURS_PER_DAY,
+  KITEABLE_MIN_PCT,
   type SpotBestMonth,
 } from "@/lib/scoring";
 import {
@@ -207,6 +209,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
       getOriginRef(origin) ??
       (location ? originRefFromCoords(location.lat, location.lon) : null),
     [origin, location],
+  );
+  const userLocation = useMemo(
+    (): UserLocation | null =>
+      originRef ? { lat: originRef.lat, lon: originRef.lon } : location,
+    [originRef, location],
   );
   const [sortMode, setSortMode] = useState<SortMode>("windValue");
   const cityParam = searchParams.get("city") || searchParams.get("from") || "";
@@ -517,6 +524,15 @@ function DealsClientInner({ spots }: DealsClientProps) {
     if (minRide != null && ranked.forecast.length > 0) {
       const pct = kiteableHoursPct(ranked.forecast, rideableThreshold);
       if (pct < minRide) return false;
+    }
+
+    // Default rideable floor when live forecast covers the trip: sub-30% spots
+    // are not headline results (matches spot-detail KITEABLE_MIN_PCT). Skipped
+    // when the user set min_ride explicitly (they control the bar) or when
+    // forecast is empty (climatology / not-yet-loaded).
+    if (minRide == null && ranked.forecast.length > 0) {
+      const pct = kiteableHoursPct(ranked.forecast, rideableThreshold);
+      if (pct < KITEABLE_MIN_PCT) return false;
     }
 
     // Water: OR semantics — spot needs ANY of the selected conditions.
@@ -1447,6 +1463,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
       if (b.avgWindSpeedKts !== a.avgWindSpeedKts) {
         return b.avgWindSpeedKts - a.avgWindSpeedKts;
       }
+      if (userLocation) {
+        const aProx = scoreProximity(a.spot, userLocation);
+        const bProx = scoreProximity(b.spot, userLocation);
+        if (aProx !== bProx) return bProx - aProx;
+      }
       return a.spot.name.localeCompare(b.spot.name);
     });
     // matchesFilters closes over searchParams-derived values (destType,
@@ -1454,7 +1475,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // searchParams ref is stable per navigation so referencing it is enough
     // to re-sort when filters change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSpots, sortMode, ridePctOf, originRef]);
+  }, [activeSpots, sortMode, ridePctOf, originRef, userLocation]);
 
   // Single-spot flex: sort the per-window options by current sortMode.
   // Each option's price is looked up via liftedPrices using routeKey
@@ -1577,7 +1598,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     ready: boolean;
   }>({ sig: pricingCohortSig, ids: [], ready: false });
   useEffect(() => {
-    if (loading) return;
+    if (loading || (isMonthFlex && !tpMonthReady)) return;
     setPricingCohort((current) => {
       const baseIds =
         current.sig === pricingCohortSig ? current.ids : [];
@@ -1603,7 +1624,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       }
       return { sig: pricingCohortSig, ids, ready: true };
     });
-  }, [loading, dedupedDestinations, pricingCohortSig, visibleCount]);
+  }, [loading, isMonthFlex, tpMonthReady, dedupedDestinations, pricingCohortSig, visibleCount]);
   const pricingCohortReady =
     pricingCohort.sig === pricingCohortSig && pricingCohort.ready;
   const pricingDestinations = useMemo(() => {
@@ -1658,6 +1679,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
         windValueSort,
         discountPct,
         price,
+        proximityScore: userLocation
+          ? scoreProximity(r.best.spot, userLocation)
+          : undefined,
       };
     };
     // Keep the complete comparison set — the comparator orders it; nothing is
@@ -1674,6 +1698,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     windowForDestination,
     maxStops,
     liftedPrices,
+    userLocation,
   ]);
 
   // This ranking reads only the completed discovery-cache snapshot. Live
@@ -1710,10 +1735,23 @@ function DealsClientInner({ spots }: DealsClientProps) {
     liftedPrices,
   ]);
 
-  // Freeze the wind-ranked visible page. Cache/live fares hydrate chips;
-  // they never decide whether a stronger uncached destination may appear.
-  const fixedSelectionSig = `${pricingCohortSig}|${visibleCount}`;
-  const cachedFixedIds = fixedDealSelections.get(fixedSelectionSig) ?? [];
+  // Freeze the wind-ranked visible page once live wind (and month-flex trip
+  // windows) have settled. windRankingSig fingerprints the top of the list so
+  // climatology-first ordering cannot stick after Open-Meteo corrects ride %.
+  const windRankingReady = !loading && (!isMonthFlex || tpMonthReady);
+  const windRankingSig = useMemo(() => {
+    if (!windRankingReady) return "pending";
+    return filteredDestinations
+      .slice(0, Math.max(visibleCount, 10))
+      .map((r) => `${r.destination.id}:${Math.round(ridePctOf(r.best))}`)
+      .join("|");
+  }, [windRankingReady, filteredDestinations, visibleCount, ridePctOf]);
+
+  const fixedSelectionSig = `${pricingCohortSig}|${visibleCount}|${windRankingSig}`;
+  const cachedFixedIds =
+    windRankingReady && windRankingSig !== "pending"
+      ? fixedDealSelections.get(fixedSelectionSig) ?? []
+      : [];
   const [fixedSelection, setFixedSelection] = useState<{
     sig: string;
     ids: string[];
@@ -1724,7 +1762,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     ready: cachedFixedIds.length > 0,
   });
   useEffect(() => {
-    if (!pricingCohortReady) return;
+    if (!pricingCohortReady || !windRankingReady) return;
     const restored = fixedDealSelections.get(fixedSelectionSig);
     if (restored?.length) {
       // Several of this effect's own dependencies (filteredDestinations,
@@ -1773,6 +1811,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     });
   }, [
     pricingCohortReady,
+    windRankingReady,
     pricingCohort.ids,
     origin,
     fixedSelectionSig,
@@ -1784,7 +1823,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
     tripDays,
   ]);
   const fixedSelectionReady =
-    fixedSelection.sig === fixedSelectionSig && fixedSelection.ready;
+    windRankingReady &&
+    windRankingSig !== "pending" &&
+    fixedSelection.sig === fixedSelectionSig &&
+    fixedSelection.ready;
 
   const selectedPriceRoutes = useMemo(() => {
     if (!origin || !fixedSelectionReady) return [];
