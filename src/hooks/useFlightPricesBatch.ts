@@ -68,9 +68,9 @@ interface UseFlightPricesBatchResult {
 
 /**
  * Discovery half of two-speed Deals pricing: one cache-only batch read.
- * Card *membership* never depends on a live API. Reveal timing does: the
- * separate useFlightPricesRefresh hook runs after the fixed ten are chosen,
- * and /deals keeps the loader up until that pass settles on a cold cache.
+ * Card membership never depends on a live API. Reveal does not wait on the
+ * refresh pass — DestinationCard shows a labeled estimate until a real fare
+ * lands. useFlightPricesRefresh quietly confirms the visible page.
  */
 export function useFlightPricesBatch(
   routes: PriceRoute[],
@@ -193,8 +193,9 @@ export interface UseFlightPricesRefreshResult {
 /**
  * Live-price the already-frozen cards. Successful responses replace card
  * content; failures produce no map entry, so any cached discovery fare and
- * its checked timestamp remain untouched. `settled` flips only after every
- * route has been attempted so /deals can gate reveal on a complete pass.
+ * its checked timestamp remain untouched. `settled` flips after every route
+ * has been attempted (progress metrics); /deals does not hold first paint
+ * on this pass.
  */
 export function useFlightPricesRefresh(
   routes: PriceRoute[],

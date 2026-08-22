@@ -7,7 +7,7 @@
     "dev": "next dev --webpack",
     "build:trending": "tsx scripts/build-trending-snapshot.mjs",
     "prebuild": "if [ -z \"$VERCEL\" ]; then npm run build:trending && npm run check:icons; fi",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",

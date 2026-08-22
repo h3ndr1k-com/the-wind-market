@@ -20,6 +20,7 @@ import {
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
+import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { StarRating } from "@/components/ui/star-rating";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
@@ -111,6 +112,23 @@ function destinationLabel(ranked: RankedDestination): string {
   return destinationDisplayName(ranked.destination);
 }
 
+function EstimatedFare({
+  usd,
+  className,
+}: {
+  usd: number;
+  className: string;
+}) {
+  return (
+    <span className={className} title="Estimated fare, not a live quote">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mr-1">
+        est.
+      </span>
+      {formatCurrencyAmount(Math.round(usd), "USD")}
+    </span>
+  );
+}
+
 export function DestinationCard({
   ranked,
   rank,
@@ -192,6 +210,15 @@ export function DestinationCard({
   const dateRange = formatDateRange(depart, returnDate);
   const priceCurrency = price?.currency ?? "";
   const priceAmount = price ? Math.round(parseFloat(price.amount)) : null;
+  const estimateUsd = useMemo(
+    () =>
+      origin && commercialAirport
+        ? estimateRouteFareUsd(origin, commercialAirport, {
+            oneWay: !returnDate,
+          })
+        : null,
+    [origin, commercialAirport, returnDate],
+  );
 
   const checkedLabel = priceAgeLabel(price?.priceCheckedAt);
 
@@ -452,6 +479,11 @@ export function DestinationCard({
                     <span className="text-lg font-headline font-bold tabular-nums">
                       {formatCurrencyAmount(priceAmount, priceCurrency)}
                     </span>
+                  ) : estimateUsd != null ? (
+                    <EstimatedFare
+                      usd={estimateUsd}
+                      className="text-lg font-headline font-bold tabular-nums text-on-surface-variant"
+                    />
                   ) : loading ? (
                     <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
                   ) : skyscannerHref ? (
@@ -480,6 +512,11 @@ export function DestinationCard({
                       <span className="text-xl font-headline font-bold">
                         {formatCurrencyAmount(priceAmount, priceCurrency)}
                       </span>
+                    ) : estimateUsd != null ? (
+                      <EstimatedFare
+                        usd={estimateUsd}
+                        className="text-xl font-headline font-bold text-on-surface-variant"
+                      />
                     ) : loading ? (
                       <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
                     ) : skyscannerHref ? (
