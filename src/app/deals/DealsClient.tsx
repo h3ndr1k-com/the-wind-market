@@ -1741,11 +1741,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const windRankingReady = !loading && (!isMonthFlex || tpMonthReady);
   const windRankingSig = useMemo(() => {
     if (!windRankingReady) return "pending";
+    // Fingerprint ORDER only — ride % in the sig caused fixedSelection to
+    // re-freeze on every Open-Meteo chunk (bounce/refresh loop on mobile).
     return filteredDestinations
       .slice(0, Math.max(visibleCount, 10))
-      .map((r) => `${r.destination.id}:${Math.round(ridePctOf(r.best))}`)
+      .map((r) => r.destination.id)
       .join("|");
-  }, [windRankingReady, filteredDestinations, visibleCount, ridePctOf]);
+  }, [windRankingReady, filteredDestinations, visibleCount]);
 
   const fixedSelectionSig = `${pricingCohortSig}|${visibleCount}|${windRankingSig}`;
   const cachedFixedIds =
@@ -1786,8 +1788,18 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const ids = selectFixedDeals(pool, visibleCount).map(
       (ranked) => ranked.destination.id,
     );
-    fixedDealSelections.set(fixedSelectionSig, ids);
-    setFixedSelection({ sig: fixedSelectionSig, ids, ready: true });
+    setFixedSelection((prev) => {
+      if (
+        prev.sig === fixedSelectionSig &&
+        prev.ready &&
+        prev.ids.length === ids.length &&
+        prev.ids.every((id, i) => id === ids[i])
+      ) {
+        return prev;
+      }
+      fixedDealSelections.set(fixedSelectionSig, ids);
+      return { sig: fixedSelectionSig, ids, ready: true };
+    });
     console.log(
       `[deals] searchId=${fixedSelectionSig} ${pool.length} candidates → ${ids.length} shown dropReason=${ids.length < visibleCount ? "insufficient_candidates" : "none"}`,
     );
@@ -2308,7 +2320,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
             {/* Back link sits self-aligned left so it doesn't fight with
                 the centered heading below. */}
             <button
-              onClick={() => router.back()}
+              onClick={() => router.push("/")}
               className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary transition-colors mb-6"
             >
               <span className="material-symbols-outlined text-sm">arrow_back</span>

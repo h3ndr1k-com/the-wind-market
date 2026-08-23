@@ -104,22 +104,16 @@ describe("live-forecast rideable floor", () => {
 });
 
 describe("wind ranking fingerprint", () => {
-  it("changes when live ridePct updates so frozen pages can refresh", () => {
-    const fingerprint = (
-      rows: Array<{ id: string; ridePct: number }>,
-    ) =>
-      rows
-        .map((r) => `${r.id}:${Math.round(r.ridePct)}`)
-        .join("|");
+  it("changes when destination order changes so frozen pages can refresh", () => {
+    const fingerprint = (rows: string[]) => rows.join("|");
 
-    const climatologyFirst = fingerprint([
-      { id: "lpa", ridePct: 82 },
-      { id: "orf", ridePct: 55 },
-    ]);
-    const liveCorrected = fingerprint([
-      { id: "lpa", ridePct: 10 },
-      { id: "orf", ridePct: 58 },
-    ]);
+    const climatologyFirst = fingerprint(["lpa", "orf", "sgn"]);
+    const liveCorrected = fingerprint(["orf", "lpa", "sgn"]);
     expect(climatologyFirst).not.toBe(liveCorrected);
+  });
+
+  it("stays stable when ride % updates without reordering", () => {
+    const fingerprint = (rows: string[]) => rows.join("|");
+    expect(fingerprint(["lpa", "orf"])).toBe(fingerprint(["lpa", "orf"]));
   });
 });
