@@ -142,7 +142,7 @@ export function AirportAutocomplete({
         // pr-24 reserves room for both the Go button (right-11) and the
         // 36px Clear X (right-1) so neither overlaps a long city name like
         // "Christchurch · New Zealand".
-        className={`${className} pr-24`}
+        className={`focus-visible:outline-none ${className} pr-24`}
       />
       {/* Go button — visible only when there's a pending uncommitted edit
           that resolves to at least one airport. Click commits the top
