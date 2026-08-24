@@ -224,8 +224,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const maxPriceUsd = searchParams.get("max_price")
     ? Number(searchParams.get("max_price"))
     : null;
-  // Max Stops preference: 0=nonstop, 1, 2, or null=any. Set in the home search
-  // Options and the FILTERS popover here. null when absent/blank.
+  // Max Stops preference: 0=nonstop, 1, 2, or null=any. Set in the home
+  // search Options. null when absent/blank.
   const maxStops = searchParams.get("max_stops")
     ? Number(searchParams.get("max_stops"))
     : null;
@@ -411,27 +411,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     router.push(qs ? `/deals?${qs}` : "/deals");
   }
 
-  function setMinWind(value: number | null) {
-    pushParams((p) => {
-      if (value == null) p.delete("min_wind");
-      else p.set("min_wind", String(value));
-    });
-  }
-
-  function setMinRide(value: number | null) {
-    pushParams((p) => {
-      if (value == null) p.delete("min_ride");
-      else p.set("min_ride", String(value));
-    });
-  }
-
-  function setMaxStops(value: number | null) {
-    pushParams((p) => {
-      if (value == null) p.delete("max_stops");
-      else p.set("max_stops", String(value));
-    });
-  }
-
   // Destination scope — mirrors the search-window picker (type + value pair)
   // so the same URL params (dest_type/dest) work whichever control set them.
   function setDestination(type: string, value: string) {
@@ -444,17 +423,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
       p.set("dest_type", type);
       if (value) p.set("dest", value);
       else p.delete("dest");
-    });
-  }
-
-  function toggleArrayFilter(key: "water" | "skill", value: string) {
-    const current = (searchParams.get(key) || "").split(",").filter(Boolean);
-    const next = current.includes(value)
-      ? current.filter((v) => v !== value)
-      : [...current, value];
-    pushParams((p) => {
-      if (next.length === 0) p.delete(key);
-      else p.set(key, next.join(","));
     });
   }
 
@@ -2591,91 +2559,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
                         )}
                       </div>
                     </div>
-                  </FilterGroup>
-
-                  {/* Min wind — chip group keeps it tappable on mobile.
-                      Each chip pushes a fresh URL with the new value;
-                      "Any" clears the param. */}
-                  <FilterGroup label="Minimum wind">
-                    {[
-                      { label: "Any", value: null },
-                      { label: "12+ kts", value: 12 },
-                      { label: "15+ kts", value: 15 },
-                      { label: "18+ kts", value: 18 },
-                      { label: "20+ kts", value: 20 },
-                    ].map(({ label, value }) => {
-                      const active = (minWind ?? null) === value;
-                      return (
-                        <FilterChip
-                          key={label}
-                          active={active}
-                          onClick={() => setMinWind(value)}
-                        >
-                          {label}
-                        </FilterChip>
-                      );
-                    })}
-                  </FilterGroup>
-
-                  <FilterGroup label="Min riding time">
-                    {[
-                      { label: "Any", value: null },
-                      { label: "30%+", value: 30 },
-                      { label: "50%+", value: 50 },
-                      { label: "70%+", value: 70 },
-                    ].map(({ label, value }) => {
-                      const active = (minRide ?? null) === value;
-                      return (
-                        <FilterChip
-                          key={label}
-                          active={active}
-                          onClick={() => setMinRide(value)}
-                        >
-                          {label}
-                        </FilterChip>
-                      );
-                    })}
-                  </FilterGroup>
-
-                  <FilterGroup label="Max stops">
-                    <select
-                      value={maxStops ?? ""}
-                      onChange={(e) =>
-                        setMaxStops(e.target.value ? Number(e.target.value) : null)
-                      }
-                      className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm font-medium text-on-surface outline-none focus:border-primary w-full"
-                    >
-                      <option value="">Any</option>
-                      <option value="0">Non-stop</option>
-                      <option value="1">1 stop</option>
-                      <option value="2">2 stops</option>
-                    </select>
-                  </FilterGroup>
-
-                  <FilterGroup label="Water type">
-                    {(["flat", "chop", "wave"] as const).map((cond) => (
-                      <FilterChip
-                        key={cond}
-                        active={waterConditions.includes(cond)}
-                        onClick={() => toggleArrayFilter("water", cond)}
-                      >
-                        {cond.charAt(0).toUpperCase() + cond.slice(1)}
-                      </FilterChip>
-                    ))}
-                  </FilterGroup>
-
-                  <FilterGroup label="Skill level">
-                    {(["beginner", "intermediate", "advanced"] as const).map(
-                      (lvl) => (
-                        <FilterChip
-                          key={lvl}
-                          active={skillLevels.includes(lvl)}
-                          onClick={() => toggleArrayFilter("skill", lvl)}
-                        >
-                          {lvl.charAt(0).toUpperCase() + lvl.slice(1)}
-                        </FilterChip>
-                      ),
-                    )}
                   </FilterGroup>
 
                   <div className="flex items-center justify-between gap-3 border-t border-outline-variant/30 pt-3 mt-1">
