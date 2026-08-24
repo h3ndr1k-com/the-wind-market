@@ -67,7 +67,8 @@ import {
   representativeAirport,
 } from "@/lib/destinations";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
-import { monthAbbrevToIdx, findNearestAirport, ymdLocal } from "@/lib/utils";
+import { addMonths, format, startOfMonth } from "date-fns";
+import { monthAbbrevToIdx, monthIdxToAbbrev, findNearestAirport, ymdLocal } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
@@ -349,6 +350,18 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return idxs.length > 0 ? new Set(idxs) : undefined;
   }, [searchParams]);
 
+  const upcomingFlexMonths = useMemo(() => {
+    const today = new Date();
+    return Array.from({ length: 12 }, (_, i) => {
+      const d = addMonths(startOfMonth(today), i);
+      return {
+        monthIdx: d.getMonth(),
+        label: format(d, "MMM"),
+        year: d.getFullYear(),
+      };
+    });
+  }, []);
+
   // Rideable threshold = the "what wind can I actually kite in?" floor used
   // by the kiteable-hours % math. Derived from the user's quiver (lowest-wind
   // kite they own) with a 15-kt fallback.
@@ -392,7 +405,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
     (maxDurationHrs != null ? 1 : 0) +
     (waterConditions.length > 0 ? 1 : 0) +
     (skillLevels.length > 0 ? 1 : 0) +
-    (destType !== "world" && destValue ? 1 : 0);
+    (destType !== "world" && destValue ? 1 : 0) +
+    (allowedMonthIdxs != null ? 1 : 0);
 
   // OBS-03: log sort mode changes
   function handleSortChange(mode: SortMode) {
@@ -2493,12 +2507,78 @@ function DealsClientInner({ spots }: DealsClientProps) {
                         </div>
                         {!departStr && !returnStr && (
                           <p className="text-[10px] text-on-surface-variant/50 mt-1.5">
-                            {tripLenParam
-                              ? `Showing best ${tripLenParam}-day windows in the next 6 months`
-                              : "Showing best 7-day windows (default)"}
+                            {allowedMonthIdxs
+                              ? `Showing best ${tripLenParam || 7}-day windows in the selected month`
+                              : tripLenParam
+                                ? `Showing best ${tripLenParam}-day windows in the next 6 months`
+                                : "Showing best 7-day windows (default)"}
                           </p>
                         )}
                       </div>
+
+                      {/* Flex month — same months= URL param the home-page
+                          When popover writes. Single-select (tap again =
+                          Any) so we stay inside the warmed Saturday-window
+                          pricing set. Hidden once specific dates override. */}
+                      {!departStr && !returnStr && (
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-on-surface-variant/70 tracking-widest block mb-1.5">
+                            Month
+                          </span>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                pushParams((p) => {
+                                  p.delete("months");
+                                  p.delete("depart");
+                                  p.delete("return");
+                                  p.delete("date_mode");
+                                })
+                              }
+                              className={`px-2 py-2 rounded-lg text-xs font-medium border transition-colors ${
+                                !allowedMonthIdxs
+                                  ? "bg-primary text-on-primary border-primary"
+                                  : "bg-surface-container/40 text-on-surface border-white/10 hover:border-primary/40"
+                              }`}
+                            >
+                              Any
+                            </button>
+                            {upcomingFlexMonths.map(({ monthIdx, label, year }) => {
+                              const active = !!allowedMonthIdxs?.has(monthIdx);
+                              return (
+                                <button
+                                  key={`${label}-${year}`}
+                                  type="button"
+                                  onClick={() =>
+                                    pushParams((p) => {
+                                      p.delete("depart");
+                                      p.delete("return");
+                                      p.delete("date_mode");
+                                      if (active) p.delete("months");
+                                      else p.set("months", monthIdxToAbbrev(monthIdx));
+                                    })
+                                  }
+                                  className={`px-2 py-2 rounded-lg text-xs font-medium border transition-colors ${
+                                    active
+                                      ? "bg-primary text-on-primary border-primary"
+                                      : "bg-surface-container/40 text-on-surface border-white/10 hover:border-primary/40"
+                                  }`}
+                                >
+                                  {label}
+                                  <span
+                                    className={`block text-[10px] ${
+                                      active ? "text-on-primary/80" : "text-on-surface-variant/60"
+                                    }`}
+                                  >
+                                    {year}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
                       {/* Specific date override */}
                       <div>
@@ -2593,6 +2673,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                             p.delete("skill");
                             p.delete("dest_type");
                             p.delete("dest");
+                            p.delete("months");
                           });
                         }}
                         className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors"
