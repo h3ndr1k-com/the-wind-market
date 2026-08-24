@@ -2416,10 +2416,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
                   aria-label="Adjust filters"
                   className="
                     fixed bottom-0 inset-x-0 z-30 rounded-t-2xl
-                    sm:absolute sm:bottom-auto sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-80 sm:rounded-2xl
+                    sm:absolute sm:bottom-auto sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)]
+                    sm:w-[32rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl
                     bg-surface-container-high border border-outline-variant/30 shadow-2xl
-                    max-h-[85vh] sm:max-h-none overflow-y-auto
-                    flex flex-col gap-5 p-5
+                    max-h-[85vh] sm:max-h-[min(85vh,calc(100vh-8rem))] overflow-y-auto
+                    flex flex-col gap-6 p-6
                   "
                 >
                   {/* Drag handle (mobile only) */}
