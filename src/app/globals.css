@@ -330,9 +330,16 @@ html {
   transform: translateY(0);
 }
 
-:where(a, button, input, select, textarea):focus-visible {
+:where(a, button):focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
+}
+
+/* Text fields already sit in rounded bordered containers (or use
+   focus:border-*). A native outline is always a sharp rectangle and
+   fights that shape — suppress it on form controls. */
+:where(input, select, textarea):focus-visible {
+  outline: none;
 }
 
 /* Indeterminate ProgressBar: a 40%-wide segment sweeping the track. */
