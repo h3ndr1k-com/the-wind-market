@@ -249,6 +249,13 @@ def clean_spot_name(name: str, country: str, closest_city: str | None) -> str:
         "Sardinia - Porto Pollo": "Porto Pollo",
         "Sicily - Mondello": "Mondello",
         "Cocos (Keeling) Islands": "Cocos Islands",
+        "Amwaj (Yatch Club)": "Amwaj (Yacht Club)",
+        "Mc Donald's beach": "McDonald's Beach",
+        "Mc Donald's Beach": "McDonald's Beach",
+        "Colonial del Sacramento": "Colonia del Sacramento",
+        "Alacati": "Alaçatı",
+        "Apani Punta Pene": "Punta Penne",
+        "Apani Punta Penne": "Punta Penne",
     }
     
     if name in overrides:
@@ -281,6 +288,18 @@ def clean_spot_name(name: str, country: str, closest_city: str | None) -> str:
             return parts[-1].strip()
             
     return name
+
+
+def fix_place_typos(text: str) -> str:
+    """Correct known catalog misspellings so a regenerate doesn't revert them."""
+    return (
+        text.replace("Alacaţı", "Alaçatı")
+        .replace("Alaca\u0163\u0131", "Alaçatı")
+        .replace("Yatch", "Yacht")
+        .replace("Mc Donald's", "McDonald's")
+        .replace("Colonial del Sacramento", "Colonia del Sacramento")
+        .replace("Punta Pene", "Punta Penne")
+    )
 
 
 def parse_notion_row(row: dict[str, str]) -> dict[str, Any] | None:
@@ -316,7 +335,9 @@ def parse_notion_row(row: dict[str, str]) -> dict[str, Any] | None:
 
     country = (row.get("Country") or "").strip() or "Unknown"
     closest_city = (row.get("Closest City") or "").strip() or None
-    raw_name = (row.get("Name") or "").strip()
+    if closest_city:
+        closest_city = fix_place_typos(closest_city)
+    raw_name = fix_place_typos((row.get("Name") or "").strip())
     name = clean_spot_name(raw_name, country, closest_city)
     continent_raw = (row.get("Continent") or "").strip().lower()
     continent = CONTINENT_MAP.get(continent_raw)
