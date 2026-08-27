@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, ZoomControl, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
+import { getMapBasemap } from '@/lib/map-tiles';
 
 // Fix leaflet icon issue in Next.js — Leaflet's prototype carries a private
 // _getIconUrl that resolves icon paths relative to the page; deleting it
@@ -39,9 +40,11 @@ export default function InteractiveMap({ lat, lng, name, zoomDelta = 0.015 }: In
   // Convert zoomDelta roughly to a Leaflet zoom level. 
   // 0.015 is quite close, maybe zoom level 12 or 13.
   const zoomLevel = zoomDelta < 0.02 ? 12 : 10;
+  const basemap = getMapBasemap("spot");
 
   return (
     <MapContainer
+      className={basemap.containerClass}
       center={[lat, lng]}
       zoom={zoomLevel}
       style={{ height: '100%', width: '100%', zIndex: 0 }}
@@ -51,20 +54,16 @@ export default function InteractiveMap({ lat, lng, name, zoomDelta = 0.015 }: In
       zoomAnimation={true}
     >
       <ResizeFix />
-      {/* CartoDB Dark Matter via CARTO's CDN — grayscale dark basemap that
-          matches the app's dark theme (white labels on charcoal land, black
-          water). Free, no API key required; previously used Stadia Maps but
-          their service requires an API key for non-localhost domains and was
-          rejecting prod requests with "invalid authentication". CARTO serves
-          the same OSM-derived dataset under a no-key terms-of-service.
-          keepBuffer=4 holds extra off-screen tile rings so panning + zoom
-          reveal fewer blank squares while new tiles fetch. */}
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-        subdomains={['a', 'b', 'c', 'd']}
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        keepBuffer={4}
-      />
+      {basemap.layers.map((layer) => (
+        <TileLayer
+          key={layer.url}
+          url={layer.url}
+          subdomains={layer.subdomains}
+          attribution={layer.attribution}
+          keepBuffer={layer.keepBuffer}
+          className={layer.className}
+        />
+      ))}
       <ZoomControl position="topright" />
       <Marker position={[lat, lng]} title={name} />
     </MapContainer>

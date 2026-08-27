@@ -1,72 +1,12 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-
-// Routes that never need authentication. Discovery stays public; saved trips,
-// alerts, messages, favorites, and profile features remain gated.
-const PUBLIC_ROUTES = [
-  "/",
-  "/spots",
-  "/locations",
-  "/community",
-  "/riders",  // public rider profiles — shareable like /spots; API under /api/community
-  "/deals",
-  "/destinations",
-  "/blog",   // SEO content — must be crawlable/public (was missing; /guides merged in)
-  "/wind",   // focused wind page (forecast + by-month) — public content like /spots
-  "/api/wind",
-  "/api/flights",
-  // Community reads must work for anon visitors — /community is public and its
-  // client fetches these. Writes stay safe: every POST/PATCH handler checks
-  // getUser() itself (401) and RLS enforces ownership underneath.
-  "/api/community",
-  "/api/alerts",
-  "/api/cron",
-  "/api/auth",
-  "/auth",
-  "/login",
-  "/welcome",
-  // NOTE: /profile is deliberately NOT public. Middleware is the single auth
-  // gate for it — unauthed users get redirected to /login?from=/profile here,
-  // using the auth cookie the browser always sends (works in Brave/Arc/
-  // incognito where client-side getSession can't read it). This replaces the
-  // old client-side sign-in card, which raced and bounced authed users.
-  "/privacy",
-  "/terms",
-  "/safety",
-  "/support",
-  "/sitemap.xml",
-  "/robots.txt",
-];
-
-function isPublicRoute(pathname: string): boolean {
-  return PUBLIC_ROUTES.some(
-    (route) => pathname === route || pathname.startsWith(route + "/")
-  );
-}
-
-// Routes a logged-out user MUST always reach to authenticate. Without this
-// carve-out, redirecting unauthed users to /login would also redirect /login
-// itself (an infinite, ever-nesting ?from= redirect loop) and 307 the
-// /api/auth/* endpoints, making it impossible to sign in at all.
-const AUTH_ENTRY_ROUTES = ["/login", "/welcome", "/auth", "/api/auth"];
-
-function isAuthEntryRoute(pathname: string): boolean {
-  return AUTH_ENTRY_ROUTES.some(
-    (route) => pathname === route || pathname.startsWith(route + "/")
-  );
-}
-
-// Machine-to-machine endpoints that authenticate themselves via CRON_SECRET.
-// Vercel Cron requests carry no session cookie, so the invite-only lockdown
-// below would 307 them to /login and the jobs would silently never run.
-const SERVICE_ROUTES = ["/api/cron", "/api/alerts/check"];
-
-function isServiceRoute(pathname: string): boolean {
-  return SERVICE_ROUTES.some(
-    (route) => pathname === route || pathname.startsWith(route + "/")
-  );
-}
+import {
+  isAuthEntryRoute,
+  isServiceRoute,
+  shouldLoginRedirect,
+  skipAuthLookup,
+} from "@/lib/route-access";
 
 // Short-lived memo of positively-validated auth cookies. getUser() costs a
 // network round-trip to Supabase (cross-region: project is us-west-2, edge
@@ -121,18 +61,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Fast path: public content pages (spots, deals, community, wind, blog…)
-  // need no auth decision at all, so skip the Supabase getUser() round-trip —
-  // it added its full network latency to TTFB on EVERY page view, including
-  // CDN-static pages. Only /login and /welcome among public routes need the
-  // user (authed visitors get bounced off them below), so they fall through.
-  // Session-cookie refresh still happens on every gated page and API call,
-  // which any signed-in session hits constantly — nothing expires from this.
-  if (
-    isPublicRoute(pathname) &&
-    pathname !== "/login" &&
-    pathname !== "/welcome"
-  ) {
+  // Fast path: public content and unknown document URLs skip getUser().
+  // Unknown paths must reach Next.js not-found (not /login?from=…). Login
+  // and welcome still fall through so authed visitors can be bounced off them.
+  if (skipAuthLookup(pathname)) {
     return NextResponse.next({ request });
   }
 
@@ -210,11 +142,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Unauthenticated: only non-public routes require sign-in. Public content
-  // (spots, locations, deals, wind) stays open; /profile and other gated
-  // routes redirect to /login.
-  const requiresAuth = !isPublicRoute(pathname);
-  if (requiresAuth) {
+  if (shouldLoginRedirect(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?from=${encodeURIComponent(pathname + request.nextUrl.search)}`;

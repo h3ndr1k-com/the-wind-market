@@ -283,12 +283,18 @@ html.light {
   --wind-5: #DD1A0E;  --wind-ink-5: #C21910;  /* 30+  red    */
 }
 
-/* Leaflet map — flip the dark CARTO tiles to a light-mode palette via CSS
-   filter instead of swapping the tile URL. URL-swapping forces Leaflet to
-   remount the TileLayer which can blow out the map container's measured
-   size; a filter is purely a paint-time effect, so layout stays stable. */
-html.light .leaflet-tile-pane {
+/* Leaflet map — invert tiles with CSS instead of swapping the tile URL.
+   URL-swapping forces Leaflet to remount the TileLayer which can blow out
+   the map container's measured size; a filter is purely a paint-time effect.
+
+   Dark-provider tiles (CARTO/Mapbox) are already dark — invert only in light
+   theme. OSM fallback is a light basemap — invert in dark theme so we never
+   hit CARTO unauthenticated (those tiles watermark "API KEY REQUIRED"). */
+html.light .map-tiles-dark-provider .leaflet-tile-pane {
   filter: invert(0.95) hue-rotate(180deg) saturate(0.6);
+}
+html.dark .map-tiles-osm .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.6);
 }
 
 /* Body background — mostly black with three soft blue hue spots and a

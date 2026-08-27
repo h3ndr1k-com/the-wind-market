@@ -118,11 +118,10 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
       }));
   }, [initialTrending, initialMonth, spots, sportMode]);
 
-  // Trending stars = climatology only. These cards showcase the best TYPICAL
-  // wind for the month, so the star must reflect the long-run history that
-  // earned the spot its slot — NOT a live 14-day forecast that collapses to
-  // ~0.5★ whenever the next fortnight happens to be calm. Live wind is
-  // revealed on the spot detail page when the user clicks through.
+  // Trending pool membership still comes from the snapshot (best typical wind
+  // this month). Card stars/kts overlay the live 14-day summary once it lands
+  // — same source as the spot page — so the carousel cannot invent dummy
+  // 4.4★ / 18 kts that contradict a calm forecast on the destination itself.
   const trendingSpots = seededSpots;
 
   return (

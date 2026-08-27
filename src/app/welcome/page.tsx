@@ -3,7 +3,7 @@ import { WelcomeClient } from "./WelcomeClient";
 import { safeInternalPath } from "@/lib/safe-redirect";
 
 export const metadata: Metadata = {
-  title: "Create your profile — The Wind Market",
+  title: "Create your profile",
   description:
     "Set up your trip profile so we can show you the best wind for your money.",
 };

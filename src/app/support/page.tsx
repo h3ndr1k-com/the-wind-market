@@ -2,7 +2,7 @@ import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 
 export const metadata = {
-  title: "Support — The Wind Market",
+  title: "Support",
   description: "Get in touch with the team.",
 };
 

@@ -104,8 +104,8 @@
       },
       {
         "destinationId": "kwi",
-        "headlineSpotId": "mc-donald-s-beach",
-        "name": "Mc Donald's beach",
+        "headlineSpotId": "mcdonalds-beach",
+        "name": "McDonald's Beach",
         "country": "Kuwait",
         "nearestAirport": "KWI",
         "siblingNames": [],
@@ -137,8 +137,8 @@
       },
       {
         "destinationId": "mvd_0",
-        "headlineSpotId": "colonial-del-sacramento",
-        "name": "Colonial del Sacramento",
+        "headlineSpotId": "colonia-del-sacramento",
+        "name": "Colonia del Sacramento",
         "country": "Uruguay",
         "nearestAirport": "MVD",
         "siblingNames": [],
@@ -271,8 +271,8 @@
       },
       {
         "destinationId": "bds",
-        "headlineSpotId": "apani-punta-pene",
-        "name": "Apani Punta Pene",
+        "headlineSpotId": "punta-penne",
+        "name": "Punta Penne",
         "country": "Italy",
         "nearestAirport": "BDS",
         "siblingNames": [],
@@ -922,12 +922,12 @@
       {
         "destinationId": "etm",
         "headlineSpotId": "eilat-naval-center",
-        "name": "Eilat Naval center",
+        "name": "Eilat Naval Center",
         "country": "Israel",
         "nearestAirport": "ETM",
         "siblingNames": [
           "Eilat kite beach",
-          "Eliat"
+          "Eilat"
         ],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9,
@@ -1014,8 +1014,8 @@
       },
       {
         "destinationId": "bds",
-        "headlineSpotId": "apani-punta-pene",
-        "name": "Apani Punta Pene",
+        "headlineSpotId": "punta-penne",
+        "name": "Punta Penne",
         "country": "Italy",
         "nearestAirport": "BDS",
         "siblingNames": [],
@@ -1117,8 +1117,8 @@
       },
       {
         "destinationId": "bds",
-        "headlineSpotId": "apani-punta-pene",
-        "name": "Apani Punta Pene",
+        "headlineSpotId": "punta-penne",
+        "name": "Punta Penne",
         "country": "Italy",
         "nearestAirport": "BDS",
         "siblingNames": [],
@@ -1211,8 +1211,8 @@
       },
       {
         "destinationId": "kwi",
-        "headlineSpotId": "mc-donald-s-beach",
-        "name": "Mc Donald's beach",
+        "headlineSpotId": "mcdonalds-beach",
+        "name": "McDonald's Beach",
         "country": "Kuwait",
         "nearestAirport": "KWI",
         "siblingNames": [],
@@ -1233,8 +1233,8 @@
       },
       {
         "destinationId": "bds",
-        "headlineSpotId": "apani-punta-pene",
-        "name": "Apani Punta Pene",
+        "headlineSpotId": "punta-penne",
+        "name": "Punta Penne",
         "country": "Italy",
         "nearestAirport": "BDS",
         "siblingNames": [],
@@ -1244,8 +1244,8 @@
       },
       {
         "destinationId": "mvd_0",
-        "headlineSpotId": "colonial-del-sacramento",
-        "name": "Colonial del Sacramento",
+        "headlineSpotId": "colonia-del-sacramento",
+        "name": "Colonia del Sacramento",
         "country": "Uruguay",
         "nearestAirport": "MVD",
         "siblingNames": [],
@@ -1300,12 +1300,12 @@
       {
         "destinationId": "etm",
         "headlineSpotId": "eilat-naval-center",
-        "name": "Eilat Naval center",
+        "name": "Eilat Naval Center",
         "country": "Israel",
         "nearestAirport": "ETM",
         "siblingNames": [
           "Eilat kite beach",
-          "Eliat"
+          "Eilat"
         ],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.91,
@@ -1371,12 +1371,12 @@
       {
         "destinationId": "etm",
         "headlineSpotId": "eilat-naval-center",
-        "name": "Eilat Naval center",
+        "name": "Eilat Naval Center",
         "country": "Israel",
         "nearestAirport": "ETM",
         "siblingNames": [
           "Eilat kite beach",
-          "Eliat"
+          "Eilat"
         ],
         "windValueStars": 4.6,
         "kiteableHoursPerDay": 9.49,
@@ -1406,8 +1406,8 @@
       },
       {
         "destinationId": "bds",
-        "headlineSpotId": "apani-punta-pene",
-        "name": "Apani Punta Pene",
+        "headlineSpotId": "punta-penne",
+        "name": "Punta Penne",
         "country": "Italy",
         "nearestAirport": "BDS",
         "siblingNames": [],
@@ -1428,8 +1428,8 @@
       },
       {
         "destinationId": "mvd_0",
-        "headlineSpotId": "colonial-del-sacramento",
-        "name": "Colonial del Sacramento",
+        "headlineSpotId": "colonia-del-sacramento",
+        "name": "Colonia del Sacramento",
         "country": "Uruguay",
         "nearestAirport": "MVD",
         "siblingNames": [],
@@ -1697,12 +1697,12 @@
       {
         "destinationId": "etm",
         "headlineSpotId": "eilat-naval-center",
-        "name": "Eilat Naval center",
+        "name": "Eilat Naval Center",
         "country": "Israel",
         "nearestAirport": "ETM",
         "siblingNames": [
           "Eilat kite beach",
-          "Eliat"
+          "Eilat"
         ],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.67,
@@ -1945,8 +1945,8 @@
       },
       {
         "destinationId": "mvd_0",
-        "headlineSpotId": "colonial-del-sacramento",
-        "name": "Colonial del Sacramento",
+        "headlineSpotId": "colonia-del-sacramento",
+        "name": "Colonia del Sacramento",
         "country": "Uruguay",
         "nearestAirport": "MVD",
         "siblingNames": [],

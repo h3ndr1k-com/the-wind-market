@@ -21,7 +21,7 @@ export async function generateMetadata({
   if (!guide) return {};
   const { title, description } = guide.frontmatter;
   return {
-    title: `${title} — The Wind Market`,
+    title,
     description,
     openGraph: { title, description, type: "article" },
     twitter: { card: "summary_large_image", title, description },

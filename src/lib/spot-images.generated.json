@@ -39,6 +39,11 @@
     "title": "amwaj-yatch-club",
     "url": "/images/spots/amwaj-yatch-club.jpg"
   },
+  "amwaj-yacht-club": {
+    "source": "notion-cover",
+    "title": "amwaj-yacht-club",
+    "url": "/images/spots/amwaj-yatch-club.jpg"
+  },
   "anakao": {
     "source": "notion-cover",
     "title": "anakao",
@@ -384,6 +389,11 @@
     "title": "colonial-del-sacramento",
     "url": "/images/spots/colonial-del-sacramento.webp"
   },
+  "colonia-del-sacramento": {
+    "source": "notion-cover",
+    "title": "colonia-del-sacramento",
+    "url": "/images/spots/colonial-del-sacramento.webp"
+  },
   "comodoro-rivadavia-rada-tilly": {
     "source": "notion-cover",
     "title": "comodoro-rivadavia-rada-tilly",
@@ -519,6 +529,11 @@
     "title": "eliat",
     "url": "/images/spots/eliat.jpg"
   },
+  "eilat": {
+    "source": "notion-cover",
+    "title": "eilat",
+    "url": "/images/spots/eliat.jpg"
+  },
   "elk-lake-bc": {
     "source": "notion-cover",
     "title": "elk-lake-bc",
@@ -617,6 +632,11 @@
   "grado-pinieta": {
     "source": "notion-cover",
     "title": "grado-pinieta",
+    "url": "/images/spots/grado-pinieta.jpg"
+  },
+  "grado-pineta": {
+    "source": "notion-cover",
+    "title": "grado-pineta",
     "url": "/images/spots/grado-pinieta.jpg"
   },
   "grand-cayman": {
@@ -1012,6 +1032,11 @@
   "mikonos": {
     "source": "notion-cover",
     "title": "mikonos",
+    "url": "/images/spots/mikonos.jpg"
+  },
+  "mykonos": {
+    "source": "notion-cover",
+    "title": "mykonos",
     "url": "/images/spots/mikonos.jpg"
   },
   "monnickendam": {

@@ -28,7 +28,7 @@ const REGIONS: Region[] = [
 const DEFAULT_FILTERS: SearchFilters = {
   destinationType: "world",
   destinationValue: "",
-  dateMode: "fixed",
+  dateMode: "flex",
   departDate: "",
   returnDate: "",
   tripLength: null,
@@ -74,6 +74,14 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
         if (parsed.dateMode === "flex" && (parsed.flexMonths?.length ?? 0) > 1) {
           parsed.flexMonths = [parsed.flexMonths![0]];
         }
+        // Incomplete fixed dates used to leave Find Deals disabled. Coerce
+        // back to the Worldwide + flexible default so the CTA always works.
+        if (
+          parsed.dateMode !== "flex" &&
+          (!parsed.departDate || !parsed.returnDate)
+        ) {
+          parsed.dateMode = "flex";
+        }
         // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration: localStorage isn't available during render, so the canonical Next.js pattern is to mirror it into state on mount.
         setFilters((prev) => ({ ...prev, ...parsed }));
       }
@@ -112,20 +120,27 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
     if (origin) params.set("origin", origin);
     params.set("dest_type", filters.destinationType);
     if (filters.destinationValue) params.set("dest", filters.destinationValue);
-    params.set("date_mode", filters.dateMode);
+    // One enabled CTA: Worldwide + flexible dates is the default. If the user
+    // is still on Specific dates but hasn't picked both ends, search flex
+    // rather than disabling the button.
+    const dateMode =
+      filters.dateMode === "fixed" && filters.departDate && filters.returnDate
+        ? "fixed"
+        : "flex";
+    params.set("date_mode", dateMode);
     // Only forward depart/return when the user is actually in fixed mode.
     // Without this gate, flex searches inherited stale dates from
     // localStorage (or from a previous fixed-mode session in the same tab),
     // and the /deals page interpreted the URL as fixed-dates — pinning every
     // result to one date window and dropping the result count to 1.
-    if (filters.dateMode === "fixed") {
+    if (dateMode === "fixed") {
       if (filters.departDate) params.set("depart", filters.departDate);
       if (filters.returnDate) params.set("return", filters.returnDate);
     }
     if (filters.tripLength) params.set("trip_len", String(filters.tripLength));
     // Only forward month chips when in flex mode AND user narrowed from "Any".
     // Empty array = "Any" = omit param (preserves today's default behavior).
-    if (filters.dateMode === "flex" && filters.flexMonths.length > 0) {
+    if (dateMode === "flex" && filters.flexMonths.length > 0) {
       const abbrevs = [...filters.flexMonths]
         .sort((a, b) => a - b)
         .map(monthIdxToAbbrev);
@@ -153,13 +168,6 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
 
     router.push(`/deals?${params.toString()}`);
   }
-
-  // Flex is always searchable: month defaults to "any", trip length to 7
-  // (the /deals default). Requiring tripLength here left the search button
-  // silently dead after picking a month.
-  const canSearch = filters.dateMode === "flex"
-    ? true
-    : !!filters.departDate && !!filters.returnDate;
 
   // Single-line summary shown on the "When" trigger so the bar stays clean.
   const dateSummary = useMemo(() => {
@@ -312,8 +320,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
           <button
             type="button"
             onClick={handleSearch}
-            disabled={!canSearch}
-            className="shrink-0 flex items-center justify-center gap-2 px-8 py-4 lg:py-0 bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed rounded-br-[14px] rounded-bl-[14px] lg:rounded-bl-none lg:rounded-tr-[14px]"
+            className="shrink-0 flex items-center justify-center gap-2 px-8 py-4 lg:py-0 bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm uppercase tracking-wider transition-colors rounded-br-[14px] rounded-bl-[14px] lg:rounded-bl-none lg:rounded-tr-[14px]"
           >
             <span className="material-symbols-outlined">search</span>
             <span>Find Deals</span>
