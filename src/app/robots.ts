@@ -1,8 +1,5 @@
 import type { MetadataRoute } from "next";
-
-const BASE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://thewindmarket.com"
-).replace(/\/+$/, "");
+import { SITE_URL } from "@/lib/site-url";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -11,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/api/", "/alerts", "/favorites", "/profile"],
     },
-    sitemap: `${BASE_URL}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

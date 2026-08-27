@@ -13,6 +13,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { JsonLd } from "@/components/seo/json-ld";
 import { MaterialSymbols } from "@/components/seo/material-symbols";
 import { organizationSchema, websiteSchema } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 // SpotlightCursor + WindTipPanel are decorative — never the LCP element and
@@ -36,9 +37,6 @@ const spaceGrotesk = Space_Grotesk({
   display: "swap",
 });
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://thewindmarket.com"
-).replace(/\/+$/, "");
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 
 // Material Symbols icon-font stylesheet. The icon_names subset is auto-managed

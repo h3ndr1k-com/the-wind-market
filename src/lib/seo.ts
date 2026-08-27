@@ -1,11 +1,9 @@
 import type { KiteSpot, KiteLocation } from "@/types";
 import type { JsonLdNode } from "@/components/seo/json-ld";
 import { getSpotImageAbsolute } from "@/lib/spot-images";
+import { SITE_URL } from "@/lib/site-url";
 
-// Strip any trailing slash so concatenated paths never produce "//spots/..".
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://thewindmarket.com"
-).replace(/\/+$/, "");
+export { SITE_URL };
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
