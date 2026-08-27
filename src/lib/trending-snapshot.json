@@ -271,7 +271,7 @@
       },
       {
         "destinationId": "bds",
-        "headlineSpotId": "apani-punta-pene",
+        "headlineSpotId": "punta-penne",
         "name": "Punta Penne",
         "country": "Italy",
         "nearestAirport": "BDS",
@@ -927,7 +927,7 @@
         "nearestAirport": "ETM",
         "siblingNames": [
           "Eilat kite beach",
-          "Eliat"
+          "Eilat"
         ],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9,
@@ -1014,7 +1014,7 @@
       },
       {
         "destinationId": "bds",
-        "headlineSpotId": "apani-punta-pene",
+        "headlineSpotId": "punta-penne",
         "name": "Punta Penne",
         "country": "Italy",
         "nearestAirport": "BDS",
@@ -1117,7 +1117,7 @@
       },
       {
         "destinationId": "bds",
-        "headlineSpotId": "apani-punta-pene",
+        "headlineSpotId": "punta-penne",
         "name": "Punta Penne",
         "country": "Italy",
         "nearestAirport": "BDS",
@@ -1233,7 +1233,7 @@
       },
       {
         "destinationId": "bds",
-        "headlineSpotId": "apani-punta-pene",
+        "headlineSpotId": "punta-penne",
         "name": "Punta Penne",
         "country": "Italy",
         "nearestAirport": "BDS",
@@ -1305,7 +1305,7 @@
         "nearestAirport": "ETM",
         "siblingNames": [
           "Eilat kite beach",
-          "Eliat"
+          "Eilat"
         ],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.91,
@@ -1376,7 +1376,7 @@
         "nearestAirport": "ETM",
         "siblingNames": [
           "Eilat kite beach",
-          "Eliat"
+          "Eilat"
         ],
         "windValueStars": 4.6,
         "kiteableHoursPerDay": 9.49,
@@ -1406,7 +1406,7 @@
       },
       {
         "destinationId": "bds",
-        "headlineSpotId": "apani-punta-pene",
+        "headlineSpotId": "punta-penne",
         "name": "Punta Penne",
         "country": "Italy",
         "nearestAirport": "BDS",
@@ -1702,7 +1702,7 @@
         "nearestAirport": "ETM",
         "siblingNames": [
           "Eilat kite beach",
-          "Eliat"
+          "Eilat"
         ],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.67,

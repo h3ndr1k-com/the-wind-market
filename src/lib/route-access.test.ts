@@ -28,6 +28,9 @@ describe("shouldLoginRedirect", () => {
 
   it("does not loginwall unknown or marketing URLs", () => {
     expect(shouldLoginRedirect("/about")).toBe(false);
+    expect(shouldLoginRedirect("/contact")).toBe(false);
+    expect(shouldLoginRedirect("/pricing")).toBe(false);
+    expect(shouldLoginRedirect("/signup")).toBe(false);
     expect(shouldLoginRedirect("/definitely-not-a-page-xyz")).toBe(false);
     expect(shouldLoginRedirect("/guides")).toBe(false);
     expect(shouldLoginRedirect("/guides/top-kite-spots-aruba")).toBe(false);

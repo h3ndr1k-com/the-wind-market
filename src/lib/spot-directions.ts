@@ -29,7 +29,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   // nearest coastline 9161 m away; found only at widened 20.0km search
   "antofagasta-la-riconada": { shoreNormalDeg: 122, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
-  "apani-punta-pene": { shoreNormalDeg: 46, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
+  "punta-penne": { shoreNormalDeg: 46, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
   "aqtau-kust": { shoreNormalDeg: 269, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
@@ -231,7 +231,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "el-yaque": { shoreNormalDeg: 250, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
   "elafonisi-crete": { shoreNormalDeg: 175, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
   "eleuthera": { shoreNormalDeg: 232, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
-  "eliat": { shoreNormalDeg: 297, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
+  "eilat": { shoreNormalDeg: 297, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   // nearest coastline 2409 m away
   "elk-lake-bc": { shoreNormalDeg: 187, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
   // found only at widened 20.0km search
@@ -280,7 +280,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   // spot on water side of coastline; flipped normal
   "grace-bay": { shoreNormalDeg: 313, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
-  "grado-pinieta": { shoreNormalDeg: 142, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
+  "grado-pineta": { shoreNormalDeg: 142, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   "grand-cayman": { shoreNormalDeg: 93, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   // nearest coastline 6130 m away
   "grenada": { shoreNormalDeg: 84, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
@@ -453,7 +453,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "metabetchouan-lac-croix": { shoreNormalDeg: 296, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "low" },
   // spot on water side of coastline; flipped normal
   "miami": { shoreNormalDeg: 95, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
-  "mikonos": { shoreNormalDeg: 195, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
+  "mykonos": { shoreNormalDeg: 195, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
   // spot on water side of coastline; flipped normal; found only at widened 20.0km search
   "mikri-vigla-naxos": { shoreNormalDeg: 255, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 1343571399; used inland water polygon fallback

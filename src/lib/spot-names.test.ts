@@ -8,7 +8,10 @@ describe("spot display names", () => {
     expect(byId["mc-donald-s-beach"]).toBe("McDonald's Beach");
     expect(byId["colonial-del-sacramento"]).toBe("Colonia del Sacramento");
     expect(byId["alacati"]).toBe("Alaçatı");
-    expect(byId["apani-punta-pene"]).toBe("Punta Penne");
+    expect(byId["punta-penne"]).toBe("Punta Penne");
+    expect(byId["eilat"]).toBe("Eilat");
+    expect(byId["mykonos"]).toBe("Mykonos");
+    expect(byId["grado-pineta"]).toBe("Grado Pineta");
   });
 
   it("does not ship the known misspellings as display names", () => {

@@ -3,6 +3,7 @@ import { withSentryConfig } from "@sentry/nextjs";
 import createMDX from "@next/mdx";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
+import { DOCUMENT_REDIRECTS } from "./src/lib/canonical-redirects";
 
 // Material Symbols guard. Whenever webpack finishes a compile in dev, fire
 // the icon-subset autofix script in the background. If a developer added a
@@ -41,9 +42,28 @@ const nextConfig: NextConfig = {
     staleTimes: { dynamic: 30 },
   },
   async redirects() {
-    // Beta password gate replaced by magic-link auth in v3.0 — send saved
-    // bookmarks to the login page.
-    return [{ source: "/gate", destination: "/login", permanent: true }];
+    return [
+      // Beta password gate replaced by magic-link auth in v3.0 — send saved
+      // bookmarks to the login page.
+      { source: "/gate", destination: "/login", permanent: true },
+      ...DOCUMENT_REDIRECTS,
+      // Production Vercel currently 307s apex → www at the domain layer.
+      // This 301 is the app-level backup so sitemap/canonical/OG stay on www
+      // if a request still reaches Next. Prefer 301 in the Vercel domain
+      // settings too (Hendrik) so crawlers never see a Temporary redirect.
+      {
+        source: "/",
+        has: [{ type: "host", value: "thewindmarket.com" }],
+        destination: "https://www.thewindmarket.com/",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "thewindmarket.com" }],
+        destination: "https://www.thewindmarket.com/:path*",
+        permanent: true,
+      },
+    ];
   },
   images: {
     remotePatterns: [

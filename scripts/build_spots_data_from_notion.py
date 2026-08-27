@@ -256,6 +256,9 @@ def clean_spot_name(name: str, country: str, closest_city: str | None) -> str:
         "Alacati": "Alaçatı",
         "Apani Punta Pene": "Punta Penne",
         "Apani Punta Penne": "Punta Penne",
+        "Eliat": "Eilat",
+        "Mikonos": "Mykonos",
+        "Grado Pinieta": "Grado Pineta",
     }
     
     if name in overrides:
@@ -299,6 +302,9 @@ def fix_place_typos(text: str) -> str:
         .replace("Mc Donald's", "McDonald's")
         .replace("Colonial del Sacramento", "Colonia del Sacramento")
         .replace("Punta Pene", "Punta Penne")
+        .replace("Eliat", "Eilat")
+        .replace("Mikonos", "Mykonos")
+        .replace("Pinieta", "Pineta")
     )
 
 
@@ -342,8 +348,15 @@ def parse_notion_row(row: dict[str, str]) -> dict[str, Any] | None:
     continent_raw = (row.get("Continent") or "").strip().lower()
     continent = CONTINENT_MAP.get(continent_raw)
 
+    ID_ALIASES = {
+        "eliat": "eilat",
+        "mikonos": "mykonos",
+        "grado-pinieta": "grado-pineta",
+        "apani-punta-pene": "punta-penne",
+    }
+
     return {
-        "id": slug,
+        "id": ID_ALIASES.get(slug, slug),
         "name": name,
         "country": country,
         "lat": lat,
