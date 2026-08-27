@@ -67,7 +67,6 @@ export default function ClimatologyMapInner({
   month,
   windUnit,
 }: ClimatologyMapInnerProps) {
-  const basemap = getMapBasemap("climatology");
   // Pre-build divIcons so we don't recreate them per render frame.
   const markers = useMemo(
     () =>
@@ -90,6 +89,8 @@ export default function ClimatologyMapInner({
       }),
     [spots, month],
   );
+
+  const basemap = getMapBasemap("climatology");
 
   return (
     <MapContainer
