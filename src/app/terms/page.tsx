@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Terms",
   description: "Terms of use for The Wind Market beta.",
+  robots: { index: false, follow: true },
 };
 
 export default function TermsPage() {
@@ -40,8 +42,8 @@ export default function TermsPage() {
             wind data remain the property of their respective sources.
           </p>
           <p className="text-xs italic">
-            This is a beta-stage placeholder. Full terms of service will be
-            published before public launch.
+            This is a beta-stage placeholder, not complete terms of service.
+            Full terms will be published before public launch.
           </p>
         </div>
       </main>

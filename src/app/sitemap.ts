@@ -10,6 +10,21 @@ function lastModified(value: string | Date | undefined, fallback: Date): Date {
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  try {
+    return buildSitemap();
+  } catch {
+    // Apex and www must both succeed. A bad MDX/data import must not 500
+    // sitemap.xml — serve the public discovery URLs instead.
+    const now = new Date();
+    return [
+      { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "daily", priority: 1.0 },
+      { url: `${SITE_URL}/deals`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
+      { url: `${SITE_URL}/guides`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    ];
+  }
+}
+
+function buildSitemap(): MetadataRoute.Sitemap {
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -17,8 +32,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/deals`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/community`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE_URL}/welcome`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
-    { url: `${SITE_URL}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/safety`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE_URL}/support`, lastModified: now, changeFrequency: "monthly", priority: 0.3 },
   ];

@@ -7,7 +7,6 @@ import { SportModeProvider } from "@/components/providers/sport-mode-provider";
 import { ProfileProvider } from "@/hooks/useProfile";
 import { RequireProfile } from "@/components/providers/require-profile";
 import { AuthHashRedirect } from "@/components/auth/auth-hash-redirect";
-import { TravelpayoutsPixel } from "@/components/providers/travelpayouts-pixel";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -154,9 +153,6 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        {/* Travelpayouts pixel moved out of <head>: it cost 12.7s of mobile
-            main-thread eval on the critical path (Lighthouse, 2026-07-05).
-            Now idle-injected after load by <TravelpayoutsPixel/> in <body>. */}
         {/* Establish the Google Fonts connections up front so the icon-font
             fetch isn't delayed by a cold TLS handshake. gstatic needs
             crossOrigin because the woff2 is a CORS request. */}
@@ -196,7 +192,6 @@ export default function RootLayout({
         </ThemeProvider>
         <Analytics />
         <SpeedInsights />
-        <TravelpayoutsPixel />
         {GA_ID && (
           <>
             {/* afterInteractive, not lazyOnload: gtag.js is already async so it
