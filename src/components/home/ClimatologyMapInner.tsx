@@ -7,6 +7,7 @@ import Link from "next/link";
 import "leaflet/dist/leaflet.css";
 import { KiteSpot, WindSpeedUnit } from "@/types";
 import { formatWindSpeed } from "@/lib/units";
+import { getMapBasemap } from "@/lib/map-tiles";
 
 // Match InteractiveMap.tsx's icon shim so we don't show a broken default
 // marker in production. We don't actually use the default marker (we use
@@ -66,6 +67,7 @@ export default function ClimatologyMapInner({
   month,
   windUnit,
 }: ClimatologyMapInnerProps) {
+  const basemap = getMapBasemap("climatology");
   // Pre-build divIcons so we don't recreate them per render frame.
   const markers = useMemo(
     () =>
@@ -91,6 +93,7 @@ export default function ClimatologyMapInner({
 
   return (
     <MapContainer
+      className={basemap.containerClass}
       center={[20, 0]}
       zoom={2}
       style={{ height: "100%", width: "100%", zIndex: 0 }}
@@ -100,24 +103,16 @@ export default function ClimatologyMapInner({
     >
       <ResizeFix />
       <FitToSpots spots={spots} />
-      {/* Two-layer setup: base geography (no labels) + labels overlay we can
-          style independently. The default CARTO dark_all label tone is too
-          muted on grayscale land; brightening just the labels layer via the
-          .climatology-map-labels CSS class (defined in globals.css) pushes
-          country names + borders toward white without blowing out the rest
-          of the map. */}
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png"
-        subdomains={["a", "b", "c", "d"]}
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        keepBuffer={4}
-      />
-      <TileLayer
-        url="https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png"
-        subdomains={["a", "b", "c", "d"]}
-        keepBuffer={4}
-        className="climatology-map-labels"
-      />
+      {basemap.layers.map((layer) => (
+        <TileLayer
+          key={layer.url}
+          url={layer.url}
+          subdomains={layer.subdomains}
+          attribution={layer.attribution}
+          keepBuffer={layer.keepBuffer}
+          className={layer.className}
+        />
+      ))}
       {markers.map(({ spot, icon, kt }) => (
         <Marker key={spot.id} position={[spot.lat, spot.lon]} icon={icon}>
           <Popup>
