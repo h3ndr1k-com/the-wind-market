@@ -104,7 +104,7 @@
       },
       {
         "destinationId": "kwi",
-        "headlineSpotId": "mc-donald-s-beach",
+        "headlineSpotId": "mcdonalds-beach",
         "name": "McDonald's Beach",
         "country": "Kuwait",
         "nearestAirport": "KWI",
@@ -137,7 +137,7 @@
       },
       {
         "destinationId": "mvd_0",
-        "headlineSpotId": "colonial-del-sacramento",
+        "headlineSpotId": "colonia-del-sacramento",
         "name": "Colonia del Sacramento",
         "country": "Uruguay",
         "nearestAirport": "MVD",
@@ -922,7 +922,7 @@
       {
         "destinationId": "etm",
         "headlineSpotId": "eilat-naval-center",
-        "name": "Eilat Naval center",
+        "name": "Eilat Naval Center",
         "country": "Israel",
         "nearestAirport": "ETM",
         "siblingNames": [
@@ -1211,7 +1211,7 @@
       },
       {
         "destinationId": "kwi",
-        "headlineSpotId": "mc-donald-s-beach",
+        "headlineSpotId": "mcdonalds-beach",
         "name": "McDonald's Beach",
         "country": "Kuwait",
         "nearestAirport": "KWI",
@@ -1244,7 +1244,7 @@
       },
       {
         "destinationId": "mvd_0",
-        "headlineSpotId": "colonial-del-sacramento",
+        "headlineSpotId": "colonia-del-sacramento",
         "name": "Colonia del Sacramento",
         "country": "Uruguay",
         "nearestAirport": "MVD",
@@ -1300,7 +1300,7 @@
       {
         "destinationId": "etm",
         "headlineSpotId": "eilat-naval-center",
-        "name": "Eilat Naval center",
+        "name": "Eilat Naval Center",
         "country": "Israel",
         "nearestAirport": "ETM",
         "siblingNames": [
@@ -1371,7 +1371,7 @@
       {
         "destinationId": "etm",
         "headlineSpotId": "eilat-naval-center",
-        "name": "Eilat Naval center",
+        "name": "Eilat Naval Center",
         "country": "Israel",
         "nearestAirport": "ETM",
         "siblingNames": [
@@ -1428,7 +1428,7 @@
       },
       {
         "destinationId": "mvd_0",
-        "headlineSpotId": "colonial-del-sacramento",
+        "headlineSpotId": "colonia-del-sacramento",
         "name": "Colonia del Sacramento",
         "country": "Uruguay",
         "nearestAirport": "MVD",
@@ -1697,7 +1697,7 @@
       {
         "destinationId": "etm",
         "headlineSpotId": "eilat-naval-center",
-        "name": "Eilat Naval center",
+        "name": "Eilat Naval Center",
         "country": "Israel",
         "nearestAirport": "ETM",
         "siblingNames": [
@@ -1945,7 +1945,7 @@
       },
       {
         "destinationId": "mvd_0",
-        "headlineSpotId": "colonial-del-sacramento",
+        "headlineSpotId": "colonia-del-sacramento",
         "name": "Colonia del Sacramento",
         "country": "Uruguay",
         "nearestAirport": "MVD",

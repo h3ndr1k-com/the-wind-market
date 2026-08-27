@@ -11,4 +11,10 @@ export const DOCUMENT_REDIRECTS: Array<{
   { source: "/spots/mikonos", destination: "/spots/mykonos", permanent: true },
   { source: "/spots/grado-pinieta", destination: "/spots/grado-pineta", permanent: true },
   { source: "/spots/apani-punta-pene", destination: "/spots/punta-penne", permanent: true },
+  { source: "/spots/amwaj-yatch-club", destination: "/spots/amwaj-yacht-club", permanent: true },
+  { source: "/spots/mc-donald-s-beach", destination: "/spots/mcdonalds-beach", permanent: true },
+  { source: "/spots/colonial-del-sacramento", destination: "/spots/colonia-del-sacramento", permanent: true },
+  // ASCII-stripped location slug → unicode-safe Alaçatı. cesme-alacat is
+  // Pirlanta (different beach), not a duplicate — leave it.
+  { source: "/locations/alacat-cesme", destination: "/locations/alacati", permanent: true },
 ];

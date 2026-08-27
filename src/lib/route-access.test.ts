@@ -8,7 +8,7 @@ import {
 describe("isPublicRoute", () => {
   it("allows discovery, legal, and SEO content including /guides", () => {
     expect(isPublicRoute("/")).toBe(true);
-    expect(isPublicRoute("/spots/amwaj-yatch-club")).toBe(true);
+    expect(isPublicRoute("/spots/amwaj-yacht-club")).toBe(true);
     expect(isPublicRoute("/guides")).toBe(true);
     expect(isPublicRoute("/guides/top-kite-spots-aruba")).toBe(true);
     expect(isPublicRoute("/blog")).toBe(true);

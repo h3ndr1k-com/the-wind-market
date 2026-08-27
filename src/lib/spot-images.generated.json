@@ -39,6 +39,11 @@
     "title": "amwaj-yatch-club",
     "url": "/images/spots/amwaj-yatch-club.jpg"
   },
+  "amwaj-yacht-club": {
+    "source": "notion-cover",
+    "title": "amwaj-yacht-club",
+    "url": "/images/spots/amwaj-yatch-club.jpg"
+  },
   "anakao": {
     "source": "notion-cover",
     "title": "anakao",
@@ -382,6 +387,11 @@
   "colonial-del-sacramento": {
     "source": "notion-cover",
     "title": "colonial-del-sacramento",
+    "url": "/images/spots/colonial-del-sacramento.webp"
+  },
+  "colonia-del-sacramento": {
+    "source": "notion-cover",
+    "title": "colonia-del-sacramento",
     "url": "/images/spots/colonial-del-sacramento.webp"
   },
   "comodoro-rivadavia-rada-tilly": {

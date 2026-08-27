@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DOCUMENT_REDIRECTS } from "./canonical-redirects";
-import { KITE_SPOTS } from "./spots-data";
+import { KITE_SPOTS, KITE_LOCATIONS } from "./spots-data";
 
 describe("canonical document redirects", () => {
   it("sends /signup to the real create-account page", () => {
@@ -19,6 +19,12 @@ describe("canonical document redirects", () => {
     expect(bySource["/spots/mikonos"]).toBe("/spots/mykonos");
     expect(bySource["/spots/grado-pinieta"]).toBe("/spots/grado-pineta");
     expect(bySource["/spots/apani-punta-pene"]).toBe("/spots/punta-penne");
+    expect(bySource["/spots/amwaj-yatch-club"]).toBe("/spots/amwaj-yacht-club");
+    expect(bySource["/spots/mc-donald-s-beach"]).toBe("/spots/mcdonalds-beach");
+    expect(bySource["/spots/colonial-del-sacramento"]).toBe(
+      "/spots/colonia-del-sacramento",
+    );
+    expect(bySource["/locations/alacat-cesme"]).toBe("/locations/alacati");
   });
 
   it("ships the corrected spot ids (so the 301 targets 200)", () => {
@@ -27,9 +33,23 @@ describe("canonical document redirects", () => {
     expect(ids.has("mykonos")).toBe(true);
     expect(ids.has("grado-pineta")).toBe(true);
     expect(ids.has("punta-penne")).toBe(true);
+    expect(ids.has("amwaj-yacht-club")).toBe(true);
+    expect(ids.has("mcdonalds-beach")).toBe(true);
+    expect(ids.has("colonia-del-sacramento")).toBe(true);
     expect(ids.has("eliat")).toBe(false);
     expect(ids.has("mikonos")).toBe(false);
     expect(ids.has("grado-pinieta")).toBe(false);
     expect(ids.has("apani-punta-pene")).toBe(false);
+    expect(ids.has("amwaj-yatch-club")).toBe(false);
+    expect(ids.has("mc-donald-s-beach")).toBe(false);
+    expect(ids.has("colonial-del-sacramento")).toBe(false);
+  });
+
+  it("ships the unicode-safe Alaçatı location slug", () => {
+    const slugs = new Set(KITE_LOCATIONS.map((l) => l.slug));
+    expect(slugs.has("alacati")).toBe(true);
+    expect(slugs.has("alacat-cesme")).toBe(false);
+    // Pirlanta / Çeşme is a different beach — not merged.
+    expect(slugs.has("cesme-alacat")).toBe(true);
   });
 });

@@ -259,6 +259,9 @@ def clean_spot_name(name: str, country: str, closest_city: str | None) -> str:
         "Eliat": "Eilat",
         "Mikonos": "Mykonos",
         "Grado Pinieta": "Grado Pineta",
+        "St-Francois": "Saint-François",
+        "Fishermens Bay": "Fishermen's Bay",
+        "Eilat Naval center": "Eilat Naval Center",
     }
     
     if name in overrides:
@@ -305,6 +308,9 @@ def fix_place_typos(text: str) -> str:
         .replace("Eliat", "Eilat")
         .replace("Mikonos", "Mykonos")
         .replace("Pinieta", "Pineta")
+        .replace("St-Francois", "Saint-François")
+        .replace("Fishermens Bay", "Fishermen's Bay")
+        .replace("Eilat Naval center", "Eilat Naval Center")
     )
 
 
@@ -353,7 +359,14 @@ def parse_notion_row(row: dict[str, str]) -> dict[str, Any] | None:
         "mikonos": "mykonos",
         "grado-pinieta": "grado-pineta",
         "apani-punta-pene": "punta-penne",
+        "amwaj-yatch-club": "amwaj-yacht-club",
+        "mc-donald-s-beach": "mcdonalds-beach",
+        "colonial-del-sacramento": "colonia-del-sacramento",
     }
+
+    loc_slug = slugify(closest_city) if closest_city else slug
+    if loc_slug == "alacat-cesme":
+        loc_slug = "alacati"
 
     return {
         "id": ID_ALIASES.get(slug, slug),
@@ -366,7 +379,7 @@ def parse_notion_row(row: dict[str, str]) -> dict[str, Any] | None:
         "nearestAirport": parse_iata(row.get("Nearest Airport") or ""),
         "closestCity": closest_city,
         "continent": continent,
-        "locationSlug": slugify(closest_city) if closest_city else slug,
+        "locationSlug": loc_slug,
     }
 
 

@@ -23,7 +23,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "alvor-algarve": { shoreNormalDeg: 96, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   // spot on water side of coastline; flipped normal
   "ambergris-caye": { shoreNormalDeg: 114, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
-  "amwaj-yatch-club": { shoreNormalDeg: 283, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
+  "amwaj-yacht-club": { shoreNormalDeg: 283, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
   "anakao": { shoreNormalDeg: 37, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
   "antigua": { shoreNormalDeg: 335, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   // nearest coastline 9161 m away; found only at widened 20.0km search
@@ -171,7 +171,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   // spot on water side of coastline; flipped normal
   "colonel": { shoreNormalDeg: 275, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
-  "colonial-del-sacramento": { shoreNormalDeg: 215, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
+  "colonia-del-sacramento": { shoreNormalDeg: 215, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal; nearest coastline 2284 m away
   "comodoro-rivadavia-rada-tilly": { shoreNormalDeg: 113, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "low" },
   // spot on water side of coastline; flipped normal
@@ -443,7 +443,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "masirah-main": { shoreNormalDeg: 112, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   "matanzas": { shoreNormalDeg: 113, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
   "maui": { shoreNormalDeg: 172, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
-  "mc-donald-s-beach": { shoreNormalDeg: 208, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
+  "mcdonalds-beach": { shoreNormalDeg: 208, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
   "mead-s-bay": { shoreNormalDeg: 142, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
   // nearest coastline 23630 m away; found only at widened 20.0km search
   "medemblik": { shoreNormalDeg: 146, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },

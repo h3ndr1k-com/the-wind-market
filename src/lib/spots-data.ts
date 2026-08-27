@@ -516,7 +516,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     kiteableHoursByMonth: [8.25, 8.38, 8.85, 9.56, 7.77, 6.75, 5.65, 6.46, 6.13, 8.49, 9.04, 8.05],
   },
   {
-    id: "colonial-del-sacramento",
+    id: "colonia-del-sacramento",
     locationSlug: "colonia-del-sacramento",
     name: "Colonia del Sacramento",
     country: "Uruguay",
@@ -2174,7 +2174,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   {
     id: "st-francois",
     locationSlug: "saint-francois-guadeloupe",
-    name: "St-Francois",
+    name: "Saint-Fran\u00e7ois",
     country: "Guadeloupe",
     lat: 16.25,
     lon: -61.26,
@@ -4663,7 +4663,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
   {
     id: "alacati",
-    locationSlug: "alacat-cesme",
+    locationSlug: "alacati",
     name: "Ala\u00e7at\u0131",
     country: "Turkey",
     lat: 38.2504,
@@ -4678,7 +4678,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     kiteableHoursByMonth: [2.33, 2.47, 1.8, 1.27, 0.79, 0.85, 2.56, 1.36, 1.11, 0.88, 1.4, 1.88],
   },
   {
-    id: "amwaj-yatch-club",
+    id: "amwaj-yacht-club",
     locationSlug: "manama",
     name: "Amwaj (Yacht Club)",
     country: "Bahrain",
@@ -5220,7 +5220,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   {
     id: "eilat-naval-center",
     locationSlug: "eilat",
-    name: "Eilat Naval center",
+    name: "Eilat Naval Center",
     country: "Israel",
     lat: 29.548745,
     lon: 34.962002,
@@ -5300,7 +5300,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   {
     id: "fishermens-bay",
     locationSlug: "muscat",
-    name: "Fishermens Bay",
+    name: "Fishermen's Bay",
     country: "Oman",
     lat: 22.03,
     lon: 59.67,
@@ -5769,7 +5769,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     kiteableHoursByMonth: [9.48, 11.4, 10.59, 7.94, 7.85, 7.79, 9.21, 9.51, 8.39, 5.53, 8.74, 9.02],
   },
   {
-    id: "mc-donald-s-beach",
+    id: "mcdonalds-beach",
     locationSlug: "kuwait-city",
     name: "McDonald's Beach",
     country: "Kuwait",
@@ -7025,7 +7025,7 @@ export const KITE_LOCATIONS: KiteLocation[] = [
     bestMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9],
   },
   {
-    slug: "alacat-cesme",
+    slug: "alacati",
     name: "Ala\u00e7at\u0131 / \u00c7e\u015fme",
     country: "Turkey",
     lat: 38.2504,
