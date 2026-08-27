@@ -55,9 +55,15 @@ describe("compareDealMetrics", () => {
     expect(compareDealMetrics("bestPrice", a, b)).toBeLessThan(0);
   });
 
-  it("uses wind, price, and name as deterministic ties", () => {
-    const a = row({ name: "Aruba", price: 500 });
-    const b = row({ id: "b", name: "Bonaire", price: 500 });
+  it("uses wind, proximity, price, and name as deterministic ties", () => {
+    const a = row({ name: "Aruba", price: 500, proximityScore: 80 });
+    const b = row({ id: "b", name: "Bonaire", price: 500, proximityScore: 40 });
     expect(compareDealMetrics("windOnly", a, b)).toBeLessThan(0);
+  });
+
+  it("breaks equal ridePct ties by proximity when origin is known", () => {
+    const closer = row({ id: "near", proximityScore: 90 });
+    const farther = row({ id: "far", proximityScore: 20 });
+    expect(compareDealMetrics("windOnly", closer, farther)).toBeLessThan(0);
   });
 });

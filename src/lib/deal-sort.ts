@@ -15,6 +15,8 @@ export interface DealSortMetrics {
   // Absolute current fare — used ONLY for deterministic tie-breaking, never as a
   // primary ranking key (a cheap mediocre spot must not outrank windy Aruba).
   price: number | null;
+  // Origin-distance tie-break (higher = closer). Omitted when origin unknown.
+  proximityScore?: number;
 }
 
 /**
@@ -40,6 +42,9 @@ export function rideableHoursPer100({
 
 function deterministicTie(a: DealSortMetrics, b: DealSortMetrics): number {
   if (a.ridePct !== b.ridePct) return b.ridePct - a.ridePct;
+  const proxA = a.proximityScore ?? 0;
+  const proxB = b.proximityScore ?? 0;
+  if (proxA !== proxB) return proxB - proxA;
   const pa = a.price ?? Number.POSITIVE_INFINITY;
   const pb = b.price ?? Number.POSITIVE_INFINITY;
   if (pa !== pb) return pa - pb;

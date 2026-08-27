@@ -154,6 +154,15 @@ export function DestinationCard({
   // so the only writer is the batch's injected-price path below.
   const hasInjected = injectedPrice !== undefined;
   const awaitingBatch = inBatch && !hasInjected;
+  const estimateUsd = useMemo(
+    () =>
+      origin && commercialAirport
+        ? estimateRouteFareUsd(origin, commercialAirport, {
+            oneWay: !returnDate,
+          })
+        : null,
+    [origin, commercialAirport, returnDate],
+  );
   const live = useFlightPrice({
     origin: hasInjected || inBatch ? null : origin || null,
     destination: commercialAirport,
@@ -163,7 +172,13 @@ export function DestinationCard({
     spotId: hasInjected || inBatch ? undefined : destination.id,
   });
   const price = hasInjected ? injectedPrice : live.price;
-  const loading = hasInjected ? false : awaitingBatch ? true : live.loading;
+  // Show a labeled estimate while the batch is in flight; only pulse when we
+  // have no modeled fare to display yet.
+  const loading = hasInjected
+    ? false
+    : awaitingBatch
+      ? estimateUsd == null
+      : live.loading;
   // Broadcast injected branch to PriceRegistry (same pattern as SpotDealCard).
   const registeredPrice: number | null | undefined = hasInjected
     ? injectedPrice
@@ -210,15 +225,6 @@ export function DestinationCard({
   const dateRange = formatDateRange(depart, returnDate);
   const priceCurrency = price?.currency ?? "";
   const priceAmount = price ? Math.round(parseFloat(price.amount)) : null;
-  const estimateUsd = useMemo(
-    () =>
-      origin && commercialAirport
-        ? estimateRouteFareUsd(origin, commercialAirport, {
-            oneWay: !returnDate,
-          })
-        : null,
-    [origin, commercialAirport, returnDate],
-  );
 
   const checkedLabel = priceAgeLabel(price?.priceCheckedAt);
 
