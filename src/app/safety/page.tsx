@@ -2,7 +2,7 @@ import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 
 export const metadata = {
-  title: "Safety — The Wind Market",
+  title: "Safety",
   description: "Kite, wing, and windsurf safety basics.",
 };
 

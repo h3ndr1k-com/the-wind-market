@@ -6,7 +6,7 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 
 export const metadata: Metadata = {
-  title: "Blog — The Wind Market",
+  title: "Blog",
   description: "Kite travel guides, gear advice, destination roundups, and beginner tips from The Wind Market.",
   alternates: { canonical: "/blog" },
 };

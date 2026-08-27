@@ -2,7 +2,7 @@ import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 
 export const metadata = {
-  title: "Privacy — The Wind Market",
+  title: "Privacy",
   description: "How The Wind Market handles your data during the beta.",
 };
 

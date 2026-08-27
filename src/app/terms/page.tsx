@@ -2,7 +2,7 @@ import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 
 export const metadata = {
-  title: "Terms — The Wind Market",
+  title: "Terms",
   description: "Terms of use for The Wind Market beta.",
 };
 

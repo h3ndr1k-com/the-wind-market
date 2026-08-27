@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getAllGuides } from "@/lib/guides";
 
 export const metadata: Metadata = {
-  title: "Guides — The Wind Market",
+  title: "Guides",
   description: "Kite travel guides: spot breakdowns, season picks, and trip-planning advice for the world's best wind destinations.",
   alternates: { canonical: "/guides" },
 };
