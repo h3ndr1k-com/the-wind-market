@@ -73,6 +73,7 @@ import { monthAbbrevToIdx, findNearestAirport, ymdLocal } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
+import { agentDebugLog } from "@/lib/agent-debug-log";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useMinDuration } from "@/hooks/useMinDuration";
 import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
@@ -1315,7 +1316,25 @@ function DealsClientInner({ spots }: DealsClientProps) {
         if (cancelled) return;
         setTpMonthWindows(new Map(results));
       }
-      if (!cancelled) setTpMonthReady(true);
+      if (!cancelled) {
+        // #region agent log
+        agentDebugLog({
+          hypothesisId: "H6",
+          location: "DealsClient.tsx:tpMonthReady",
+          message: "TP month flex sweep complete",
+          data: {
+            requestCount: requests.length,
+            resolvedCount: results.size,
+            sample: [...results.entries()].slice(0, 4).map(([id, wins]) => ({
+              id,
+              dep: wins[0]?.depart ?? null,
+              ret: wins[0]?.returnDate ?? null,
+            })),
+          },
+        });
+        // #endregion
+        setTpMonthReady(true);
+      }
     })();
 
     return () => {
@@ -1377,6 +1396,33 @@ function DealsClientInner({ spots }: DealsClientProps) {
     origin,
     maxStops,
   ]);
+
+  // #region agent log
+  const prevBestWinSigRef = useRef("");
+  useEffect(() => {
+    const entries = [...bestWindowByDestination.entries()]
+      .slice(0, 8)
+      .map(([id, w]) => `${id}:${w.depart}/${w.returnDate}`);
+    const sig = entries.join("|");
+    if (sig !== prevBestWinSigRef.current) {
+      agentDebugLog({
+        hypothesisId: "H6",
+        location: "DealsClient.tsx:bestWindowByDestination",
+        message: prevBestWinSigRef.current
+          ? "best ROI windows CHANGED (may restart refresh)"
+          : "best ROI windows initial",
+        data: {
+          size: bestWindowByDestination.size,
+          sample: entries,
+          tpMonthReady,
+          tpMonthSize: tpMonthWindows.size,
+          liftedPriceCount: liftedPrices.size,
+        },
+      });
+      prevBestWinSigRef.current = sig;
+    }
+  }, [bestWindowByDestination, tpMonthReady, tpMonthWindows.size, liftedPrices.size]);
+  // #endregion
 
   // Resolver: per-destination dates in flex, global fallback in fixed.
   // EVERY consumer of "what depart/return to use for this destination"
@@ -1870,6 +1916,52 @@ function DealsClientInner({ spots }: DealsClientProps) {
     pricingDestinations,
     windowForDestination,
   ]);
+
+  // #region agent log
+  const prevSelectedSigRef = useRef<string>("");
+  const selectedRoutesSig = useMemo(
+    () =>
+      selectedPriceRoutes
+        .map((r) => `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}`)
+        .join(","),
+    [selectedPriceRoutes],
+  );
+  useEffect(() => {
+    const prev = prevSelectedSigRef.current;
+    const changed = prev !== selectedRoutesSig;
+    if (changed) {
+      agentDebugLog({
+        hypothesisId: "H2",
+        location: "DealsClient.tsx:selectedPriceRoutes-sig",
+        message: prev ? "selectedPriceRoutes signature CHANGED" : "selectedPriceRoutes signature initial",
+        data: {
+          routeCount: selectedPriceRoutes.length,
+          sample: selectedPriceRoutes.slice(0, 4).map((r) => ({
+            spot: r.spot,
+            dest: r.destination,
+            dep: r.depart,
+            ret: r.returnDate ?? null,
+          })),
+          prevLen: prev.length,
+          nextLen: selectedRoutesSig.length,
+          fixedSelectionReady,
+          tpMonthReady,
+          isMonthFlex,
+          isFlexMode,
+        },
+      });
+      prevSelectedSigRef.current = selectedRoutesSig;
+    }
+  }, [
+    selectedRoutesSig,
+    selectedPriceRoutes,
+    fixedSelectionReady,
+    tpMonthReady,
+    isMonthFlex,
+    isFlexMode,
+  ]);
+  // #endregion
+
   const {
     updates: refreshedPrices,
     settled: refreshSettled,
@@ -1879,6 +1971,49 @@ function DealsClientInner({ spots }: DealsClientProps) {
     for (const [key, price] of refreshedPrices) merged.set(key, price);
     return merged;
   }, [liftedPrices, refreshedPrices]);
+
+  // #region agent log
+  useEffect(() => {
+    const keys = selectedPriceRoutes.map((r) => routeKey({ ...r, maxStops }));
+    const withLifted = keys.filter((k) => liftedPrices.get(k) != null).length;
+    const withRefreshed = keys.filter((k) => refreshedPrices.has(k)).length;
+    const withNullLifted = keys.filter((k) => liftedPrices.has(k) && liftedPrices.get(k) == null).length;
+    const injectModes = keys.slice(0, 5).map((k) => {
+      const v = pricesSettled
+        ? (cardPrices.get(k) ?? null)
+        : cardPrices.get(k);
+      return {
+        k: k.slice(0, 40),
+        inject: v === undefined ? "undefined" : v === null ? "null" : "price",
+        amount: v?.amount ?? null,
+      };
+    });
+    agentDebugLog({
+      hypothesisId: "H3",
+      location: "DealsClient.tsx:cardPrices-merge",
+      message: "cardPrices merge snapshot",
+      data: {
+        pricesSettled,
+        refreshSettled,
+        routeCount: keys.length,
+        withLifted,
+        withRefreshed,
+        withNullLifted,
+        liftedSize: liftedPrices.size,
+        refreshedSize: refreshedPrices.size,
+        injectModes,
+      },
+    });
+  }, [
+    cardPrices,
+    liftedPrices,
+    refreshedPrices,
+    selectedPriceRoutes,
+    maxStops,
+    pricesSettled,
+    refreshSettled,
+  ]);
+  // #endregion
 
   // Warm cache hits skip the live pass for progress metrics. Reveal no longer
   // waits on this — estimates cover chips until a real fare hydrates.
@@ -2140,6 +2275,58 @@ function DealsClientInner({ spots }: DealsClientProps) {
     if (!hasRevealed && !rawShow) setHasRevealed(true);
   }, [hasRevealed, rawShow]);
   const showLoader = useMinDuration(!hasRevealed && rawShow, 400);
+
+  // #region agent log
+  useEffect(() => {
+    const showWindPriceFallbackNow =
+      !!origin &&
+      priceSearchExhausted &&
+      displayDestinations.length === 0 &&
+      filteredDestinations.length > 0;
+    agentDebugLog({
+      hypothesisId: "H4",
+      location: "DealsClient.tsx:banner-gates",
+      message: "banner / exhaustion gate snapshot",
+      data: {
+        priceSearchExhausted,
+        showWindPriceFallback: showWindPriceFallbackNow,
+        hasActiveBanner: !!activeBanner,
+        cardsToRenderLen:
+          displayDestinations.length > 0
+            ? Math.min(displayDestinations.length, pageLimit)
+            : showWindPriceFallbackNow
+              ? Math.min(filteredDestinations.length, pageLimit)
+              : 0,
+        displayDestinationsLen: displayDestinations.length,
+        filteredDestinationsLen: filteredDestinations.length,
+        showLoader,
+        pricesSettled,
+        refreshSettled,
+        pricesLoading,
+        initialPriceBatchSettled,
+        coldPricedCount,
+        requiredSearchCount,
+        pricingCohortReady,
+        tpMonthReady,
+      },
+    });
+  }, [
+    priceSearchExhausted,
+    origin,
+    displayDestinations.length,
+    filteredDestinations.length,
+    pageLimit,
+    showLoader,
+    pricesSettled,
+    refreshSettled,
+    pricesLoading,
+    initialPriceBatchSettled,
+    coldPricedCount,
+    requiredSearchCount,
+    pricingCohortReady,
+    tpMonthReady,
+  ]);
+  // #endregion
 
   // Cold-window wave advance: release the next COLD_PRICE_WAVE destinations to
   // the live path once the current wave is done, then wait a cooldown so

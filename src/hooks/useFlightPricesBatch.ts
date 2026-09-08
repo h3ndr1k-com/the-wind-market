@@ -5,6 +5,7 @@ import type { FlightPrice } from "@/types";
 import { useCurrency } from "@/hooks/useCurrency";
 import { clientRouteKey, type RouteKeyParts } from "@/lib/route-key";
 import { mapPriceResponse } from "@/lib/flight-price-response";
+import { agentDebugLog } from "@/lib/agent-debug-log";
 
 export interface PriceRoute {
   origin: string;
@@ -223,6 +224,26 @@ export function useFlightPricesRefresh(
     updatesRef.current = new Map();
     setUpdates(new Map());
 
+    // #region agent log
+    agentDebugLog({
+      hypothesisId: "H2",
+      location: "useFlightPricesBatch.ts:refresh-effect",
+      message: "refresh effect start",
+      data: {
+        routeCount: routes.length,
+        sigHash: `${sig.length}:${sig.slice(0, 80)}`,
+        alreadyRefreshed: refreshedSearches.has(sig),
+        sampleRoutes: routes.slice(0, 3).map((r) => ({
+          o: r.origin,
+          d: r.destination,
+          dep: r.depart,
+          ret: r.returnDate ?? null,
+          spot: r.spot ?? null,
+        })),
+      },
+    });
+    // #endregion
+
     if (routes.length === 0) {
       setSettledSig(sig);
       return () => controller.abort();
@@ -231,6 +252,14 @@ export function useFlightPricesRefresh(
     // Same search already completed this SPA session — do not re-block the
     // page, and do not re-burn provider quota. Settlement is immediate.
     if (refreshedSearches.has(sig)) {
+      // #region agent log
+      agentDebugLog({
+        hypothesisId: "H5",
+        location: "useFlightPricesBatch.ts:refresh-skip",
+        message: "skip refresh — sig already in refreshedSearches",
+        data: { sigHash: `${sig.length}:${sig.slice(0, 80)}`, routeCount: routes.length },
+      });
+      // #endregion
       setSettledSig(sig);
       return () => controller.abort();
     }
@@ -238,6 +267,9 @@ export function useFlightPricesRefresh(
     setSettledSig(null);
     const searchId = `refresh-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     let cursor = 0;
+    let hitCount = 0;
+    let missCount = 0;
+    let rateLimitedCount = 0;
     const worker = async () => {
       while (active && cursor < routes.length) {
         const r = routes[cursor++];
@@ -257,6 +289,32 @@ export function useFlightPricesRefresh(
             signal: controller.signal,
           });
           const json = await response.json();
+          const liveResult =
+            response.ok && json.amount != null
+              ? "price"
+              : (json.reason ?? `http_${response.status}`);
+          if (liveResult === "rate_limited" || response.status === 429) rateLimitedCount += 1;
+          if (response.ok && json.amount != null) hitCount += 1;
+          else missCount += 1;
+          // #region agent log
+          agentDebugLog({
+            hypothesisId: "H1",
+            location: "useFlightPricesBatch.ts:refresh-worker",
+            message: "refresh route result",
+            data: {
+              searchId,
+              key,
+              spot: r.spot ?? r.destination,
+              rank: r.candidateRank ?? null,
+              status: response.status,
+              amount: json.amount ?? null,
+              reason: json.reason ?? null,
+              liveResult,
+              liveRequestMs: Math.round(performance.now() - startedAt),
+              active,
+            },
+          });
+          // #endregion
           console.log(JSON.stringify({
             event: "deal_candidate_refresh",
             searchId,
@@ -269,10 +327,7 @@ export function useFlightPricesRefresh(
             cacheAgeMinutes: null,
             liveRequestStarted: true,
             liveRequestMs: Math.round(performance.now() - startedAt),
-            liveResult:
-              response.ok && json.amount != null
-                ? "price"
-                : (json.reason ?? `http_${response.status}`),
+            liveResult,
             dropReason: null,
           }));
           if (!active || !response.ok || json.amount == null) continue;
@@ -288,7 +343,22 @@ export function useFlightPricesRefresh(
             refreshed,
           );
           setUpdates(new Map(next));
-        } catch {
+        } catch (err) {
+          missCount += 1;
+          // #region agent log
+          agentDebugLog({
+            hypothesisId: "H2",
+            location: "useFlightPricesBatch.ts:refresh-catch",
+            message: "refresh route aborted/error",
+            data: {
+              searchId,
+              key,
+              spot: r.spot ?? r.destination,
+              aborted: !active || (err instanceof DOMException && err.name === "AbortError"),
+              errName: err instanceof Error ? err.name : "unknown",
+            },
+          });
+          // #endregion
           // Keep the cached discovery fare; still counts as attempted.
         }
       }
@@ -296,6 +366,24 @@ export function useFlightPricesRefresh(
     void Promise.all(
       Array.from({ length: Math.min(2, routes.length) }, worker),
     ).then(() => {
+      // #region agent log
+      agentDebugLog({
+        hypothesisId: "H5",
+        location: "useFlightPricesBatch.ts:refresh-complete",
+        message: active ? "refresh pass complete — marking sig" : "refresh pass aborted — NOT marking sig",
+        data: {
+          searchId,
+          active,
+          hitCount,
+          missCount,
+          rateLimitedCount,
+          updateSize: updatesRef.current.size,
+          routeCount: routes.length,
+          sigHash: `${sig.length}:${sig.slice(0, 80)}`,
+          willMarkRefreshed: active,
+        },
+      });
+      // #endregion
       if (!active) return;
       // Only mark the SPA "already refreshed" set after a COMPLETE pass.
       // Adding earlier made aborted mid-flight searches skip forever and
@@ -304,6 +392,20 @@ export function useFlightPricesRefresh(
       setSettledSig(sig);
     });
     return () => {
+      // #region agent log
+      agentDebugLog({
+        hypothesisId: "H2",
+        location: "useFlightPricesBatch.ts:refresh-cleanup",
+        message: "refresh effect cleanup — aborting workers",
+        data: {
+          searchId,
+          sigHash: `${sig.length}:${sig.slice(0, 80)}`,
+          hitsSoFar: hitCount,
+          missesSoFar: missCount,
+          updateSize: updatesRef.current.size,
+        },
+      });
+      // #endregion
       active = false;
       controller.abort();
     };

@@ -18,6 +18,7 @@ import {
   TRAVELPAYOUTS_CONFIGURED,
 } from "@/lib/travelpayouts";
 import type { FlightPrice } from "@/types";
+import { agentDebugLogServer } from "@/lib/agent-debug-log";
 
 // Zod validation schema for all query params.
 const FlightQuerySchema = z.object({
@@ -89,8 +90,22 @@ export async function GET(request: Request): Promise<NextResponse> {
   // 3. Rate limit check — must run before ANY external API call (RATE-02, RATE-03)
   const rateCheck = checkRateLimit(ip);
   if (!rateCheck.allowed) {
+    // #region agent log
+    agentDebugLogServer({
+      hypothesisId: "H1",
+      location: "api/flights/price/route.ts:ip-rate",
+      message: "IP rate_limited before fetch",
+      data: {
+        origin: parsed.data.origin,
+        destination: parsed.data.destination,
+        depart: parsed.data.depart,
+        fast: parsed.data.fast === "1",
+        retryAfter: rateCheck.retryAfter ?? null,
+      },
+    });
+    // #endregion
     return NextResponse.json(
-      { error: "rate_limited", retryAfter: rateCheck.retryAfter },
+      { error: "rate_limited", reason: "rate_limited", retryAfter: rateCheck.retryAfter },
       {
         status: 429,
         headers: { "Retry-After": String(rateCheck.retryAfter ?? 60) },
@@ -270,6 +285,21 @@ export async function GET(request: Request): Promise<NextResponse> {
         reason === "api_error"
           ? null
           : buildSkyscannerUrl(origin, destination, depart, returnDate, maxStops === 0);
+      // #region agent log
+      agentDebugLogServer({
+        hypothesisId: "H1",
+        location: "api/flights/price/route.ts:null-price",
+        message: "price amount null",
+        data: {
+          origin,
+          destination,
+          depart,
+          returnDate: returnDate ?? null,
+          fast,
+          reason: reason ?? "no_results",
+        },
+      });
+      // #endregion
       return NextResponse.json(
         {
           amount: null,
@@ -303,6 +333,21 @@ export async function GET(request: Request): Promise<NextResponse> {
       { ...price, median90d: deal.median90d ?? undefined },
       currency,
     );
+    // #region agent log
+    agentDebugLogServer({
+      hypothesisId: "H1",
+      location: "api/flights/price/route.ts:ok",
+      message: "price ok",
+      data: {
+        origin,
+        destination,
+        depart,
+        fast,
+        reason: reason ?? "live",
+        amount: display.amount,
+      },
+    });
+    // #endregion
     return NextResponse.json(
       {
         amount: display.amount,
@@ -338,13 +383,21 @@ export async function GET(request: Request): Promise<NextResponse> {
     );
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
+    // #region agent log
+    agentDebugLogServer({
+      hypothesisId: "H1",
+      location: "api/flights/price/route.ts:catch",
+      message: "price route threw",
+      data: { origin, destination, depart, fast, err: msg },
+    });
+    // #endregion
     if (msg !== "flight_api_unavailable") {
       console.error(
         `[flights/price] unexpected error: ${msg} origin=${origin} dest=${destination}`
       );
     }
     return NextResponse.json(
-      { error: "flight_api_unavailable" },
+      { error: "flight_api_unavailable", reason: "api_error" },
       { status: 503 }
     );
   }

@@ -811,6 +811,27 @@ export async function fetchCheapestPrice(
     // throttling us) gets a distinct reason + short TTL so it recovers in ~45s
     // instead of blanking the route for the full 5-min api_error window.
     const rateLimited = /\b429\b/.test(errorMsg);
+    // #region agent log
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { agentDebugLogServer } = require("@/lib/agent-debug-log") as typeof import("@/lib/agent-debug-log");
+      agentDebugLogServer({
+        hypothesisId: "H1",
+        location: "flight-api.ts:duffel-catch",
+        message: rateLimited ? "duffel rate_limited" : "duffel api_error",
+        data: {
+          origin,
+          destination,
+          depart,
+          rateLimited,
+          errorMsg: errorMsg.slice(0, 120),
+          latencyMs,
+        },
+      });
+    } catch {
+      /* ignore */
+    }
+    // #endregion
     FLIGHT_CACHE.set(cacheKey, {
       result: null,
       reason: rateLimited ? "rate_limited" : "api_error",
