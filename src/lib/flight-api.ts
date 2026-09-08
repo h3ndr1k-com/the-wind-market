@@ -814,7 +814,7 @@ export async function fetchCheapestPrice(
     // #region agent log
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { agentDebugLogServer } = require("@/lib/agent-debug-log") as typeof import("@/lib/agent-debug-log");
+      const { agentDebugLogServer } = require("@/lib/agent-debug-log.server") as typeof import("@/lib/agent-debug-log.server");
       agentDebugLogServer({
         hypothesisId: "H1",
         location: "flight-api.ts:duffel-catch",

@@ -18,7 +18,7 @@ import {
   TRAVELPAYOUTS_CONFIGURED,
 } from "@/lib/travelpayouts";
 import type { FlightPrice } from "@/types";
-import { agentDebugLogServer } from "@/lib/agent-debug-log";
+import { agentDebugLogServer } from "@/lib/agent-debug-log.server";
 
 // Zod validation schema for all query params.
 const FlightQuerySchema = z.object({

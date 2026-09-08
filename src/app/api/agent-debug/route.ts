@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { agentDebugLogServer } from "@/lib/agent-debug-log";
+import { agentDebugLogServer } from "@/lib/agent-debug-log.server";
 
 /** Temporary debug ingest for client-side NDJSON (deals pricing investigation). */
 export async function POST(request: Request): Promise<NextResponse> {

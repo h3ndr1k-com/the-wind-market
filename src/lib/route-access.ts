@@ -18,6 +18,7 @@ export const PUBLIC_PREFIXES = [
   "/api/alerts",
   "/api/cron",
   "/api/auth",
+  "/api/agent-debug",
   "/auth",
   "/login",
   "/welcome",
