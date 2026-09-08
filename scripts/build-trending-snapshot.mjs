@@ -34,6 +34,7 @@ const VERSION = 1;
 // the 14-day forecast hydrates. Cap at 40 so the homepage wind summary stays
 // under /api/wind MAX_SPOT_IDS (50).
 const MIN_SNAPSHOT_STARS = 4.0;
+// Keep in sync with TRENDING_POOL_MAX in src/lib/trending-window.ts.
 const KEEP_PER_MONTH = 40;
 
 // Representative monthly mean wind for a spot. Logged mean where present

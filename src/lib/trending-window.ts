@@ -10,6 +10,12 @@ import { getTrendingForMonth, type TrendingEntry } from "@/lib/trending-snapshot
 // The row DISPLAYS at most this many destination clusters.
 export const TRENDING_COUNT = 10;
 
+// Max destination clusters kept per month in the climatology snapshot
+// (scripts/build-trending-snapshot.mjs KEEP_PER_MONTH). Wider than
+// TRENDING_COUNT so live 4.5★ filtering and unpriced-airport backfill still
+// leave a full row. Must stay ≤ /api/wind MAX_SPOT_IDS (50).
+export const TRENDING_POOL_MAX = 40;
+
 // Live 14-day wind quality floor for a Trending card. Once summaries hydrate,
 // anything below this is dropped — prefer a short/empty row over painting
 // calm 0.5★ cards. null (still loading) passes so the seed row doesn't flash
