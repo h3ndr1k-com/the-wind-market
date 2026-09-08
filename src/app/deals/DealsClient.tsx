@@ -1819,6 +1819,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
     ids: cachedFixedIds,
     ready: cachedFixedIds.length > 0,
   });
+  // #region agent log
+  const lastSuppressedRankSigRef = useRef("");
+  // #endregion
   useEffect(() => {
     if (!pricingCohortReady || !windRankingReady) return;
 
@@ -1832,7 +1835,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
         fixedSelection.sig.startsWith(scopePrefix))
     ) {
       // #region agent log
-      if (fixedSelection.sig !== fixedSelectionSig) {
+      if (
+        fixedSelection.sig !== fixedSelectionSig &&
+        lastSuppressedRankSigRef.current !== fixedSelectionSig
+      ) {
+        lastSuppressedRankSigRef.current = fixedSelectionSig;
         agentDebugLog({
           hypothesisId: "H2",
           location: "DealsClient.tsx:fixedSelection-latch",
