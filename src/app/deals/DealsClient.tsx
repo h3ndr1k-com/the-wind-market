@@ -1784,6 +1784,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // Freeze the wind-ranked visible page once live wind (and month-flex trip
   // windows) have settled. windRankingSig fingerprints the top of the list so
   // climatology-first ordering cannot stick after Open-Meteo corrects ride %.
+  //
+  // SCOPE vs RANK SIG: selectionScopeSig is the material search identity
+  // (cohort + page size). windRankingSig is only a *first-latch* hint — once
+  // we freeze ids for a scope, price-aware re-sorts of filteredDestinations
+  // (liftedPrices / PriceRegistry mid-refresh) must NOT unready the latch or
+  // re-pick ids. That unready gap emptied selectedPriceRoutes, aborted the
+  // live refresh after 1–2 hits, cleared updates, and flickered cards 10↔0.
   const windRankingReady = !loading && (!isMonthFlex || tpMonthReady);
   const windRankingSig = useMemo(() => {
     if (!windRankingReady) return "pending";
@@ -1795,10 +1802,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
       .join("|");
   }, [windRankingReady, filteredDestinations, visibleCount]);
 
-  const fixedSelectionSig = `${pricingCohortSig}|${visibleCount}|${windRankingSig}`;
+  const selectionScopeSig = `${pricingCohortSig}|${visibleCount}`;
+  const fixedSelectionSig = `${selectionScopeSig}|${windRankingSig}`;
   const cachedFixedIds =
     windRankingReady && windRankingSig !== "pending"
-      ? fixedDealSelections.get(fixedSelectionSig) ?? []
+      ? fixedDealSelections.get(fixedSelectionSig) ??
+        fixedDealSelections.get(selectionScopeSig) ??
+        []
       : [];
   const [fixedSelection, setFixedSelection] = useState<{
     sig: string;
@@ -1811,7 +1821,39 @@ function DealsClientInner({ spots }: DealsClientProps) {
   });
   useEffect(() => {
     if (!pricingCohortReady || !windRankingReady) return;
-    const restored = fixedDealSelections.get(fixedSelectionSig);
+
+    // Already frozen for this search scope — keep ids stable through live
+    // fare refresh and price-driven rank reshuffles.
+    const scopePrefix = `${selectionScopeSig}|`;
+    if (
+      fixedSelection.ready &&
+      fixedSelection.ids.length > 0 &&
+      (fixedSelection.sig === selectionScopeSig ||
+        fixedSelection.sig.startsWith(scopePrefix))
+    ) {
+      // #region agent log
+      if (fixedSelection.sig !== fixedSelectionSig) {
+        agentDebugLog({
+          hypothesisId: "H2",
+          location: "DealsClient.tsx:fixedSelection-latch",
+          message: "holding frozen selection for scope (skip re-freeze)",
+          data: {
+            selectionScopeSig,
+            latchedSig: fixedSelection.sig,
+            wouldBeSig: fixedSelectionSig.slice(0, 120),
+            idCount: fixedSelection.ids.length,
+            windRankingPending: windRankingSig === "pending",
+            runId: "post-fix",
+          },
+        });
+      }
+      // #endregion
+      return;
+    }
+
+    const restored =
+      fixedDealSelections.get(fixedSelectionSig) ??
+      fixedDealSelections.get(selectionScopeSig);
     if (restored?.length) {
       // Several of this effect's own dependencies (filteredDestinations,
       // windowForDestination) are rebuilt with new references on every render
@@ -1821,9 +1863,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
       // render cycle instead of feeding it — without this guard the page
       // hits React's "Maximum update depth exceeded" and re-renders forever.
       setFixedSelection((prev) =>
-        prev.sig === fixedSelectionSig && prev.ids === restored
+        prev.ready &&
+        (prev.sig === selectionScopeSig || prev.sig.startsWith(scopePrefix)) &&
+        prev.ids === restored
           ? prev
-          : { sig: fixedSelectionSig, ids: restored, ready: true },
+          : { sig: selectionScopeSig, ids: restored, ready: true },
       );
       return;
     }
@@ -1836,24 +1880,26 @@ function DealsClientInner({ spots }: DealsClientProps) {
     );
     setFixedSelection((prev) => {
       if (
-        prev.sig === fixedSelectionSig &&
         prev.ready &&
+        (prev.sig === selectionScopeSig || prev.sig.startsWith(scopePrefix)) &&
         prev.ids.length === ids.length &&
         prev.ids.every((id, i) => id === ids[i])
       ) {
         return prev;
       }
+      // Cache under both scope (stable restore) and full rank sig (debug).
+      fixedDealSelections.set(selectionScopeSig, ids);
       fixedDealSelections.set(fixedSelectionSig, ids);
-      return { sig: fixedSelectionSig, ids, ready: true };
+      return { sig: selectionScopeSig, ids, ready: true };
     });
     console.log(
-      `[deals] searchId=${fixedSelectionSig} ${pool.length} candidates → ${ids.length} shown dropReason=${ids.length < visibleCount ? "insufficient_candidates" : "none"}`,
+      `[deals] searchId=${selectionScopeSig} ${pool.length} candidates → ${ids.length} shown dropReason=${ids.length < visibleCount ? "insufficient_candidates" : "none"}`,
     );
     pool.slice(0, visibleCount + 5).forEach((ranked, index) => {
       const shown = ids.includes(ranked.destination.id);
       console.log(JSON.stringify({
         event: "deal_candidate_selection",
-        searchId: fixedSelectionSig,
+        searchId: selectionScopeSig,
         spot: ranked.best.spot.name,
         candidateRank: index + 1,
         cacheKey: origin
@@ -1873,6 +1919,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
     pricingCohort.ids,
     origin,
     fixedSelectionSig,
+    selectionScopeSig,
+    fixedSelection.ready,
+    fixedSelection.ids,
+    fixedSelection.sig,
     filteredDestinations,
     visibleCount,
     effectiveDepart,
@@ -1880,11 +1930,13 @@ function DealsClientInner({ spots }: DealsClientProps) {
     flexTripLen,
     tripDays,
   ]);
+  // Stay ready for the current search scope even when windRankingSig drifts
+  // (price sort / loading flicker). Exact rank-sig match was the abort loop.
   const fixedSelectionReady =
-    windRankingReady &&
-    windRankingSig !== "pending" &&
-    fixedSelection.sig === fixedSelectionSig &&
-    fixedSelection.ready;
+    fixedSelection.ready &&
+    fixedSelection.ids.length > 0 &&
+    (fixedSelection.sig === selectionScopeSig ||
+      fixedSelection.sig.startsWith(`${selectionScopeSig}|`));
 
   const selectedPriceRoutes = useMemo(() => {
     if (!origin || !fixedSelectionReady) return [];
@@ -1945,9 +1997,17 @@ function DealsClientInner({ spots }: DealsClientProps) {
           prevLen: prev.length,
           nextLen: selectedRoutesSig.length,
           fixedSelectionReady,
+          selectionScopeSig,
+          fixedSelectionSig: fixedSelection.sig,
+          windRankingReady,
+          windRankingPending: windRankingSig === "pending",
+          scopeMatch:
+            fixedSelection.sig === selectionScopeSig ||
+            fixedSelection.sig.startsWith(`${selectionScopeSig}|`),
           tpMonthReady,
           isMonthFlex,
           isFlexMode,
+          runId: "post-fix",
         },
       });
       prevSelectedSigRef.current = selectedRoutesSig;
@@ -1956,6 +2016,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
     selectedRoutesSig,
     selectedPriceRoutes,
     fixedSelectionReady,
+    selectionScopeSig,
+    fixedSelection.sig,
+    windRankingReady,
+    windRankingSig,
     tpMonthReady,
     isMonthFlex,
     isFlexMode,

@@ -1,6 +1,6 @@
 /**
  * Temporary debug-mode logger for /deals pricing investigation (client-safe).
- * Posts to ingest + /api/_agent_debug (server writes NDJSON files).
+ * Posts to ingest + /api/agent-debug (server writes NDJSON files).
  */
 export type AgentDebugPayload = {
   hypothesisId: string;

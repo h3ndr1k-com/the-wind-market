@@ -221,8 +221,6 @@ export function useFlightPricesRefresh(
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    updatesRef.current = new Map();
-    setUpdates(new Map());
 
     // #region agent log
     agentDebugLog({
@@ -244,10 +242,19 @@ export function useFlightPricesRefresh(
     });
     // #endregion
 
+    // Transient empty selection (fixedSelectionReady gaps) must NOT wipe
+    // partial live updates — that cleared chips 2–3 deep and restarted the
+    // abort storm. Only clear when starting a real non-empty refresh pass.
     if (routes.length === 0) {
       setSettledSig(sig);
-      return () => controller.abort();
+      return () => {
+        active = false;
+        controller.abort();
+      };
     }
+
+    updatesRef.current = new Map();
+    setUpdates(new Map());
 
     // Same search already completed this SPA session — do not re-block the
     // page, and do not re-burn provider quota. Settlement is immediate.
