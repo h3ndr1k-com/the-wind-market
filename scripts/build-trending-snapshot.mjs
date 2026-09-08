@@ -27,11 +27,14 @@ const OUT = resolve(__dirname, "../src/lib/trending-snapshot.json");
 
 const VERSION = 1;
 
-// Mirror the trending row's quality floor (trending-spots.tsx). A month keeps
-// the top spots whose stars clear MIN_TRENDING_STARS; we cap the list so the
-// JSON stays small and the SSR'd row is just the headline cards.
-const MIN_TRENDING_STARS = 3.5;
-const KEEP_PER_MONTH = 15;
+// Pool membership floor (climatology stars). Distinct from the live display
+// floor MIN_TRENDING_STARS = 4.5 in trending-window.ts — climatology scores
+// cluster around 4.4★, so a 4.5 snapshot floor would leave almost empty months.
+// Keep a wide in-season candidate list; the live row culls calm cards after
+// the 14-day forecast hydrates. Cap at 40 so the homepage wind summary stays
+// under /api/wind MAX_SPOT_IDS (50).
+const MIN_SNAPSHOT_STARS = 4.0;
+const KEEP_PER_MONTH = 40;
 
 // Representative monthly mean wind for a spot. Logged mean where present
 // (~77/416 spots), else inferred from kiteable-hours/day. This mirrors
@@ -84,7 +87,7 @@ function buildMonth(month) {
 
     const scored = climatologyStars(spot, monthIdx);
     if (!scored) continue;
-    if (scored.stars < MIN_TRENDING_STARS) continue;
+    if (scored.stars < MIN_SNAPSHOT_STARS) continue;
 
     const key = spot.destinationId ?? spot.id;
     const at = byDest.get(key);

@@ -2,7 +2,10 @@
 
 import { useMemo, useRef } from "react";
 import { useMinDuration } from "@/hooks/useMinDuration";
-import { TRENDING_COUNT } from "@/lib/trending-window";
+import {
+  TRENDING_COUNT,
+  passesTrendingWindFloor,
+} from "@/lib/trending-window";
 import Link from "next/link";
 import Image from "next/image";
 import { RankedSpot, FlightPrice } from "@/types";
@@ -230,7 +233,9 @@ export function TrendingSpots({
   // Score the FIXED pool for the star badge + sort. Prefer the live 14-day
   // summary (same source as the spot page). Until that lands, do not paint
   // snapshot climatology as current wind — those numbers were dummy-looking
-  // (identical 4.4★ / 18 kts) and contradicted the spot pages.
+  // (identical 4.4★ / 18 kts) and contradicted the spot pages. Once live
+  // stars arrive, drop anything below MIN_TRENDING_STARS (4.5) — calm cards
+  // must not appear just because they were in-season at snapshot time.
   const clustered = useMemo(() => {
     const scored = spots
       .map((r) => {
@@ -249,6 +254,7 @@ export function TrendingSpots({
           windCaption: live ? "Next 14 days" : "Wind loading",
         };
       })
+      .filter((e) => passesTrendingWindFloor(e.score))
       .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
 
     const byDest = new Map<string, number>();
@@ -266,7 +272,7 @@ export function TrendingSpots({
     return out;
   }, [spots, summaries]);
 
-  // Price the WHOLE pool (≤15) via the deal engine (cache → Travelpayouts →
+  // Price the WHOLE pool (≤40) via the deal engine (cache → Travelpayouts →
   // Duffel). These are the exact routes the nightly warm cron pre-prices for
   // the pinned window (trending-window.ts), so the batch is a single fast cache
   // read on the common path. dests deduped by nearestAirport; the visitor's own

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-19T18:37:24.505Z",
+  "generatedAt": "2026-09-08T18:33:46.110Z",
   "version": 1,
   "byMonth": {
     "1": [
@@ -167,6 +167,298 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.74,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "mph_0",
+        "headlineSpotId": "seco-island",
+        "name": "Seco Island",
+        "country": "Philippines",
+        "nearestAirport": "MNL",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.73,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "dxb",
+        "headlineSpotId": "jebel-ali-beach",
+        "name": "Jebel Ali Beach",
+        "country": "United Arab Emirates",
+        "nearestAirport": "DXB",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.71,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "kua",
+        "headlineSpotId": "cherating",
+        "name": "Cherating",
+        "country": "Malaysia",
+        "nearestAirport": "KUA",
+        "siblingNames": [
+          "Kuatan Pantai Pelindong"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.66,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "rho",
+        "headlineSpotId": "kremasti",
+        "name": "Kremasti",
+        "country": "Greece",
+        "nearestAirport": "RHO",
+        "siblingNames": [
+          "Rhodes"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.62,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "vra",
+        "headlineSpotId": "varadero",
+        "name": "Varadero",
+        "country": "Cuba",
+        "nearestAirport": "VRA",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.6,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pmy_1",
+        "headlineSpotId": "puerto-velas",
+        "name": "Puerto Velas",
+        "country": "Argentina",
+        "nearestAirport": "BRC",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.59,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hav",
+        "headlineSpotId": "la-havana",
+        "name": "La Havana",
+        "country": "Cuba",
+        "nearestAirport": "HAV",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.48,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hak_0",
+        "headlineSpotId": "binhai",
+        "name": "Binhai",
+        "country": "China",
+        "nearestAirport": "HAK",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.46,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mid_1",
+        "headlineSpotId": "progreso",
+        "name": "Progreso",
+        "country": "Mexico",
+        "nearestAirport": "MID",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.43,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pbi",
+        "headlineSpotId": "jupiter-fl",
+        "name": "Jupiter FL",
+        "country": "United States",
+        "nearestAirport": "PBI",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.4,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cmb_0",
+        "headlineSpotId": "arugam-point",
+        "name": "Arugam Point",
+        "country": "Sri Lanka",
+        "nearestAirport": "CMB",
+        "siblingNames": [
+          "Crocodile Rock"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.38,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "bqn",
+        "headlineSpotId": "northwest-jobos",
+        "name": "Jobos",
+        "country": "Puerto Rico",
+        "nearestAirport": "BQN",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.36,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cmw",
+        "headlineSpotId": "cayo-santa-lucia",
+        "name": "Cayo Santa Lucia",
+        "country": "Cuba",
+        "nearestAirport": "CMW",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.34,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "fll",
+        "headlineSpotId": "fort-lauderdale-fl",
+        "name": "Fort Lauderdale FL",
+        "country": "United States",
+        "nearestAirport": "FLL",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.33,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hfa",
+        "headlineSpotId": "bat-galim",
+        "name": "Bat-Galim",
+        "country": "Israel",
+        "nearestAirport": "HFA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.31,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "czm",
+        "headlineSpotId": "cozumel",
+        "name": "Cozumel",
+        "country": "Mexico",
+        "nearestAirport": "CZM",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.29,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "mco",
+        "headlineSpotId": "cocoa-beach-fl",
+        "name": "Cocoa Beach, FL",
+        "country": "United States",
+        "nearestAirport": "MCO",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.25,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tsa",
+        "headlineSpotId": "jinsan",
+        "name": "Jinsan",
+        "country": "Taiwan",
+        "nearestAirport": "TSA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.2,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "usm",
+        "headlineSpotId": "kho-pha-ngan-thong-sala-beach",
+        "name": "Thong Sala Beach",
+        "country": "Thailand",
+        "nearestAirport": "USM",
+        "siblingNames": [
+          "Chaweng Beach",
+          "Lamai Beach",
+          "Samui Orchid"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.2,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "chs",
+        "headlineSpotId": "wrightsville-sullivan-s-island-sc",
+        "name": "Wrightsville Beach",
+        "country": "United States",
+        "nearestAirport": "CHS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.17,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tps",
+        "headlineSpotId": "sicily-puzziteddu",
+        "name": "Sicily Puzziteddu",
+        "country": "Italy",
+        "nearestAirport": "TPS",
+        "siblingNames": [
+          "Sicily Marsala"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.17,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hkg",
+        "headlineSpotId": "cheung-sha-beach",
+        "name": "Cheung sha beach",
+        "country": "Hong Kong",
+        "nearestAirport": "HKG",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.17,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "ccc",
+        "headlineSpotId": "cayo-guillermo",
+        "name": "Cayo Guillermo",
+        "country": "Cuba",
+        "nearestAirport": "CCC",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.12,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "bey",
+        "headlineSpotId": "batroun",
+        "name": "Batroun",
+        "country": "Lebanon",
+        "nearestAirport": "BEY",
+        "siblingNames": [
+          "Colonel",
+          "Jiyeh"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.09,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "fao",
+        "headlineSpotId": "faro",
+        "name": "Faro",
+        "country": "Portugal",
+        "nearestAirport": "FAO",
+        "siblingNames": [
+          "Ria de Alvor"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.08,
+        "meanWindKts": 17
       }
     ],
     "2": [
@@ -334,6 +626,291 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9.02,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "dur",
+        "headlineSpotId": "umdloti-beach",
+        "name": "Umdloti Beach",
+        "country": "South Africa",
+        "nearestAirport": "DUR",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 9,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hkg",
+        "headlineSpotId": "cheung-sha-beach",
+        "name": "Cheung sha beach",
+        "country": "Hong Kong",
+        "nearestAirport": "HKG",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.93,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hav",
+        "headlineSpotId": "la-havana",
+        "name": "La Havana",
+        "country": "Cuba",
+        "nearestAirport": "HAV",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.9,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "yyz",
+        "headlineSpotId": "sandbanks",
+        "name": "Sandbanks",
+        "country": "Canada",
+        "nearestAirport": "YYZ",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.9,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mia",
+        "headlineSpotId": "miami",
+        "name": "Miami",
+        "country": "United States",
+        "nearestAirport": "MIA",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.88,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "znz",
+        "headlineSpotId": "zanzibar",
+        "name": "Zanzibar",
+        "country": "Tanzania",
+        "nearestAirport": "ZNZ",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.84,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "anf",
+        "headlineSpotId": "antofagasta-la-riconada",
+        "name": "La Rinconada",
+        "country": "Chile",
+        "nearestAirport": "ANF",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.81,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "czm",
+        "headlineSpotId": "cozumel",
+        "name": "Cozumel",
+        "country": "Mexico",
+        "nearestAirport": "CZM",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.79,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hog",
+        "headlineSpotId": "holguin",
+        "name": "Holguin",
+        "country": "Cuba",
+        "nearestAirport": "HOG",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.78,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "lrh",
+        "headlineSpotId": "la-palmyre",
+        "name": "La Palmyre",
+        "country": "France",
+        "nearestAirport": "LRH",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.77,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "tle",
+        "headlineSpotId": "anakao",
+        "name": "Anakao",
+        "country": "Madagascar",
+        "nearestAirport": "TLE",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.75,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "sgn_0",
+        "headlineSpotId": "phu-quy-island-lagoon",
+        "name": "Phu Quy Lagoon",
+        "country": "Vietnam",
+        "nearestAirport": "SGN",
+        "siblingNames": [
+          "Phu Quy Skate Park"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.66,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mvd_0",
+        "headlineSpotId": "colonia-del-sacramento",
+        "name": "Colonia del Sacramento",
+        "country": "Uruguay",
+        "nearestAirport": "MVD",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.64,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cmw",
+        "headlineSpotId": "cayo-santa-lucia",
+        "name": "Cayo Santa Lucia",
+        "country": "Cuba",
+        "nearestAirport": "CMW",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.63,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cpo",
+        "headlineSpotId": "bahia-inglesa",
+        "name": "Bahia inglesa",
+        "country": "Chile",
+        "nearestAirport": "CPO",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.57,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "rho",
+        "headlineSpotId": "kremasti",
+        "name": "Kremasti",
+        "country": "Greece",
+        "nearestAirport": "RHO",
+        "siblingNames": [
+          "Rhodes"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.56,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mbj",
+        "headlineSpotId": "falmounth",
+        "name": "Falmounth",
+        "country": "Jamaica",
+        "nearestAirport": "MBJ",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.55,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cmb_0",
+        "headlineSpotId": "arugam-point",
+        "name": "Arugam Point",
+        "country": "Sri Lanka",
+        "nearestAirport": "CMB",
+        "siblingNames": [
+          "Crocodile Rock"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.5,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mco",
+        "headlineSpotId": "cocoa-beach-fl",
+        "name": "Cocoa Beach, FL",
+        "country": "United States",
+        "nearestAirport": "MCO",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.38,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "fll",
+        "headlineSpotId": "fort-lauderdale-fl",
+        "name": "Fort Lauderdale FL",
+        "country": "United States",
+        "nearestAirport": "FLL",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.36,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pbi",
+        "headlineSpotId": "jupiter-fl",
+        "name": "Jupiter FL",
+        "country": "United States",
+        "nearestAirport": "PBI",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.34,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "fao",
+        "headlineSpotId": "faro",
+        "name": "Faro",
+        "country": "Portugal",
+        "nearestAirport": "FAO",
+        "siblingNames": [
+          "Ria de Alvor"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.33,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "kua",
+        "headlineSpotId": "cherating",
+        "name": "Cherating",
+        "country": "Malaysia",
+        "nearestAirport": "KUA",
+        "siblingNames": [
+          "Kuatan Pantai Pelindong"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.31,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pmy_1",
+        "headlineSpotId": "puerto-velas",
+        "name": "Puerto Velas",
+        "country": "Argentina",
+        "nearestAirport": "BRC",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.26,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pus",
+        "headlineSpotId": "dadepo-beach",
+        "name": "Dadepo beach",
+        "country": "South Korea",
+        "nearestAirport": "PUS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.25,
+        "meanWindKts": 17
       }
     ],
     "3": [
@@ -503,6 +1080,290 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9.12,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "tle",
+        "headlineSpotId": "anakao",
+        "name": "Anakao",
+        "country": "Madagascar",
+        "nearestAirport": "TLE",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 9.04,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cta",
+        "headlineSpotId": "sicily-portopalo",
+        "name": "Sicily Portopalo",
+        "country": "Italy",
+        "nearestAirport": "CTA",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 9.03,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "rho",
+        "headlineSpotId": "kremasti",
+        "name": "Kremasti",
+        "country": "Greece",
+        "nearestAirport": "RHO",
+        "siblingNames": [
+          "Rhodes"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 9,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "bds",
+        "headlineSpotId": "punta-penne",
+        "name": "Punta Penne",
+        "country": "Italy",
+        "nearestAirport": "BDS",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.99,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "lis",
+        "headlineSpotId": "estoril",
+        "name": "Estoril",
+        "country": "Portugal",
+        "nearestAirport": "LIS",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.95,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hav",
+        "headlineSpotId": "la-havana",
+        "name": "La Havana",
+        "country": "Cuba",
+        "nearestAirport": "HAV",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.92,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "chs",
+        "headlineSpotId": "wrightsville-sullivan-s-island-sc",
+        "name": "Wrightsville Beach",
+        "country": "United States",
+        "nearestAirport": "CHS",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.86,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mco",
+        "headlineSpotId": "cocoa-beach-fl",
+        "name": "Cocoa Beach, FL",
+        "country": "United States",
+        "nearestAirport": "MCO",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.85,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "bey",
+        "headlineSpotId": "batroun",
+        "name": "Batroun",
+        "country": "Lebanon",
+        "nearestAirport": "BEY",
+        "siblingNames": [
+          "Colonel",
+          "Jiyeh"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.84,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "olb",
+        "headlineSpotId": "san-teodoro-la-cinta",
+        "name": "San Teodoro La Cinta",
+        "country": "Italy",
+        "nearestAirport": "OLB",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.81,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hkg",
+        "headlineSpotId": "cheung-sha-beach",
+        "name": "Cheung sha beach",
+        "country": "Hong Kong",
+        "nearestAirport": "HKG",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.76,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "ccc",
+        "headlineSpotId": "cayo-guillermo",
+        "name": "Cayo Guillermo",
+        "country": "Cuba",
+        "nearestAirport": "CCC",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.75,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pop",
+        "headlineSpotId": "cabarete",
+        "name": "Cabarete",
+        "country": "Dominican Republic",
+        "nearestAirport": "POP",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.74,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mvd_0",
+        "headlineSpotId": "colonia-del-sacramento",
+        "name": "Colonia del Sacramento",
+        "country": "Uruguay",
+        "nearestAirport": "MVD",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.71,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "lim",
+        "headlineSpotId": "san-andres-pe",
+        "name": "San Andres",
+        "country": "Peru",
+        "nearestAirport": "LIM",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.71,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hfa",
+        "headlineSpotId": "bat-galim",
+        "name": "Bat-Galim",
+        "country": "Israel",
+        "nearestAirport": "HFA",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.67,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "fln",
+        "headlineSpotId": "campeche-florianopolis",
+        "name": "Campeche",
+        "country": "Brazil",
+        "nearestAirport": "FLN",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.6,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "bqn",
+        "headlineSpotId": "northwest-jobos",
+        "name": "Jobos",
+        "country": "Puerto Rico",
+        "nearestAirport": "BQN",
+        "siblingNames": [
+          "La Parguera"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.58,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cmw",
+        "headlineSpotId": "cayo-santa-lucia",
+        "name": "Cayo Santa Lucia",
+        "country": "Cuba",
+        "nearestAirport": "CMW",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.55,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "goi",
+        "headlineSpotId": "goa",
+        "name": "Goa",
+        "country": "India",
+        "nearestAirport": "GOI",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.52,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pmy_1",
+        "headlineSpotId": "puerto-velas",
+        "name": "Puerto Velas",
+        "country": "Argentina",
+        "nearestAirport": "BRC",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.43,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "anf",
+        "headlineSpotId": "antofagasta-la-riconada",
+        "name": "La Rinconada",
+        "country": "Chile",
+        "nearestAirport": "ANF",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.41,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "fao",
+        "headlineSpotId": "faro",
+        "name": "Faro",
+        "country": "Portugal",
+        "nearestAirport": "FAO",
+        "siblingNames": [
+          "Ria de Alvor"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.39,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "yyz",
+        "headlineSpotId": "sandbanks",
+        "name": "Sandbanks",
+        "country": "Canada",
+        "nearestAirport": "YYZ",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.38,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "lap",
+        "headlineSpotId": "la-ventana",
+        "name": "La Ventana",
+        "country": "Mexico",
+        "nearestAirport": "LAP",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.31,
+        "meanWindKts": 17
       }
     ],
     "4": [
@@ -674,6 +1535,286 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9.06,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "kwi",
+        "headlineSpotId": "mcdonalds-beach",
+        "name": "McDonald's Beach",
+        "country": "Kuwait",
+        "nearestAirport": "KWI",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 9.06,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pbi",
+        "headlineSpotId": "jupiter-fl",
+        "name": "Jupiter FL",
+        "country": "United States",
+        "nearestAirport": "PBI",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 9.05,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "eze",
+        "headlineSpotId": "san-clemente-del-tuyu",
+        "name": "San Clemente del Tuyu",
+        "country": "Chile",
+        "nearestAirport": "EZE",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 9.05,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hkg",
+        "headlineSpotId": "cheung-sha-beach",
+        "name": "Cheung sha beach",
+        "country": "Hong Kong",
+        "nearestAirport": "HKG",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 9.02,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "tab",
+        "headlineSpotId": "pigeon-point-tobaggo",
+        "name": "Pigeon Point",
+        "country": "Trinidad and Tobago",
+        "nearestAirport": "TAB",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 9,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "bds",
+        "headlineSpotId": "punta-penne",
+        "name": "Punta Penne",
+        "country": "Italy",
+        "nearestAirport": "BDS",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.95,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pos",
+        "headlineSpotId": "chaguaramas-trinidad",
+        "name": "Chaguaramas",
+        "country": "Trinidad and Tobago",
+        "nearestAirport": "POS",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.92,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "ccc",
+        "headlineSpotId": "cayo-guillermo",
+        "name": "Cayo Guillermo",
+        "country": "Cuba",
+        "nearestAirport": "CCC",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.91,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "chs",
+        "headlineSpotId": "wrightsville-sullivan-s-island-sc",
+        "name": "Wrightsville Beach",
+        "country": "United States",
+        "nearestAirport": "CHS",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.87,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pdp",
+        "headlineSpotId": "punta-del-este",
+        "name": "Punta del Este",
+        "country": "Uruguay",
+        "nearestAirport": "PDP",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.78,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cmw",
+        "headlineSpotId": "cayo-santa-lucia",
+        "name": "Cayo Santa Lucia",
+        "country": "Cuba",
+        "nearestAirport": "CMW",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.75,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "fln",
+        "headlineSpotId": "campeche-florianopolis",
+        "name": "Campeche",
+        "country": "Brazil",
+        "nearestAirport": "FLN",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.74,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "lim",
+        "headlineSpotId": "san-andres-pe",
+        "name": "San Andres",
+        "country": "Peru",
+        "nearestAirport": "LIM",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.67,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "lis",
+        "headlineSpotId": "estoril",
+        "name": "Estoril",
+        "country": "Portugal",
+        "nearestAirport": "LIS",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.49,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "fao",
+        "headlineSpotId": "faro",
+        "name": "Faro",
+        "country": "Portugal",
+        "nearestAirport": "FAO",
+        "siblingNames": [
+          "Ria de Alvor"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.35,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pus",
+        "headlineSpotId": "dadepo-beach",
+        "name": "Dadepo beach",
+        "country": "South Korea",
+        "nearestAirport": "PUS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.3,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "mvd_0",
+        "headlineSpotId": "colonia-del-sacramento",
+        "name": "Colonia del Sacramento",
+        "country": "Uruguay",
+        "nearestAirport": "MVD",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.29,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "lap",
+        "headlineSpotId": "la-ventana",
+        "name": "La Ventana",
+        "country": "Mexico",
+        "nearestAirport": "LAP",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.28,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "yyz",
+        "headlineSpotId": "sandbanks",
+        "name": "Sandbanks",
+        "country": "Canada",
+        "nearestAirport": "YYZ",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.28,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pop",
+        "headlineSpotId": "cabarete",
+        "name": "Cabarete",
+        "country": "Dominican Republic",
+        "nearestAirport": "POP",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.27,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "usn",
+        "headlineSpotId": "jinha-beach",
+        "name": "Jinha Beach",
+        "country": "South Korea",
+        "nearestAirport": "USN",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.24,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "goi",
+        "headlineSpotId": "goa",
+        "name": "Goa",
+        "country": "India",
+        "nearestAirport": "GOI",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.22,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "etm",
+        "headlineSpotId": "eilat-naval-center",
+        "name": "Eilat Naval Center",
+        "country": "Israel",
+        "nearestAirport": "ETM",
+        "siblingNames": [
+          "Eilat kite beach",
+          "Eilat"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.21,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cpt_0",
+        "headlineSpotId": "cape-town",
+        "name": "Cape Town",
+        "country": "South Africa",
+        "nearestAirport": "CPT",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.15,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hog",
+        "headlineSpotId": "holguin",
+        "name": "Holguin",
+        "country": "Cuba",
+        "nearestAirport": "HOG",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.08,
+        "meanWindKts": 17
       }
     ],
     "5": [
@@ -742,9 +1883,7 @@
         "nearestAirport": "BEY",
         "siblingNames": [
           "Colonel",
-          "Jiyeh",
-          "Araneb Island",
-          "Jbeil"
+          "Jiyeh"
         ],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9.28,
@@ -850,6 +1989,294 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.55,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "chs",
+        "headlineSpotId": "wrightsville-sullivan-s-island-sc",
+        "name": "Wrightsville Beach",
+        "country": "United States",
+        "nearestAirport": "CHS",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.54,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cta",
+        "headlineSpotId": "sicily-portopalo",
+        "name": "Sicily Portopalo",
+        "country": "Italy",
+        "nearestAirport": "CTA",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.53,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "etm",
+        "headlineSpotId": "eilat-naval-center",
+        "name": "Eilat Naval Center",
+        "country": "Israel",
+        "nearestAirport": "ETM",
+        "siblingNames": [
+          "Eilat kite beach",
+          "Eilat"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.51,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "tle",
+        "headlineSpotId": "anakao",
+        "name": "Anakao",
+        "country": "Madagascar",
+        "nearestAirport": "TLE",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.49,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "eze",
+        "headlineSpotId": "san-clemente-del-tuyu",
+        "name": "San Clemente del Tuyu",
+        "country": "Chile",
+        "nearestAirport": "EZE",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.46,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "fln",
+        "headlineSpotId": "campeche-florianopolis",
+        "name": "Campeche",
+        "country": "Brazil",
+        "nearestAirport": "FLN",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.45,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hkg",
+        "headlineSpotId": "cheung-sha-beach",
+        "name": "Cheung sha beach",
+        "country": "Hong Kong",
+        "nearestAirport": "HKG",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.35,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "czm",
+        "headlineSpotId": "cozumel",
+        "name": "Cozumel",
+        "country": "Mexico",
+        "nearestAirport": "CZM",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.33,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "lrh",
+        "headlineSpotId": "la-palmyre",
+        "name": "La Palmyre",
+        "country": "France",
+        "nearestAirport": "LRH",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.32,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "bds",
+        "headlineSpotId": "punta-penne",
+        "name": "Punta Penne",
+        "country": "Italy",
+        "nearestAirport": "BDS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.27,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "mvd_0",
+        "headlineSpotId": "colonia-del-sacramento",
+        "name": "Colonia del Sacramento",
+        "country": "Uruguay",
+        "nearestAirport": "MVD",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.25,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pos",
+        "headlineSpotId": "chaguaramas-trinidad",
+        "name": "Chaguaramas",
+        "country": "Trinidad and Tobago",
+        "nearestAirport": "POS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.18,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "gro",
+        "headlineSpotId": "san-pere-pescador",
+        "name": "San Pere Pescador",
+        "country": "Spain",
+        "nearestAirport": "GRO",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.18,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tlv",
+        "headlineSpotId": "beit-yanay",
+        "name": "Beit Yanay",
+        "country": "Israel",
+        "nearestAirport": "TLV",
+        "siblingNames": [
+          "Beit Yannai",
+          "Cesarea",
+          "Diamond Beach"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.15,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "fao",
+        "headlineSpotId": "ria-de-alvor",
+        "name": "Ria de Alvor",
+        "country": "Portugal",
+        "nearestAirport": "FAO",
+        "siblingNames": [
+          "Faro"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.13,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "mec",
+        "headlineSpotId": "santa-marianita",
+        "name": "Santa Marianita",
+        "country": "Ecuador",
+        "nearestAirport": "MEC",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.12,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tps",
+        "headlineSpotId": "sicily-puzziteddu",
+        "name": "Sicily Puzziteddu",
+        "country": "Italy",
+        "nearestAirport": "TPS",
+        "siblingNames": [
+          "Sicily Marsala"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.1,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pus",
+        "headlineSpotId": "dadepo-beach",
+        "name": "Dadepo beach",
+        "country": "South Korea",
+        "nearestAirport": "PUS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.92,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "mco",
+        "headlineSpotId": "cocoa-beach-fl",
+        "name": "Cocoa Beach, FL",
+        "country": "United States",
+        "nearestAirport": "MCO",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.77,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cmb_0",
+        "headlineSpotId": "arugam-point",
+        "name": "Arugam Point",
+        "country": "Sri Lanka",
+        "nearestAirport": "CMB",
+        "siblingNames": [
+          "Crocodile Rock"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.75,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "lca",
+        "headlineSpotId": "ladies-mile",
+        "name": "Ladies mile",
+        "country": "Cyprus",
+        "nearestAirport": "LCA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.75,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tpa",
+        "headlineSpotId": "sunset-beach-fl",
+        "name": "Sunset Beach, FL",
+        "country": "United States",
+        "nearestAirport": "TPA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.67,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "lap",
+        "headlineSpotId": "la-ventana",
+        "name": "La Ventana",
+        "country": "Mexico",
+        "nearestAirport": "LAP",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.65,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cmb_1",
+        "headlineSpotId": "bentota-beach",
+        "name": "Bentota Beach",
+        "country": "Sri Lanka",
+        "nearestAirport": "CMB",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.65,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "usn",
+        "headlineSpotId": "jinha-beach",
+        "name": "Jinha Beach",
+        "country": "South Korea",
+        "nearestAirport": "USN",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.63,
+        "meanWindKts": 17
       }
     ],
     "6": [
@@ -1022,6 +2449,294 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.65,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "fln",
+        "headlineSpotId": "campeche-florianopolis",
+        "name": "Campeche",
+        "country": "Brazil",
+        "nearestAirport": "FLN",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.61,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mec",
+        "headlineSpotId": "santa-marianita",
+        "name": "Santa Marianita",
+        "country": "Ecuador",
+        "nearestAirport": "MEC",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.61,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mid_1",
+        "headlineSpotId": "progreso",
+        "name": "Progreso",
+        "country": "Mexico",
+        "nearestAirport": "MID",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.48,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "fao",
+        "headlineSpotId": "ria-de-alvor",
+        "name": "Ria de Alvor",
+        "country": "Portugal",
+        "nearestAirport": "FAO",
+        "siblingNames": [
+          "Faro"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.34,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "bey",
+        "headlineSpotId": "batroun",
+        "name": "Batroun",
+        "country": "Lebanon",
+        "nearestAirport": "BEY",
+        "siblingNames": [
+          "Colonel"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.31,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cmb_1",
+        "headlineSpotId": "bentota-beach",
+        "name": "Bentota Beach",
+        "country": "Sri Lanka",
+        "nearestAirport": "CMB",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.28,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cpt_0",
+        "headlineSpotId": "cape-town",
+        "name": "Cape Town",
+        "country": "South Africa",
+        "nearestAirport": "CPT",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.16,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "lap",
+        "headlineSpotId": "la-ventana",
+        "name": "La Ventana",
+        "country": "Mexico",
+        "nearestAirport": "LAP",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.98,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pus",
+        "headlineSpotId": "dadepo-beach",
+        "name": "Dadepo beach",
+        "country": "South Korea",
+        "nearestAirport": "PUS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.98,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "usm",
+        "headlineSpotId": "kho-pha-ngan-thong-sala-beach",
+        "name": "Thong Sala Beach",
+        "country": "Thailand",
+        "nearestAirport": "USM",
+        "siblingNames": [
+          "Lamai Beach",
+          "Samui Orchid"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.82,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "ssa",
+        "headlineSpotId": "stella-maris-salvador-de-bahia",
+        "name": "Stella Maris",
+        "country": "Brazil",
+        "nearestAirport": "SSA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.77,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cmb_0",
+        "headlineSpotId": "arugam-point",
+        "name": "Arugam Point",
+        "country": "Sri Lanka",
+        "nearestAirport": "CMB",
+        "siblingNames": [
+          "Crocodile Rock"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.77,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "dps",
+        "headlineSpotId": "bali-sanur",
+        "name": "Bali (Sanur)",
+        "country": "Indonesia",
+        "nearestAirport": "DPS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.73,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "usn",
+        "headlineSpotId": "jinha-beach",
+        "name": "Jinha Beach",
+        "country": "South Korea",
+        "nearestAirport": "USN",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.73,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hfa",
+        "headlineSpotId": "bat-galim",
+        "name": "Bat-Galim",
+        "country": "Israel",
+        "nearestAirport": "HFA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.7,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tpa",
+        "headlineSpotId": "sunset-beach-fl",
+        "name": "Sunset Beach, FL",
+        "country": "United States",
+        "nearestAirport": "TPA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.63,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "svg",
+        "headlineSpotId": "stavanger",
+        "name": "Stavanger",
+        "country": "Norway",
+        "nearestAirport": "SVG",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.62,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tlv",
+        "headlineSpotId": "beit-yanay",
+        "name": "Beit Yanay",
+        "country": "Israel",
+        "nearestAirport": "TLV",
+        "siblingNames": [
+          "Beit Yannai",
+          "Diamond Beach",
+          "Cesarea"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.6,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "czm",
+        "headlineSpotId": "cozumel",
+        "name": "Cozumel",
+        "country": "Mexico",
+        "nearestAirport": "CZM",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.58,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "chs",
+        "headlineSpotId": "wrightsville-sullivan-s-island-sc",
+        "name": "Wrightsville Beach",
+        "country": "United States",
+        "nearestAirport": "CHS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.58,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "gye",
+        "headlineSpotId": "salinas",
+        "name": "Salinas",
+        "country": "Ecuador",
+        "nearestAirport": "GYE",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.41,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "mct_0",
+        "headlineSpotId": "athaiba",
+        "name": "Athaiba",
+        "country": "Oman",
+        "nearestAirport": "MCT",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.31,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "lca",
+        "headlineSpotId": "ladies-mile",
+        "name": "Ladies mile",
+        "country": "Cyprus",
+        "nearestAirport": "LCA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.26,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "vil",
+        "headlineSpotId": "dakhla-morocco",
+        "name": "Dakhla",
+        "country": "Morocco",
+        "nearestAirport": "CMN",
+        "siblingNames": [],
+        "windValueStars": 4.2,
+        "kiteableHoursPerDay": 7.32,
+        "meanWindKts": 16.2
+      },
+      {
+        "destinationId": "cpt_1",
+        "headlineSpotId": "langebaan",
+        "name": "Langebaan",
+        "country": "South Africa",
+        "nearestAirport": "CPT",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 6.92,
+        "meanWindKts": 16
       }
     ],
     "7": [
@@ -1191,6 +2906,296 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9.11,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "usm",
+        "headlineSpotId": "kho-pha-ngan-thong-sala-beach",
+        "name": "Thong Sala Beach",
+        "country": "Thailand",
+        "nearestAirport": "USM",
+        "siblingNames": [
+          "Lamai Beach",
+          "Samui Orchid",
+          "Chaweng Beach"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.99,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hog",
+        "headlineSpotId": "holguin",
+        "name": "Holguin",
+        "country": "Cuba",
+        "nearestAirport": "HOG",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.92,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "znz",
+        "headlineSpotId": "zanzibar",
+        "name": "Zanzibar",
+        "country": "Tanzania",
+        "nearestAirport": "ZNZ",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.85,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hak_0",
+        "headlineSpotId": "binhai",
+        "name": "Binhai",
+        "country": "China",
+        "nearestAirport": "HAK",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.78,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "tun",
+        "headlineSpotId": "ras-el-jebel",
+        "name": "Ras el Jebel",
+        "country": "Tunisia",
+        "nearestAirport": "TUN",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.77,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hkg",
+        "headlineSpotId": "cheung-sha-beach",
+        "name": "Cheung sha beach",
+        "country": "Hong Kong",
+        "nearestAirport": "HKG",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.66,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cmb_1",
+        "headlineSpotId": "bentota-beach",
+        "name": "Bentota Beach",
+        "country": "Sri Lanka",
+        "nearestAirport": "CMB",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.61,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mdq",
+        "headlineSpotId": "carilo",
+        "name": "Carilo",
+        "country": "Argentina",
+        "nearestAirport": "MDQ",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.59,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "ccc",
+        "headlineSpotId": "cayo-guillermo",
+        "name": "Cayo Guillermo",
+        "country": "Cuba",
+        "nearestAirport": "CCC",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.56,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "tle",
+        "headlineSpotId": "anakao",
+        "name": "Anakao",
+        "country": "Madagascar",
+        "nearestAirport": "TLE",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.51,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hfa",
+        "headlineSpotId": "bat-galim",
+        "name": "Bat-Galim",
+        "country": "Israel",
+        "nearestAirport": "HFA",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.48,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mbj",
+        "headlineSpotId": "falmounth",
+        "name": "Falmounth",
+        "country": "Jamaica",
+        "nearestAirport": "MBJ",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.47,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "eze",
+        "headlineSpotId": "san-clemente-del-tuyu",
+        "name": "San Clemente del Tuyu",
+        "country": "Chile",
+        "nearestAirport": "EZE",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.47,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "tab",
+        "headlineSpotId": "pigeon-point-tobaggo",
+        "name": "Pigeon Point",
+        "country": "Trinidad and Tobago",
+        "nearestAirport": "TAB",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.43,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "rho",
+        "headlineSpotId": "kremasti",
+        "name": "Kremasti",
+        "country": "Greece",
+        "nearestAirport": "RHO",
+        "siblingNames": [
+          "Rhodes"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.38,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mvd_0",
+        "headlineSpotId": "colonia-del-sacramento",
+        "name": "Colonia del Sacramento",
+        "country": "Uruguay",
+        "nearestAirport": "MVD",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.33,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "mid_1",
+        "headlineSpotId": "progreso",
+        "name": "Progreso",
+        "country": "Mexico",
+        "nearestAirport": "MID",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.32,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tlv",
+        "headlineSpotId": "beit-yanay",
+        "name": "Beit Yanay",
+        "country": "Israel",
+        "nearestAirport": "TLV",
+        "siblingNames": [
+          "Beit Yannai",
+          "Diamond Beach",
+          "Cesarea"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.22,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "vil",
+        "headlineSpotId": "dakhla-morocco",
+        "name": "Dakhla",
+        "country": "Morocco",
+        "nearestAirport": "CMN",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.21,
+        "meanWindKts": 17.1
+      },
+      {
+        "destinationId": "pus",
+        "headlineSpotId": "dadepo-beach",
+        "name": "Dadepo beach",
+        "country": "South Korea",
+        "nearestAirport": "PUS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.14,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "ssa",
+        "headlineSpotId": "stella-maris-salvador-de-bahia",
+        "name": "Stella Maris",
+        "country": "Brazil",
+        "nearestAirport": "SSA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.08,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "etm",
+        "headlineSpotId": "eilat-naval-center",
+        "name": "Eilat Naval Center",
+        "country": "Israel",
+        "nearestAirport": "ETM",
+        "siblingNames": [
+          "Eilat kite beach",
+          "Eilat"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.07,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cck",
+        "headlineSpotId": "cocos-keeling",
+        "name": "Cocos Islands",
+        "country": "Cocos (Keeling) Islands",
+        "nearestAirport": "CCK",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.03,
+        "meanWindKts": 17.3
+      },
+      {
+        "destinationId": "cpt_0",
+        "headlineSpotId": "cape-town",
+        "name": "Cape Town",
+        "country": "South Africa",
+        "nearestAirport": "CPT",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.91,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "fao",
+        "headlineSpotId": "ria-de-alvor",
+        "name": "Ria de Alvor",
+        "country": "Portugal",
+        "nearestAirport": "FAO",
+        "siblingNames": [
+          "Faro"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.71,
+        "meanWindKts": 17
       }
     ],
     "8": [
@@ -1202,8 +3207,7 @@
         "nearestAirport": "BEY",
         "siblingNames": [
           "Colonel",
-          "Jiyeh",
-          "Araneb Island"
+          "Jiyeh"
         ],
         "windValueStars": 4.6,
         "kiteableHoursPerDay": 9.46,
@@ -1365,6 +3369,295 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.58,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "cmb_1",
+        "headlineSpotId": "bentota-beach",
+        "name": "Bentota Beach",
+        "country": "Sri Lanka",
+        "nearestAirport": "CMB",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.56,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cck",
+        "headlineSpotId": "cocos-keeling",
+        "name": "Cocos Islands",
+        "country": "Cocos (Keeling) Islands",
+        "nearestAirport": "CCK",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.44,
+        "meanWindKts": 17.8
+      },
+      {
+        "destinationId": "pmy_1",
+        "headlineSpotId": "puerto-velas",
+        "name": "Puerto Velas",
+        "country": "Argentina",
+        "nearestAirport": "BRC",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.44,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "dur",
+        "headlineSpotId": "umdloti-beach",
+        "name": "Umdloti Beach",
+        "country": "South Africa",
+        "nearestAirport": "DUR",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.41,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "ssa",
+        "headlineSpotId": "stella-maris-salvador-de-bahia",
+        "name": "Stella Maris",
+        "country": "Brazil",
+        "nearestAirport": "SSA",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.39,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cpt_0",
+        "headlineSpotId": "cape-town",
+        "name": "Cape Town",
+        "country": "South Africa",
+        "nearestAirport": "CPT",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.38,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pus",
+        "headlineSpotId": "dadepo-beach",
+        "name": "Dadepo beach",
+        "country": "South Korea",
+        "nearestAirport": "PUS",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.36,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "rho",
+        "headlineSpotId": "kremasti",
+        "name": "Kremasti",
+        "country": "Greece",
+        "nearestAirport": "RHO",
+        "siblingNames": [
+          "Rhodes"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.16,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "usm",
+        "headlineSpotId": "kho-pha-ngan-thong-sala-beach",
+        "name": "Thong Sala Beach",
+        "country": "Thailand",
+        "nearestAirport": "USM",
+        "siblingNames": [
+          "Lamai Beach",
+          "Samui Orchid",
+          "Chaweng Beach"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.09,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "bqn",
+        "headlineSpotId": "northwest-jobos",
+        "name": "Jobos",
+        "country": "Puerto Rico",
+        "nearestAirport": "BQN",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.05,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hfa",
+        "headlineSpotId": "bat-galim",
+        "name": "Bat-Galim",
+        "country": "Israel",
+        "nearestAirport": "HFA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.03,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "gye",
+        "headlineSpotId": "salinas",
+        "name": "Salinas",
+        "country": "Ecuador",
+        "nearestAirport": "GYE",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.92,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tlv",
+        "headlineSpotId": "beit-yanay",
+        "name": "Beit Yanay",
+        "country": "Israel",
+        "nearestAirport": "TLV",
+        "siblingNames": [
+          "Beit Yannai",
+          "Diamond Beach",
+          "Cesarea"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.89,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cmb_0",
+        "headlineSpotId": "arugam-point",
+        "name": "Arugam Point",
+        "country": "Sri Lanka",
+        "nearestAirport": "CMB",
+        "siblingNames": [
+          "Crocodile Rock"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.77,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "usn",
+        "headlineSpotId": "jinha-beach",
+        "name": "Jinha Beach",
+        "country": "South Korea",
+        "nearestAirport": "USN",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.73,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hog",
+        "headlineSpotId": "holguin",
+        "name": "Holguin",
+        "country": "Cuba",
+        "nearestAirport": "HOG",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.71,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "lca",
+        "headlineSpotId": "ladies-mile",
+        "name": "Ladies mile",
+        "country": "Cyprus",
+        "nearestAirport": "LCA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.7,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "ccc",
+        "headlineSpotId": "cayo-guillermo",
+        "name": "Cayo Guillermo",
+        "country": "Cuba",
+        "nearestAirport": "CCC",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.69,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "svg",
+        "headlineSpotId": "stavanger",
+        "name": "Stavanger",
+        "country": "Norway",
+        "nearestAirport": "SVG",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.67,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "gro",
+        "headlineSpotId": "san-pere-pescador",
+        "name": "San Pere Pescador",
+        "country": "Spain",
+        "nearestAirport": "GRO",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.42,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "fao",
+        "headlineSpotId": "ria-de-alvor",
+        "name": "Ria de Alvor",
+        "country": "Portugal",
+        "nearestAirport": "FAO",
+        "siblingNames": [
+          "Faro"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.36,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tpa",
+        "headlineSpotId": "sunset-beach-fl",
+        "name": "Sunset Beach, FL",
+        "country": "United States",
+        "nearestAirport": "TPA",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 7.19,
+        "meanWindKts": 16
+      },
+      {
+        "destinationId": "tyl",
+        "headlineSpotId": "mancora",
+        "name": "Mancora",
+        "country": "Peru",
+        "nearestAirport": "TYL",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 7.06,
+        "meanWindKts": 16
+      },
+      {
+        "destinationId": "cpt_1",
+        "headlineSpotId": "langebaan",
+        "name": "Langebaan",
+        "country": "South Africa",
+        "nearestAirport": "CPT",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 6.99,
+        "meanWindKts": 16
+      },
+      {
+        "destinationId": "mct_0",
+        "headlineSpotId": "athaiba",
+        "name": "Athaiba",
+        "country": "Oman",
+        "nearestAirport": "MCT",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 6.99,
+        "meanWindKts": 16
       }
     ],
     "9": [
@@ -1537,6 +3830,295 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.35,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "cck",
+        "headlineSpotId": "cocos-keeling",
+        "name": "Cocos Islands",
+        "country": "Cocos (Keeling) Islands",
+        "nearestAirport": "CCK",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.34,
+        "meanWindKts": 17.3
+      },
+      {
+        "destinationId": "znz",
+        "headlineSpotId": "zanzibar",
+        "name": "Zanzibar",
+        "country": "Tanzania",
+        "nearestAirport": "ZNZ",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.31,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cmb_0",
+        "headlineSpotId": "arugam-point",
+        "name": "Arugam Point",
+        "country": "Sri Lanka",
+        "nearestAirport": "CMB",
+        "siblingNames": [
+          "Crocodile Rock"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.3,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tps",
+        "headlineSpotId": "sicily-marsala",
+        "name": "Sicily Marsala",
+        "country": "Italy",
+        "nearestAirport": "TPS",
+        "siblingNames": [
+          "Sicily Puzziteddu"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.28,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "lis",
+        "headlineSpotId": "estoril",
+        "name": "Estoril",
+        "country": "Portugal",
+        "nearestAirport": "LIS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.15,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pmy_1",
+        "headlineSpotId": "puerto-velas",
+        "name": "Puerto Velas",
+        "country": "Argentina",
+        "nearestAirport": "BRC",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.11,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "olb",
+        "headlineSpotId": "san-teodoro-la-cinta",
+        "name": "San Teodoro La Cinta",
+        "country": "Italy",
+        "nearestAirport": "OLB",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.08,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cmb_1",
+        "headlineSpotId": "bentota-beach",
+        "name": "Bentota Beach",
+        "country": "Sri Lanka",
+        "nearestAirport": "CMB",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.05,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "bey",
+        "headlineSpotId": "batroun",
+        "name": "Batroun",
+        "country": "Lebanon",
+        "nearestAirport": "BEY",
+        "siblingNames": [
+          "Colonel"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.02,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pus",
+        "headlineSpotId": "dadepo-beach",
+        "name": "Dadepo beach",
+        "country": "South Korea",
+        "nearestAirport": "PUS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.01,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "usm",
+        "headlineSpotId": "koh-samui-lamai-beach",
+        "name": "Lamai Beach",
+        "country": "Thailand",
+        "nearestAirport": "USM",
+        "siblingNames": [
+          "Samui Orchid",
+          "Chaweng Beach"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.94,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cpt_1",
+        "headlineSpotId": "langebaan",
+        "name": "Langebaan",
+        "country": "South Africa",
+        "nearestAirport": "CPT",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.92,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "gye",
+        "headlineSpotId": "salinas",
+        "name": "Salinas",
+        "country": "Ecuador",
+        "nearestAirport": "GYE",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.88,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "lim",
+        "headlineSpotId": "san-andres-pe",
+        "name": "San Andres",
+        "country": "Peru",
+        "nearestAirport": "LIM",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.87,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "dps",
+        "headlineSpotId": "bali-sanur",
+        "name": "Bali (Sanur)",
+        "country": "Indonesia",
+        "nearestAirport": "DPS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.81,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tlv",
+        "headlineSpotId": "beit-yanay",
+        "name": "Beit Yanay",
+        "country": "Israel",
+        "nearestAirport": "TLV",
+        "siblingNames": [
+          "Beit Yannai",
+          "Cesarea"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.71,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hfa",
+        "headlineSpotId": "bat-galim",
+        "name": "Bat-Galim",
+        "country": "Israel",
+        "nearestAirport": "HFA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.69,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "usn",
+        "headlineSpotId": "jinha-beach",
+        "name": "Jinha Beach",
+        "country": "South Korea",
+        "nearestAirport": "USN",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.65,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "chs",
+        "headlineSpotId": "wrightsville-sullivan-s-island-sc",
+        "name": "Wrightsville Beach",
+        "country": "United States",
+        "nearestAirport": "CHS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.43,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hkg",
+        "headlineSpotId": "cheung-sha-beach",
+        "name": "Cheung sha beach",
+        "country": "Hong Kong",
+        "nearestAirport": "HKG",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.39,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "fao",
+        "headlineSpotId": "faro",
+        "name": "Faro",
+        "country": "Portugal",
+        "nearestAirport": "FAO",
+        "siblingNames": [
+          "Ria de Alvor"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.25,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tyl",
+        "headlineSpotId": "mancora",
+        "name": "Mancora",
+        "country": "Peru",
+        "nearestAirport": "TYL",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.23,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "lca",
+        "headlineSpotId": "ladies-mile",
+        "name": "Ladies mile",
+        "country": "Cyprus",
+        "nearestAirport": "LCA",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 7.12,
+        "meanWindKts": 16
+      },
+      {
+        "destinationId": "lap",
+        "headlineSpotId": "la-ventana",
+        "name": "La Ventana",
+        "country": "Mexico",
+        "nearestAirport": "LAP",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 6.99,
+        "meanWindKts": 16
+      },
+      {
+        "destinationId": "mct_0",
+        "headlineSpotId": "athaiba",
+        "name": "Athaiba",
+        "country": "Oman",
+        "nearestAirport": "MCT",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 6.93,
+        "meanWindKts": 16
       }
     ],
     "10": [
@@ -1707,6 +4289,286 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.67,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "lim",
+        "headlineSpotId": "san-andres-pe",
+        "name": "San Andres",
+        "country": "Peru",
+        "nearestAirport": "LIM",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.66,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hav",
+        "headlineSpotId": "la-havana",
+        "name": "La Havana",
+        "country": "Cuba",
+        "nearestAirport": "HAV",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.65,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hak_0",
+        "headlineSpotId": "binhai",
+        "name": "Binhai",
+        "country": "China",
+        "nearestAirport": "HAK",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.6,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mco",
+        "headlineSpotId": "cocoa-beach-fl",
+        "name": "Cocoa Beach, FL",
+        "country": "United States",
+        "nearestAirport": "MCO",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.49,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "cpt_1",
+        "headlineSpotId": "langebaan",
+        "name": "Langebaan",
+        "country": "South Africa",
+        "nearestAirport": "CPT",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.45,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mia",
+        "headlineSpotId": "miami",
+        "name": "Miami",
+        "country": "United States",
+        "nearestAirport": "MIA",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.44,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "svg",
+        "headlineSpotId": "stavanger",
+        "name": "Stavanger",
+        "country": "Norway",
+        "nearestAirport": "SVG",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.43,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "bds",
+        "headlineSpotId": "punta-penne",
+        "name": "Punta Penne",
+        "country": "Italy",
+        "nearestAirport": "BDS",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.36,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pbi",
+        "headlineSpotId": "jupiter-fl",
+        "name": "Jupiter FL",
+        "country": "United States",
+        "nearestAirport": "PBI",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.35,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mid_1",
+        "headlineSpotId": "progreso",
+        "name": "Progreso",
+        "country": "Mexico",
+        "nearestAirport": "MID",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.32,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "lis",
+        "headlineSpotId": "estoril",
+        "name": "Estoril",
+        "country": "Portugal",
+        "nearestAirport": "LIS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.11,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "znz",
+        "headlineSpotId": "zanzibar",
+        "name": "Zanzibar",
+        "country": "Tanzania",
+        "nearestAirport": "ZNZ",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.11,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "fll",
+        "headlineSpotId": "fort-lauderdale-fl",
+        "name": "Fort Lauderdale FL",
+        "country": "United States",
+        "nearestAirport": "FLL",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.05,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "czm",
+        "headlineSpotId": "cozumel",
+        "name": "Cozumel",
+        "country": "Mexico",
+        "nearestAirport": "CZM",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.98,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "ccc",
+        "headlineSpotId": "cayo-guillermo",
+        "name": "Cayo Guillermo",
+        "country": "Cuba",
+        "nearestAirport": "CCC",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.91,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pus",
+        "headlineSpotId": "dadepo-beach",
+        "name": "Dadepo beach",
+        "country": "South Korea",
+        "nearestAirport": "PUS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.77,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "fao",
+        "headlineSpotId": "faro",
+        "name": "Faro",
+        "country": "Portugal",
+        "nearestAirport": "FAO",
+        "siblingNames": [
+          "Ria de Alvor"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.75,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "gye",
+        "headlineSpotId": "salinas",
+        "name": "Salinas",
+        "country": "Ecuador",
+        "nearestAirport": "GYE",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.67,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "yyz",
+        "headlineSpotId": "sandbanks",
+        "name": "Sandbanks",
+        "country": "Canada",
+        "nearestAirport": "YYZ",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.55,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hfa",
+        "headlineSpotId": "bat-galim",
+        "name": "Bat-Galim",
+        "country": "Israel",
+        "nearestAirport": "HFA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.52,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tlv",
+        "headlineSpotId": "beit-yanay",
+        "name": "Beit Yanay",
+        "country": "Israel",
+        "nearestAirport": "TLV",
+        "siblingNames": [
+          "Beit Yannai",
+          "Cesarea"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.47,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "bod",
+        "headlineSpotId": "bassin-d-arcachon",
+        "name": "Bassin d'Arcachon",
+        "country": "France",
+        "nearestAirport": "BOD",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.45,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tyl",
+        "headlineSpotId": "mancora",
+        "name": "Mancora",
+        "country": "Peru",
+        "nearestAirport": "TYL",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 7.13,
+        "meanWindKts": 16
+      },
+      {
+        "destinationId": "cck",
+        "headlineSpotId": "cocos-keeling",
+        "name": "Cocos Islands",
+        "country": "Cocos (Keeling) Islands",
+        "nearestAirport": "CCK",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 7.11,
+        "meanWindKts": 15.9
+      },
+      {
+        "destinationId": "usn",
+        "headlineSpotId": "jinha-beach",
+        "name": "Jinha Beach",
+        "country": "South Korea",
+        "nearestAirport": "USN",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 7.1,
+        "meanWindKts": 16
       }
     ],
     "11": [
@@ -1874,6 +4736,288 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.74,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "yyz",
+        "headlineSpotId": "sandbanks",
+        "name": "Sandbanks",
+        "country": "Canada",
+        "nearestAirport": "YYZ",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.49,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "bds",
+        "headlineSpotId": "punta-penne",
+        "name": "Punta Penne",
+        "country": "Italy",
+        "nearestAirport": "BDS",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.47,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "sgn_0",
+        "headlineSpotId": "phu-quy-island-lagoon",
+        "name": "Phu Quy Lagoon",
+        "country": "Vietnam",
+        "nearestAirport": "SGN",
+        "siblingNames": [
+          "Phu Quy Skate Park"
+        ],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.45,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "svd",
+        "headlineSpotId": "st-vincent",
+        "name": "St. Vincent",
+        "country": "Saint Vincent and the Grenadines",
+        "nearestAirport": "SVD",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.41,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "fll",
+        "headlineSpotId": "fort-lauderdale-fl",
+        "name": "Fort Lauderdale FL",
+        "country": "United States",
+        "nearestAirport": "FLL",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.15,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tab",
+        "headlineSpotId": "pigeon-point-tobaggo",
+        "name": "Pigeon Point",
+        "country": "Trinidad and Tobago",
+        "nearestAirport": "TAB",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.15,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hkg",
+        "headlineSpotId": "cheung-sha-beach",
+        "name": "Cheung sha beach",
+        "country": "Hong Kong",
+        "nearestAirport": "HKG",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.13,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tsa",
+        "headlineSpotId": "jinsan",
+        "name": "Jinsan",
+        "country": "Taiwan",
+        "nearestAirport": "TSA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.13,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cta",
+        "headlineSpotId": "sicily-portopalo",
+        "name": "Sicily Portopalo",
+        "country": "Italy",
+        "nearestAirport": "CTA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.1,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "olb",
+        "headlineSpotId": "san-teodoro-la-cinta",
+        "name": "San Teodoro La Cinta",
+        "country": "Italy",
+        "nearestAirport": "OLB",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.07,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tps",
+        "headlineSpotId": "sicily-puzziteddu",
+        "name": "Sicily Puzziteddu",
+        "country": "Italy",
+        "nearestAirport": "TPS",
+        "siblingNames": [
+          "Sicily Marsala"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.03,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cpt_1",
+        "headlineSpotId": "langebaan",
+        "name": "Langebaan",
+        "country": "South Africa",
+        "nearestAirport": "CPT",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.99,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "mid_1",
+        "headlineSpotId": "progreso",
+        "name": "Progreso",
+        "country": "Mexico",
+        "nearestAirport": "MID",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.97,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tyl",
+        "headlineSpotId": "mancora",
+        "name": "Mancora",
+        "country": "Peru",
+        "nearestAirport": "TYL",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.95,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "gye",
+        "headlineSpotId": "salinas",
+        "name": "Salinas",
+        "country": "Ecuador",
+        "nearestAirport": "GYE",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.78,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "czm",
+        "headlineSpotId": "cozumel",
+        "name": "Cozumel",
+        "country": "Mexico",
+        "nearestAirport": "CZM",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.68,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hog",
+        "headlineSpotId": "holguin",
+        "name": "Holguin",
+        "country": "Cuba",
+        "nearestAirport": "HOG",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.63,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "chs",
+        "headlineSpotId": "wrightsville-sullivan-s-island-sc",
+        "name": "Wrightsville Beach",
+        "country": "United States",
+        "nearestAirport": "CHS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.6,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "wnp",
+        "headlineSpotId": "bagasbas-beach",
+        "name": "Bagasbas Beach",
+        "country": "Philippines",
+        "nearestAirport": "WNP",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.46,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hfa",
+        "headlineSpotId": "bat-galim",
+        "name": "Bat-Galim",
+        "country": "Israel",
+        "nearestAirport": "HFA",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.46,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pus",
+        "headlineSpotId": "dadepo-beach",
+        "name": "Dadepo beach",
+        "country": "South Korea",
+        "nearestAirport": "PUS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.41,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "biq",
+        "headlineSpotId": "biarritz",
+        "name": "Biarritz",
+        "country": "France",
+        "nearestAirport": "BIQ",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.38,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tlv",
+        "headlineSpotId": "beit-yanay",
+        "name": "Beit Yanay",
+        "country": "Israel",
+        "nearestAirport": "TLV",
+        "siblingNames": [
+          "Beit Yannai",
+          "Cesarea"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.34,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "hak_0",
+        "headlineSpotId": "binhai",
+        "name": "Binhai",
+        "country": "China",
+        "nearestAirport": "HAK",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.27,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "goa",
+        "headlineSpotId": "genova",
+        "name": "Genova",
+        "country": "Italy",
+        "nearestAirport": "GOA",
+        "siblingNames": [],
+        "windValueStars": 4.1,
+        "kiteableHoursPerDay": 7.19,
+        "meanWindKts": 16
       }
     ],
     "12": [
@@ -2045,6 +5189,283 @@
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.72,
         "meanWindKts": 18
+      },
+      {
+        "destinationId": "cun",
+        "headlineSpotId": "cancun",
+        "name": "Cancun",
+        "country": "Mexico",
+        "nearestAirport": "CUN",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.7,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hhq",
+        "headlineSpotId": "hua-hin",
+        "name": "Hua Hin",
+        "country": "Thailand",
+        "nearestAirport": "BKK",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.7,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pbi",
+        "headlineSpotId": "jupiter-fl",
+        "name": "Jupiter FL",
+        "country": "United States",
+        "nearestAirport": "PBI",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.63,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "mid_1",
+        "headlineSpotId": "progreso",
+        "name": "Progreso",
+        "country": "Mexico",
+        "nearestAirport": "MID",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.63,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "pty_0",
+        "headlineSpotId": "pedasi-playa-aerenal",
+        "name": "Pedasi, Playa Aerenal",
+        "country": "Panama",
+        "nearestAirport": "PTY",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.59,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "tsa",
+        "headlineSpotId": "jinsan",
+        "name": "Jinsan",
+        "country": "Taiwan",
+        "nearestAirport": "TSA",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.58,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hkg",
+        "headlineSpotId": "cheung-sha-beach",
+        "name": "Cheung sha beach",
+        "country": "Hong Kong",
+        "nearestAirport": "HKG",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.48,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "hog",
+        "headlineSpotId": "holguin",
+        "name": "Holguin",
+        "country": "Cuba",
+        "nearestAirport": "HOG",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.4,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "wnp",
+        "headlineSpotId": "bagasbas-beach",
+        "name": "Bagasbas Beach",
+        "country": "Philippines",
+        "nearestAirport": "WNP",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.38,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "fll",
+        "headlineSpotId": "fort-lauderdale-fl",
+        "name": "Fort Lauderdale FL",
+        "country": "United States",
+        "nearestAirport": "FLL",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 8.36,
+        "meanWindKts": 18
+      },
+      {
+        "destinationId": "lud",
+        "headlineSpotId": "luderitz-namibia",
+        "name": "Lüderitz",
+        "country": "Namibia",
+        "nearestAirport": "LUD",
+        "siblingNames": [],
+        "windValueStars": 4.4,
+        "kiteableHoursPerDay": 7.32,
+        "meanWindKts": 17.9
+      },
+      {
+        "destinationId": "pmy_1",
+        "headlineSpotId": "puerto-velas",
+        "name": "Puerto Velas",
+        "country": "Argentina",
+        "nearestAirport": "BRC",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.29,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "mbj",
+        "headlineSpotId": "falmounth",
+        "name": "Falmounth",
+        "country": "Jamaica",
+        "nearestAirport": "MBJ",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.2,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tyl",
+        "headlineSpotId": "mancora",
+        "name": "Mancora",
+        "country": "Peru",
+        "nearestAirport": "TYL",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.18,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "bqn",
+        "headlineSpotId": "northwest-jobos",
+        "name": "Jobos",
+        "country": "Puerto Rico",
+        "nearestAirport": "BQN",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.15,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tps",
+        "headlineSpotId": "sicily-puzziteddu",
+        "name": "Sicily Puzziteddu",
+        "country": "Italy",
+        "nearestAirport": "TPS",
+        "siblingNames": [
+          "Sicily Marsala"
+        ],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.13,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "svd",
+        "headlineSpotId": "st-vincent",
+        "name": "St. Vincent",
+        "country": "Saint Vincent and the Grenadines",
+        "nearestAirport": "SVD",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.12,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "mco",
+        "headlineSpotId": "cocoa-beach-fl",
+        "name": "Cocoa Beach, FL",
+        "country": "United States",
+        "nearestAirport": "MCO",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 8.05,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "bds",
+        "headlineSpotId": "punta-penne",
+        "name": "Punta Penne",
+        "country": "Italy",
+        "nearestAirport": "BDS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.98,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pnh",
+        "headlineSpotId": "kampot",
+        "name": "Kampot",
+        "country": "Cambodia",
+        "nearestAirport": "PNH",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.96,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "bod",
+        "headlineSpotId": "bassin-d-arcachon",
+        "name": "Bassin d'Arcachon",
+        "country": "France",
+        "nearestAirport": "BOD",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.92,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "cpt_1",
+        "headlineSpotId": "langebaan",
+        "name": "Langebaan",
+        "country": "South Africa",
+        "nearestAirport": "CPT",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.82,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "pus",
+        "headlineSpotId": "dadepo-beach",
+        "name": "Dadepo beach",
+        "country": "South Korea",
+        "nearestAirport": "PUS",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.77,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "tab",
+        "headlineSpotId": "pigeon-point-tobaggo",
+        "name": "Pigeon Point",
+        "country": "Trinidad and Tobago",
+        "nearestAirport": "TAB",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.72,
+        "meanWindKts": 17
+      },
+      {
+        "destinationId": "mph_0",
+        "headlineSpotId": "seco-island",
+        "name": "Seco Island",
+        "country": "Philippines",
+        "nearestAirport": "MNL",
+        "siblingNames": [],
+        "windValueStars": 4.3,
+        "kiteableHoursPerDay": 7.68,
+        "meanWindKts": 17
       }
     ]
   }
