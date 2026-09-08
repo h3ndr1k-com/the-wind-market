@@ -90,7 +90,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   const rateCheck = checkRateLimit(ip);
   if (!rateCheck.allowed) {
     return NextResponse.json(
-      { error: "rate_limited", retryAfter: rateCheck.retryAfter },
+      { error: "rate_limited", reason: "rate_limited", retryAfter: rateCheck.retryAfter },
       {
         status: 429,
         headers: { "Retry-After": String(rateCheck.retryAfter ?? 60) },
@@ -344,7 +344,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       );
     }
     return NextResponse.json(
-      { error: "flight_api_unavailable" },
+      { error: "flight_api_unavailable", reason: "api_error" },
       { status: 503 }
     );
   }

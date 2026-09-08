@@ -220,13 +220,20 @@ export function useFlightPricesRefresh(
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    updatesRef.current = new Map();
-    setUpdates(new Map());
 
+    // Transient empty selection (fixedSelectionReady gaps) must NOT wipe
+    // partial live updates — that cleared chips 2–3 deep and restarted the
+    // abort storm. Only clear when starting a real non-empty refresh pass.
     if (routes.length === 0) {
       setSettledSig(sig);
-      return () => controller.abort();
+      return () => {
+        active = false;
+        controller.abort();
+      };
     }
+
+    updatesRef.current = new Map();
+    setUpdates(new Map());
 
     // Same search already completed this SPA session — do not re-block the
     // page, and do not re-burn provider quota. Settlement is immediate.
@@ -257,6 +264,10 @@ export function useFlightPricesRefresh(
             signal: controller.signal,
           });
           const json = await response.json();
+          const liveResult =
+            response.ok && json.amount != null
+              ? "price"
+              : (json.reason ?? `http_${response.status}`);
           console.log(JSON.stringify({
             event: "deal_candidate_refresh",
             searchId,
@@ -269,10 +280,7 @@ export function useFlightPricesRefresh(
             cacheAgeMinutes: null,
             liveRequestStarted: true,
             liveRequestMs: Math.round(performance.now() - startedAt),
-            liveResult:
-              response.ok && json.amount != null
-                ? "price"
-                : (json.reason ?? `http_${response.status}`),
+            liveResult,
             dropReason: null,
           }));
           if (!active || !response.ok || json.amount == null) continue;
