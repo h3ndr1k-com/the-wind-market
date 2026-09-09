@@ -55,6 +55,11 @@ interface SearchWindowProps {
 
 const FILTERS_STORAGE_KEY = "kite_search_filters";
 
+const DEST_SELECT_BASE =
+  "bg-transparent border border-primary/30 rounded-md px-2 py-1 outline-none focus-visible:outline-none cursor-pointer";
+const DEST_TYPE_SELECT = `${DEST_SELECT_BASE} text-xs font-bold text-primary uppercase shrink-0`;
+const DEST_VALUE_SELECT = `${DEST_SELECT_BASE} flex-1 min-w-0 text-sm font-medium text-on-surface`;
+
 export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProps) {
   const router = useRouter();
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
@@ -217,6 +222,15 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
     return filters.destinationValue;
   }, [filters.destinationType, filters.destinationValue, spotNames]);
 
+  // Always-enabled CTA: handleSearch coerces incomplete fixed dates to flex
+  // (P0 audit). Do not reintroduce a disabled state here.
+  const findDealsButton = (className: string) => (
+    <button type="button" onClick={handleSearch} className={className}>
+      <span className="material-symbols-outlined">search</span>
+      <span>Find Deals</span>
+    </button>
+  );
+
   return (
     <div className="w-full">
       {/* Solid dark blue, NOT a glass card — unified single surface so the
@@ -248,29 +262,109 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             </div>
           </div>
 
-          {/* Destination — opens the destination panel below the bar. */}
-          <button
-            type="button"
-            onClick={() => setShowDest((v) => !v)}
-            className="flex items-center gap-3 px-4 py-3 lg:py-4 flex-1 min-w-0 text-left border-b-2 lg:border-b-0 lg:border-r-2 border-white/40 hover:bg-white/5 transition-colors"
-          >
-            <span className="material-symbols-outlined text-tertiary text-xl">pin_drop</span>
-            <div className="flex-1 min-w-0">
-              <span className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
-                Destination
+          {/* Destination — panel opens in this column (inline on mobile/tablet,
+              absolute dropdown under the field on desktop). */}
+          <div className="relative flex flex-col flex-1 min-w-0 border-b-2 lg:border-b-0 lg:border-r-2 border-white/40">
+            <button
+              type="button"
+              onClick={() => setShowDest((v) => !v)}
+              className="flex items-center gap-3 px-4 py-3 lg:py-4 w-full min-w-0 text-left hover:bg-white/5 transition-colors"
+            >
+              <span className="material-symbols-outlined text-tertiary text-xl">pin_drop</span>
+              <div className="flex-1 min-w-0">
+                <span className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
+                  Destination
+                </span>
+                <span className="text-sm font-medium text-on-surface truncate block">
+                  {destSummary}
+                </span>
+              </div>
+              <span
+                className={`material-symbols-outlined text-on-surface-variant text-lg transition-transform ${
+                  showDest ? "rotate-180" : ""
+                }`}
+              >
+                expand_more
               </span>
-              <span className="text-sm font-medium text-on-surface truncate block">
-                {destSummary}
-              </span>
-            </div>
-            <span
-              className={`material-symbols-outlined text-on-surface-variant text-lg transition-transform ${
-                showDest ? "rotate-180" : ""
+            </button>
+
+            <div
+              className={`transition-all duration-300 max-lg:overflow-hidden ${
+                showDest
+                  ? "max-lg:max-h-[200px] opacity-100 visible"
+                  : "max-lg:max-h-0 opacity-0 invisible max-lg:pointer-events-none"
+              } lg:absolute lg:top-full lg:left-0 lg:right-0 lg:z-30 lg:max-h-none lg:overflow-visible ${
+                showDest ? "lg:opacity-100 lg:visible" : "lg:opacity-0 lg:invisible lg:pointer-events-none"
               }`}
             >
-              expand_more
-            </span>
-          </button>
+              <div className="px-4 lg:px-4 py-4 border-t-2 lg:border-2 border-white/40 lg:rounded-b-xl lg:bg-[#0c162a] lg:shadow-2xl lg:shadow-black/30">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-2">
+                    Destination
+                  </span>
+                  <div className="flex gap-2 items-center px-4 py-3 rounded-xl border-2 border-white/40 w-full">
+                    <span className="material-symbols-outlined text-tertiary text-xl shrink-0">pin_drop</span>
+                    <select
+                      value={filters.destinationType}
+                      onChange={(e) =>
+                        update({
+                          destinationType: e.target.value as DestinationType,
+                          destinationValue: "",
+                        })
+                      }
+                      className={DEST_TYPE_SELECT}
+                    >
+                      <option value="world">World</option>
+                      <option value="region">Region</option>
+                      <option value="country">Country</option>
+                      <option value="spot">Spot</option>
+                    </select>
+                    {filters.destinationType === "region" && (
+                      <select
+                        value={filters.destinationValue}
+                        onChange={(e) => update({ destinationValue: e.target.value })}
+                        className={DEST_VALUE_SELECT}
+                      >
+                        <option value="">All regions</option>
+                        {REGIONS.map((r) => (
+                          <option key={r} value={r}>{r}</option>
+                        ))}
+                      </select>
+                    )}
+                    {filters.destinationType === "country" && (
+                      <select
+                        value={filters.destinationValue}
+                        onChange={(e) => update({ destinationValue: e.target.value })}
+                        className={DEST_VALUE_SELECT}
+                      >
+                        <option value="">All countries</option>
+                        {countries.map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    )}
+                    {filters.destinationType === "spot" && (
+                      <select
+                        value={filters.destinationValue}
+                        onChange={(e) => update({ destinationValue: e.target.value })}
+                        className={`${DEST_VALUE_SELECT} truncate`}
+                      >
+                        <option value="">Any spot</option>
+                        {spotNames.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name} — {s.country}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {filters.destinationType === "world" && (
+                      <span className="text-sm text-on-surface-variant">Worldwide</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
 
           {/* When — opens the specific / flexible dates popover directly. */}
           <button
@@ -315,16 +409,12 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             </span>
           </button>
 
-          {/* Find Deals — inline blue block at the right end of the bar
-              (full-height on desktop, full-width on mobile), Skyscanner-style. */}
-          <button
-            type="button"
-            onClick={handleSearch}
-            className="shrink-0 flex items-center justify-center gap-2 px-8 py-4 lg:py-0 bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm uppercase tracking-wider transition-colors rounded-br-[14px] rounded-bl-[14px] lg:rounded-bl-none lg:rounded-tr-[14px]"
-          >
-            <span className="material-symbols-outlined">search</span>
-            <span>Find Deals</span>
-          </button>
+          {/* Find Deals — inline at the right end of the bar on desktop when
+              panels are collapsed. Hidden on mobile/tablet (bottom CTA below). */}
+          {!showOptions &&
+            findDealsButton(
+              "hidden lg:flex shrink-0 items-center justify-center gap-2 px-8 py-0 bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm uppercase tracking-wider transition-colors lg:rounded-tr-[14px] lg:rounded-bl-none"
+            )}
         </div>
 
         {dateOpen && (
@@ -334,80 +424,6 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
             onClose={() => setDateOpen(false)}
           />
         )}
-
-        {/* Destination panel — type + value selectors. */}
-        <div
-          className={`overflow-hidden transition-all duration-300 ${
-            showDest ? "max-h-[200px] opacity-100" : "max-h-0 opacity-0"
-          }`}
-        >
-          <div className="px-5 md:px-6 py-5 border-t-2 border-white/40">
-            <div>
-              <span className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-2">
-                Destination
-              </span>
-              <div className="flex gap-2 items-center px-4 py-3 rounded-xl border-2 border-white/40 md:max-w-md">
-                <span className="material-symbols-outlined text-tertiary text-xl">pin_drop</span>
-                <select
-                  value={filters.destinationType}
-                  onChange={(e) =>
-                    update({
-                      destinationType: e.target.value as DestinationType,
-                      destinationValue: "",
-                    })
-                  }
-                  className="bg-transparent text-xs font-bold text-primary uppercase border border-primary/30 rounded-md px-2 py-1 outline-none cursor-pointer"
-                >
-                  <option value="world">World</option>
-                  <option value="region">Region</option>
-                  <option value="country">Country</option>
-                  <option value="spot">Spot</option>
-                </select>
-                {filters.destinationType === "region" && (
-                  <select
-                    value={filters.destinationValue}
-                    onChange={(e) => update({ destinationValue: e.target.value })}
-                    className="bg-transparent flex-1 min-w-0 text-sm font-medium text-on-surface outline-none"
-                  >
-                    <option value="">All regions</option>
-                    {REGIONS.map((r) => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
-                  </select>
-                )}
-                {filters.destinationType === "country" && (
-                  <select
-                    value={filters.destinationValue}
-                    onChange={(e) => update({ destinationValue: e.target.value })}
-                    className="bg-transparent flex-1 min-w-0 text-sm font-medium text-on-surface outline-none"
-                  >
-                    <option value="">All countries</option>
-                    {countries.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                )}
-                {filters.destinationType === "spot" && (
-                  <select
-                    value={filters.destinationValue}
-                    onChange={(e) => update({ destinationValue: e.target.value })}
-                    className="bg-transparent flex-1 min-w-0 text-sm font-medium text-on-surface outline-none truncate"
-                  >
-                    <option value="">Any spot</option>
-                    {spotNames.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} — {s.country}
-                      </option>
-                    ))}
-                  </select>
-                )}
-                {filters.destinationType === "world" && (
-                  <span className="text-sm text-on-surface-variant">Worldwide</span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
 
         {/* Options panel — kite + flight filters behind one settings wheel. */}
         <div
@@ -648,6 +664,14 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
           </div>
 
         </div>
+
+        {/* Find Deals — always last: full-width on mobile/tablet, and on
+            desktop whenever an expand panel (e.g. Options) is open. */}
+        {findDealsButton(
+          `flex shrink-0 items-center justify-center gap-2 px-8 py-4 w-full bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm uppercase tracking-wider transition-colors rounded-br-[14px] rounded-bl-[14px] ${
+            showOptions ? "lg:flex" : "lg:hidden"
+          }`
+        )}
       </div>
     </div>
   );
