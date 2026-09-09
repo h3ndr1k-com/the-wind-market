@@ -69,7 +69,8 @@ import {
   representativeAirport,
 } from "@/lib/destinations";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
-import { monthAbbrevToIdx, findNearestAirport, ymdLocal } from "@/lib/utils";
+import { addMonths, format, startOfMonth } from "date-fns";
+import { monthAbbrevToIdx, monthIdxToAbbrev, findNearestAirport, ymdLocal } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
@@ -231,8 +232,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const maxPriceUsd = searchParams.get("max_price")
     ? Number(searchParams.get("max_price"))
     : null;
-  // Max Stops preference: 0=nonstop, 1, 2, or null=any. Set in the home search
-  // Options and the FILTERS popover here. null when absent/blank.
+  // Max Stops preference: 0=nonstop, 1, 2, or null=any. Set in the home
+  // search Options. null when absent/blank.
   const maxStops = searchParams.get("max_stops")
     ? Number(searchParams.get("max_stops"))
     : null;
@@ -356,6 +357,18 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return idxs.length > 0 ? new Set(idxs) : undefined;
   }, [searchParams]);
 
+  const upcomingFlexMonths = useMemo(() => {
+    const today = new Date();
+    return Array.from({ length: 12 }, (_, i) => {
+      const d = addMonths(startOfMonth(today), i);
+      return {
+        monthIdx: d.getMonth(),
+        label: format(d, "MMM"),
+        year: d.getFullYear(),
+      };
+    });
+  }, []);
+
   // Rideable threshold = the "what wind can I actually kite in?" floor used
   // by the kiteable-hours % math. Derived from the user's quiver (lowest-wind
   // kite they own) with a 15-kt fallback.
@@ -399,7 +412,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
     (maxDurationHrs != null ? 1 : 0) +
     (waterConditions.length > 0 ? 1 : 0) +
     (skillLevels.length > 0 ? 1 : 0) +
-    (destType !== "world" && destValue ? 1 : 0);
+    (destType !== "world" && destValue ? 1 : 0) +
+    (allowedMonthIdxs != null ? 1 : 0);
 
   // OBS-03: log sort mode changes
   function handleSortChange(mode: SortMode) {
@@ -418,27 +432,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     router.push(qs ? `/deals?${qs}` : "/deals");
   }
 
-  function setMinWind(value: number | null) {
-    pushParams((p) => {
-      if (value == null) p.delete("min_wind");
-      else p.set("min_wind", String(value));
-    });
-  }
-
-  function setMinRide(value: number | null) {
-    pushParams((p) => {
-      if (value == null) p.delete("min_ride");
-      else p.set("min_ride", String(value));
-    });
-  }
-
-  function setMaxStops(value: number | null) {
-    pushParams((p) => {
-      if (value == null) p.delete("max_stops");
-      else p.set("max_stops", String(value));
-    });
-  }
-
   // Destination scope — mirrors the search-window picker (type + value pair)
   // so the same URL params (dest_type/dest) work whichever control set them.
   function setDestination(type: string, value: string) {
@@ -451,17 +444,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
       p.set("dest_type", type);
       if (value) p.set("dest", value);
       else p.delete("dest");
-    });
-  }
-
-  function toggleArrayFilter(key: "water" | "skill", value: string) {
-    const current = (searchParams.get(key) || "").split(",").filter(Boolean);
-    const next = current.includes(value)
-      ? current.filter((v) => v !== value)
-      : [...current, value];
-    pushParams((p) => {
-      if (next.length === 0) p.delete(key);
-      else p.set(key, next.join(","));
     });
   }
 
@@ -2508,10 +2490,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
                   aria-label="Adjust filters"
                   className="
                     fixed bottom-0 inset-x-0 z-30 rounded-t-2xl
-                    sm:absolute sm:bottom-auto sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-80 sm:rounded-2xl
+                    sm:absolute sm:bottom-auto sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)]
+                    sm:w-[32rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-2xl
                     bg-surface-container-high border border-outline-variant/30 shadow-2xl
-                    max-h-[85vh] sm:max-h-none overflow-y-auto
-                    flex flex-col gap-5 p-5
+                    max-h-[85vh] sm:max-h-[min(85vh,calc(100vh-8rem))] overflow-y-auto
+                    flex flex-col gap-6 p-6
                   "
                 >
                   {/* Drag handle (mobile only) */}
@@ -2616,12 +2599,78 @@ function DealsClientInner({ spots }: DealsClientProps) {
                         </div>
                         {!departStr && !returnStr && (
                           <p className="text-[10px] text-on-surface-variant/50 mt-1.5">
-                            {tripLenParam
-                              ? `Showing best ${tripLenParam}-day windows in the next 6 months`
-                              : "Showing best 7-day windows (default)"}
+                            {allowedMonthIdxs
+                              ? `Showing best ${tripLenParam || 7}-day windows in the selected month`
+                              : tripLenParam
+                                ? `Showing best ${tripLenParam}-day windows in the next 6 months`
+                                : "Showing best 7-day windows (default)"}
                           </p>
                         )}
                       </div>
+
+                      {/* Flex month — same months= URL param the home-page
+                          When popover writes. Single-select (tap again =
+                          Any) so we stay inside the warmed Saturday-window
+                          pricing set. Hidden once specific dates override. */}
+                      {!departStr && !returnStr && (
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-on-surface-variant/70 tracking-widest block mb-1.5">
+                            Month
+                          </span>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                pushParams((p) => {
+                                  p.delete("months");
+                                  p.delete("depart");
+                                  p.delete("return");
+                                  p.delete("date_mode");
+                                })
+                              }
+                              className={`px-2 py-2 rounded-lg text-xs font-medium border transition-colors ${
+                                !allowedMonthIdxs
+                                  ? "bg-primary text-on-primary border-primary"
+                                  : "bg-surface-container/40 text-on-surface border-white/10 hover:border-primary/40"
+                              }`}
+                            >
+                              Any
+                            </button>
+                            {upcomingFlexMonths.map(({ monthIdx, label, year }) => {
+                              const active = !!allowedMonthIdxs?.has(monthIdx);
+                              return (
+                                <button
+                                  key={`${label}-${year}`}
+                                  type="button"
+                                  onClick={() =>
+                                    pushParams((p) => {
+                                      p.delete("depart");
+                                      p.delete("return");
+                                      p.delete("date_mode");
+                                      if (active) p.delete("months");
+                                      else p.set("months", monthIdxToAbbrev(monthIdx));
+                                    })
+                                  }
+                                  className={`px-2 py-2 rounded-lg text-xs font-medium border transition-colors ${
+                                    active
+                                      ? "bg-primary text-on-primary border-primary"
+                                      : "bg-surface-container/40 text-on-surface border-white/10 hover:border-primary/40"
+                                  }`}
+                                >
+                                  {label}
+                                  <span
+                                    className={`block text-[10px] ${
+                                      active ? "text-on-primary/80" : "text-on-surface-variant/60"
+                                    }`}
+                                  >
+                                    {year}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
                       {/* Specific date override */}
                       <div>
@@ -2684,91 +2733,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     </div>
                   </FilterGroup>
 
-                  {/* Min wind — chip group keeps it tappable on mobile.
-                      Each chip pushes a fresh URL with the new value;
-                      "Any" clears the param. */}
-                  <FilterGroup label="Minimum wind">
-                    {[
-                      { label: "Any", value: null },
-                      { label: "12+ kts", value: 12 },
-                      { label: "15+ kts", value: 15 },
-                      { label: "18+ kts", value: 18 },
-                      { label: "20+ kts", value: 20 },
-                    ].map(({ label, value }) => {
-                      const active = (minWind ?? null) === value;
-                      return (
-                        <FilterChip
-                          key={label}
-                          active={active}
-                          onClick={() => setMinWind(value)}
-                        >
-                          {label}
-                        </FilterChip>
-                      );
-                    })}
-                  </FilterGroup>
-
-                  <FilterGroup label="Min riding time">
-                    {[
-                      { label: "Any", value: null },
-                      { label: "30%+", value: 30 },
-                      { label: "50%+", value: 50 },
-                      { label: "70%+", value: 70 },
-                    ].map(({ label, value }) => {
-                      const active = (minRide ?? null) === value;
-                      return (
-                        <FilterChip
-                          key={label}
-                          active={active}
-                          onClick={() => setMinRide(value)}
-                        >
-                          {label}
-                        </FilterChip>
-                      );
-                    })}
-                  </FilterGroup>
-
-                  <FilterGroup label="Max stops">
-                    <select
-                      value={maxStops ?? ""}
-                      onChange={(e) =>
-                        setMaxStops(e.target.value ? Number(e.target.value) : null)
-                      }
-                      className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm font-medium text-on-surface outline-none focus:border-primary w-full"
-                    >
-                      <option value="">Any</option>
-                      <option value="0">Non-stop</option>
-                      <option value="1">1 stop</option>
-                      <option value="2">2 stops</option>
-                    </select>
-                  </FilterGroup>
-
-                  <FilterGroup label="Water type">
-                    {(["flat", "chop", "wave"] as const).map((cond) => (
-                      <FilterChip
-                        key={cond}
-                        active={waterConditions.includes(cond)}
-                        onClick={() => toggleArrayFilter("water", cond)}
-                      >
-                        {cond.charAt(0).toUpperCase() + cond.slice(1)}
-                      </FilterChip>
-                    ))}
-                  </FilterGroup>
-
-                  <FilterGroup label="Skill level">
-                    {(["beginner", "intermediate", "advanced"] as const).map(
-                      (lvl) => (
-                        <FilterChip
-                          key={lvl}
-                          active={skillLevels.includes(lvl)}
-                          onClick={() => toggleArrayFilter("skill", lvl)}
-                        >
-                          {lvl.charAt(0).toUpperCase() + lvl.slice(1)}
-                        </FilterChip>
-                      ),
-                    )}
-                  </FilterGroup>
-
                   <div className="flex items-center justify-between gap-3 border-t border-outline-variant/30 pt-3 mt-1">
                     {/* Refresh — full page reload so wind + flight caches
                         get re-queried from scratch. Cheap UX, expensive in
@@ -2801,6 +2765,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
                             p.delete("skill");
                             p.delete("dest_type");
                             p.delete("dest");
+                            p.delete("months");
                           });
                         }}
                         className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors"
