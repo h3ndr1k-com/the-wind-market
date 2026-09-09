@@ -2,19 +2,13 @@
 
 import { useMemo, useRef } from "react";
 import { useMinDuration } from "@/hooks/useMinDuration";
-import {
-  TRENDING_COUNT,
-  passesTrendingWindFloor,
-} from "@/lib/trending-window";
+import { TRENDING_COUNT } from "@/lib/trending-window";
 import Link from "next/link";
 import Image from "next/image";
-import { RankedSpot, FlightPrice } from "@/types";
+import { RankedSpot } from "@/types";
 import { getSpotImage } from "@/lib/spot-images";
 import { calculateWindValueScore } from "@/lib/scoring";
 import { StarRating } from "@/components/ui/star-rating";
-import { FlightPriceChip } from "@/components/ui/flight-price-chip";
-import { useDealPrices } from "@/hooks/useDealPrices";
-import type { RoutePrice } from "@/lib/pricing";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindSummaries } from "@/hooks/useWindData";
@@ -22,12 +16,6 @@ import { useWindSummaries } from "@/hooks/useWindData";
 interface TrendingSpotsProps {
   spots: RankedSpot[];
   loading: boolean;
-  origin?: string;
-  // Nearest-airport guess from geolocation, used to price flights when the
-  // user hasn't explicitly set an origin. null when location is unavailable.
-  geoOrigin?: string | null;
-  depart?: string | null;
-  returnDate?: string | null;
 }
 
 function getSpotIcon(index: number): string {
@@ -42,56 +30,28 @@ function getSkillLabel(spot: RankedSpot): string {
   return "Beginner";
 }
 
-// Adapt the deal-engine RoutePrice to the FlightPrice shape FlightPriceChip
-// renders. Only the display fields matter here (amount + currency); the chip
-// ignores the booking-only fields.
-function chipPrice(rp: RoutePrice): FlightPrice {
-  return {
-    amount: String(rp.currentValue ?? 0),
-    currency: rp.currency,
-    isRoundTrip: true,
-    deepLinkUrl: rp.deepLink ?? "",
-    flightOfferId: "",
-    lastTicketingDate: null,
-  };
-}
-
 interface TrendingCardProps {
   ranked: RankedSpot;
   index: number;
-  // Live 14-day forecast when available. Snapshot climatology is not shown as
-  // "current" kts — that produced a carousel of identical 4.4★ / 18 kts that
-  // contradicted the same spots' own pages (0 kts / no days ≥ 15).
   displayKts: number | null;
   windCaption: string;
   score: number | null;
-  // Resolved price with a real currentValue → price chip renders. Anything
-  // else (undefined, estimate-only, unavailable) → NO price line at all. The
-  // row-level filter normally only passes priced cards; unpriced cards reach
-  // here only in the no-origin / nothing-priced fallback.
-  price?: RoutePrice;
-  // Fixed trip window, forwarded to the spot page link so it prices the same
-  // dates the card showed (the card-link previously dropped these).
-  depart?: string | null;
-  returnDate?: string | null;
-  // Other spots in the same destination cluster (e.g. Boca Grandi alongside
-  // Fisherman's Hut for Aruba). Listed on the card so one card covers the
-  // whole place instead of one card per spot.
   siblings: string[];
 }
 
-export function TrendingCard({ ranked, index, score, displayKts, windCaption, price, depart, returnDate, siblings }: TrendingCardProps) {
+export function TrendingCard({
+  ranked,
+  index,
+  score,
+  displayKts,
+  windCaption,
+  siblings,
+}: TrendingCardProps) {
   const skillLabel = getSkillLabel(ranked);
-
-  // Forward the trip window so the spot page can price the same dates. Without
-  // this the spot page had no depart param and showed no from-origin price.
-  const spotHref = depart
-    ? `/spots/${ranked.spot.id}?depart=${depart}${returnDate ? `&return=${returnDate}` : ""}`
-    : `/spots/${ranked.spot.id}`;
 
   return (
     <Link
-      href={spotHref}
+      href={`/spots/${ranked.spot.id}`}
       prefetch={false}
       className="spotlight-hover w-[280px] md:w-[320px] shrink-0 h-[440px] glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
     >
@@ -101,8 +61,6 @@ export function TrendingCard({ ranked, index, score, displayKts, windCaption, pr
           alt={`${ranked.spot.name}, ${ranked.spot.country}`}
           fill
           sizes="(max-width: 768px) 280px, 320px"
-          // First card is the home page LCP candidate on mobile — preload it.
-          // Subsequent cards are below-fold and stay lazy.
           priority={index === 0}
           className="object-cover"
         />
@@ -160,40 +118,6 @@ export function TrendingCard({ ranked, index, score, displayKts, windCaption, pr
           </div>
         </div>
 
-        {/* Price line: real resolved price (plus a "usually {baseline}" note
-            when it's a deal), or the modeled "≈ $X est." fallback when every
-            provider missed. Nothing at all only when even the estimate is
-            unresolvable — the min-height keeps card layouts aligned. */}
-        <div className="mb-3 flex items-center gap-2 flex-wrap min-h-[20px]">
-          {price?.currentValue != null ? (
-            <>
-              <FlightPriceChip
-                status="price"
-                price={chipPrice(price)}
-                size="sm"
-                noLink
-              />
-              {price.isDeal && price.baselineValue != null && (
-                <span className="text-[10px] text-on-surface-variant">
-                  usually{" "}
-                  <span className="line-through">
-                    {price.currency} {Math.round(price.baselineValue)}
-                  </span>
-                </span>
-              )}
-            </>
-          ) : (
-            price?.estimateUsd != null && (
-              <FlightPriceChip
-                status="unavailable"
-                estimateUsd={price.estimateUsd}
-                size="sm"
-                noLink
-              />
-            )
-          )}
-        </div>
-
         <div className="flex items-center justify-between pt-4 border-t border-outline-variant/20">
           <div className="flex items-baseline gap-1">
             <span className="text-xl font-bold font-headline">
@@ -210,56 +134,53 @@ export function TrendingCard({ ranked, index, score, displayKts, windCaption, pr
   );
 }
 
-export function TrendingSpots({
-  spots,
-  loading,
-  origin,
-  geoOrigin,
-  depart,
-  returnDate,
-}: TrendingSpotsProps) {
+export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { sportMode } = useSportMode();
   const spotIds = useMemo(() => spots.map((s) => s.spot.id), [spots]);
   const { summaries } = useWindSummaries(spotIds, sportMode);
 
-  // Explicit origin wins; otherwise fall back to the geolocation guess so
-  // first-time visitors still get prices. pricingEnabled gates ALL flight
-  // work — no origin → no routes → zero API calls.
-  const priceOrigin = origin || geoOrigin || null;
-  const originIsGuess = !origin && !!geoOrigin;
-  const pricingEnabled = !!priceOrigin && !!depart;
-
-  // Score the FIXED pool for the star badge + sort. Prefer the live 14-day
-  // summary (same source as the spot page). Until that lands, do not paint
-  // snapshot climatology as current wind — those numbers were dummy-looking
-  // (identical 4.4★ / 18 kts) and contradicted the spot pages. Once live
-  // stars arrive, drop anything below MIN_TRENDING_STARS (4.5) — calm cards
-  // must not appear just because they were in-season at snapshot time.
   const clustered = useMemo(() => {
-    const scored = spots
-      .map((r) => {
-        const live = summaries?.get(r.spot.id);
-        const score = live
-          ? calculateWindValueScore({
-              avgWindKts: live.avgWindSpeedKts,
-              rideableHoursPct: live.rideableHoursPct,
-              kiteableDaysPct: live.kiteableDaysPct,
-            }).stars
-          : null;
-        return {
-          ranked: r,
-          score,
-          displayKts: live ? live.avgWindSpeedKts : null,
-          windCaption: live ? "Next 14 days" : "Wind loading",
-        };
-      })
-      .filter((e) => passesTrendingWindFloor(e.score))
-      .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+    const scored = spots.map((r, snapshotIdx) => {
+      const live = summaries?.get(r.spot.id);
+      const score = live
+        ? calculateWindValueScore({
+            avgWindKts: live.avgWindSpeedKts,
+            rideableHoursPct: live.rideableHoursPct,
+            kiteableDaysPct: live.kiteableDaysPct,
+          }).stars
+        : null;
+      return {
+        ranked: r,
+        score,
+        displayKts: live ? live.avgWindSpeedKts : null,
+        windCaption: live ? "Next 14 days" : "Wind loading",
+        snapshotIdx,
+      };
+    });
+
+    // Prefer live wind ≥ 4.5★ when any qualify; otherwise show the windiest
+    // available so the row never goes empty after summaries hydrate.
+    const hasLiveScores = scored.some((e) => e.score != null);
+    const windy = hasLiveScores
+      ? scored.filter((e) => e.score != null && e.score >= 4.5)
+      : scored;
+    const pool =
+      windy.length > 0
+        ? windy
+        : scored.filter((e) => e.score != null).length > 0
+          ? scored.filter((e) => e.score != null)
+          : scored;
+
+    pool.sort((a, b) => {
+      const scoreDiff = (b.score ?? -1) - (a.score ?? -1);
+      if (scoreDiff !== 0) return scoreDiff;
+      return a.snapshotIdx - b.snapshotIdx;
+    });
 
     const byDest = new Map<string, number>();
     const out: Array<(typeof scored)[number] & { siblings: string[] }> = [];
-    for (const e of scored) {
+    for (const e of pool) {
       const key = e.ranked.spot.destinationId ?? e.ranked.spot.id;
       const at = byDest.get(key);
       if (at === undefined) {
@@ -272,66 +193,16 @@ export function TrendingSpots({
     return out;
   }, [spots, summaries]);
 
-  // Price the WHOLE pool (≤40) via the deal engine (cache → Travelpayouts →
-  // Duffel). These are the exact routes the nightly warm cron pre-prices for
-  // the pinned window (trending-window.ts), so the batch is a single fast cache
-  // read on the common path. dests deduped by nearestAirport; the visitor's own
-  // airport is excluded (you can't fly to your own city). No origin → no calls.
-  const dests = useMemo(
-    () =>
-      pricingEnabled
-        ? [
-            ...new Set(
-              clustered
-                .map((e) => e.ranked.spot.nearestAirport.toUpperCase())
-                .filter((iata) => iata !== priceOrigin?.toUpperCase()),
-            ),
-          ]
-        : [],
-    [clustered, pricingEnabled, priceOrigin],
+  const ranked = useMemo(
+    () => clustered.slice(0, TRENDING_COUNT),
+    [clustered],
   );
-  const { prices, settled: pricesSettled } = useDealPrices({
-    origin: pricingEnabled ? priceOrigin : null,
-    dests,
-    depart: depart ?? null,
-    returnDate,
-    cacheDays: 7,
-  });
 
-  // The displayed row: the top TRENDING_COUNT pool spots WITH a real resolved
-  // price, wind-ordered — pool headroom backfills past spots that aren't
-  // bookable from this origin, so the row stays full wherever coverage allows.
-  // Until prices resolve (and when there's no origin, or nothing priced at
-  // all) fall back to the top-10 by wind with NO price line — never a "check
-  // Skyscanner" filler on a card. Prices attach only once the CURRENT
-  // signature settled, so an origin switch can't flash the old origin's
-  // numbers; late post-deadline resolutions still stream in because `prices`
-  // keeps updating after `settled`.
-  const ranked = useMemo(() => {
-    const ready = pricingEnabled && pricesSettled;
-    const withPrice = clustered.map((e) => ({
-      ...e,
-      price: ready
-        ? prices.get(e.ranked.spot.nearestAirport.toUpperCase())
-        : undefined,
-    }));
-    // A modeled estimate counts as "priced" for row membership — a card with
-    // "≈ $X est." beats dropping the destination from the row entirely.
-    const priced = withPrice.filter(
-      (e) => e.price?.currentValue != null || e.price?.estimateUsd != null,
-    );
-    const shown = priced.length > 0 ? priced : withPrice.map((e) => ({ ...e, price: undefined }));
-    return shown.slice(0, TRENDING_COUNT);
-  }, [clustered, prices, pricingEnabled, pricesSettled]);
-
-  // Loader only for the TRUE cold start with nothing to render (no snapshot
-  // seed at all). Prices never block the row.
   const holdForData = useMinDuration(loading, 400) && clustered.length === 0;
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
       const { scrollLeft } = scrollContainerRef.current;
-      // Roughly the width of one card (320px) + gap (24px)
       const scrollAmount = 344;
       const scrollTo =
         direction === "left"
@@ -353,9 +224,7 @@ export function TrendingSpots({
           </h2>
           <h3 className="text-3xl font-headline font-bold">Trending Spots</h3>
           <p className="text-sm text-on-surface-variant mt-1">
-            {priceOrigin
-              ? `The windiest spots this time of year · flights from ${priceOrigin}${originIsGuess ? " (auto)" : ""}`
-              : "The windiest spots this time of year · Add your airport to get prices"}
+            The windiest spots this time of year
           </p>
         </div>
         <div className="flex gap-2">
@@ -381,7 +250,6 @@ export function TrendingSpots({
         className="flex items-start overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4 min-h-[340px]"
       >
         {holdForData ? (
-          // True cold start only (no snapshot seed) — never shown for prices.
           <div className="w-full min-h-[340px] flex items-center justify-center px-6">
             <ProgressBar value={0.6} label="Loading trending spots…" />
           </div>
@@ -390,20 +258,19 @@ export function TrendingSpots({
             Trending spots are being refreshed. Check back shortly.
           </div>
         ) : (
-          ranked.map(({ ranked: r, price, score, displayKts, windCaption, siblings }, i) => (
-            <TrendingCard
-              key={r.spot.destinationId ?? r.spot.id}
-              ranked={r}
-              index={i}
-              score={score}
-              displayKts={displayKts}
-              windCaption={windCaption}
-              price={price}
-              depart={depart}
-              returnDate={returnDate}
-              siblings={siblings}
-            />
-          ))
+          ranked.map(
+            ({ ranked: r, score, displayKts, windCaption, siblings }, i) => (
+              <TrendingCard
+                key={r.spot.destinationId ?? r.spot.id}
+                ranked={r}
+                index={i}
+                score={score}
+                displayKts={displayKts}
+                windCaption={windCaption}
+                siblings={siblings}
+              />
+            ),
+          )
         )}
       </div>
     </section>

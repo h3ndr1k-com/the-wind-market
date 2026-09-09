@@ -14,6 +14,7 @@ import {
   enumerateMonthOptionsForSpot,
   windScoreForWindow,
   isPlausibleKiteableHours,
+  climatologyMeanKts,
   MIN_CLIMATOLOGY_HOURS_PER_DAY,
   KITEABLE_MIN_PCT,
   type SpotBestMonth,
@@ -28,6 +29,7 @@ import {
   resolveDealWindow,
 } from "@/lib/deal-window-resolver";
 import { getOriginRef, originRefFromCoords } from "@/lib/origin-coords";
+import { isFlyToKiteDestination } from "@/lib/fly-to-spots";
 import { regionForCountry } from "@/lib/regions";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
@@ -677,6 +679,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // just the first WIND_POOL_LIMIT-worth.
   const filteredSpots = useMemo(() => {
     return spots.filter((spot) => {
+      if (!isFlyToKiteDestination(spot)) return false;
       if (destType === "spot" && destValue && spot.id !== destValue) return false;
       if (
         destType === "country" &&
@@ -1096,13 +1099,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
           // astronomical filter yet exceed the theoretical 10-hour ceiling,
           // inflating windScore for tropical spots vs equally-windy peers.
           const cappedHours = Math.min(DAYLIGHT_KITE_HOURS, e.hoursPerDay);
+          const meanKts = climatologyMeanKts(e.spot, e.monthIdx);
           return {
             spot: e.spot,
             windScore: cappedHours,
             proximityScore: 0,
             compositeScore: cappedHours,
-            avgWindSpeedKts: 0,
-            peakWindSpeedKts: 0,
+            avgWindSpeedKts: meanKts ?? 0,
+            peakWindSpeedKts: meanKts != null ? meanKts * 1.35 : 0,
             dominantDirection: 0,
             forecast: [] as HourlyWind[],
             totalDays: 0,
@@ -1126,13 +1130,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
         const raw = spot.kiteableHoursByMonth?.[idx] ?? 0;
         const hoursPerDay = Math.min(DAYLIGHT_KITE_HOURS, raw);
         const pctOfDay = Math.min(100, (hoursPerDay / DAYLIGHT_KITE_HOURS) * 100);
+        const meanKts = climatologyMeanKts(spot, idx);
         return {
           spot,
           windScore: hoursPerDay,
           proximityScore: 0,
           compositeScore: hoursPerDay,
-          avgWindSpeedKts: 0,
-          peakWindSpeedKts: 0,
+          avgWindSpeedKts: meanKts ?? 0,
+          peakWindSpeedKts: meanKts != null ? meanKts * 1.35 : 0,
           dominantDirection: 0,
           forecast: [] as HourlyWind[],
           totalDays: 0,

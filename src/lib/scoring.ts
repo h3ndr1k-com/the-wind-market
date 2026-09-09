@@ -877,6 +877,17 @@ export function isPlausibleKiteableHours(
 // destinations" dead-end.
 export const MIN_CLIMATOLOGY_HOURS_PER_DAY = 2;
 
+/** Representative monthly mean wind (kts) from climatology arrays. */
+export function climatologyMeanKts(spot: KiteSpot, monthZeroIndex: number): number | null {
+  const m = spot.meanWindKtsByMonth?.[monthZeroIndex];
+  if (m != null && Number.isFinite(m)) return m;
+  const k = spot.kiteableHoursByMonth?.[monthZeroIndex];
+  if (k != null && Number.isFinite(k)) {
+    return Math.round(10 + Math.min(11, Math.max(0, k)) * 0.9);
+  }
+  return null;
+}
+
 // Single source of truth for "is this spot kiteable in this month per
 // climatology?" — mirrors the per-month gate inside findSpotsBestMonths so
 // the /deals flex pool and the home explorer surface the exact same set.

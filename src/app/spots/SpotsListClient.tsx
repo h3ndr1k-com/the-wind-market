@@ -24,7 +24,7 @@ const MONTHS = [
 // Spots listing — reached from the homepage "Best wind by month" country
 // cards. Pure wind/spot browsing: a grid of every spot in the country, ranked
 // by the selected month's climatology. NO flights/deals — clicking a spot
-// opens its detail page. Reads ?country=<name>&month=<0-11>.
+// opens its detail page. Reads ?country=<name>&month=<0-11>&q=<search>.
 export function SpotsListClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -33,6 +33,7 @@ export function SpotsListClient() {
   const windUnit = profile.preferences.windSpeedUnit;
 
   const country = searchParams.get("country") || "";
+  const query = (searchParams.get("q") || "").trim().toLowerCase();
   const monthParam = searchParams.get("month");
   // 0-indexed month; default to the current month when absent.
   const monthIdx = useMemo(() => {
@@ -41,11 +42,20 @@ export function SpotsListClient() {
   }, [monthParam]);
 
   const spots = useMemo<KiteSpot[]>(() => {
-    const pool = country
+    let pool = country
       ? KITE_SPOTS.filter((s) => s.country === country)
       : KITE_SPOTS;
+    if (query) {
+      pool = pool.filter(
+        (s) =>
+          s.name.toLowerCase().includes(query) ||
+          s.country.toLowerCase().includes(query) ||
+          s.id.toLowerCase().includes(query) ||
+          (s.closestCity?.toLowerCase().includes(query) ?? false),
+      );
+    }
     return rankSpotsByClimatology(pool, monthIdx + 1, sportMode);
-  }, [country, monthIdx, sportMode]);
+  }, [country, query, monthIdx, sportMode]);
 
   return (
     <>
@@ -65,7 +75,12 @@ export function SpotsListClient() {
           </button>
 
           <h1 className="text-3xl md:text-4xl font-headline font-bold tracking-tighter mb-1">
-            {country ? (
+            {query ? (
+              <>
+                Spots matching{" "}
+                <span className="text-primary italic">&ldquo;{searchParams.get("q")}&rdquo;</span>
+              </>
+            ) : country ? (
               <>
                 <span className="mr-2">{countryToFlag(country)}</span>
                 Kite spots in <span className="text-primary italic">{country}</span>
@@ -75,8 +90,8 @@ export function SpotsListClient() {
             )}
           </h1>
           <p className="text-sm text-on-surface-variant mb-8">
-            {spots.length} spot{spots.length === 1 ? "" : "s"} · ranked by {MONTHS[monthIdx]} wind
-            (10-year climatology)
+            {spots.length} spot{spots.length === 1 ? "" : "s"}
+            {query ? "" : ` · ranked by ${MONTHS[monthIdx]} wind (10-year climatology)`}
           </p>
 
           {spots.length === 0 ? (
