@@ -16,17 +16,24 @@ export const TRENDING_COUNT = 10;
 // leave a full row. Must stay ≤ /api/wind MAX_SPOT_IDS (50).
 export const TRENDING_POOL_MAX = 40;
 
-// Live 14-day wind quality floor for a Trending card. Once summaries hydrate,
-// anything below this is dropped — prefer a short/empty row over painting
-// calm 0.5★ cards. null (still loading) passes so the seed row doesn't flash
-// empty before wind arrives. Climatology snapshot membership uses a separate,
-// lower pool floor in scripts/build-trending-snapshot.mjs — most in-season
-// spots score ~4.4★ on climatology and would never clear 4.5.
+// Live wind quality floor for a Trending card. Once summaries hydrate, cards
+// below either floor are dropped — prefer a short/empty row over calm clutter.
+// null (still loading) passes so the seed row doesn't flash empty before wind
+// arrives. Climatology snapshot membership uses a separate, lower pool floor
+// in scripts/build-trending-snapshot.mjs.
 export const MIN_TRENDING_STARS = 4.5;
+
+// Minimum current avg wind (kts) shown on the spot page's 7-day summary line.
+export const MIN_TRENDING_WIND_KTS = 4;
 
 /** True while wind is loading (null) or live stars clear the Trending floor. */
 export function passesTrendingWindFloor(score: number | null): boolean {
   return score == null || score >= MIN_TRENDING_STARS;
+}
+
+/** True while wind is loading (null) or avg kts clear the Trending floor. */
+export function passesTrendingWindKts(kts: number | null): boolean {
+  return kts == null || kts >= MIN_TRENDING_WIND_KTS;
 }
 
 // Everything here is computed in UTC. The browser (local clock) and the warm

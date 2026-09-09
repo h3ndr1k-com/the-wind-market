@@ -2,12 +2,15 @@
 
 import { useMemo, useRef } from "react";
 import { useMinDuration } from "@/hooks/useMinDuration";
-import { TRENDING_COUNT } from "@/lib/trending-window";
+import {
+  passesTrendingWindFloor,
+  passesTrendingWindKts,
+  TRENDING_COUNT,
+} from "@/lib/trending-window";
 import Link from "next/link";
 import Image from "next/image";
 import { RankedSpot } from "@/types";
 import { getSpotImage } from "@/lib/spot-images";
-import { calculateWindValueScore } from "@/lib/scoring";
 import { StarRating } from "@/components/ui/star-rating";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
@@ -143,34 +146,28 @@ export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
   const clustered = useMemo(() => {
     const scored = spots.map((r, snapshotIdx) => {
       const live = summaries?.get(r.spot.id);
-      const score = live
-        ? calculateWindValueScore({
-            avgWindKts: live.avgWindSpeedKts,
-            rideableHoursPct: live.rideableHoursPct,
-            kiteableDaysPct: live.kiteableDaysPct,
-          }).stars
-        : null;
+      const score = live?.windValueStars ?? null;
       return {
         ranked: r,
         score,
         displayKts: live ? live.avgWindSpeedKts : null,
-        windCaption: live ? "Next 14 days" : "Wind loading",
+        windCaption: live ? "Next 7 days" : "Wind loading",
         snapshotIdx,
       };
     });
 
-    // Prefer live wind ≥ 4.5★ when any qualify; otherwise show the windiest
-    // available so the row never goes empty after summaries hydrate.
-    const hasLiveScores = scored.some((e) => e.score != null);
-    const windy = hasLiveScores
-      ? scored.filter((e) => e.score != null && e.score >= 4.5)
+    // Once live wind lands, keep only spots the spot page would show as
+    // meaningfully windy (≥ MIN_TRENDING_WIND_KTS and ≥ MIN_TRENDING_STARS).
+    // No fallback to calm cards — an empty row beats Zanzibar at 0 kts.
+    const hasLive = scored.some((e) => e.displayKts != null);
+    const pool = hasLive
+      ? scored.filter(
+          (e) =>
+            passesTrendingWindKts(e.displayKts) &&
+            passesTrendingWindFloor(e.score) &&
+            e.displayKts != null,
+        )
       : scored;
-    const pool =
-      windy.length > 0
-        ? windy
-        : scored.filter((e) => e.score != null).length > 0
-          ? scored.filter((e) => e.score != null)
-          : scored;
 
     pool.sort((a, b) => {
       const scoreDiff = (b.score ?? -1) - (a.score ?? -1);

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSpotsByIds } from "@/lib/spots-db";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
-import { kiteableHoursPct, rankSpotsForWindow } from "@/lib/scoring";
+import { scoreWind, summarizeSpotPageWind } from "@/lib/scoring";
 import type { SportMode } from "@/components/providers/sport-mode-provider";
 
 // Deliberately NOT using route-level `revalidate`: it would cache partial or
@@ -66,35 +66,27 @@ export async function GET(request: Request) {
           { status: 503, headers: { "Cache-Control": "no-store" } },
         );
       }
-      const start = new Date();
-      const end = new Date(start);
-      end.setDate(end.getDate() + 14);
-      const ranked = rankSpotsForWindow(
-        spots,
-        forecasts,
-        start,
-        end,
-        null,
-        15,
-        (parsed.data.sport ?? "kite") as SportMode,
-      );
+      const sport = (parsed.data.sport ?? "kite") as SportMode;
       const summaries = Object.fromEntries(
-        ranked.map((r) => {
-          const avgGustSpeedKts = r.forecast.length
-            ? r.forecast.reduce((sum, h) => sum + h.gustSpeedKts, 0) /
-              r.forecast.length
+        spots.map((spot) => {
+          const hourly = forecasts.get(spot.id) ?? [];
+          const summary = summarizeSpotPageWind(hourly, sport);
+          const wind = scoreWind(hourly, sport);
+          const avgGustSpeedKts = hourly.length
+            ? hourly.reduce((sum, h) => sum + h.gustSpeedKts, 0) / hourly.length
             : 0;
           return [
-            r.spot.id,
+            spot.id,
             {
-              windScore: r.windScore,
-              avgWindSpeedKts: r.avgWindSpeedKts,
-              peakWindSpeedKts: r.peakWindSpeedKts,
-              dominantDirection: r.dominantDirection,
-              kiteableDays: r.kiteableDays ?? 0,
-              totalDays: r.totalDays ?? 0,
-              kiteableDaysPct: r.kiteableDaysPct ?? 0,
-              rideableHoursPct: kiteableHoursPct(r.forecast, 12),
+              windScore: wind.score,
+              avgWindSpeedKts: summary.avgWindSpeedKts,
+              peakWindSpeedKts: summary.peakWindSpeedKts,
+              dominantDirection: summary.dominantDirection,
+              kiteableDays: summary.kiteableDays,
+              totalDays: summary.totalDays,
+              kiteableDaysPct: summary.kiteableDaysPct,
+              rideableHoursPct: summary.rideableHoursPct,
+              windValueStars: summary.windValueStars,
               avgGustSpeedKts,
             },
           ];

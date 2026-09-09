@@ -6,6 +6,7 @@ import {
   flexCandidateWindows, FLEX_MAX_WINDIEST_DAYS,
   rankSpotsForWindow,
   findSpotsBestMonths,
+  summarizeSpotPageWind,
 } from "./scoring";
 import { HourlyWind, KiteSpot } from "@/types";
 
@@ -397,5 +398,36 @@ describe("flexCandidateWindows", () => {
       const a = Array(12).fill(8); a[deadMonth] = 0; return a;
     })() };
     expect(flexCandidateWindows(calm, new Set([deadMonth]), TRIP_LEN)).toEqual([]);
+  });
+});
+
+describe("summarizeSpotPageWind", () => {
+  function dayForecast(date: string, speed: number): HourlyWind[] {
+    return Array.from({ length: 11 }, (_, i) =>
+      hour(`${date}T${String(8 + i).padStart(2, "0")}:00`, speed),
+    );
+  }
+
+  it("uses the 7-day daily average for avgWindSpeedKts", () => {
+    const hourly = [
+      ...dayForecast("2026-09-01", 20),
+      ...dayForecast("2026-09-02", 10),
+    ];
+    const summary = summarizeSpotPageWind(hourly, "kite");
+    expect(summary.avgWindSpeedKts).toBe(15);
+  });
+
+  it("matches spot-page Wind Value inputs over the full forecast window", () => {
+    const hourly = [
+      ...dayForecast("2026-09-01", 18),
+      ...dayForecast("2026-09-02", 18),
+      ...dayForecast("2026-09-03", 18),
+      ...dayForecast("2026-09-04", 6),
+      ...dayForecast("2026-09-05", 6),
+    ];
+    const summary = summarizeSpotPageWind(hourly, "kite");
+    expect(summary.totalDays).toBe(5);
+    expect(summary.kiteableDays).toBe(3);
+    expect(summary.windValueStars).toBeGreaterThan(0);
   });
 });
