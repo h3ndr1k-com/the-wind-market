@@ -29,7 +29,7 @@ export function TrendingSeedRow({ entries }: { entries: TrendingEntry[] }) {
           </h2>
           <h3 className="text-3xl font-headline font-bold">Trending Spots</h3>
           <p className="text-sm text-on-surface-variant mt-1">
-            The windiest spots this time of year · Add your airport to get prices
+            The windiest spots this time of year
           </p>
         </div>
         <div className="flex gap-2">

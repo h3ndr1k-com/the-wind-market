@@ -16,11 +16,14 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 import { KITE_SPOTS } from "../src/lib/spots-data.ts";
+import { filterFlyToDestinations } from "../src/lib/fly-to-spots.ts";
 import {
   rankSpotsByClimatology,
   calculateWindValueScore,
   isClimatologyKiteable,
 } from "../src/lib/scoring.ts";
+
+const FLY_TO_SPOTS = filterFlyToDestinations(KITE_SPOTS);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(__dirname, "../src/lib/trending-snapshot.json");
@@ -72,7 +75,7 @@ function climatologyStars(spot, monthIdx) {
 function buildMonth(month) {
   const monthIdx = month - 1;
   // Same climatology ranking the homepage uses for its candidate pool.
-  const ranked = rankSpotsByClimatology(KITE_SPOTS, month, "kite");
+  const ranked = rankSpotsByClimatology(FLY_TO_SPOTS, month, "kite");
 
   // Collapse by destinationId (one headline spot + sibling names) — the SAME
   // grouping trending-spots.tsx does. The best-scoring spot is the headline;

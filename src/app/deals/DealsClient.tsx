@@ -28,6 +28,7 @@ import {
   resolveDealWindow,
 } from "@/lib/deal-window-resolver";
 import { getOriginRef, originRefFromCoords } from "@/lib/origin-coords";
+import { isFlyToKiteDestination } from "@/lib/fly-to-spots";
 import { regionForCountry } from "@/lib/regions";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
@@ -677,6 +678,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // just the first WIND_POOL_LIMIT-worth.
   const filteredSpots = useMemo(() => {
     return spots.filter((spot) => {
+      if (!isFlyToKiteDestination(spot)) return false;
       if (destType === "spot" && destValue && spot.id !== destValue) return false;
       if (
         destType === "country" &&

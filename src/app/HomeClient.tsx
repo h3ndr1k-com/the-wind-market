@@ -8,8 +8,8 @@ import {
   trendingEntriesToRankedSpots,
   type TrendingEntry,
 } from "@/lib/trending-snapshot";
-import { findNearestAirport } from "@/lib/utils";
-import { TRENDING_COUNT, trendingTripWindow } from "@/lib/trending-window";
+import { TRENDING_COUNT } from "@/lib/trending-window";
+import { filterFlyToDestinations } from "@/lib/fly-to-spots";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
@@ -69,42 +69,22 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
   const { sportMode } = useSportMode();
   const { origin, setOrigin } = useOriginAirport();
 
-  // Geo-fallback origin: when the user hasn't set a departure airport, guess
-  // the nearest one from browser geolocation (already read for ranking) so
-  // Trending Spots can still price flights for first-time visitors. Prompt
-  // once on mount only when there's neither an explicit origin nor a cached
-  // location; denial leaves geoOrigin null → the "set your airport" nudge.
+  // Prefill departure for Find Deals via geolocation; Trending is wind-only.
   useEffect(() => {
     if (!origin && !location) requestLocation();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const geoOrigin = useMemo(
-    () => (location ? findNearestAirport(location.lat, location.lon).code : null),
-    [location],
-  );
 
-  // Pinned trip window for the Trending row's flight prices — the SAME window
-  // the nightly warm cron pre-prices (trending-window.ts), so the row loads
-  // instantly from cache instead of cascading into live Duffel calls. Stable
-  // all week (recomputed once per render off the current date; the value only
-  // advances on the week boundary). Ignores any ?depart= URL param — this row
-  // is a fixed showcase, not a user-driven search.
-  const tripWindow = useMemo(() => trendingTripWindow(new Date()), []);
-
-  // The FIXED Trending pool: the full snapshot pool (≤15 clusters) for the
-  // server's current month. Deterministic (no Date/random/geo) so it's
-  // byte-identical to the SSR HTML — instant paint, no hydration mismatch.
-  // Membership is frozen for the month; live wind only refines each card's
-  // numbers in place. TrendingSpots prices the whole pool and displays the
-  // top-10 that resolved a real price (the pool headroom is what keeps the
-  // row full when some spots aren't reachable from the visitor's origin).
+  // The FIXED Trending pool: the full snapshot pool for the server's current
+  // month. Deterministic (no Date/random/geo) so it's byte-identical to the
+  // SSR HTML. Live wind refines card stars/kts in place.
   // Falls back to current-month climatology only on a cold start with no
   // committed snapshot JSON.
   const seededSpots = useMemo<RankedSpot[]>(() => {
     const seeded = trendingEntriesToRankedSpots(initialTrending);
     if (seeded.length > 0) return seeded;
     const idx = initialMonth - 1;
-    return rankSpotsByClimatology(spots, initialMonth, sportMode)
+    return rankSpotsByClimatology(filterFlyToDestinations(spots), initialMonth, sportMode)
       .slice(0, TRENDING_COUNT)
       .map((spot) => ({
         spot,
@@ -135,14 +115,7 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
       <main className="pt-24 pb-32 relative z-10">
         <HeroSection spots={spots} origin={origin} onOriginChange={setOrigin} />
 
-        <TrendingSpots
-          spots={trendingSpots}
-          loading={false}
-          origin={origin}
-          geoOrigin={geoOrigin}
-          depart={tripWindow.depart}
-          returnDate={tripWindow.returnDate}
-        />
+        <TrendingSpots spots={trendingSpots} loading={false} />
         <LazyClimatologyExplorer spots={spots} />
 
         {activeBanner && <AdBannerStrip banner={activeBanner} />}
