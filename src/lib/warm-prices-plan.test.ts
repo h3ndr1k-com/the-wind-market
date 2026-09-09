@@ -7,7 +7,7 @@ import {
   planKey,
 } from "./warm-prices-plan";
 import { dealsFirstPaintWindows } from "./warm-windows";
-import { trendingEntries, trendingTripWindow } from "./trending-window";
+import { trendingEntries, trendingTripWindow, TRENDING_POOL_MAX } from "./trending-window";
 import { ymdLocal } from "./utils";
 
 // UTC noon — unambiguous instant so the UTC-based trending window is
@@ -123,7 +123,8 @@ describe("homepageWarmTargets (deal-engine → flight_prices)", () => {
   it("warms the full snapshot pool's airports for the pinned window", () => {
     // The warmed airport set must equal the pool the Trending row prices —
     // the current-month snapshot entries' nearestAirport, deduped. The pool
-    // (≤15) is wider than the 10 displayed so backfill cards also cache-hit.
+    // (≤TRENDING_POOL_MAX) is wider than the 10 displayed so backfill cards
+    // also cache-hit after the live 4.5★ floor culls calm spots.
     const expected = [
       ...new Set(
         trendingEntries(TODAY).map((e) => e.nearestAirport.toUpperCase().trim()),
@@ -131,7 +132,7 @@ describe("homepageWarmTargets (deal-engine → flight_prices)", () => {
     ];
     expect(targets.airports).toEqual(expected);
     expect(targets.airports.length).toBeGreaterThan(0);
-    expect(targets.airports.length).toBeLessThanOrEqual(15);
+    expect(targets.airports.length).toBeLessThanOrEqual(TRENDING_POOL_MAX);
     expect(targets.depart).toBe(PINNED.depart);
     expect(targets.returnDate).toBe(PINNED.returnDate);
   });

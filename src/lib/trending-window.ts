@@ -10,6 +10,25 @@ import { getTrendingForMonth, type TrendingEntry } from "@/lib/trending-snapshot
 // The row DISPLAYS at most this many destination clusters.
 export const TRENDING_COUNT = 10;
 
+// Max destination clusters kept per month in the climatology snapshot
+// (scripts/build-trending-snapshot.mjs KEEP_PER_MONTH). Wider than
+// TRENDING_COUNT so live 4.5★ filtering and unpriced-airport backfill still
+// leave a full row. Must stay ≤ /api/wind MAX_SPOT_IDS (50).
+export const TRENDING_POOL_MAX = 40;
+
+// Live 14-day wind quality floor for a Trending card. Once summaries hydrate,
+// anything below this is dropped — prefer a short/empty row over painting
+// calm 0.5★ cards. null (still loading) passes so the seed row doesn't flash
+// empty before wind arrives. Climatology snapshot membership uses a separate,
+// lower pool floor in scripts/build-trending-snapshot.mjs — most in-season
+// spots score ~4.4★ on climatology and would never clear 4.5.
+export const MIN_TRENDING_STARS = 4.5;
+
+/** True while wind is loading (null) or live stars clear the Trending floor. */
+export function passesTrendingWindFloor(score: number | null): boolean {
+  return score == null || score >= MIN_TRENDING_STARS;
+}
+
 // Everything here is computed in UTC. The browser (local clock) and the warm
 // cron (server clock, UTC on Vercel) both pass the same absolute instant, and
 // UTC math makes them agree on the month and the week regardless of timezone —
@@ -29,7 +48,7 @@ export function trendingMonth(today: Date): number {
   return today.getUTCMonth() + 1;
 }
 
-// The FULL snapshot pool for `today`'s month (up to 15 clusters, deduped by
+// The FULL snapshot pool for `today`'s month (up to 40 clusters, deduped by
 // destinationId at build time). The row prices this whole pool and displays
 // the top TRENDING_COUNT that resolved a real price — the pool headroom is
 // what lets a Dublin visitor still see a full row when the windiest few spots
