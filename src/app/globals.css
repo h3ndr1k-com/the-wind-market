@@ -699,4 +699,12 @@ html.light .bg-\[\#0c162a\] {
     filter: brightness(2.2) contrast(1.4) saturate(0);
     mix-blend-mode: lighten;
   }
+
+  /* Native <select> popup lists inherit the page's light-on-dark colors in
+     some Chromium builds, so option text becomes white-on-white. Force
+     readable chrome for the OS dropdown. */
+  select option {
+    color: #0b1220;
+    background-color: #ffffff;
+  }
 }
