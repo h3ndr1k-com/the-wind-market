@@ -1,16 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { KiteSpot, RankedSpot } from "@/types";
-import { rankSpotsByClimatology } from "@/lib/scoring";
-import {
-  trendingEntriesToRankedSpots,
-  type TrendingEntry,
-} from "@/lib/trending-snapshot";
-import { TRENDING_COUNT } from "@/lib/trending-window";
-import { filterFlyToDestinations } from "@/lib/fly-to-spots";
-import { useSportMode } from "@/components/providers/sport-mode-provider";
+import { KiteSpot } from "@/types";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { TopNav } from "@/components/layout/top-nav";
@@ -57,16 +49,10 @@ function LazyClimatologyExplorer({ spots }: { spots: KiteSpot[] }) {
 
 interface HomeClientProps {
   spots: KiteSpot[];
-  // Weekly precomputed Trending cards for the server's current month. Seeds the
-  // Phase-1 row so it's identical to the SSR fallback — instant, no progress
-  // bar, no Date-derived divergence. Live wind (Phase 2) refines it in place.
-  initialTrending: TrendingEntry[];
-  initialMonth: number; // 1-12, the month initialTrending was computed for
 }
 
-export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientProps) {
+export function HomeClient({ spots }: HomeClientProps) {
   const { location, requestLocation } = useGeolocation();
-  const { sportMode } = useSportMode();
   const { origin, setOrigin } = useOriginAirport();
 
   // Prefill departure for Find Deals via geolocation; Trending is wind-only.
@@ -74,35 +60,6 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
     if (!origin && !location) requestLocation();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // The FIXED Trending pool: the full snapshot pool for the server's current
-  // month. Deterministic (no Date/random/geo) so it's byte-identical to the
-  // SSR HTML. Live wind refines card stars/kts in place.
-  // Falls back to current-month climatology only on a cold start with no
-  // committed snapshot JSON.
-  const seededSpots = useMemo<RankedSpot[]>(() => {
-    const seeded = trendingEntriesToRankedSpots(initialTrending);
-    if (seeded.length > 0) return seeded;
-    const idx = initialMonth - 1;
-    return rankSpotsByClimatology(filterFlyToDestinations(spots), initialMonth, sportMode)
-      .slice(0, TRENDING_COUNT)
-      .map((spot) => ({
-        spot,
-        windScore: spot.kiteableHoursByMonth?.[idx] ?? 0,
-        proximityScore: 0,
-        compositeScore: spot.kiteableHoursByMonth?.[idx] ?? 0,
-        avgWindSpeedKts: spot.meanWindKtsByMonth?.[idx] ?? 0,
-        peakWindSpeedKts: (spot.meanWindKtsByMonth?.[idx] ?? 0) * 1.35,
-        dominantDirection: 225,
-        forecast: [],
-      }));
-  }, [initialTrending, initialMonth, spots, sportMode]);
-
-  // Trending pool membership still comes from the snapshot (best typical wind
-  // this month). Card stars/kts overlay the live 14-day summary once it lands
-  // — same source as the spot page — so the carousel cannot invent dummy
-  // 4.4★ / 18 kts that contradict a calm forecast on the destination itself.
-  const trendingSpots = seededSpots;
 
   return (
     <PriceRegistryProvider>
@@ -115,7 +72,7 @@ export function HomeClient({ spots, initialTrending, initialMonth }: HomeClientP
       <main className="pt-24 pb-32 relative z-10">
         <HeroSection spots={spots} origin={origin} onOriginChange={setOrigin} />
 
-        <TrendingSpots spots={trendingSpots} loading={false} />
+        <TrendingSpots />
         <LazyClimatologyExplorer spots={spots} />
 
         {activeBanner && <AdBannerStrip banner={activeBanner} />}

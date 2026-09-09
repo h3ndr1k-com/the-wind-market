@@ -1,40 +1,33 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMinDuration } from "@/hooks/useMinDuration";
-import {
-  passesTrendingWindFloor,
-  passesTrendingWindKts,
-  TRENDING_COUNT,
-} from "@/lib/trending-window";
 import Link from "next/link";
 import Image from "next/image";
-import { RankedSpot } from "@/types";
+import type { RankedSpot } from "@/types";
 import { getSpotImage } from "@/lib/spot-images";
 import { StarRating } from "@/components/ui/star-rating";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import { useWindSummaries } from "@/hooks/useWindData";
-
-interface TrendingSpotsProps {
-  spots: RankedSpot[];
-  loading: boolean;
-}
+import type { TrendingLiveCard } from "@/lib/trending-rank";
 
 function getSpotIcon(index: number): string {
   const icons = ["air", "waves", "sunny"];
   return icons[index % icons.length];
 }
 
-function getSkillLabel(spot: RankedSpot): string {
-  const levels = spot.spot.skillLevels;
-  if (levels.includes("advanced")) return "Expert";
-  if (levels.includes("intermediate")) return "Intermediate";
+function getSkillLabel(skillLevels: RankedSpot["spot"]["skillLevels"]): string {
+  if (skillLevels.includes("advanced")) return "Expert";
+  if (skillLevels.includes("intermediate")) return "Intermediate";
   return "Beginner";
 }
 
 interface TrendingCardProps {
-  ranked: RankedSpot;
+  spotId: string;
+  name: string;
+  country: string;
+  skillLevels: RankedSpot["spot"]["skillLevels"];
+  conditions: RankedSpot["spot"]["conditions"];
   index: number;
   displayKts: number | null;
   windCaption: string;
@@ -43,25 +36,29 @@ interface TrendingCardProps {
 }
 
 export function TrendingCard({
-  ranked,
+  spotId,
+  name,
+  country,
+  skillLevels,
+  conditions,
   index,
   score,
   displayKts,
   windCaption,
   siblings,
 }: TrendingCardProps) {
-  const skillLabel = getSkillLabel(ranked);
+  const skillLabel = getSkillLabel(skillLevels);
 
   return (
     <Link
-      href={`/spots/${ranked.spot.id}`}
+      href={`/spots/${spotId}`}
       prefetch={false}
       className="spotlight-hover w-[280px] md:w-[320px] shrink-0 h-[440px] glass-card rounded-2xl overflow-hidden group cursor-pointer hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col"
     >
       <div className="relative h-40 w-full bg-surface-container-low">
         <Image
-          src={getSpotImage(ranked.spot.id)}
-          alt={`${ranked.spot.name}, ${ranked.spot.country}`}
+          src={getSpotImage(spotId)}
+          alt={`${name}, ${country}`}
           fill
           sizes="(max-width: 768px) 280px, 320px"
           priority={index === 0}
@@ -90,7 +87,7 @@ export function TrendingCard({
         <div className="mb-4 flex-1 min-h-0 overflow-hidden">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs text-on-surface-variant font-medium">
-              {ranked.spot.country}
+              {country}
             </span>
             <span className="w-1 h-1 bg-outline-variant rounded-full" />
             <span
@@ -106,7 +103,7 @@ export function TrendingCard({
             </span>
           </div>
           <h4 className="text-2xl font-headline font-bold tracking-tight line-clamp-2 min-h-[4rem]">
-            {ranked.spot.name}
+            {name}
           </h4>
           <div className="text-[11px] text-primary font-medium mt-1 min-h-[16px]">
             {siblings.length > 0
@@ -115,7 +112,7 @@ export function TrendingCard({
           </div>
           <div className="text-[10px] text-on-surface-variant uppercase tracking-widest mt-1">
             Water:{" "}
-            {ranked.spot.conditions
+            {conditions
               .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
               .join(" & ")}
           </div>
@@ -137,65 +134,36 @@ export function TrendingCard({
   );
 }
 
-export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
+/** Homepage Trending: worldwide windiest spots from GET /api/trending (≥4★). */
+export function TrendingSpots() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { sportMode } = useSportMode();
-  const spotIds = useMemo(() => spots.map((s) => s.spot.id), [spots]);
-  const { summaries } = useWindSummaries(spotIds, sportMode);
+  const [cards, setCards] = useState<TrendingLiveCard[] | null>(null);
 
-  const clustered = useMemo(() => {
-    const scored = spots.map((r, snapshotIdx) => {
-      const live = summaries?.get(r.spot.id);
-      const score = live?.windValueStars ?? null;
-      return {
-        ranked: r,
-        score,
-        displayKts: live ? live.avgWindSpeedKts : null,
-        windCaption: live ? "Next 7 days" : "Wind loading",
-        snapshotIdx,
-      };
-    });
+  useEffect(() => {
+    const controller = new AbortController();
+    // Reset so sport toggles show loading instead of stale cards.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- async fetch reset
+    setCards(null);
+    fetch(`/api/trending?sport=${encodeURIComponent(sportMode)}`, {
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`API returned ${res.status}`);
+        const json = (await res.json()) as { cards?: TrendingLiveCard[] };
+        setCards(json.cards ?? []);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setCards([]);
+        console.error("Trending fetch failed:", err);
+      });
+    return () => controller.abort();
+  }, [sportMode]);
 
-    // Once live wind lands, keep only spots the spot page would show as
-    // meaningfully windy (≥ MIN_TRENDING_WIND_KTS and ≥ MIN_TRENDING_STARS).
-    // No fallback to calm cards — an empty row beats Zanzibar at 0 kts.
-    const hasLive = scored.some((e) => e.displayKts != null);
-    const pool = hasLive
-      ? scored.filter(
-          (e) =>
-            passesTrendingWindKts(e.displayKts) &&
-            passesTrendingWindFloor(e.score) &&
-            e.displayKts != null,
-        )
-      : scored;
-
-    pool.sort((a, b) => {
-      const scoreDiff = (b.score ?? -1) - (a.score ?? -1);
-      if (scoreDiff !== 0) return scoreDiff;
-      return a.snapshotIdx - b.snapshotIdx;
-    });
-
-    const byDest = new Map<string, number>();
-    const out: Array<(typeof scored)[number] & { siblings: string[] }> = [];
-    for (const e of pool) {
-      const key = e.ranked.spot.destinationId ?? e.ranked.spot.id;
-      const at = byDest.get(key);
-      if (at === undefined) {
-        byDest.set(key, out.length);
-        out.push({ ...e, siblings: [] });
-      } else {
-        out[at].siblings.push(e.ranked.spot.name);
-      }
-    }
-    return out;
-  }, [spots, summaries]);
-
-  const ranked = useMemo(
-    () => clustered.slice(0, TRENDING_COUNT),
-    [clustered],
-  );
-
-  const holdForData = useMinDuration(loading, 400) && clustered.length === 0;
+  const ranked = useMemo(() => cards ?? [], [cards]);
+  const loading = cards === null;
+  const holdForData = useMinDuration(loading, 400) && ranked.length === 0;
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -217,11 +185,11 @@ export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
       <div className="px-6 md:px-12 flex justify-between items-end mb-8">
         <div>
           <h2 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-2">
-            Peak Season Wind
+            Live Worldwide Wind
           </h2>
           <h3 className="text-3xl font-headline font-bold">Trending Spots</h3>
           <p className="text-sm text-on-surface-variant mt-1">
-            The windiest spots this time of year
+            The windiest spots right now
           </p>
         </div>
         <div className="flex gap-2">
@@ -255,19 +223,21 @@ export function TrendingSpots({ spots, loading }: TrendingSpotsProps) {
             Trending spots are being refreshed. Check back shortly.
           </div>
         ) : (
-          ranked.map(
-            ({ ranked: r, score, displayKts, windCaption, siblings }, i) => (
-              <TrendingCard
-                key={r.spot.destinationId ?? r.spot.id}
-                ranked={r}
-                index={i}
-                score={score}
-                displayKts={displayKts}
-                windCaption={windCaption}
-                siblings={siblings}
-              />
-            ),
-          )
+          ranked.map((card, i) => (
+            <TrendingCard
+              key={card.destinationId}
+              spotId={card.spotId}
+              name={card.name}
+              country={card.country}
+              skillLevels={card.skillLevels}
+              conditions={card.conditions}
+              index={i}
+              score={card.windValueStars}
+              displayKts={card.avgWindSpeedKts}
+              windCaption="Next 7 days"
+              siblings={card.siblingNames}
+            />
+          ))
         )}
       </div>
     </section>
