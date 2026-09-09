@@ -13,6 +13,7 @@ export const PUBLIC_PREFIXES = [
   "/guides", // SEO content — listed in sitemap; was missing and loginwalled
   "/wind",
   "/api/wind",
+  "/api/trending",
   "/api/flights",
   "/api/community",
   "/api/alerts",
