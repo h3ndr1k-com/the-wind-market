@@ -1,35 +1,17 @@
-import { TrendingCard } from "@/components/home/trending-spots";
-import type { TrendingEntry } from "@/lib/trending-snapshot";
-import { trendingEntriesToRankedSpots } from "@/lib/trending-snapshot";
-import { TRENDING_COUNT } from "@/lib/trending-window";
-
-// SSR-only seed for the Trending row. Renders the precomputed snapshot cards
-// into the initial HTML so the row is visible on first paint — WITHOUT the
-// pricing/currency hooks that the live TrendingSpots pulls in (those chain into
-// useSearchParams, which can't run in the static-prerender fallback without its
-// own Suspense boundary). No origin/prices on first paint anyway, so the chip
-// is hidden (pricingEnabled=false) and this stays a pure, deterministic render.
-//
-// Do not paint snapshot climatology as current kts/stars — that produced a
-// carousel of identical 4.4★ / 18 kts that contradicted the same spots' own
-// pages. First paint shows a loading wind line; HomeClient hydrates and overlays
-// the live 14-day summaries.
-export function TrendingSeedRow({ entries }: { entries: TrendingEntry[] }) {
-  // The pool is ≤15; the SSR fallback paints the top-10 by snapshot order
-  // (already stars-descending), matching the hydrated row's no-price fallback.
-  const seeded = trendingEntriesToRankedSpots(entries).slice(0, TRENDING_COUNT);
-  if (seeded.length === 0) return null;
-
+// SSR-only seed for the Trending row. Loading shell only — no climatology
+// stars/kts — so first paint never contradicts live worldwide ranking from
+// /api/trending after HomeClient hydrates.
+export function TrendingSeedRow() {
   return (
     <section className="mb-24">
       <div className="px-6 md:px-12 flex justify-between items-end mb-8">
         <div>
           <h2 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-2">
-            Peak Season Wind
+            Live Worldwide Wind
           </h2>
           <h3 className="text-3xl font-headline font-bold">Trending Spots</h3>
           <p className="text-sm text-on-surface-variant mt-1">
-            The windiest spots this time of year
+            The windiest spots right now
           </p>
         </div>
         <div className="flex gap-2">
@@ -43,15 +25,10 @@ export function TrendingSeedRow({ entries }: { entries: TrendingEntry[] }) {
       </div>
 
       <div className="flex items-start overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4 min-h-[340px]">
-        {seeded.map((r, i) => (
-          <TrendingCard
-            key={r.spot.destinationId ?? r.spot.id}
-            ranked={r}
-            index={i}
-            score={null}
-            displayKts={null}
-            windCaption="Wind loading"
-            siblings={[]}
+        {[1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="w-[280px] md:w-[320px] shrink-0 h-[440px] bg-surface-container/40 rounded-2xl animate-pulse"
           />
         ))}
       </div>

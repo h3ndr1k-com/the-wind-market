@@ -13,6 +13,8 @@ export interface WindSummary {
   totalDays: number;
   kiteableDaysPct: number;
   rideableHoursPct: number;
+  /** Same Wind Value stars the spot detail page shows (no flight price). */
+  windValueStars: number;
   avgGustSpeedKts: number;
 }
 

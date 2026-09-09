@@ -176,6 +176,68 @@ export function groupForecastByDay(hourly: HourlyWind[], sportMode: SportMode = 
     });
 }
 
+/** Spot-detail + homepage Trending share this 7-day avg / 14-day value math. */
+export function summarizeSpotPageWind(
+  hourly: HourlyWind[],
+  sportMode: SportMode = "kite",
+  minWindKts: number = 15,
+): {
+  avgWindSpeedKts: number;
+  peakWindSpeedKts: number;
+  dominantDirection: number;
+  rideableHoursPct: number;
+  kiteableDays: number;
+  totalDays: number;
+  kiteableDaysPct: number;
+  windValueStars: number;
+} {
+  const days = groupForecastByDay(hourly, sportMode);
+  const recentDays = days.slice(0, 7);
+  const speeds = recentDays.map((d) => d.avgSpeedKts);
+  const meanSpeed =
+    speeds.length > 0 ? speeds.reduce((a, b) => a + b, 0) / speeds.length : 0;
+  const peakSpeed = speeds.length > 0 ? Math.max(...speeds) : 0;
+
+  const recentHourly = recentDays.flatMap((d) =>
+    d.daytime.length > 0 ? d.daytime : d.all,
+  );
+  const wind = scoreWind(recentHourly, sportMode);
+
+  const totalDaytimeHours = recentDays.reduce(
+    (sum, d) => sum + (d.daytime.length > 0 ? d.daytime.length : d.all.length),
+    0,
+  );
+  const kiteableHoursCount = recentDays.reduce(
+    (sum, d) => sum + d.kiteableHours,
+    0,
+  );
+  const ridingPct =
+    totalDaytimeHours > 0
+      ? Math.round((kiteableHoursCount / totalDaytimeHours) * 100)
+      : 0;
+
+  const kiteableDays = days.filter((d) => isDayKiteable(d, minWindKts)).length;
+  const totalDays = days.length;
+  const kiteableDaysPct = totalDays > 0 ? (kiteableDays / totalDays) * 100 : 0;
+
+  const { stars } = calculateWindValueScore({
+    avgWindKts: meanSpeed,
+    rideableHoursPct: ridingPct,
+    kiteableDaysPct,
+  });
+
+  return {
+    avgWindSpeedKts: meanSpeed,
+    peakWindSpeedKts: peakSpeed,
+    dominantDirection: wind.dominantDirection,
+    rideableHoursPct: ridingPct,
+    kiteableDays,
+    totalDays,
+    kiteableDaysPct,
+    windValueStars: stars,
+  };
+}
+
 /**
  * A "kiteable day" (per user decision: option B) requires at least
  * MIN_KITEABLE_HOURS daytime hours at or above the wind threshold.

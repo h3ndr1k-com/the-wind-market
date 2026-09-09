@@ -18,6 +18,7 @@ import {
   groupForecastByDay,
   isDayKiteable,
   KITEABLE_MIN_PCT,
+  summarizeSpotPageWind,
 } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
 import { SpotMap } from "@/components/spots/spot-map";
@@ -1087,24 +1088,18 @@ export function SpotDetail({
     }
   };
 
-  // Aggregate wind stats over the visible forecast window (next 7 days)
+  const spotWind = useMemo(
+    () => summarizeSpotPageWind(hourly, sportMode),
+    [hourly, sportMode],
+  );
+  const meanSpeed = spotWind.avgWindSpeedKts;
+  const ridingPct = spotWind.rideableHoursPct;
+
   const recentDays = days.slice(0, 7);
   const speeds = recentDays.map((d) => d.avgSpeedKts);
-  const meanSpeed =
-    speeds.length > 0 ? speeds.reduce((a, b) => a + b, 0) / speeds.length : 0;
   const minSpeed = speeds.length > 0 ? Math.round(Math.min(...speeds)) : 0;
   const maxSpeed = speeds.length > 0 ? Math.round(Math.max(...speeds)) : 0;
-
-  // Riding time %: daytime hours at/above the sport's rideable threshold
-  const totalDaytimeHours = recentDays.reduce(
-    (sum, d) => sum + (d.daytime.length > 0 ? d.daytime.length : d.all.length),
-    0
-  );
   const kiteableHours = recentDays.reduce((sum, d) => sum + d.kiteableHours, 0);
-  const ridingPct =
-    totalDaytimeHours > 0
-      ? Math.round((kiteableHours / totalDaytimeHours) * 100)
-      : 0;
 
   // Wind Value is computed inside <WindValueForSpot> so it can read `min_wind`
   // from the URL (searched-from-deals flow) via useSearchParams + Suspense.
