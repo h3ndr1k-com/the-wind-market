@@ -27,6 +27,10 @@ Auth/login, `/profile`, favorites, community **writes** (reviews/riders/trips), 
 
 To enable these features, set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` and apply `supabase/migrations/*.sql` to that project. `BYPASS_AUTH=true` skips the middleware auth decision but still requires valid Supabase env (the client is built before the bypass check). Magic-link sign-up additionally needs `RESEND_API_KEY`. All env vars are documented in `.env.example`; put them in `.env.local` (gitignored).
 
+### Trending cache (homepage)
+
+`GET /api/trending` ranks worldwide fly-to spots (≥4★) from cached wind data. The ranked card list is cached **~24h per sport** in server memory (`src/lib/trending-cache.ts`, `TRENDING_CACHE_TTL_MS`) and advertised via `Cache-Control: public, max-age=86400`. The client also keeps a sessionStorage copy so sport toggles and back-navigation skip repeat fetches. Wind L2 (`wind_forecast_cache`, 3h TTL) is separate — trending cache avoids re-ranking hundreds of spots on every homepage load.
+
 ### E2E tests (not in CI)
 
 `npm run test:e2e` (Playwright) is **not** part of CI. It needs a browser: `npx playwright install chromium` (cached in the VM snapshot after first install; not in the update script). It reuses an already-running dev server on `127.0.0.1:3000`. As of this setup, 6/8 specs pass; the 2 `discovery.spec.ts` "fills immediately with estimated fares" specs fail independently of environment setup.
