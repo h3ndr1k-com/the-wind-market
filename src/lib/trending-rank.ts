@@ -9,6 +9,7 @@ import {
   MIN_TRENDING_STARS,
   TRENDING_COUNT,
 } from "@/lib/trending-window";
+import { getBestSeasonLabel } from "@/lib/best-season";
 import type { HourlyWind, KiteSpot } from "@/types";
 
 export interface TrendingLiveCard {
@@ -21,6 +22,9 @@ export interface TrendingLiveCard {
   windValueStars: number;
   avgWindSpeedKts: number;
   siblingNames: string[];
+  nearestAirport: string;
+  beginnerFriendly: boolean;
+  bestSeasonLabel: string;
 }
 
 export function rankTrendingWorldwide(
@@ -62,6 +66,7 @@ export function rankTrendingWorldwide(
     const at = byDest.get(key);
     if (at === undefined) {
       byDest.set(key, out.length);
+      const season = getBestSeasonLabel(e.spot);
       out.push({
         spotId: e.spot.id,
         destinationId: key,
@@ -72,6 +77,9 @@ export function rankTrendingWorldwide(
         windValueStars: e.windValueStars,
         avgWindSpeedKts: e.avgWindSpeedKts,
         siblingNames: [],
+        nearestAirport: e.spot.nearestAirport,
+        beginnerFriendly: e.spot.skillLevels.includes("beginner"),
+        bestSeasonLabel: season,
       });
     } else {
       out[at].siblingNames.push(e.spot.name);

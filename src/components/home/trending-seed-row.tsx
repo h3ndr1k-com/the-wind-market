@@ -24,11 +24,11 @@ export function TrendingSeedRow() {
         </div>
       </div>
 
-      <div className="flex items-start overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4 min-h-[340px]">
-        {[1, 2, 3].map((i) => (
+      <div className="flex items-start overflow-x-auto gap-4 px-6 md:px-12 no-scrollbar pb-4 min-h-[280px]">
+        {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            className="w-[280px] md:w-[320px] shrink-0 h-[440px] bg-surface-container/40 rounded-2xl animate-pulse"
+            className="w-[220px] sm:w-[240px] shrink-0 h-[300px] bg-surface-container/40 rounded-2xl animate-pulse"
           />
         ))}
       </div>
