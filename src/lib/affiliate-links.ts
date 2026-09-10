@@ -33,12 +33,18 @@ export function buildSkyscannerUrl(
   return returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
 }
 
-// Origin-less Skyscanner fallback: links to the "cheap flights to {dest}"
-// landing page where the user picks their origin. Used by Trending when no
-// origin is resolved (no airport set + geolocation failed) so a best-wind card
-// still offers a real price path instead of a dead end.
+// Origin-less Skyscanner fallback: destination hub where the user picks their
+// departure airport. Do NOT use /transport/flights-to/{iata}/ — that path 404s.
 export function buildSkyscannerSearchUrl(destination: string): string {
-  return `https://www.skyscanner.net/transport/flights-to/${destination.toLowerCase()}/`;
+  return `https://www.skyscanner.net/transport/flights/${destination.toLowerCase()}/`;
+}
+
+// Routed search without dates — Skyscanner shows the date picker, then results.
+export function buildSkyscannerRouteUrl(
+  origin: string,
+  destination: string,
+): string {
+  return `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/`;
 }
 
 function skyscannerReferralDayView(
@@ -55,15 +61,6 @@ function skyscannerReferralDayView(
   url.searchParams.set("destination", destination.toLowerCase());
   url.searchParams.set("outboundDate", depart);
   if (returnDate) url.searchParams.set("inboundDate", returnDate);
-  return url.toString();
-}
-
-function skyscannerReferralCheapFlightsTo(destination: string): string {
-  const url = new URL(
-    "https://www.skyscanner.net/g/referrals/v1/flights/cheap-flights-to/",
-  );
-  url.searchParams.set("mediaPartnerId", skyscannerMediaPartnerId());
-  url.searchParams.set("destination", destination.toLowerCase());
   return url.toString();
 }
 
@@ -92,16 +89,15 @@ export function buildTrendingFlightUrl(opts: {
     returnDate = r.toISOString().slice(0, 10);
   }
 
-  if (origin && skyscannerMediaPartnerId()) {
-    return skyscannerReferralDayView(origin, dest, depart, returnDate);
-  }
   if (origin) {
+    if (skyscannerMediaPartnerId()) {
+      return skyscannerReferralDayView(origin, dest, depart, returnDate);
+    }
+    // Day-view deep link — lands on the priced results list for the route.
     return buildSkyscannerUrl(origin, dest, depart, returnDate);
   }
 
-  if (skyscannerMediaPartnerId()) {
-    return skyscannerReferralCheapFlightsTo(dest);
-  }
+  // No origin yet: destination hub (user picks departure on Skyscanner).
   return buildSkyscannerSearchUrl(dest);
 }
 

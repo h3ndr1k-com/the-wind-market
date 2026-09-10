@@ -29,9 +29,17 @@ describe("buildTrendingFlightUrl", () => {
     );
   });
 
-  it("falls back to flights-to when origin is missing", () => {
+  it("falls back to destination hub when origin is missing", () => {
     const url = buildTrendingFlightUrl({ destination: "SVD" });
-    expect(url).toBe(buildSkyscannerSearchUrl("SVD"));
+    expect(url).toBe(
+      "https://www.skyscanner.net/transport/flights/svd/",
+    );
+  });
+
+  it("buildSkyscannerSearchUrl avoids deprecated flights-to path", () => {
+    expect(buildSkyscannerSearchUrl("LPA")).toBe(
+      "https://www.skyscanner.net/transport/flights/lpa/",
+    );
   });
 
   it("uses Skyscanner referrals API when media partner id is set", () => {
