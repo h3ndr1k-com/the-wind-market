@@ -994,7 +994,8 @@ function MonthPanelContent({ spot }: MonthPanelProps) {
         <WindProfileChart
           kiteableHoursByMonth={spot.kiteableHoursByMonth}
           meanWindKtsByMonth={spot.meanWindKtsByMonth}
-          highlightMonthIdx={monthIdx ?? new Date().getMonth()}
+          currentMonthIdx={new Date().getMonth()}
+          searchMonthIdx={monthIdx}
         />
       </section>
 
@@ -1017,7 +1018,7 @@ function MonthPanel({ spot }: MonthPanelProps) {
       <WindProfileChart
         kiteableHoursByMonth={spot.kiteableHoursByMonth}
         meanWindKtsByMonth={spot.meanWindKtsByMonth}
-        highlightMonthIdx={new Date().getMonth()}
+        currentMonthIdx={new Date().getMonth()}
       />
     </section>
   );

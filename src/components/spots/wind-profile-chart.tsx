@@ -7,67 +7,75 @@ const MONTHS = [
 
 // Denominator for the per-month "% kiteable" readout. Must match the
 // upstream refresh_climatology_from_ts.py sampling window (9am-6pm local,
-// 10 hourly buckets) — using a bigger number here silently clamps every
-// month to 100% for windy spots instead of showing the real spread.
-const KITING_DAY_HOURS = 10;
+// 10 hourly buckets).
+export const KITING_DAY_HOURS = 10;
 
 interface WindProfileChartProps {
   kiteableHoursByMonth: number[];
   // Avg daytime wind (kts) per month — used only for the hover tooltip.
-  // NOT used for bar color: the monthly daytime mean sits at ~5–9 kt for
-  // nearly every spot (it averages in the calm hours), so on the shared
-  // wind palette it would paint every month pale-blue and tell you nothing
-  // about which months actually fire. The meaningful monthly signal — how
-  // often it's rideable — is the % below + the bar height.
   meanWindKtsByMonth?: number[];
-  highlightMonthIdx?: number;
+  /** Calendar month (0–11) for the light-blue "now" state. Defaults to today. */
+  currentMonthIdx?: number;
+  /** Flexible-search / ?month= travel month — ring outline on the bar. */
+  searchMonthIdx?: number | null;
   className?: string;
 }
 
-function kiteablePct(hours: number): number {
-  return Math.min(100, Math.round((hours / KITING_DAY_HOURS) * 100));
+/**
+ * Scale denominator shared by labels and bar height.
+ * Valid climatology tops out at 10 h/day; legacy/inflated cells can exceed
+ * that — using max(series, 10) keeps both encodings on one 0–100 scale.
+ */
+export function kiteablePctDenominator(seriesMax: number): number {
+  return Math.max(KITING_DAY_HOURS, seriesMax);
 }
 
-// First index of the absolute maximum. Returns null when the chart shouldn't
-// show a peak chip — no data, length mismatch, or all months are zero.
-// First-match means ties resolve to the earlier month, matching how people
-// say "peak in June–July" (they name the onset, not the tail).
-function findPeakMonthIdx(values: number[]): number | null {
-  if (values.length !== 12) return null;
-  const max = Math.max(...values);
-  if (max <= 0) return null;
-  return values.indexOf(max);
+/** Monthly rideable % (0–100). Labels and bar height must use the same value. */
+export function kiteablePct(hours: number, denominator: number): number {
+  if (!Number.isFinite(hours) || hours <= 0 || denominator <= 0) return 0;
+  return Math.min(100, Math.round((hours / denominator) * 100));
+}
+
+/** Bar height on the same 0–100 scale as kiteablePct; min 3% when > 0 for visibility. */
+export function kiteableBarHeightPct(hours: number, denominator: number): number {
+  const pct = kiteablePct(hours, denominator);
+  return pct > 0 ? Math.max(3, pct) : 0;
 }
 
 export function WindProfileChart({
   kiteableHoursByMonth,
   meanWindKtsByMonth,
-  highlightMonthIdx,
+  currentMonthIdx = new Date().getMonth(),
+  searchMonthIdx = null,
   className = "",
 }: WindProfileChartProps) {
   if (!kiteableHoursByMonth || kiteableHoursByMonth.length !== 12) {
     return null;
   }
 
-  const max = Math.max(1, ...kiteableHoursByMonth);
-  const peakIdx = findPeakMonthIdx(kiteableHoursByMonth);
+  const pctDenominator = kiteablePctDenominator(
+    Math.max(0, ...kiteableHoursByMonth),
+  );
   const hasMean =
     Array.isArray(meanWindKtsByMonth) && meanWindKtsByMonth.length === 12;
 
   return (
     <div className={className}>
-      <div className="flex items-end justify-between gap-1.5 h-44 px-1">
+      <div className="grid grid-cols-12 gap-1.5 h-44 px-1">
         {kiteableHoursByMonth.map((hours, i) => {
-          const heightPct = Math.max(3, (hours / max) * 100);
-          const pct = kiteablePct(hours);
-          const isHighlight = i === highlightMonthIdx;
-          const isPeak = i === peakIdx;
+          const pct = kiteablePct(hours, pctDenominator);
+          const heightPct = kiteableBarHeightPct(hours, pctDenominator);
+          const isCurrent = i === currentMonthIdx;
+          const isSearch = searchMonthIdx != null && i === searchMonthIdx;
           return (
-            <div key={i} className="flex-1 flex flex-col items-stretch h-full">
-              <div className="h-5 flex items-end justify-center">
+            <div
+              key={i}
+              className="flex min-w-0 flex-col h-full"
+            >
+              <div className="h-5 flex shrink-0 items-end justify-center">
                 <span
                   className={`text-[9px] font-bold tabular-nums leading-none ${
-                    isPeak
+                    isCurrent
                       ? "text-primary"
                       : pct > 0
                         ? "text-on-surface-variant/70"
@@ -77,12 +85,12 @@ export function WindProfileChart({
                   {pct}%
                 </span>
               </div>
-              <div className="flex-1 flex items-end">
+              <div className="flex min-h-0 flex-1 items-end">
                 <div
                   className={`w-full rounded-t-sm transition-colors ${
-                    isPeak ? "bg-primary" : "bg-primary/30"
+                    isCurrent ? "bg-primary" : "bg-primary/30"
                   } ${
-                    isHighlight ? "ring-2 ring-primary ring-offset-2 ring-offset-surface" : ""
+                    isSearch ? "ring-2 ring-inset ring-primary" : ""
                   }`}
                   style={{ height: `${heightPct}%` }}
                   title={`${MONTHS[i]}: ${pct}% of a kiting day rideable · ${hours.toFixed(1)}h/day avg${
@@ -91,25 +99,20 @@ export function WindProfileChart({
                   aria-label={`${MONTHS[i]}: ${pct} percent kiteable, ${hours.toFixed(1)} kiteable hours per day`}
                 />
               </div>
+              <span
+                className={`mt-2 shrink-0 text-center text-[10px] font-bold tracking-wider ${
+                  isCurrent || isSearch
+                    ? "text-primary"
+                    : "text-on-surface-variant/70"
+                }`}
+              >
+                {MONTHS[i]}
+              </span>
             </div>
           );
         })}
       </div>
-      <div className="flex justify-between gap-1.5 px-1 mt-2">
-        {MONTHS.map((m, i) => (
-          <span
-            key={m}
-            className={`flex-1 text-center text-[10px] font-bold tracking-wider ${
-              i === highlightMonthIdx
-                ? "text-primary"
-                : "text-on-surface-variant/70"
-            }`}
-          >
-            {m}
-          </span>
-        ))}
-      </div>
-      <p className="text-xs text-on-surface-variant mt-3">
+      <p className="text-xs text-on-surface-variant mt-3 px-1">
         % of a kiting day with rideable wind (≥ 15 kts), by month. Based on
         5-year data (Open-Meteo).
       </p>

@@ -195,7 +195,8 @@ export function WindClient() {
               <WindProfileChart
                 kiteableHoursByMonth={spot.kiteableHoursByMonth}
                 meanWindKtsByMonth={spot.meanWindKtsByMonth}
-                highlightMonthIdx={departMonthIdx}
+                currentMonthIdx={new Date().getMonth()}
+                searchMonthIdx={departMonthIdx}
               />
             ) : (
               <p className="text-sm text-on-surface-variant">Monthly wind climatology isn&apos;t available for this spot yet.</p>
