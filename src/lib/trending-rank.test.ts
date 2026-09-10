@@ -103,6 +103,22 @@ describe("rankTrendingWorldwide", () => {
     expect(cards.every((c) => c.spotId === "present")).toBe(true);
   });
 
+  it("backfills below the 4★ floor when fewer than six destinations qualify", () => {
+    const spots = Array.from({ length: 8 }, (_, i) =>
+      spot(`s${i}`, { name: `S${i}`, destinationId: `dest-${i}` }),
+    );
+    const forecasts = new Map(
+      spots.map((s, i) => {
+        // First 3 strong, next 4 moderate (3.5–3.9★ range via wind speed)
+        const speed = i < 3 ? 22 : i < 7 ? 18 : 8;
+        return [s.id, strongWeek(speed)] as const;
+      }),
+    );
+    const cards = rankTrendingWorldwide(spots, forecasts, "kite", 10, 4);
+    expect(cards.length).toBeGreaterThanOrEqual(6);
+    expect(cards.filter((c) => c.windValueStars >= 4).length).toBeGreaterThan(0);
+  });
+
   it("respects the display limit", () => {
     const spots = Array.from({ length: 5 }, (_, i) =>
       spot(`s${i}`, { name: `S${i}` }),

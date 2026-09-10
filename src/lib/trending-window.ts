@@ -10,6 +10,14 @@ import { getTrendingForMonth, type TrendingEntry } from "@/lib/trending-snapshot
 // The row DISPLAYS at most this many destination clusters.
 export const TRENDING_COUNT = 10;
 
+// Minimum cards the homepage row should show when enough worldwide wind data
+// exists — sized so six cards span the desktop carousel width.
+export const TRENDING_MIN_DISPLAY = 6;
+
+// Relaxed Wind Value floor used only to backfill when fewer than
+// TRENDING_MIN_DISPLAY spots clear MIN_TRENDING_STARS.
+export const TRENDING_BACKFILL_MIN_STARS = 3;
+
 // Max destination clusters kept per month in the climatology snapshot
 // (scripts/build-trending-snapshot.mjs KEEP_PER_MONTH). Wider than
 // TRENDING_COUNT so live 4.5★ filtering and unpriced-airport backfill still

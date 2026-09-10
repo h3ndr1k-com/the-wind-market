@@ -1,7 +1,7 @@
 // GET /api/trending — worldwide windiest fly-to spots right now (≥4★).
-// Prefer cache-only wind (warm-wind cron keeps L2 hot). When the cache is cold
-// (zero-config / no Supabase), live-fetch a capped climatology candidate set
-// so the homepage still fills with real current wind.
+// Ranked cards are cached in-memory for ~24h per sport (see trending-cache.ts).
+// Wind reads prefer L2 cache (warm-wind cron); cold path live-fetches a capped
+// climatology candidate set only on a trending cache miss.
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -13,6 +13,11 @@ import {
 import { filterFlyToDestinations } from "@/lib/fly-to-spots";
 import { rankSpotsByClimatology } from "@/lib/scoring";
 import { rankTrendingWorldwide } from "@/lib/trending-rank";
+import {
+  getCachedTrendingCards,
+  setCachedTrendingCards,
+  TRENDING_CACHE_TTL_MS,
+} from "@/lib/trending-cache";
 import { TRENDING_COUNT } from "@/lib/trending-window";
 import type { SportMode } from "@/components/providers/sport-mode-provider";
 import type { HourlyWind } from "@/types";
@@ -26,6 +31,43 @@ const Query = z.object({
   sport: z.enum(["kite", "wing", "windsurf"]).optional(),
 });
 
+const CACHE_MAX_AGE_SEC = Math.floor(TRENDING_CACHE_TTL_MS / 1000);
+
+async function computeTrendingCards(sport: SportMode) {
+  const spots = await getAllSpots();
+  const forecasts = await fetchCachedWindForecasts(spots);
+  let cards = rankTrendingWorldwide(spots, forecasts, sport);
+
+  // Cold cache: live-fetch the month's typically windiest fly-to spots, then
+  // re-rank by live Wind Value so Trending still works without L2.
+  if (cards.length < TRENDING_COUNT) {
+    const month = new Date().getUTCMonth() + 1;
+    const flyTo = filterFlyToDestinations(spots);
+    const candidates = rankSpotsByClimatology(flyTo, month, sport).slice(
+      0,
+      COLD_LIVE_FETCH_CAP,
+    );
+    const needFetch = candidates.filter((s) => {
+      const h = forecasts.get(s.id);
+      return !h || h.length === 0;
+    });
+    if (needFetch.length > 0) {
+      const live = await fetchAllWindForecasts(needFetch);
+      const merged = new Map<string, HourlyWind[]>(forecasts);
+      for (const [id, hourly] of live) {
+        if (hourly.length > 0) merged.set(id, hourly);
+      }
+      for (const s of candidates) {
+        const h = forecasts.get(s.id);
+        if (h && h.length > 0) merged.set(s.id, h);
+      }
+      cards = rankTrendingWorldwide(spots, merged, sport);
+    }
+  }
+
+  return cards;
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const parsed = Query.safeParse(Object.fromEntries(url.searchParams.entries()));
@@ -38,43 +80,24 @@ export async function GET(request: Request) {
 
   try {
     const sport = (parsed.data.sport ?? "kite") as SportMode;
-    const spots = await getAllSpots();
-    const forecasts = await fetchCachedWindForecasts(spots);
-    let cards = rankTrendingWorldwide(spots, forecasts, sport);
+    const cached = getCachedTrendingCards(sport);
+    const cards = cached?.cards ?? (await computeTrendingCards(sport));
 
-    // Cold cache: live-fetch the month's typically windiest fly-to spots, then
-    // re-rank by live Wind Value so Trending still works without L2.
-    if (cards.length < TRENDING_COUNT) {
-      const month = new Date().getUTCMonth() + 1;
-      const flyTo = filterFlyToDestinations(spots);
-      const candidates = rankSpotsByClimatology(flyTo, month, sport).slice(
-        0,
-        COLD_LIVE_FETCH_CAP,
-      );
-      const needFetch = candidates.filter((s) => {
-        const h = forecasts.get(s.id);
-        return !h || h.length === 0;
-      });
-      if (needFetch.length > 0) {
-        const live = await fetchAllWindForecasts(needFetch);
-        const merged = new Map<string, HourlyWind[]>(forecasts);
-        for (const [id, hourly] of live) {
-          if (hourly.length > 0) merged.set(id, hourly);
-        }
-        // Also keep any candidates that were already cached.
-        for (const s of candidates) {
-          const h = forecasts.get(s.id);
-          if (h && h.length > 0) merged.set(s.id, h);
-        }
-        cards = rankTrendingWorldwide(spots, merged, sport);
-      }
+    if (!cached) {
+      setCachedTrendingCards(sport, cards);
     }
 
+    const computedAt = cached?.computedAt ?? Date.now();
+    const ageSec = Math.max(0, Math.floor((Date.now() - computedAt) / 1000));
+
     return NextResponse.json(
-      { cards },
+      { cards, computedAt },
       {
         headers: {
-          "Cache-Control": "public, max-age=120, stale-while-revalidate=300",
+          "Cache-Control": `public, max-age=${CACHE_MAX_AGE_SEC}, stale-while-revalidate=3600`,
+          "X-Trending-Cache": cached ? "hit" : "miss",
+          "X-Trending-Cache-Age-Sec": String(ageSec),
+          "X-Trending-Cache-TTL-Sec": String(CACHE_MAX_AGE_SEC),
         },
       },
     );

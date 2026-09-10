@@ -1,3 +1,5 @@
+import { TRENDING_CARD_SKELETON_CLASS } from "@/components/home/trending-card-layout";
+
 // SSR-only seed for the Trending row. Loading shell only — no climatology
 // stars/kts — so first paint never contradicts live worldwide ranking from
 // /api/trending after HomeClient hydrates.
@@ -24,11 +26,11 @@ export function TrendingSeedRow() {
         </div>
       </div>
 
-      <div className="flex items-start overflow-x-auto gap-6 px-6 md:px-12 no-scrollbar pb-4 min-h-[340px]">
-        {[1, 2, 3].map((i) => (
+      <div className="flex items-stretch overflow-x-auto gap-3 px-6 md:px-12 no-scrollbar pb-4 min-h-[308px]">
+        {[1, 2, 3, 4, 5, 6].map((i) => (
           <div
             key={i}
-            className="w-[280px] md:w-[320px] shrink-0 h-[440px] bg-surface-container/40 rounded-2xl animate-pulse"
+            className={`${TRENDING_CARD_SKELETON_CLASS} bg-surface-container/40 rounded-2xl animate-pulse`}
           />
         ))}
       </div>
