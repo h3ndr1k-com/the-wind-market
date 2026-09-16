@@ -2,10 +2,15 @@
 // Single source of truth for WHICH spots the homepage Trending row shows and
 // WHAT trip window it prices them for. Both the page (HomeClient) and the
 // nightly warm cron (warm-prices-plan) import these, so the priced keys the
-// row reads are byte-identical to the keys the cron warms — the row loads
-// instantly from cache instead of cascading into live Duffel calls.
+// row reads are byte-identical to the keys the cron warms.
 
-import { getTrendingForMonth, type TrendingEntry } from "@/lib/trending-snapshot";
+import { getBestSeasonLabel } from "@/lib/best-season";
+import { getSpotsByIds } from "@/lib/spots-db";
+import {
+  getTrendingForMonth,
+  type TrendingEntry,
+} from "@/lib/trending-snapshot";
+import type { TrendingLiveCard } from "@/lib/trending-rank";
 
 // The row DISPLAYS at most this many destination clusters.
 export const TRENDING_COUNT = 10;
@@ -15,23 +20,62 @@ export const TRENDING_COUNT = 10;
 export const TRENDING_MIN_DISPLAY = 6;
 
 // Relaxed Wind Value floor used only to backfill when fewer than
-// TRENDING_MIN_DISPLAY spots clear MIN_TRENDING_STARS.
+// TRENDING_MIN_DISPLAY spots clear MIN_TRENDING_STARS (live /api/trending).
 export const TRENDING_BACKFILL_MIN_STARS = 3;
 
 // Max destination clusters kept per month in the climatology snapshot
 // (scripts/build-trending-snapshot.mjs KEEP_PER_MONTH). Wider than
-// TRENDING_COUNT so live 4.5★ filtering and unpriced-airport backfill still
-// leave a full row. Must stay ≤ /api/wind MAX_SPOT_IDS (50).
+// TRENDING_COUNT so warm-price pool / legacy live ranking still have headroom.
+// Must stay ≤ /api/wind MAX_SPOT_IDS (50).
 export const TRENDING_POOL_MAX = 40;
 
-// Live Wind Value floor for a Trending card. Worldwide ranking drops anything
-// below this so the row never shows calm clutter. null (still loading) passes
-// so the seed row doesn't flash empty before /api/trending lands.
+// Wind Value floor for live /api/trending ranking (not used by homepage
+// climatology cards — those are pre-filtered at snapshot build time).
 export const MIN_TRENDING_STARS = 4;
 
 /** True while wind is loading (null) or live stars clear the Trending floor. */
 export function passesTrendingWindFloor(score: number | null): boolean {
   return score == null || score >= MIN_TRENDING_STARS;
+}
+
+/** Map snapshot entries → homepage card props (skill/conditions from spots-db). */
+export function trendingEntriesToCards(
+  entries: TrendingEntry[],
+): TrendingLiveCard[] {
+  const spots = new Map(
+    getSpotsByIds(entries.map((e) => e.headlineSpotId)).map((s) => [s.id, s]),
+  );
+  const out: TrendingLiveCard[] = [];
+  for (const e of entries) {
+    const spot = spots.get(e.headlineSpotId);
+    if (!spot) continue;
+    out.push({
+      spotId: e.headlineSpotId,
+      destinationId: e.destinationId,
+      name: e.name,
+      country: e.country,
+      skillLevels: spot.skillLevels,
+      conditions: spot.conditions,
+      windValueStars: e.windValueStars,
+      avgWindSpeedKts: e.meanWindKts,
+      siblingNames: e.siblingNames,
+      nearestAirport: e.nearestAirport,
+      beginnerFriendly: spot.skillLevels.includes("beginner"),
+      bestSeasonLabel: getBestSeasonLabel(spot),
+    });
+  }
+  return out;
+}
+
+/**
+ * Homepage Trending cards for `today`'s UTC month — static climatology only.
+ * No forecast / Open-Meteo fetch; safe for SSR and first client paint.
+ */
+export function getHomepageTrendingCards(
+  today: Date = new Date(),
+  limit: number = TRENDING_COUNT,
+): TrendingLiveCard[] {
+  return trendingEntriesToCards(trendingEntries(today).slice(0, limit));
 }
 
 // Everything here is computed in UTC. The browser (local clock) and the warm
@@ -54,11 +98,7 @@ export function trendingMonth(today: Date): number {
 }
 
 // The FULL snapshot pool for `today`'s month (up to 40 clusters, deduped by
-// destinationId at build time). The row prices this whole pool and displays
-// the top TRENDING_COUNT that resolved a real price — the pool headroom is
-// what lets a Dublin visitor still see a full row when the windiest few spots
-// have no bookable flights from Dublin. The warm cron pre-prices the whole
-// pool for the same reason.
+// destinationId at build time). The warm cron pre-prices this whole pool.
 export function trendingEntries(today: Date): TrendingEntry[] {
   return getTrendingForMonth(trendingMonth(today));
 }
