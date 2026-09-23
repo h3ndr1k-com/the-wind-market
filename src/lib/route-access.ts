@@ -1,4 +1,4 @@
-// Shared allow/deny lists for middleware. Unknown document URLs must 404
+// Shared allow/deny lists for src/proxy.ts. Unknown document URLs must 404
 // (not bounce to /login). APIs stay default-deny except the public prefixes.
 
 export const PUBLIC_PREFIXES = [
