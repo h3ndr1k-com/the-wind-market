@@ -21,6 +21,7 @@ import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
+import { resolveCardFare } from "@/lib/destination-card-fare";
 import { StarRating } from "@/components/ui/star-rating";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
@@ -172,13 +173,16 @@ export function DestinationCard({
     spotId: hasInjected || inBatch ? undefined : destination.id,
   });
   const price = hasInjected ? injectedPrice : live.price;
-  // Show a labeled estimate while the batch is in flight; only pulse when we
-  // have no modeled fare to display yet.
-  const loading = hasInjected
-    ? false
-    : awaitingBatch
-      ? estimateUsd == null
-      : live.loading;
+  const liveAmount =
+    price != null && Number.isFinite(parseFloat(price.amount))
+      ? parseFloat(price.amount)
+      : null;
+  const fare = resolveCardFare({ liveAmount, estimateUsd });
+  // Pulse only when there is no quote AND no estimate. Live/batch fetches
+  // must not hide a modeled fare behind a skeleton.
+  const loading =
+    fare == null &&
+    (hasInjected ? false : awaitingBatch || live.loading);
   // Broadcast injected branch to PriceRegistry (same pattern as SpotDealCard).
   const registeredPrice: number | null | undefined = hasInjected
     ? injectedPrice
@@ -189,13 +193,14 @@ export function DestinationCard({
 
   // Flight-value rating for the $-icons: more filled = better value vs the
   // route's typical (90-day median) price, with an absolute-band fallback when
-  // the route has no trusted median yet. null when no price has loaded.
+  // the route has no trusted median yet. Uses the visible fare so estimates
+  // fill the meter instead of leaving empty `$ $ $`.
   const flightValue =
-    price != null
+    fare != null
       ? flightValueStars(
-          parseFloat(price.amount),
-          price.median90d ?? null,
-          price.sampleCount ?? 0,
+          fare.amount,
+          fare.kind === "live" ? (price?.median90d ?? null) : null,
+          fare.kind === "live" ? (price?.sampleCount ?? 0) : 0,
         )
       : null;
 
@@ -210,21 +215,20 @@ export function DestinationCard({
   // aren't degraded — only round at the rendering site.
   const ridePctDisplay = ridePct.toFixed(1);
 
-  // Honest wind-deal rating shown on the card. Same function the /deals sort
-  // ranks on (sortValue), so the displayed star and the list position stay in
-  // sync. Wind-only when price hasn't loaded; a below-typical price is folded
-  // into the displayed star via discountPct.
+  // Wind-deal rating on the card. List order on /deals uses calculateBestValueScore
+  // (proximity + wind + fare); these stars stay the wind-quality + fare mix.
   const windDealScore = calculateWindDealScore({
     ridePct,
-    flightCost: price ? parseFloat(price.amount) : null,
-    discountPct: price?.discountPct ?? 0,
+    flightCost: fare?.amount ?? null,
+    discountPct: fare?.kind === "live" ? (price?.discountPct ?? 0) : 0,
   });
   const windValueStars = windDealScore.displayStars;
   const isEpic = ridePct >= 80;
 
   const dateRange = formatDateRange(depart, returnDate);
-  const priceCurrency = price?.currency ?? "";
-  const priceAmount = price ? Math.round(parseFloat(price.amount)) : null;
+  const priceCurrency = price?.currency ?? "USD";
+  const priceAmount = fare?.kind === "live" ? Math.round(fare.amount) : null;
+  const showEstimate = fare?.kind === "estimate";
 
   const checkedLabel = priceAgeLabel(price?.priceCheckedAt);
 
@@ -481,13 +485,13 @@ export function DestinationCard({
               </div>
               {origin && (
                 <div className="flex items-baseline gap-1 shrink-0 sm:hidden">
-                  {price && priceAmount != null ? (
+                  {priceAmount != null ? (
                     <span className="text-lg font-headline font-bold tabular-nums">
                       {formatCurrencyAmount(priceAmount, priceCurrency)}
                     </span>
-                  ) : estimateUsd != null ? (
+                  ) : showEstimate && fare ? (
                     <EstimatedFare
-                      usd={estimateUsd}
+                      usd={fare.amount}
                       className="text-lg font-headline font-bold tabular-nums text-on-surface-variant"
                     />
                   ) : loading ? (
@@ -514,13 +518,13 @@ export function DestinationCard({
               <>
                 <div className="hidden sm:flex items-baseline justify-between gap-2">
                   <div className="flex items-baseline gap-1">
-                    {price && priceAmount != null ? (
+                    {priceAmount != null ? (
                       <span className="text-xl font-headline font-bold">
                         {formatCurrencyAmount(priceAmount, priceCurrency)}
                       </span>
-                    ) : estimateUsd != null ? (
+                    ) : showEstimate && fare ? (
                       <EstimatedFare
-                        usd={estimateUsd}
+                        usd={fare.amount}
                         className="text-xl font-headline font-bold text-on-surface-variant"
                       />
                     ) : loading ? (

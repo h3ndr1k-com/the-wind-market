@@ -36,7 +36,7 @@ function hour(t: string, speed: number): HourlyWind {
 }
 
 describe("flex-month proximity ranking", () => {
-  it("ranks Cape Hatteras closer than Vietnam from Montreal at equal wind", () => {
+  it("prefers Cape Hatteras over Vietnam from Montreal at equal wind on Best Value", () => {
     const hatteras = spot("cape-hatteras", 35.22, -75.53, "United States");
     const vietnam = spot("bac-binh", 11.04, 108.42, "Vietnam");
     const hatterasProx = scoreProximity(hatteras, montreal);
@@ -65,28 +65,29 @@ describe("flex-month proximity ranking", () => {
     expect(compareDealMetrics("windOnly", a, b)).toBeLessThan(0);
   });
 
-  it("prefers higher ridePct over proximity when wind differs materially", () => {
+  it("prefers a nearer moderate-wind spot over a far windier one on Best Value", () => {
     const near = spot("cape-cod", 42.01, -70.15, "United States");
     const far = spot("canary", 27.85, -15.35, "Spain");
     const nearRow: DealSortMetrics = {
       id: "bos",
       name: "Cape Cod",
-      ridePct: 40,
-      windValueSort: 2.8,
+      ridePct: 55,
+      windValueSort: 3.2,
       discountPct: 0,
-      price: 400,
+      price: 280,
       proximityScore: scoreProximity(near, montreal),
     };
     const farRow: DealSortMetrics = {
       id: "lpa",
       name: "Gran Canaria",
-      ridePct: 65,
-      windValueSort: 4.1,
+      ridePct: 80,
+      windValueSort: 4.8,
       discountPct: 0,
-      price: 900,
+      price: 1100,
       proximityScore: scoreProximity(far, montreal),
     };
-    expect(compareDealMetrics("windValue", nearRow, farRow)).toBeGreaterThan(0);
+    expect(compareDealMetrics("windValue", nearRow, farRow)).toBeLessThan(0);
+    expect(compareDealMetrics("windOnly", farRow, nearRow)).toBeLessThan(0);
   });
 });
 

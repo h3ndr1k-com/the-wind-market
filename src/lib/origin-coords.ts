@@ -7,7 +7,7 @@
 // warm origins + common NA/EU home airports; falls back to the utils hub set.
 
 import { OriginRef } from "@/lib/scoring";
-import { findNearestAirport } from "@/lib/utils";
+import { findGeolocationAirportByCode, findNearestAirport } from "@/lib/utils";
 
 // Hand-curated origin coordinates (airport reference points).
 const ORIGIN_COORDS: Record<string, { lat: number; lon: number }> = {
@@ -21,6 +21,7 @@ const ORIGIN_COORDS: Record<string, { lat: number; lon: number }> = {
   // USA
   JFK: { lat: 40.6413, lon: -73.7781 },
   EWR: { lat: 40.6895, lon: -74.1745 },
+  LGA: { lat: 40.7769, lon: -73.874 },
   BOS: { lat: 42.3656, lon: -71.0096 },
   MIA: { lat: 25.7959, lon: -80.287 },
   FLL: { lat: 26.0742, lon: -80.1506 },
@@ -48,6 +49,8 @@ export function getOriginRef(iata: string | null | undefined): OriginRef | null 
   const code = iata.toUpperCase();
   const hit = ORIGIN_COORDS[code];
   if (hit) return { iata: code, lat: hit.lat, lon: hit.lon };
+  const geo = findGeolocationAirportByCode(code);
+  if (geo) return { iata: geo.code, lat: geo.lat, lon: geo.lon };
   return null;
 }
 

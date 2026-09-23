@@ -41,7 +41,7 @@ export function liveDuffelRouteBudget(visibleCardCount: number): number {
   return Math.max(0, Math.floor(visibleCardCount));
 }
 
-/** Deal badges / Best Deals sort: real provider fares only. */
+/** Deal badges: real provider fares only. Estimates never earn a deal badge. */
 export function canBadgeAsDeal(kind: PriceKind): boolean {
   return kind === "live" || kind === "cached" || kind === "typical";
 }
