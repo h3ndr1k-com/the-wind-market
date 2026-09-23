@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { cacheRouteKey, clientRouteKey, l1RouteKey } from "./route-key";
+import {
+  cacheKeyHasPassengerCount,
+  cacheKeysCompatible,
+  cacheRouteKey,
+  clientRouteKey,
+  l1RouteKey,
+} from "./route-key";
 
 // These pin the exact byte formats. The L2 cache key format is load-bearing
 // beyond this process: Supabase flight_price_cache rows are keyed by it, so a
@@ -7,27 +13,41 @@ import { cacheRouteKey, clientRouteKey, l1RouteKey } from "./route-key";
 describe("cacheRouteKey (L2 row key)", () => {
   const base = { origin: "dub", destination: "fue", depart: "2026-08-08" };
 
-  it("round trip, uncapped", () => {
+  it("round trip, uncapped, 1 adult (versioned passenger segment)", () => {
     expect(cacheRouteKey({ ...base, returnDate: "2026-08-15" })).toBe(
-      "DUB|FUE|2026-08-08|2026-08-15",
+      "DUB|FUE|2026-08-08|2026-08-15|P1",
     );
   });
 
-  it("one-way marks OW", () => {
-    expect(cacheRouteKey(base)).toBe("DUB|FUE|2026-08-08|OW");
+  it("one-way marks OW and still versions passengers", () => {
+    expect(cacheRouteKey(base)).toBe("DUB|FUE|2026-08-08|OW|P1");
   });
 
-  it("stops tiers", () => {
-    expect(cacheRouteKey({ ...base, maxStops: 0 })).toBe("DUB|FUE|2026-08-08|OW|NS");
-    expect(cacheRouteKey({ ...base, maxStops: 1 })).toBe("DUB|FUE|2026-08-08|OW|CAP1");
-    expect(cacheRouteKey({ ...base, maxStops: 2 })).toBe("DUB|FUE|2026-08-08|OW|CAP2");
-    expect(cacheRouteKey({ ...base, maxStops: null })).toBe("DUB|FUE|2026-08-08|OW");
+  it("stops tiers sit after the passenger segment", () => {
+    expect(cacheRouteKey({ ...base, maxStops: 0 })).toBe("DUB|FUE|2026-08-08|OW|P1|NS");
+    expect(cacheRouteKey({ ...base, maxStops: 1 })).toBe("DUB|FUE|2026-08-08|OW|P1|CAP1");
+    expect(cacheRouteKey({ ...base, maxStops: 2 })).toBe("DUB|FUE|2026-08-08|OW|P1|CAP2");
+    expect(cacheRouteKey({ ...base, maxStops: null })).toBe("DUB|FUE|2026-08-08|OW|P1");
   });
 
-  it("ignores currency and adults (canonical USD rows)", () => {
+  it("ignores currency but includes adults", () => {
     expect(cacheRouteKey({ ...base, currency: "EUR", adults: 2 })).toBe(
-      cacheRouteKey(base),
+      "DUB|FUE|2026-08-08|OW|P2",
     );
+    expect(cacheRouteKey({ ...base, adults: 2 })).not.toBe(cacheRouteKey(base));
+  });
+
+  it("does not treat legacy unversioned 1-adult keys as compatible with 2 adults", () => {
+    const legacy = "DUB|FUE|2026-08-08|OW";
+    expect(cacheKeyHasPassengerCount(legacy)).toBe(false);
+    expect(cacheKeysCompatible(legacy, { ...base, adults: 1 })).toBe(false);
+    expect(cacheKeysCompatible(legacy, { ...base, adults: 2 })).toBe(false);
+    expect(
+      cacheKeysCompatible("DUB|FUE|2026-08-08|OW|P1", { ...base, adults: 2 }),
+    ).toBe(false);
+    expect(
+      cacheKeysCompatible("DUB|FUE|2026-08-08|OW|P2", { ...base, adults: 2 }),
+    ).toBe(true);
   });
 });
 

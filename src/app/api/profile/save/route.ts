@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createServiceClient } from "@/lib/supabase/server";
+import { sanitizeProfileSaveBody } from "@/lib/profile-save";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -17,10 +18,8 @@ const MAX_AVATAR_BYTES = 256 * 1024;
 // Upserts the authenticated user's profile. Same architecture as
 // /api/profile/load — cookies validate the user, service role does the write.
 //
-// SECURITY: we forcibly overwrite body.user_id and body.email with the values
-// from the authenticated session. The client cannot upsert into someone
-// else's row even by spoofing the JSON payload — RLS-equivalent behavior
-// achieved by trusting only the server-validated user.
+// SECURITY: identity columns come only from the session. Writable fields are
+// explicitly allowlisted and size-checked — never spread client JSON.
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
   try {
@@ -52,13 +51,23 @@ export async function POST(request: NextRequest) {
 
   const service = createServiceClient();
 
+  const sanitized = sanitizeProfileSaveBody(body, {
+    id: user.id,
+    email: user.email,
+  });
+  if (!sanitized.ok) {
+    return NextResponse.json({ error: sanitized.error }, {
+      status: sanitized.status,
+      headers: { "Cache-Control": "private, no-store, must-revalidate", Vary: "Cookie" },
+    });
+  }
+
   // Avatar: the client sends a data: URL as `avatar_data_url` (profileToRow
   // strips data: URLs from avatar_url). Upload it to Storage with the service
   // role — the browser client couldn't, which is why avatars never persisted.
   // On success we set avatar_url to the public URL; on failure we leave it out
   // of the row so an existing avatar isn't wiped.
-  const avatarDataUrl = typeof body.avatar_data_url === "string" ? body.avatar_data_url : null;
-  delete body.avatar_data_url; // never a real column
+  const avatarDataUrl = sanitized.avatarDataUrl;
   let uploadedAvatarUrl: string | null = null;
   if (avatarDataUrl && avatarDataUrl.startsWith("data:image/")) {
     try {
@@ -105,12 +114,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Force the row's identity columns to the authenticated user's values.
-  const row: Record<string, unknown> = {
-    ...body,
-    user_id: user.id,
-    email: user.email ?? (body.email as string | undefined) ?? "",
-  };
+  const row: Record<string, unknown> = { ...sanitized.row };
   if (uploadedAvatarUrl) row.avatar_url = uploadedAvatarUrl;
 
   const { data, error } = await service
