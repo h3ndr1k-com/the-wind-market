@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { SportModeProvider } from "@/components/providers/sport-mode-provider";
 import { ProfileProvider } from "@/hooks/useProfile";
 import { RequireProfile } from "@/components/providers/require-profile";
+import { SkipLink } from "@/components/layout/skip-link";
 import { AuthHashRedirect } from "@/components/auth/auth-hash-redirect";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -175,9 +176,7 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased text-on-surface selection:bg-primary/30`}
       >
-        <a href="#main-content" className="skip-link">
-          Skip to main content
-        </a>
+        <SkipLink />
         <AuthHashRedirect />
         <ThemeProvider>
           <SportModeProvider>

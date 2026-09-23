@@ -34,6 +34,14 @@ function iconAutofixPlugin() {
 
 const nextConfig: NextConfig = {
   pageExtensions: ["ts", "tsx", "mdx"],
+  // This repo's AGENTS.md is Cursor Cloud / maintainer docs. Next 16.3 would
+  // otherwise rewrite it on every `next dev` with a generic agent-rules block.
+  agentRules: false,
+  // Playwright and some local clients hit 127.0.0.1 while `next dev` binds
+  // localhost. Next 16.3 blocks those "cross-origin" /_next/webpack-hmr and
+  // chunk requests unless listed — hydration never runs and E2E sees a blank
+  // page (or "Application error: a client-side exception").
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   experimental: {
     // Default staleTimes.dynamic is 0 — every back/forward nav to a dynamic
     // route (e.g. /deals, which is searchParams-driven) remounts the page

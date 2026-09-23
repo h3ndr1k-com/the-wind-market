@@ -12,7 +12,7 @@
 import { z } from "zod";
 import type { FlightPrice } from "@/types";
 import { createServiceClient } from "@/lib/supabase/server";
-import { cacheRouteKey } from "@/lib/route-key";
+import { cacheKeysCompatible, cacheRouteKey } from "@/lib/route-key";
 
 // Mirrors FlightPrice in src/types/index.ts. Optional fields stay optional so
 // older cached rows (pre-dating the flight-detail / deal-history fields) still
@@ -53,6 +53,9 @@ export interface RouteKey {
   destination: string;
   depart: string;
   returnDate?: string;
+  // Passenger count is part of the L2 key (`|P{n}`). Duffel totals scale with
+  // adults; a 1-adult row must never be served to a larger party.
+  adults?: number;
   // Stops tier. null/undefined = uncapped (bare key, the common "no
   // preference" case); 0 = nonstop ("|NS"); 1/2 = explicit stops cap
   // ("|CAP1"/"|CAP2"). Must stay byte-identical to flight-api.ts's
@@ -87,8 +90,8 @@ export function cacheTtlMs(departDate: string): number {
 
 export function routeKey(r: RouteKey): string {
   // Canonical key — deliberately NO currency segment (see RouteKey.currency).
-  // Stored payloads are always USD; readers convert at the API boundary.
-  // Format lives in lib/route-key.ts, shared with every other key builder.
+  // Passenger count IS in the key (`|P{n}`). Stored payloads are USD; readers
+  // convert at the API boundary.
   return cacheRouteKey(r);
 }
 
@@ -243,15 +246,13 @@ export async function getDiscoveryPricesBatch(
       const requestedKey = routeKey(requested);
       const requestedMonth = requested.depart.slice(0, 7);
       const requestedTripLength = tripLengthDays(requested.depart, requested.returnDate);
-      const requestedSuffix = requestedKey.match(/\|(NS|CAP1|CAP2)$/)?.[0] ?? "";
       const candidates = rows.filter((row) => {
-        const rowSuffix = row.route_key.match(/\|(NS|CAP1|CAP2)$/)?.[0] ?? "";
         return (
           row.origin.toUpperCase() === requested.origin.toUpperCase() &&
           row.destination.toUpperCase() === requested.destination.toUpperCase() &&
           row.depart.slice(0, 7) === requestedMonth &&
           tripLengthDays(row.depart, row.return_date) === requestedTripLength &&
-          rowSuffix === requestedSuffix
+          cacheKeysCompatible(row.route_key, requested)
         );
       });
       const exact = candidates.find((row) => row.route_key === requestedKey);
@@ -260,7 +261,7 @@ export async function getDiscoveryPricesBatch(
       out.set(requestedKey, {
         price: { ...chosen.price, priceCheckedAt: chosen.fetched_at },
         fetchedAt: chosen.fetched_at,
-        cacheKey: `${requested.origin.toUpperCase()}→${requested.destination.toUpperCase()}→${requestedMonth}→${requestedTripLength ?? "OW"}d${requestedSuffix}`,
+        cacheKey: `${requested.origin.toUpperCase()}→${requested.destination.toUpperCase()}→${requestedMonth}→${requestedTripLength ?? "OW"}d|P${requested.adults ?? 1}`,
         exactDates: !!exact,
       });
     }

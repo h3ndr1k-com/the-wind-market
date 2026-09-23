@@ -4,6 +4,7 @@ import {
   getStaleWindForecasts,
   setCachedWindForecast,
 } from "@/lib/wind-cache";
+import { createLimiter, inflightDedupe } from "@/lib/concurrency";
 
 // Two-layer cache:
 // 1. In-memory Map below: free same-instance reuse (back-to-back requests
@@ -22,6 +23,8 @@ const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
 // reused briefly — enough to absorb a request burst, short enough that the
 // next real visitor retries instead of staring at a 30-min-cached outage.
 const INCOMPLETE_CACHE_TTL = 2 * 60 * 1000;
+const OPEN_METEO_LIMIT = createLimiter(8);
+const IN_FLIGHT = new Map<string, Promise<Map<string, HourlyWind[]>>>();
 
 // Upstream latency guards. Open-Meteo normally answers in <1s; when it's
 // degraded, an unbounded await turned /api/wind into a 20s+ hang. Better to
@@ -151,6 +154,10 @@ async function fetchMarineByTime(
 }
 
 async function fetchSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
+  return OPEN_METEO_LIMIT(() => fetchSpotForecastUncapped(spot));
+}
+
+async function fetchSpotForecastUncapped(spot: KiteSpot): Promise<HourlyWind[]> {
   // Try a region-specific high-res model first; fall back to Open-Meteo's
   // default blend if the model can't serve this point (outside grid, etc).
   const preferred = selectModel(spot.lat, spot.lon);
@@ -268,6 +275,13 @@ export async function fetchAllWindForecasts(
   spots: KiteSpot[]
 ): Promise<Map<string, HourlyWind[]>> {
   const cacheKey = spots.map((s) => s.id).sort().join(",");
+  return inflightDedupe(IN_FLIGHT, cacheKey, () => fetchAllWindForecastsWork(spots, cacheKey));
+}
+
+async function fetchAllWindForecastsWork(
+  spots: KiteSpot[],
+  cacheKey: string,
+): Promise<Map<string, HourlyWind[]>> {
   const cached = CACHE.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < cacheTtlFor(cached)) {
     return cached.data;

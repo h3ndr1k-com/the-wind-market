@@ -9,7 +9,7 @@ export const fetchCache = "force-no-store";
 // browser client needs to make authenticated DB calls.
 //
 // Cookie strategy: read directly from request.cookies — same pattern as
-// src/middleware.ts. We previously used `cookies()` from next/headers via
+// src/proxy.ts. We previously used `cookies()` from next/headers via
 // createSessionClient, which works fine on Edge runtime (middleware) but
 // has at least one observed failure mode on Node serverless lambdas in
 // Next 16/Turbopack: it returns user=null even with valid auth cookies.

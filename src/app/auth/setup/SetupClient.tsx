@@ -126,7 +126,7 @@ export function SetupClient({ email }: { email?: string }) {
       });
       if (res.ok) {
         const body = await res.json().catch(() => ({}));
-        if (body.access_token && body.refresh_token) {
+        if (supabase && body.access_token && body.refresh_token) {
           await Promise.race([
             supabase.auth
               .setSession({

@@ -25,6 +25,11 @@ export function UpdatePasswordClient() {
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
     let cancelled = false;
+    if (!supabase) {
+      setHasSession(false);
+      setReady(true);
+      return;
+    }
     const check = async () => {
       const {
         data: { session },
@@ -55,6 +60,10 @@ export function UpdatePasswordClient() {
     setLoading(true);
     try {
       const supabase = createBrowserSupabaseClient();
+      if (!supabase) {
+        setFormError("Auth is not configured in this environment.");
+        return;
+      }
 
       // Pull the email from the recovery session BEFORE updateUser invalidates
       // it. We use it to re-sign-in below so the HTTP auth cookies get written

@@ -1,9 +1,8 @@
 // src/app/api/cron/prune-caches/route.ts
 // Vercel Cron endpoint: soft-prune expired/old flight cache rows nightly.
 //
-// Auth: same shape as /api/alerts/check and /api/cron/warm-prices —
-//   - `Authorization: Bearer ${CRON_SECRET}` (manual + Vercel when secret set), OR
-//   - `x-vercel-cron: 1` (Vercel auto-adds this when no secret is configured).
+// Auth: CRON_SECRET is required. Bearer must match. `x-vercel-cron` alone
+// is not accepted (spoofable).
 //
 // Calls `public.prune_expired_flight_caches()` (migration 017) via service_role.
 // Retention (never deletes fresh rows):
@@ -12,21 +11,16 @@
 //   flight_price_history:   fetched_at < now() - 90 days
 
 import { NextRequest, NextResponse } from "next/server";
+import { authorizeCron } from "@/lib/cron-auth";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-function authorized(request: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET;
-  const header = request.headers.get("authorization") ?? "";
-  if (secret) return header === `Bearer ${secret}`;
-  return request.headers.get("x-vercel-cron") === "1";
-}
-
 async function handle(request: NextRequest): Promise<NextResponse> {
-  if (!authorized(request)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const auth = authorizeCron(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   const startedAt = Date.now();

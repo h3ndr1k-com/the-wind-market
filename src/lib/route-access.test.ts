@@ -41,6 +41,7 @@ describe("shouldLoginRedirect", () => {
     expect(shouldLoginRedirect("/auth/callback")).toBe(false);
     expect(shouldLoginRedirect("/api/wind")).toBe(false);
     expect(shouldLoginRedirect("/api/trending")).toBe(false);
+    expect(shouldLoginRedirect("/api/search")).toBe(false);
     expect(shouldLoginRedirect("/api/auth/me")).toBe(false);
   });
 

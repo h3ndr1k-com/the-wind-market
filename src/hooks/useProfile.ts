@@ -375,6 +375,7 @@ function useProfileController() {
   const subscribeRealtime = useCallback(
     (userId: string) => {
       const supabase = createBrowserSupabaseClient();
+      if (!supabase) return () => {};
 
       const refreshFromSupabase = async () => {
         const { data } = await supabase
@@ -420,6 +421,30 @@ function useProfileController() {
   // ─── Auth state listener — drives the mode switch ───────────────────────
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
+    if (!supabase) {
+      const ls = readLocalProfile();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no-env public pages: localStorage isn't available during SSR; hydrate the anonymous profile on mount instead of throwing in createBrowserClient.
+      setProfileState(ls);
+      profileRef.current = ls;
+      markMounted();
+      const refresh = () => {
+        const next = readLocalProfile();
+        profileRef.current = next;
+        setProfileState(next);
+      };
+      const onStorage = (e: StorageEvent) => {
+        if (e.key === STORAGE_KEY) refresh();
+      };
+      window.addEventListener(PROFILE_CHANGE_EVENT, refresh);
+      window.addEventListener("storage", onStorage);
+      return () => {
+        window.removeEventListener(PROFILE_CHANGE_EVENT, refresh);
+        window.removeEventListener("storage", onStorage);
+      };
+    }
+
+    const browser = supabase;
+
     let cleanupRealtime: (() => void) | undefined;
     // Set on unmount. Checked after every await in the async resolution paths
     // below so a late-resolving fetch can't call state setters or subscribe to
@@ -502,7 +527,7 @@ function useProfileController() {
       ]);
     const primeSession = (access_token: string, refresh_token: string) =>
       withTimeout(
-        supabase.auth
+        browser.auth
           .setSession({ access_token, refresh_token })
           .then(() => undefined)
           .catch(() => undefined),
@@ -512,8 +537,8 @@ function useProfileController() {
     async function resolveInitialUser(): Promise<User | null> {
       try {
         const got = await withTimeout(
-          supabase.auth.getSession(),
-          { data: { session: null }, error: null } as Awaited<ReturnType<typeof supabase.auth.getSession>>,
+          browser.auth.getSession(),
+          { data: { session: null }, error: null } as Awaited<ReturnType<typeof browser.auth.getSession>>,
         );
         const session = got?.data?.session ?? null;
         if (session?.user) {
@@ -555,7 +580,7 @@ function useProfileController() {
       cleanupRealtime = subscribeRealtime(user.id);
     })();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: { subscription } } = browser.auth.onAuthStateChange(async (event, session) => {
       // INITIAL_SESSION is owned by resolveInitialUser above (with server
       // fallback). Skipping here prevents a race where INITIAL_SESSION fires
       // with user=null in a privacy browser and wipes out a profile we just
