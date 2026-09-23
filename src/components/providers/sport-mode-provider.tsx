@@ -22,7 +22,6 @@ const SportModeContext = createContext<SportModeContextProps | undefined>(
 
 export function SportModeProvider({ children }: { children: React.ReactNode }) {
   const [sportMode, setSportModeState] = useState<SportMode>("kite");
-  const [mounted, setMounted] = useState(false);
   const userIdRef = useRef<string | null>(null);
 
   // On mount: read localStorage first (instant), then Supabase (if authed) wins.
@@ -32,7 +31,6 @@ export function SportModeProvider({ children }: { children: React.ReactNode }) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration
       setSportModeState(stored);
     }
-    setMounted(true);
 
     // Listen for auth changes so we can sync sport ↔ Supabase.
     const supabase = createBrowserSupabaseClient();
@@ -89,13 +87,9 @@ export function SportModeProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Prevent hydration mismatch by optionally fading in or just rendering children
-  // Always wrap with Provider so hooks don't error during SSR
   return (
     <SportModeContext.Provider value={{ sportMode, setSportMode }}>
-      <div style={{ visibility: mounted ? "visible" : "hidden", display: "contents" }}>
-        {children}
-      </div>
+      {children}
     </SportModeContext.Provider>
   );
 }

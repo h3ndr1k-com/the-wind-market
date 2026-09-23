@@ -423,6 +423,7 @@ function useProfileController() {
     const supabase = createBrowserSupabaseClient();
     if (!supabase) {
       const ls = readLocalProfile();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no-env public pages: localStorage isn't available during SSR; hydrate the anonymous profile on mount instead of throwing in createBrowserClient.
       setProfileState(ls);
       profileRef.current = ls;
       markMounted();
