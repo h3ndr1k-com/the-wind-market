@@ -273,3 +273,23 @@ describe("estimate fallback — providers miss on a real route", () => {
     expect(r.estimateUsd).toBeNull();
   });
 });
+
+describe("paid-provider budget", () => {
+  it("skips Travelpayouts and Duffel when allowProviders is false", async () => {
+    tp.__setCurrent("YUL", "AUA", DEPART, RETURN, { value: 100, currency: "USD", numConnections: 0, ticketLink: "https://x" });
+    duffel.__setOffer("YUL", "AUA", DEPART, RETURN, {
+      value: 100,
+      currency: "USD",
+      numConnections: 0,
+      deepLink: "https://d",
+      offerId: "o",
+      expiresAt: null,
+    });
+    const beforeTp = tp.__calls.getCurrentCached;
+    const beforeDuffel = duffel.__calls.getLiveOffer;
+    const r = await priceRouteCore("YUL", "AUA", DEPART, RETURN, MONTH, undefined, true, false);
+    expect(r.priceUnavailable).toBe(true);
+    expect(tp.__calls.getCurrentCached).toBe(beforeTp);
+    expect(duffel.__calls.getLiveOffer).toBe(beforeDuffel);
+  });
+});

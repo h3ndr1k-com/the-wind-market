@@ -14,6 +14,7 @@ export const PUBLIC_PREFIXES = [
   "/wind",
   "/api/wind",
   "/api/trending",
+  "/api/search",
   "/api/flights",
   "/api/community",
   "/api/alerts",
