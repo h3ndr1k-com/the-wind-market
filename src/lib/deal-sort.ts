@@ -18,7 +18,11 @@ export interface DealSortMetrics {
   proximityScore?: number;
 }
 
-/** Best Value mix: closer origin, better wind, cheaper fare. */
+/** Stage 1 membership: nearby and actually windy. No fares yet. */
+export const NEARBY_WIND_PROXIMITY_WEIGHT = 0.55;
+export const NEARBY_WIND_WIND_WEIGHT = 0.45;
+
+/** Stage 2 within that pool: remaining wind + cheap fare (+ proximity). */
 export const BEST_VALUE_PROXIMITY_WEIGHT = 0.4;
 export const BEST_VALUE_WIND_WEIGHT = 0.35;
 export const BEST_VALUE_FARE_WEIGHT = 0.25;
@@ -66,9 +70,64 @@ export function fareAffordability01(cost: number): number {
 }
 
 /**
- * Origin-aware Best Value: 40% proximity + 35% wind + 25% cheap fare.
- * Missing terms (no origin, no fare) drop out and the rest is renormalized so
- * a incomplete row is not silently treated as wind-only with a fake 5★ fare.
+ * Stage 1 Best Value membership: nearby + windy. Used to pick the visible
+ * origin-aware pool so LHR and JFK do not share a global windiest-30 carousel.
+ * Missing origin falls back to wind-only (no fake proximity).
+ */
+export function calculateNearbyWindScore(input: {
+  ridePct: number;
+  proximityScore?: number;
+}): number {
+  const wind = clamp01(
+    (Number.isFinite(input.ridePct) ? input.ridePct : 0) / 100,
+  );
+  const hasProx =
+    input.proximityScore != null && Number.isFinite(input.proximityScore);
+  if (!hasProx) return wind;
+  const prox = clamp01(input.proximityScore! / 100);
+  return NEARBY_WIND_PROXIMITY_WEIGHT * prox + NEARBY_WIND_WIND_WEIGHT * wind;
+}
+
+/**
+ * Keep the origin-nearby windy prefix. Does not look at fares — stage 2 ranks
+ * that pool after estimates/live quotes are attached.
+ */
+export function selectBestValueCandidates<T>(
+  rows: readonly T[],
+  metric: (row: T) => { ridePct: number; proximityScore?: number },
+  limit: number,
+): T[] {
+  const safeLimit = Math.max(0, Math.floor(limit));
+  return [...rows]
+    .sort((a, b) => {
+      const ma = metric(a);
+      const mb = metric(b);
+      const sa = calculateNearbyWindScore(ma);
+      const sb = calculateNearbyWindScore(mb);
+      if (sa !== sb) return sb - sa;
+      if (ma.ridePct !== mb.ridePct) return mb.ridePct - ma.ridePct;
+      return (mb.proximityScore ?? 0) - (ma.proximityScore ?? 0);
+    })
+    .slice(0, safeLimit);
+}
+
+/** Stage 1 pool, then stage 2 Best Value (cheap + remaining wind). */
+export function rankBestValueTwoStage<T>(
+  rows: readonly T[],
+  metric: (row: T) => DealSortMetrics,
+  poolLimit: number,
+): T[] {
+  const wrapped = rows.map((row) => ({ row, metrics: metric(row) }));
+  const pool = selectBestValueCandidates(wrapped, (item) => item.metrics, poolLimit);
+  return [...pool]
+    .sort((a, b) => compareDealMetrics("windValue", a.metrics, b.metrics))
+    .map((item) => item.row);
+}
+
+/**
+ * Stage 2 Best Value: 40% proximity + 35% wind + 25% cheap fare, inside the
+ * origin-nearby windy pool. Missing terms drop out and the rest renormalizes
+ * so an incomplete row is not treated as wind-only with a fake 5★ fare.
  */
 export function calculateBestValueScore(input: {
   ridePct: number;

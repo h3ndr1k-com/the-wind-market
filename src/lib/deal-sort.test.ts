@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateBestValueScore,
+  calculateNearbyWindScore,
   compareDealMetrics,
   fareAffordability01,
+  rankBestValueTwoStage,
   rideableHoursPer100,
+  selectBestValueCandidates,
   type DealSortMetrics,
 } from "./deal-sort";
 import { scoreProximity } from "./scoring";
@@ -40,6 +43,7 @@ function spot(
 }
 
 const nyc = { lat: 40.6413, lon: -73.7781 };
+const london = { lat: 51.47, lon: -0.4543 };
 
 describe("rideableHoursPer100 (API-only helper)", () => {
   it("returns a literal rideable-hours-per-100 value", () => {
@@ -109,6 +113,98 @@ describe("calculateBestValueScore", () => {
     });
     expect(Number.isFinite(noFare)).toBe(true);
     expect(noFare).not.toBe(withFare);
+  });
+});
+
+describe("two-stage Best Value pool", () => {
+  const italySpot = spot("porto-pollo", 41.18, 9.32, "Italy");
+  const tarifaSpot = spot("tarifa", 36.01, -5.6, "Spain");
+  const vietnamSpot = spot("mui-ne", 11.04, 108.42, "Vietnam");
+  const chileSpot = spot("rinconada", -32.83, -71.53, "Chile");
+  const mexicoSpot = spot("los-barriles", 24.0, -110.0, "Mexico");
+  const virginiaSpot = spot("virginia-beach", 36.85, -75.98, "United States");
+
+  const catalog = (origin: { lat: number; lon: number }): DealSortMetrics[] => [
+    row({
+      id: "olb",
+      name: "Italy",
+      ridePct: 68,
+      price: 180,
+      proximityScore: scoreProximity(italySpot, origin),
+    }),
+    row({
+      id: "tar",
+      name: "Tarifa",
+      ridePct: 80,
+      price: 220,
+      proximityScore: scoreProximity(tarifaSpot, origin),
+    }),
+    row({
+      id: "sgn",
+      name: "Vietnam",
+      ridePct: 92,
+      price: 1650,
+      proximityScore: scoreProximity(vietnamSpot, origin),
+    }),
+    row({
+      id: "scl",
+      name: "Chile",
+      ridePct: 90,
+      price: 1100,
+      proximityScore: scoreProximity(chileSpot, origin),
+    }),
+    row({
+      id: "sjd",
+      name: "Mexico",
+      ridePct: 72,
+      price: 520,
+      proximityScore: scoreProximity(mexicoSpot, origin),
+    }),
+    row({
+      id: "orf",
+      name: "Virginia Beach",
+      ridePct: 70,
+      price: 370,
+      proximityScore: scoreProximity(virginiaSpot, origin),
+    }),
+  ];
+
+  it("scores nearby European wind above Vietnam from London before fares attach", () => {
+    const italy = catalog(london).find((r) => r.id === "olb")!;
+    const vietnam = catalog(london).find((r) => r.id === "sgn")!;
+    expect(calculateNearbyWindScore(italy)).toBeGreaterThan(calculateNearbyWindScore(vietnam));
+  });
+
+  it("selects different membership from LHR vs JFK", () => {
+    const lhrIds = selectBestValueCandidates(catalog(london), (r) => r, 3).map((r) => r.id);
+    const jfkIds = selectBestValueCandidates(catalog(nyc), (r) => r, 3).map((r) => r.id);
+    expect(lhrIds).not.toEqual(jfkIds);
+    expect(lhrIds).toContain("olb");
+    expect(jfkIds).toContain("orf");
+    expect(jfkIds[0]).not.toBe("olb");
+  });
+
+  it("does not lead LHR Best Value with Vietnam when Italy is closer and cheaper", () => {
+    const ranked = rankBestValueTwoStage(catalog(london), (r) => r, 3);
+    expect(["olb", "tar"]).toContain(ranked[0]?.id);
+    expect(ranked[0]?.id).not.toBe("sgn");
+    expect(ranked.map((r) => r.id)).toContain("olb");
+    expect(ranked.map((r) => r.id).slice(0, 3)).not.toContain("sgn");
+  });
+
+  it("keeps closer European wind ahead of Chile from LHR in the nearby-wind pool", () => {
+    const lhrPool = selectBestValueCandidates(catalog(london), (r) => r, 3).map((r) => r.id);
+    expect(lhrPool[0] === "olb" || lhrPool[0] === "tar").toBe(true);
+    expect(lhrPool.slice(0, 2).some((id) => id === "olb" || id === "tar")).toBe(true);
+    expect(lhrPool.indexOf("scl")).toBe(-1);
+  });
+
+  it("drops Vietnam from the LHR pool even when climatology listed it first", () => {
+    const windFirst = [...catalog(london)].sort((a, b) => b.ridePct - a.ridePct);
+    expect(windFirst[0]?.id).toBe("sgn");
+    const poolIds = selectBestValueCandidates(windFirst, (r) => r, 3).map((r) => r.id);
+    expect(poolIds).not.toContain("sgn");
+    expect(poolIds[0] === "olb" || poolIds[0] === "tar").toBe(true);
   });
 });
 
