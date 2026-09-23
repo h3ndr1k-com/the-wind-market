@@ -55,6 +55,7 @@ export function WelcomeClient({
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
   // Invitee mode: arrived authed via /auth/confirm. We use updateUser instead
   // of /api/auth/signup (their auth.users row already exists), and the email
@@ -201,25 +202,40 @@ export function WelcomeClient({
         return;
       }
 
-      if (body.access_token && body.refresh_token) {
-        await Promise.race([
-          supabase.auth
-            .setSession({
-              access_token: body.access_token,
-              refresh_token: body.refresh_token,
-            })
-            .catch(() => undefined),
-          new Promise<void>((resolve) =>
-            setTimeout(resolve, SETSESSION_TIMEOUT_MS),
-          ),
-        ]);
-      }
-      window.location.replace(from || "/");
+      // Public signup never returns a session — ownership is proven by the
+      // confirmation email. Profile prefs are already in localStorage and
+      // migrate after /auth/callback.
+      setPendingEmail(emailNorm);
+      return;
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : "Something went wrong. Try again." });
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (pendingEmail) {
+    return (
+      <main className="min-h-screen flex items-center justify-center px-6 py-12 bg-background">
+        <div className="w-full max-w-md text-center">
+          <div className="text-4xl mb-3">✉️</div>
+          <h1 className="text-3xl md:text-4xl font-headline font-black text-on-surface mb-2">
+            Check your email
+          </h1>
+          <p className="text-sm text-on-surface-variant/80">
+            We sent a confirmation link to <span className="font-medium text-on-surface">{pendingEmail}</span>.
+            Open it to verify you own that address — you&apos;ll be signed in after you click.
+          </p>
+          <p className="mt-4 text-xs text-on-surface-variant/60">
+            Wrong address? Refresh and try again, or{" "}
+            <Link href="/login" className="text-primary hover:text-primary/80 font-medium">
+              sign in
+            </Link>{" "}
+            once you&apos;ve confirmed.
+          </p>
+        </div>
+      </main>
+    );
   }
 
   // Returning users with a finished profile get bounced by the useEffect
