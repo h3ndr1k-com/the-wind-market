@@ -1,25 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useMinDuration } from "@/hooks/useMinDuration";
+import { useMemo, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { getSpotImage } from "@/lib/spot-images";
 import { StarRating } from "@/components/ui/star-rating";
-import { ProgressBar } from "@/components/ui/progress-bar";
-import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useResolvedOrigin } from "@/hooks/useResolvedOrigin";
 import { buildTrendingFlightUrl } from "@/lib/affiliate-links";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
+import { getHomepageTrendingCards } from "@/lib/trending-window";
 import {
   TRENDING_CARD_HEIGHT_CLASS,
   TRENDING_CARD_SCROLL_PX,
   TRENDING_CARD_WIDTH_CLASS,
+  TRENDING_ROW_MIN_HEIGHT_CLASS,
 } from "@/components/home/trending-card-layout";
-
-const CLIENT_CACHE_KEY = "kite_trending_cache_v3";
-const CLIENT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 function getSpotIcon(index: number): string {
   const icons = ["air", "waves", "sunny"];
@@ -57,6 +53,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
         href={`/spots/${card.spotId}`}
         prefetch={false}
         className="flex flex-col flex-1 min-h-0"
+        aria-label={`Check spot: ${card.name}`}
       >
         <div className="relative h-[88px] w-full shrink-0 bg-surface-container-low">
           <Image
@@ -145,19 +142,26 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
               <span className="text-[10px] text-on-surface-variant">kts</span>
             </div>
             <span className="text-[8px] text-on-surface-variant uppercase font-bold tracking-tighter">
-              Next 7 days
+              Historical avg
             </span>
           </div>
         </div>
       </Link>
 
-      <div className="px-3 pb-2.5 pt-0 shrink-0">
+      <div className="px-3 pb-2.5 pt-0 shrink-0 flex flex-col gap-1.5">
+        <Link
+          href={`/spots/${card.spotId}`}
+          prefetch={false}
+          className="flex items-center justify-center gap-1 w-full h-[30px] rounded-full border border-outline-variant/40 bg-surface-container/40 px-2 text-[10px] font-bold uppercase tracking-wide text-on-surface hover:bg-surface-container-high transition-colors"
+        >
+          Check spot
+        </Link>
         <a
           href={flightUrl}
           target="_blank"
           rel="nofollow noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="flex items-center justify-center gap-1 w-full h-[34px] rounded-full border border-primary/40 bg-primary/10 px-2 text-[10px] font-bold uppercase tracking-wide text-primary hover:bg-primary/20 transition-colors"
+          className="flex items-center justify-center gap-1 w-full h-[30px] rounded-full border border-primary/40 bg-primary/10 px-2 text-[10px] font-bold uppercase tracking-wide text-primary hover:bg-primary/20 transition-colors"
         >
           <span className="material-symbols-outlined text-[14px]">flight</span>
           Check flights
@@ -167,78 +171,56 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
   );
 }
 
-function readClientCache(
-  sport: string,
-): { cards: TrendingLiveCard[]; computedAt: number } | null {
-  try {
-    const raw = sessionStorage.getItem(`${CLIENT_CACHE_KEY}:${sport}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as {
-      cards?: TrendingLiveCard[];
-      computedAt?: number;
-    };
-    if (!parsed.cards || !parsed.computedAt) return null;
-    if (Date.now() - parsed.computedAt >= CLIENT_CACHE_TTL_MS) return null;
-    return { cards: parsed.cards, computedAt: parsed.computedAt };
-  } catch {
-    return null;
-  }
+const SECTION_EYEBROW = "Worldwide Historical Wind";
+const SECTION_TITLE = "Trending Spots";
+const SECTION_SUBTITLE = "Windiest spots by long-term averages";
+
+export function TrendingSpotsHeader({
+  onScrollLeft,
+  onScrollRight,
+}: {
+  onScrollLeft?: () => void;
+  onScrollRight?: () => void;
+}) {
+  return (
+    <div className="px-6 md:px-12 flex justify-between items-end mb-8">
+      <div>
+        <h2 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-2">
+          {SECTION_EYEBROW}
+        </h2>
+        <h3 className="text-3xl font-headline font-bold">{SECTION_TITLE}</h3>
+        <p className="text-sm text-on-surface-variant mt-1">{SECTION_SUBTITLE}</p>
+      </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={onScrollLeft}
+          aria-label="Scroll trending spots left"
+          className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors"
+        >
+          <span className="material-symbols-outlined">chevron_left</span>
+        </button>
+        <button
+          type="button"
+          onClick={onScrollRight}
+          aria-label="Scroll trending spots right"
+          className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors"
+        >
+          <span className="material-symbols-outlined">chevron_right</span>
+        </button>
+      </div>
+    </div>
+  );
 }
 
-function writeClientCache(
-  sport: string,
-  cards: TrendingLiveCard[],
-  computedAt: number,
-): void {
-  try {
-    sessionStorage.setItem(
-      `${CLIENT_CACHE_KEY}:${sport}`,
-      JSON.stringify({ cards, computedAt }),
-    );
-  } catch {
-    // quota / private mode — skip
-  }
-}
-
-/** Homepage Trending: worldwide windiest spots from GET /api/trending (≥4★). */
+/** Homepage Trending: static climatology snapshot — no /api/trending wait. */
 export function TrendingSpots() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const { sportMode } = useSportMode();
   const { origin: hookOrigin } = useOriginAirport();
   const origin = useResolvedOrigin(hookOrigin);
-  const [cards, setCards] = useState<TrendingLiveCard[] | null>(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const cached = readClientCache(sportMode);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- cache read before fetch
-    setCards(cached?.cards ?? null);
-
-    fetch(`/api/trending?sport=${encodeURIComponent(sportMode)}`, {
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`API returned ${res.status}`);
-        const json = (await res.json()) as {
-          cards?: TrendingLiveCard[];
-          computedAt?: number;
-        };
-        const next = json.cards ?? [];
-        const computedAt = json.computedAt ?? Date.now();
-        setCards(next);
-        writeClientCache(sportMode, next, computedAt);
-      })
-      .catch((err) => {
-        if (controller.signal.aborted) return;
-        if (!cached) setCards([]);
-        console.error("Trending fetch failed:", err);
-      });
-    return () => controller.abort();
-  }, [sportMode]);
-
-  const ranked = useMemo(() => cards ?? [], [cards]);
-  const loading = cards === null;
-  const holdForData = useMinDuration(loading, 400) && ranked.length === 0;
+  // Synchronous from bundled snapshot — first paint has real cards, no spinner.
+  const ranked = useMemo(() => getHomepageTrendingCards(), []);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -255,46 +237,19 @@ export function TrendingSpots() {
   };
 
   return (
-    <section className="mb-24">
-      <div className="px-6 md:px-12 flex justify-between items-end mb-8">
-        <div>
-          <h2 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-2">
-            Live Worldwide Wind
-          </h2>
-          <h3 className="text-3xl font-headline font-bold">Trending Spots</h3>
-          <p className="text-sm text-on-surface-variant mt-1">
-            The windiest spots right now
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => scroll("left")}
-            aria-label="Scroll trending spots left"
-            className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors"
-          >
-            <span className="material-symbols-outlined">chevron_left</span>
-          </button>
-          <button
-            onClick={() => scroll("right")}
-            aria-label="Scroll trending spots right"
-            className="w-10 h-10 rounded-full border border-outline-variant/20 flex items-center justify-center hover:bg-surface-container-high transition-colors"
-          >
-            <span className="material-symbols-outlined">chevron_right</span>
-          </button>
-        </div>
-      </div>
+    <section className="mb-24" data-trending-source="historical">
+      <TrendingSpotsHeader
+        onScrollLeft={() => scroll("left")}
+        onScrollRight={() => scroll("right")}
+      />
 
       <div
         ref={scrollContainerRef}
-        className="flex items-stretch overflow-x-auto gap-3 px-6 md:px-12 no-scrollbar pb-4 min-h-[308px]"
+        className={`flex items-stretch overflow-x-auto gap-3 px-6 md:px-12 no-scrollbar pb-4 ${TRENDING_ROW_MIN_HEIGHT_CLASS}`}
       >
-        {holdForData ? (
-          <div className="w-full min-h-[308px] flex items-center justify-center px-6">
-            <ProgressBar value={0.6} label="Loading trending spots…" />
-          </div>
-        ) : ranked.length === 0 ? (
+        {ranked.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
-            Trending spots are being refreshed. Check back shortly.
+            Trending spots are unavailable for this month.
           </div>
         ) : (
           ranked.map((card, i) => (

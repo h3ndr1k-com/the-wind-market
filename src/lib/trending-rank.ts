@@ -1,6 +1,5 @@
-// Pure ranking for homepage Trending: worldwide fly-to spots by live Wind
-// Value, floor at MIN_TRENDING_STARS. Used by GET /api/trending so the row
-// always shows the windiest spots right now — not a monthly climatology pool.
+// Pure ranking for GET /api/trending (live Wind Value). Homepage Trending no
+// longer uses this path — it renders from the climatology snapshot instead.
 
 import type { SportMode } from "@/components/providers/sport-mode-provider";
 import { filterFlyToDestinations } from "@/lib/fly-to-spots";

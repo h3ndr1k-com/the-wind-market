@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
   MIN_TRENDING_STARS,
+  TRENDING_COUNT,
+  getHomepageTrendingCards,
   passesTrendingWindFloor,
+  trendingEntries,
+  trendingEntriesToCards,
 } from "./trending-window";
 
 describe("passesTrendingWindFloor", () => {
@@ -23,5 +27,37 @@ describe("passesTrendingWindFloor", () => {
     expect(passesTrendingWindFloor(0.5)).toBe(false);
     expect(passesTrendingWindFloor(1)).toBe(false);
     expect(passesTrendingWindFloor(3.9)).toBe(false);
+  });
+});
+
+describe("getHomepageTrendingCards", () => {
+  it("returns static climatology cards for the UTC month (no forecast)", () => {
+    const today = new Date(Date.UTC(2026, 8, 16)); // September
+    const cards = getHomepageTrendingCards(today);
+    expect(cards.length).toBe(TRENDING_COUNT);
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      expect(card.avgWindSpeedKts).toBeGreaterThan(0);
+      expect(card.spotId).toBeTruthy();
+      expect(card.nearestAirport).toBeTruthy();
+      expect(card.skillLevels.length).toBeGreaterThan(0);
+    }
+    // Sorted windiest-first by snapshot stars
+    for (let i = 1; i < cards.length; i++) {
+      expect(cards[i - 1].windValueStars).toBeGreaterThanOrEqual(
+        cards[i].windValueStars,
+      );
+    }
+  });
+
+  it("matches trendingEntries head enriched via trendingEntriesToCards", () => {
+    const today = new Date(Date.UTC(2026, 0, 15));
+    const entries = trendingEntries(today).slice(0, TRENDING_COUNT);
+    const viaHelper = getHomepageTrendingCards(today);
+    const viaMap = trendingEntriesToCards(entries);
+    expect(viaHelper.map((c) => c.spotId)).toEqual(viaMap.map((c) => c.spotId));
+    expect(viaHelper.map((c) => c.avgWindSpeedKts)).toEqual(
+      viaMap.map((c) => c.avgWindSpeedKts),
+    );
   });
 });

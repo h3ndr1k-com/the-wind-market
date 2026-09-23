@@ -14,9 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-// Skeleton paints layout chrome while HomeClient hydrates. TrendingSeedRow is
-// a hook-free loading shell (no climatology stars) so first paint never lies
-// about live worldwide wind; HomeClient's /api/trending fetch fills the row.
+// Skeleton paints layout chrome while HomeClient hydrates. TrendingSeedRow
+// SSR-renders climatology cards from the bundled snapshot so Trending is
+// visible on first paint — no /api/trending wait.
 function HomeSkeleton() {
   return (
     <main className="pt-24 pb-32">

@@ -28,21 +28,14 @@ const snapshot = data as TrendingSnapshot;
 
 // month: 1-12. Returns the precomputed headline cards for that month (already
 // sorted by stars descending, capped per month). Empty array for an unknown
-// month — caller falls back to the live climatology rank.
+// month.
 export function getTrendingForMonth(month: number): TrendingEntry[] {
   return snapshot.byMonth[String(month)] ?? [];
 }
 
-// Map snapshot entries → the minimal RankedSpot[] the Trending row consumes for
-// its instant (Phase-1) render. Deterministic — no Date/random/geo — so the SSR
-// seed and the first client render produce identical markup.
-//
-// The row recomputes its star via calculateWindValueScore({ avgWindKts,
-// rideableHoursPct, kiteableDaysPct }). Seeding avgWindSpeedKts = meanWindKts
-// and kiteableDaysPct = climRidePct (the same inputs the snapshot used) makes
-// that recompute reproduce the snapshot's windValueStars exactly. forecast is
-// empty so live wind overwrites it in place (Phase 2) and avgGust reads 0 until
-// then. dominantDirection is fixed (matches HomeClient's Phase-1 placeholder).
+// Map snapshot entries → the minimal RankedSpot[] some callers still use.
+// Deterministic — no Date/random/geo — so SSR seed and first client render
+// produce identical markup when avgWindSpeedKts = meanWindKts.
 export function trendingEntriesToRankedSpots(
   entries: TrendingEntry[],
 ): RankedSpot[] {
