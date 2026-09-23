@@ -40,6 +40,7 @@ export function useConversations() {
     // own conversations. Refetch instead of patching — the inbox is small
     // and the summary shape (unread counts, other profile) is server-built.
     const supabase = createBrowserSupabaseClient();
+    if (!supabase) return;
     const channel = supabase
       .channel(`inbox:${user.id}`)
       .on(

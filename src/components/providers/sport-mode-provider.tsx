@@ -36,6 +36,8 @@ export function SportModeProvider({ children }: { children: React.ReactNode }) {
 
     // Listen for auth changes so we can sync sport ↔ Supabase.
     const supabase = createBrowserSupabaseClient();
+    if (!supabase) return;
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       const uid = session?.user?.id ?? null;
       userIdRef.current = uid;
@@ -77,6 +79,7 @@ export function SportModeProvider({ children }: { children: React.ReactNode }) {
     const uid = userIdRef.current;
     if (uid) {
       const supabase = createBrowserSupabaseClient();
+      if (!supabase) return;
       supabase
         .from("profiles")
         .upsert({ user_id: uid, sport: mode }, { onConflict: "user_id" })

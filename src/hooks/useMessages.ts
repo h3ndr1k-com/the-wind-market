@@ -90,6 +90,7 @@ export function useMessages(conversationId: string) {
     refetch();
 
     const supabase = createBrowserSupabaseClient();
+    if (!supabase) return;
     const channel = supabase
       .channel(`messages:${conversationId}`)
       .on(

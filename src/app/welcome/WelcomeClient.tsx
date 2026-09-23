@@ -168,7 +168,7 @@ export function WelcomeClient({
         });
         if (signinRes.ok) {
           const body = await signinRes.json().catch(() => ({}));
-          if (body.access_token && body.refresh_token) {
+          if (supabase && body.access_token && body.refresh_token) {
             await Promise.race([
               supabase.auth
                 .setSession({
