@@ -2,9 +2,8 @@
 // Vercel Cron endpoint: pre-warm the L2 (Supabase) flight-price cache nightly
 // so testers see instant prices on /deals the moment they land.
 //
-// Auth: same shape as /api/alerts/check —
-//   - `Authorization: Bearer ${CRON_SECRET}` (manual + Vercel when secret set), OR
-//   - `x-vercel-cron: 1` (Vercel auto-adds this when no secret is configured).
+// Auth: CRON_SECRET is required. Bearer must match. `x-vercel-cron` alone
+// is not accepted (spoofable).
 //
 // Route planning (which windows, what priority) lives in
 // lib/warm-prices-plan.ts — pure and unit-tested. This handler adds only the
@@ -21,6 +20,7 @@
 // run picks them up.
 
 import { NextRequest, NextResponse } from "next/server";
+import { authorizeCron } from "@/lib/cron-auth";
 import { buildSkyscannerUrl, fetchCheapestPrice } from "@/lib/flight-api";
 import {
   setCachedPrice,
@@ -82,13 +82,6 @@ const WARM_CACHE_ROUTE_CAP: number = (() => {
   if (Number.isFinite(env) && env > 0) return env;
   return 500;
 })();
-
-function authorized(request: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET;
-  const header = request.headers.get("authorization") ?? "";
-  if (secret) return header === `Bearer ${secret}`;
-  return request.headers.get("x-vercel-cron") === "1";
-}
 
 // Pulls distinct home airports from the profiles table if it exists, then
 // from beta_signups (which is what we actually have in beta), then unions in
@@ -218,6 +211,9 @@ async function sortStalestFirst(candidates: RoutePlan[]): Promise<RoutePlan[]> {
         // Cron warms the uncapped tier. A nonstop/CAP row does not mean the
         // logical uncapped discovery key is covered.
         if (/\|(NS|CAP1|CAP2)$/.test(r.route_key)) continue;
+        // Cron warms 1 adult. A multi-pax row does not cover that key.
+        const pax = r.route_key.match(/\|P(\d+)(?:\|(?:NS|CAP1|CAP2))?$/);
+        if (pax && pax[1] !== "1") continue;
         const expiresAt = new Date(r.expires_at).getTime();
         const key = logicalKey(
           r.origin,
@@ -251,8 +247,9 @@ async function sortStalestFirst(candidates: RoutePlan[]): Promise<RoutePlan[]> {
 }
 
 async function handle(request: NextRequest): Promise<NextResponse> {
-  if (!authorized(request)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const auth = authorizeCron(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   const startedAt = Date.now();
@@ -389,6 +386,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
               depart: tpWindow.departDate,
               returnDate: tpWindow.returnDate,
               currency: "USD",
+              adults: 1,
             },
             price,
           );
@@ -417,6 +415,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
             returnDate: route.returnDate,
             // Cron always warms in USD — must be in the key so reads in USD hit.
             currency: "USD",
+            adults: 1,
           };
           await setCachedPrice(key, result.price);
           written += 1;
@@ -431,6 +430,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
               depart: route.depart,
               returnDate: route.returnDate,
               currency: "USD",
+              adults: 1,
             },
             result.reason ?? "no_results",
           );
@@ -444,6 +444,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
             depart: route.depart,
             returnDate: route.returnDate,
             currency: "USD",
+            adults: 1,
           },
           "warm_exception",
         );
