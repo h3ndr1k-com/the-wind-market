@@ -1,17 +1,16 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { getSpotImage } from "@/lib/spot-images";
 import { StarRating } from "@/components/ui/star-rating";
-import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useResolvedOrigin } from "@/hooks/useResolvedOrigin";
 import { buildTrendingFlightUrl } from "@/lib/affiliate-links";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
-import { getHomepageTrendingCards } from "@/lib/trending-window";
 import {
   TRENDING_CARD_HEIGHT_CLASS,
+  TRENDING_CARD_PHOTO_HEIGHT_CLASS,
   TRENDING_CARD_SCROLL_PX,
   TRENDING_CARD_WIDTH_CLASS,
   TRENDING_ROW_MIN_HEIGHT_CLASS,
@@ -47,10 +46,12 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
       <Link
         href={`/spots/${card.spotId}`}
         prefetch={false}
-        className="flex flex-col flex-1 min-h-0"
+        className="flex flex-col"
         aria-label={`Check spot: ${card.name}`}
       >
-        <div className="relative h-[88px] w-full shrink-0 bg-surface-container-low">
+        <div
+          className={`relative ${TRENDING_CARD_PHOTO_HEIGHT_CLASS} w-full shrink-0 bg-surface-container-low`}
+        >
           <Image
             src={getSpotImage(card.spotId)}
             alt={`${card.name}, ${card.country}`}
@@ -67,9 +68,9 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
           </div>
         </div>
 
-        <div className="px-3 pt-3 pb-2 flex flex-col flex-1 min-h-0 text-left gap-1">
+        <div className="px-3 pt-2 pb-1.5 flex flex-col gap-0.5 text-left">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs text-on-surface-variant font-semibold truncate">
+            <span className="text-[11px] text-on-surface-variant font-semibold truncate">
               {card.country}
             </span>
             <span className="w-1 h-1 bg-outline-variant rounded-full shrink-0" />
@@ -94,55 +95,43 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
             )}
           </div>
 
-          <h4 className="text-[17px] font-headline font-bold tracking-tight line-clamp-2 leading-snug">
+          <h4 className="text-[16px] font-headline font-bold tracking-tight line-clamp-2 leading-tight">
             {card.name}
           </h4>
 
-          <div className="text-[10px] text-on-surface-variant uppercase tracking-widest truncate">
+          <div className="text-[10px] text-on-surface-variant uppercase tracking-widest truncate leading-tight">
             Water:{" "}
             {card.conditions
               .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
               .join(" & ")}
           </div>
 
-          <div className="text-[11px] text-on-surface-variant truncate">
-            {card.bestSeasonLabel ? (
-              <>
-                <span className="text-on-surface-variant/80">Best: </span>
-                <span className="font-medium text-on-surface">
-                  {card.bestSeasonLabel}
+          <div className="flex items-center justify-between pt-0.5">
+            {card.avgWindSpeedKts > 0 ? (
+              <div className="flex items-baseline gap-0.5">
+                <span className="text-lg font-bold font-headline leading-none">
+                  {Math.round(card.avgWindSpeedKts)}
                 </span>
-              </>
+                <span className="text-[11px] text-on-surface-variant">kts</span>
+              </div>
             ) : (
-              "\u00a0"
+              <span className="text-[11px] text-on-surface-variant">—</span>
             )}
           </div>
 
-          {siblingLine && (
-            <div className="text-[11px] text-primary font-medium truncate">
+          {siblingLine ? (
+            <div className="text-[10px] text-primary font-medium truncate">
               {siblingLine}
             </div>
-          )}
-
-          <div className="mt-auto flex items-center justify-between pt-2 border-t border-outline-variant/20">
-            <div className="flex items-baseline gap-0.5">
-              <span className="text-lg font-bold font-headline leading-none">
-                {Math.round(card.avgWindSpeedKts)}
-              </span>
-              <span className="text-[11px] text-on-surface-variant">kts</span>
-            </div>
-            <span className="text-[11px] text-on-surface-variant uppercase font-bold tracking-wide">
-              Historical avg
-            </span>
-          </div>
+          ) : null}
         </div>
       </Link>
 
-      <div className="px-3 pb-2.5 pt-0 shrink-0 flex flex-col gap-1.5">
+      <div className="mt-auto px-3 pb-2 pt-1 shrink-0 flex flex-col gap-1">
         <Link
           href={`/spots/${card.spotId}`}
           prefetch={false}
-          className="flex items-center justify-center gap-1 w-full h-[30px] rounded-full border border-outline-variant/40 bg-surface-container/40 px-2 text-[10px] font-bold uppercase tracking-wide text-on-surface hover:bg-surface-container-high transition-colors"
+          className="flex items-center justify-center gap-1 w-full h-[28px] rounded-full border border-outline-variant/40 bg-surface-container/40 px-2 text-[10px] font-bold uppercase tracking-wide text-on-surface hover:bg-surface-container-high transition-colors"
         >
           Check spot
         </Link>
@@ -151,7 +140,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
           target="_blank"
           rel="nofollow noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="flex items-center justify-center gap-1 w-full h-[30px] rounded-full border border-primary/40 bg-primary/10 px-2 text-[10px] font-bold uppercase tracking-wide text-primary hover:bg-primary/20 transition-colors"
+          className="flex items-center justify-center gap-1 w-full h-[28px] rounded-full border border-primary/40 bg-primary/10 px-2 text-[10px] font-bold uppercase tracking-wide text-primary hover:bg-primary/20 transition-colors"
         >
           <span className="material-symbols-outlined text-[14px]">flight</span>
           Check flights
@@ -161,9 +150,9 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
   );
 }
 
-const SECTION_EYEBROW = "Worldwide Historical Wind";
+const SECTION_EYEBROW = "Worldwide Wind";
 const SECTION_TITLE = "Trending Spots";
-const SECTION_SUBTITLE = "Windiest spots by long-term averages";
+const SECTION_SUBTITLE = "Today's wind";
 
 export function TrendingSpotsHeader({
   onScrollLeft,
@@ -203,14 +192,17 @@ export function TrendingSpotsHeader({
   );
 }
 
-/** Homepage Trending: static climatology snapshot — no /api/trending wait. */
-export function TrendingSpots() {
+/** Homepage Trending: snapshot spots + today's kts from the wind cache. */
+export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const { origin: hookOrigin } = useOriginAirport();
-  const origin = useResolvedOrigin(hookOrigin);
+  const storedOrigin = useResolvedOrigin("");
+  const [origin, setOrigin] = useState("");
 
-  // Synchronous from bundled snapshot — first paint has real cards, no spinner.
-  const ranked = useMemo(() => getHomepageTrendingCards(), []);
+  // Origin is for Check-flights URLs only. Read it after mount so SSR HTML
+  // matches the first client paint (no searchParams, no spot-list filter).
+  useEffect(() => {
+    setOrigin(storedOrigin);
+  }, [storedOrigin]);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -227,7 +219,7 @@ export function TrendingSpots() {
   };
 
   return (
-    <section className="mb-24" data-trending-source="historical">
+    <section className="mb-24" data-trending-source="today">
       <TrendingSpotsHeader
         onScrollLeft={() => scroll("left")}
         onScrollRight={() => scroll("right")}
@@ -237,12 +229,12 @@ export function TrendingSpots() {
         ref={scrollContainerRef}
         className={`flex items-stretch overflow-x-auto gap-3 px-6 md:px-12 no-scrollbar pb-4 ${TRENDING_ROW_MIN_HEIGHT_CLASS}`}
       >
-        {ranked.length === 0 ? (
+        {cards.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
             Trending spots are unavailable for this month.
           </div>
         ) : (
-          ranked.map((card, i) => (
+          cards.map((card, i) => (
             <TrendingCard
               key={card.destinationId}
               card={card}

@@ -60,4 +60,17 @@ describe("getHomepageTrendingCards", () => {
       viaMap.map((c) => c.avgWindSpeedKts),
     );
   });
+
+  it("ranks worldwide wind, not a home-airport or origin slice", () => {
+    expect(getHomepageTrendingCards.length).toBeLessThanOrEqual(2);
+    for (const month of [1, 4, 7, 9, 12]) {
+      const cards = getHomepageTrendingCards(
+        new Date(Date.UTC(2026, month - 1, 15)),
+      );
+      expect(cards.length).toBe(TRENDING_COUNT);
+      const countries = new Set(cards.map((c) => c.country));
+      expect(countries.size).toBeGreaterThanOrEqual(3);
+      expect(cards.every((c) => c.windValueStars >= 4)).toBe(true);
+    }
+  });
 });

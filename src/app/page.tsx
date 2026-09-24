@@ -2,22 +2,20 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getAllSpots } from "@/lib/spots-db";
 import { TrendingSeedRow } from "@/components/home/trending-seed-row";
+import { loadHomepageTrendingCards } from "@/lib/homepage-trending";
+import type { TrendingLiveCard } from "@/lib/trending-rank";
 import { HomeClient } from "./HomeClient";
 
-// Spot data is static (in-memory KITE_SPOTS), so the home shell can be
-// prerendered and served from the CDN instead of rendered per request — cuts
-// the cold-start TTFB seen on desktop (1.69s). Wind/flight data still loads
-// client-side after hydration, so freshness is unaffected.
-export const revalidate = 3600;
+// Spot data is static (in-memory KITE_SPOTS). Trending kts come from the
+// wind L1/L2 cache (today's forecast), refreshed on the same 30-min cadence
+// as spot pages.
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-// Skeleton paints layout chrome while HomeClient hydrates. TrendingSeedRow
-// SSR-renders climatology cards from the bundled snapshot so Trending is
-// visible on first paint — no /api/trending wait.
-function HomeSkeleton() {
+function HomeSkeleton({ cards }: { cards: TrendingLiveCard[] }) {
   return (
     <main className="pt-24 pb-32">
       <section className="px-4 sm:px-6 md:px-12 mb-12 sm:mb-20">
@@ -31,16 +29,19 @@ function HomeSkeleton() {
           </div>
         </div>
       </section>
-      <TrendingSeedRow />
+      <TrendingSeedRow cards={cards} />
     </main>
   );
 }
 
 export default async function HomePage() {
-  const spots = await getAllSpots();
+  const [spots, trendingCards] = await Promise.all([
+    getAllSpots(),
+    loadHomepageTrendingCards(),
+  ]);
   return (
-    <Suspense fallback={<HomeSkeleton />}>
-      <HomeClient spots={spots} />
+    <Suspense fallback={<HomeSkeleton cards={trendingCards} />}>
+      <HomeClient spots={spots} trendingCards={trendingCards} />
     </Suspense>
   );
 }
