@@ -19,7 +19,7 @@ const sampleCard: TrendingLiveCard = {
   siblingNames: [],
   nearestAirport: "XRY",
   beginnerFriendly: false,
-  bestSeasonLabel: "May–Sep",
+  kiteableDays: 3,
 };
 
 describe("trending-cache", () => {

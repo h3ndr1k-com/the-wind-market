@@ -1,16 +1,11 @@
-// Pure ranking for GET /api/trending (live Wind Value). Homepage Trending no
-// longer uses this path — it renders from the climatology snapshot instead.
+// Pure ranking for live Trending: rideable wind over the next 3 days.
+// Homepage and GET /api/trending both consume a persisted snapshot of this
+// ranking (refreshed every 3 days). This module does not fetch Open-Meteo.
 
 import type { SportMode } from "@/components/providers/sport-mode-provider";
 import { filterFlyToDestinations } from "@/lib/fly-to-spots";
-import { summarizeSpotPageWind } from "@/lib/scoring";
-import {
-  MIN_TRENDING_STARS,
-  TRENDING_BACKFILL_MIN_STARS,
-  TRENDING_COUNT,
-  TRENDING_MIN_DISPLAY,
-} from "@/lib/trending-window";
-import { getBestSeasonLabel } from "@/lib/best-season";
+import { summarizeTrendingWindow } from "@/lib/scoring";
+import { MIN_TRENDING_STARS, TRENDING_COUNT } from "@/lib/trending-window";
 import type { HourlyWind, KiteSpot } from "@/types";
 
 export interface TrendingLiveCard {
@@ -25,13 +20,14 @@ export interface TrendingLiveCard {
   siblingNames: string[];
   nearestAirport: string;
   beginnerFriendly: boolean;
-  bestSeasonLabel: string;
+  kiteableDays: number;
 }
 
 type ScoredSpot = {
   spot: KiteSpot;
   windValueStars: number;
   avgWindSpeedKts: number;
+  kiteableDays: number;
 };
 
 function scoreFlyToSpots(
@@ -44,11 +40,14 @@ function scoreFlyToSpots(
   for (const spot of flyTo) {
     const hourly = forecasts.get(spot.id);
     if (!hourly || hourly.length === 0) continue;
-    const summary = summarizeSpotPageWind(hourly, sport, 15, spot.id);
+    const summary = summarizeTrendingWindow(hourly, sport, spot.id);
+    if (!summary) continue;
+    if (summary.windValueStars < MIN_TRENDING_STARS) continue;
     scored.push({
       spot,
       windValueStars: summary.windValueStars,
       avgWindSpeedKts: summary.avgWindSpeedKts,
+      kiteableDays: summary.kiteableDays,
     });
   }
   scored.sort((a, b) => {
@@ -61,20 +60,15 @@ function scoreFlyToSpots(
 
 function clusterScored(
   scored: ScoredSpot[],
-  minStars: number,
   limit: number,
-  skipDestinations: Set<string> = new Set(),
 ): TrendingLiveCard[] {
   const byDest = new Map<string, number>();
   const out: TrendingLiveCard[] = [];
   for (const e of scored) {
-    if (e.windValueStars < minStars) continue;
     const key = e.spot.destinationId ?? e.spot.id;
-    if (skipDestinations.has(key)) continue;
     const at = byDest.get(key);
     if (at === undefined) {
       byDest.set(key, out.length);
-      const season = getBestSeasonLabel(e.spot);
       out.push({
         spotId: e.spot.id,
         destinationId: key,
@@ -87,7 +81,7 @@ function clusterScored(
         siblingNames: [],
         nearestAirport: e.spot.nearestAirport,
         beginnerFriendly: e.spot.skillLevels.includes("beginner"),
-        bestSeasonLabel: season,
+        kiteableDays: e.kiteableDays,
       });
       if (out.length >= limit) break;
     } else {
@@ -102,20 +96,7 @@ export function rankTrendingWorldwide(
   forecasts: Map<string, HourlyWind[]>,
   sport: SportMode = "kite",
   limit: number = TRENDING_COUNT,
-  minStars: number = MIN_TRENDING_STARS,
 ): TrendingLiveCard[] {
   const scored = scoreFlyToSpots(spots, forecasts, sport);
-  const primary = clusterScored(scored, minStars, limit);
-  if (primary.length >= TRENDING_MIN_DISPLAY || primary.length >= limit) {
-    return primary;
-  }
-
-  const used = new Set(primary.map((c) => c.destinationId));
-  const backfill = clusterScored(
-    scored,
-    TRENDING_BACKFILL_MIN_STARS,
-    limit - primary.length,
-    used,
-  );
-  return [...primary, ...backfill].slice(0, limit);
+  return clusterScored(scored, limit);
 }

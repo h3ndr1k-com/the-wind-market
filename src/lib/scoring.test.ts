@@ -7,9 +7,11 @@ import {
   rankSpotsForWindow,
   findSpotsBestMonths,
   summarizeSpotPageWind,
+  summarizeTrendingWindow,
   isDayKiteableAt,
   isHourKiteableAt,
   kiteableHoursPct,
+  TRENDING_MIN_KITEABLE_DAYS,
 } from "./scoring";
 import { HourlyWind, KiteSpot } from "@/types";
 
@@ -461,6 +463,68 @@ describe("direction-aware kiteable hours", () => {
     ];
     expect(kiteableHoursPct(hourly, 15)).toBe(100);
     expect(kiteableHoursPct(hourly, 15, bird)).toBe(50);
+  });
+});
+
+describe("summarizeTrendingWindow", () => {
+  const bird = "bird-island-corpus";
+
+  function dayAt(date: string, speed: number, dir: number): HourlyWind[] {
+    return Array.from({ length: 11 }, (_, i) =>
+      hour(`${date}T${String(8 + i).padStart(2, "0")}:00`, speed, speed + 2, dir),
+    );
+  }
+
+  it("returns null when fewer than 2 of 3 days are kiteable", () => {
+    const hourly = [
+      ...dayAt("2026-09-01", 22, 90),
+      ...dayAt("2026-09-02", 6, 90),
+      ...dayAt("2026-09-03", 6, 90),
+    ];
+    expect(summarizeTrendingWindow(hourly, "kite", "open")).toBeNull();
+  });
+
+  it("ranks a window with 2 of 3 rideable days", () => {
+    const hourly = [
+      ...dayAt("2026-09-01", 22, 90),
+      ...dayAt("2026-09-02", 20, 90),
+      ...dayAt("2026-09-03", 6, 90),
+    ];
+    const summary = summarizeTrendingWindow(hourly, "kite", "open");
+    expect(summary).not.toBeNull();
+    expect(summary!.kiteableDays).toBe(TRENDING_MIN_KITEABLE_DAYS);
+    expect(summary!.totalDays).toBe(3);
+    expect(summary!.avgWindSpeedKts).toBeGreaterThanOrEqual(20);
+  });
+
+  it("uses only the first 3 days even if later days are windier", () => {
+    const hourly = [
+      ...dayAt("2026-09-01", 6, 90),
+      ...dayAt("2026-09-02", 6, 90),
+      ...dayAt("2026-09-03", 6, 90),
+      ...dayAt("2026-09-04", 25, 90),
+      ...dayAt("2026-09-05", 25, 90),
+    ];
+    expect(summarizeTrendingWindow(hourly, "kite", "open")).toBeNull();
+  });
+
+  it("averages rideable hours only and excludes an offshore window", () => {
+    const mixed = [
+      ...dayAt("2026-09-01", 22, 90),
+      ...dayAt("2026-09-02", 18, 90),
+      ...dayAt("2026-09-03", 18, 270),
+    ];
+    const onshore = summarizeTrendingWindow(mixed, "kite", bird);
+    expect(onshore).not.toBeNull();
+    expect(onshore!.kiteableDays).toBe(2);
+    expect(onshore!.avgWindSpeedKts).toBeGreaterThan(18);
+
+    const offshore = [
+      ...dayAt("2026-09-01", 25, 270),
+      ...dayAt("2026-09-02", 25, 270),
+      ...dayAt("2026-09-03", 25, 270),
+    ];
+    expect(summarizeTrendingWindow(offshore, "kite", bird)).toBeNull();
   });
 });
 
