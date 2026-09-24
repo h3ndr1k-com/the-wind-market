@@ -249,6 +249,72 @@ export function summarizeSpotPageWind(
   };
 }
 
+/** Days of live forecast the homepage Trending row ranks on. */
+export const TRENDING_WINDOW_DAYS = 3;
+/** Hard floor: at least this many kiteable days in the trending window. */
+export const TRENDING_MIN_KITEABLE_DAYS = 2;
+
+/**
+ * Rank input for the live Trending row: first `windowDays` local forecast
+ * days, rideable hours only (onshore/side-shore). Returns null when the
+ * spot cannot headline — including offshore weeks and windows with fewer
+ * than TRENDING_MIN_KITEABLE_DAYS kiteable days.
+ */
+export function summarizeTrendingWindow(
+  hourly: HourlyWind[],
+  sportMode: SportMode,
+  spotId: string,
+  windowDays: number = TRENDING_WINDOW_DAYS,
+): {
+  avgWindSpeedKts: number;
+  kiteableDays: number;
+  totalDays: number;
+  rideableHoursPct: number;
+  windValueStars: number;
+} | null {
+  const days = groupForecastByDay(hourly, sportMode, spotId).slice(0, windowDays);
+  if (days.length < TRENDING_MIN_KITEABLE_DAYS) return null;
+
+  const minKts = SPORT_CONFIG[sportMode]?.minKts ?? 15;
+  const kiteableDays = days.filter((d) =>
+    isDayKiteableAt(d, spotId, minKts),
+  ).length;
+  if (kiteableDays < TRENDING_MIN_KITEABLE_DAYS) return null;
+
+  const rideableHours: HourlyWind[] = [];
+  let totalDaytime = 0;
+  for (const d of days) {
+    const source = d.daytime.length > 0 ? d.daytime : d.all;
+    totalDaytime += source.length;
+    for (const h of source) {
+      if (isHourKiteableAt(h, minKts, spotId)) rideableHours.push(h);
+    }
+  }
+  if (rideableHours.length === 0) return null;
+
+  const avgWindSpeedKts =
+    rideableHours.reduce((sum, h) => sum + h.windSpeedKts, 0) /
+    rideableHours.length;
+  const rideableHoursPct =
+    totalDaytime > 0
+      ? Math.round((rideableHours.length / totalDaytime) * 100)
+      : 0;
+  const kiteableDaysPct = (kiteableDays / days.length) * 100;
+  const { stars } = calculateWindValueScore({
+    avgWindKts: avgWindSpeedKts,
+    rideableHoursPct,
+    kiteableDaysPct,
+  });
+
+  return {
+    avgWindSpeedKts,
+    kiteableDays,
+    totalDays: days.length,
+    rideableHoursPct,
+    windValueStars: stars,
+  };
+}
+
 /**
  * A "kiteable day" (per user decision: option B) requires at least
  * MIN_KITEABLE_HOURS daytime hours at or above the wind threshold.

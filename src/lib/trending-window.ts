@@ -1,10 +1,8 @@
 // src/lib/trending-window.ts
-// Single source of truth for WHICH spots the homepage Trending row shows and
-// WHAT trip window it prices them for. Both the page (HomeClient) and the
-// nightly warm cron (warm-prices-plan) import these, so the priced keys the
-// row reads are byte-identical to the keys the cron warms.
+// Trip window + climatology candidate pool for the warm-prices cron.
+// Homepage Trending cards come from persisted live ranking (trending-store),
+// not from the monthly climatology snapshot.
 
-import { getBestSeasonLabel } from "@/lib/best-season";
 import { getSpotsByIds } from "@/lib/spots-db";
 import {
   getTrendingForMonth,
@@ -19,19 +17,20 @@ export const TRENDING_COUNT = 10;
 // exists — sized so six cards span the desktop carousel width.
 export const TRENDING_MIN_DISPLAY = 6;
 
-// Relaxed Wind Value floor used only to backfill when fewer than
-// TRENDING_MIN_DISPLAY spots clear MIN_TRENDING_STARS (live /api/trending).
+// Relaxed Wind Value floor used only by legacy live /api/trending callers.
 export const TRENDING_BACKFILL_MIN_STARS = 3;
 
 // Max destination clusters kept per month in the climatology snapshot
 // (scripts/build-trending-snapshot.mjs KEEP_PER_MONTH). Wider than
-// TRENDING_COUNT so warm-price pool / legacy live ranking still have headroom.
+// TRENDING_COUNT so warm-price pool still has headroom.
 // Must stay ≤ /api/wind MAX_SPOT_IDS (50).
 export const TRENDING_POOL_MAX = 40;
 
-// Wind Value floor for live /api/trending ranking (not used by homepage
-// climatology cards — those are pre-filtered at snapshot build time).
+// Wind Value floor for live Trending ranking.
 export const MIN_TRENDING_STARS = 4;
+
+/** How long a successful scan's cards hold on the homepage. */
+export const TRENDING_HOLD_MS = 3 * 24 * 60 * 60 * 1000;
 
 /** True while wind is loading (null) or live stars clear the Trending floor. */
 export function passesTrendingWindFloor(score: number | null): boolean {
@@ -61,7 +60,7 @@ export function trendingEntriesToCards(
       siblingNames: e.siblingNames,
       nearestAirport: e.nearestAirport,
       beginnerFriendly: spot.skillLevels.includes("beginner"),
-      bestSeasonLabel: getBestSeasonLabel(spot),
+      kiteableDays: 0,
     });
   }
   return out;
