@@ -170,35 +170,29 @@ export function renderMessageRequestEmail(
   const href = escapeHtml(p.acceptUrl);
   const subject = `${name} wants to message you on The Wind Market`;
 
-  // Table + bgcolor so the CTA stays visible when clients strip CSS
-  // `background`. A second underlined link uses dark blue text so it is
-  // readable on a white body even if the filled button is flattened.
+  // Match the site tokens in globals.css (default dark theme):
+  // page/email field uses primary-container blue; CTA uses primary #2997ff.
+  // Table + bgcolor so the pill stays filled when clients strip CSS.
   const html = `
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#ffffff;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#0040dd;">
       <tr>
-        <td style="background-color:#ffffff;padding:24px;font-family:Arial,Helvetica,sans-serif;">
-          <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#5f6368;margin:0 0 16px;">
+        <td bgcolor="#0040dd" style="background-color:#0040dd;padding:32px 24px;font-family:Arial,Helvetica,sans-serif;">
+          <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#ffffff;margin:0 0 16px;">
             The Wind Market
           </p>
-          <h1 style="font-size:22px;color:#202124;margin:0 0 16px;">${safeName} wants to chat</h1>
-          <p style="color:#3c4043;margin:0 0 24px;font-size:16px;line-height:1.5;">
+          <h1 style="font-size:22px;color:#ffffff;margin:0 0 16px;">${safeName} wants to chat</h1>
+          <p style="color:#ffffff;margin:0 0 24px;font-size:16px;line-height:1.5;">
             They sent you a message request. Open the community to accept and start chatting.
           </p>
-          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0">
             <tr>
-              <td bgcolor="#0B57D0" style="background-color:#0B57D0;border-radius:8px;">
-                <a href="${href}" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.2;font-weight:bold;color:#ffffff;text-decoration:none;background-color:#0B57D0;border-radius:8px;">
+              <td bgcolor="#2997ff" style="background-color:#2997ff;border-radius:999px;">
+                <a href="${href}" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.2;font-weight:bold;color:#ffffff;text-decoration:none;background-color:#2997ff;border-radius:999px;">
                   Open community
                 </a>
               </td>
             </tr>
           </table>
-          <p style="margin:0 0 24px;font-size:16px;">
-            <a href="${href}" style="color:#0B57D0;text-decoration:underline;font-weight:bold;">Open community</a>
-          </p>
-          <p style="color:#5f6368;font-size:13px;margin:0;line-height:1.4;">
-            In Chat, accept the request to reply. This link goes straight to the community — no extra redirect.
-          </p>
         </td>
       </tr>
     </table>

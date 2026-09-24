@@ -15,8 +15,10 @@ describe("renderMessageRequestEmail", () => {
       'href="https://www.thewindmarket.com/messages/abc-123"',
     );
     expect(rendered.html).toContain("Open community");
-    expect(rendered.html).toContain('bgcolor="#0B57D0"');
-    expect(rendered.html).toContain("color:#0B57D0");
+    expect(rendered.html.match(/Open community/g)?.length).toBe(1);
+    expect(rendered.html).toContain('bgcolor="#2997ff"');
+    expect(rendered.html).toContain('bgcolor="#0040dd"');
+    expect(rendered.html).not.toContain("color:#0B57D0");
     expect(rendered.text).toContain("https://www.thewindmarket.com/messages/abc-123");
   });
 
