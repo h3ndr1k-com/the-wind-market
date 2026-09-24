@@ -146,3 +146,57 @@ export function renderAlertEmail(p: AlertFiredEmailParams): { subject: string; h
 
   return { subject, html, text };
 }
+
+// --- Message-request email ---------------------------------------------------
+
+export interface MessageRequestEmailParams {
+  requesterName: string;
+  acceptUrl: string;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+export function renderMessageRequestEmail(
+  p: MessageRequestEmailParams,
+): { subject: string; html: string; text: string } {
+  const name = p.requesterName.trim() || "A rider";
+  const safeName = escapeHtml(name);
+  const subject = `${name} wants to message you on The Wind Market`;
+
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:24px;">
+      <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#888;margin:0 0 16px;">
+        The Wind Market
+      </p>
+      <h1 style="font-size:22px;margin:0 0 16px;">${safeName} wants to chat</h1>
+      <p style="color:#555;margin:0 0 16px;">
+        They sent you a message request. Accept it to start a 1:1 chat with another kiter.
+      </p>
+      <div style="margin:24px 0;">
+        <a href="${p.acceptUrl}" style="display:inline-block;background:#0071e3;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;">
+          Accept and chat
+        </a>
+      </div>
+      <p style="color:#999;font-size:12px;margin-top:32px;">
+        Sign in if prompted, then tap Accept on the request. Until you accept, they can send but you cannot reply.
+      </p>
+    </div>
+  `;
+
+  const text = [
+    `${name} wants to message you on The Wind Market`,
+    "",
+    "Accept the request to start chatting:",
+    p.acceptUrl,
+    "",
+    "Sign in if prompted, then tap Accept. Until you accept, they can send but you cannot reply.",
+  ].join("\n");
+
+  return { subject, html, text };
+}
