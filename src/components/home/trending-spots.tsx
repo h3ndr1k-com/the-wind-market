@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { getSpotImage } from "@/lib/spot-images";
@@ -8,7 +8,6 @@ import { StarRating } from "@/components/ui/star-rating";
 import { useResolvedOrigin } from "@/hooks/useResolvedOrigin";
 import { buildTrendingFlightUrl } from "@/lib/affiliate-links";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
-import { getHomepageTrendingCards } from "@/lib/trending-window";
 import {
   TRENDING_CARD_HEIGHT_CLASS,
   TRENDING_CARD_PHOTO_HEIGHT_CLASS,
@@ -108,25 +107,17 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
           </div>
 
           <div className="flex items-center justify-between pt-0.5">
-            <div className="flex items-baseline gap-0.5">
-              <span className="text-lg font-bold font-headline leading-none">
-                {Math.round(card.avgWindSpeedKts)}
-              </span>
-              <span className="text-[11px] text-on-surface-variant">kts</span>
-            </div>
-            <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-wide">
-              Historical avg
-            </span>
+            {card.avgWindSpeedKts > 0 ? (
+              <div className="flex items-baseline gap-0.5">
+                <span className="text-lg font-bold font-headline leading-none">
+                  {Math.round(card.avgWindSpeedKts)}
+                </span>
+                <span className="text-[11px] text-on-surface-variant">kts</span>
+              </div>
+            ) : (
+              <span className="text-[11px] text-on-surface-variant">—</span>
+            )}
           </div>
-
-          {card.bestSeasonLabel ? (
-            <div className="text-[10px] text-on-surface-variant truncate leading-tight">
-              <span className="text-on-surface-variant/80">Best: </span>
-              <span className="font-medium text-on-surface">
-                {card.bestSeasonLabel}
-              </span>
-            </div>
-          ) : null}
 
           {siblingLine ? (
             <div className="text-[10px] text-primary font-medium truncate">
@@ -159,9 +150,9 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
   );
 }
 
-const SECTION_EYEBROW = "Worldwide Historical Wind";
+const SECTION_EYEBROW = "Worldwide Wind";
 const SECTION_TITLE = "Trending Spots";
-const SECTION_SUBTITLE = "Windiest spots by long-term averages";
+const SECTION_SUBTITLE = "Today's wind";
 
 export function TrendingSpotsHeader({
   onScrollLeft,
@@ -201,8 +192,8 @@ export function TrendingSpotsHeader({
   );
 }
 
-/** Homepage Trending: static climatology snapshot — no /api/trending wait. */
-export function TrendingSpots() {
+/** Homepage Trending: snapshot spots + today's kts from the wind cache. */
+export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const storedOrigin = useResolvedOrigin("");
   const [origin, setOrigin] = useState("");
@@ -212,9 +203,6 @@ export function TrendingSpots() {
   useEffect(() => {
     setOrigin(storedOrigin);
   }, [storedOrigin]);
-
-  // Synchronous from bundled snapshot — first paint has real cards, no spinner.
-  const ranked = useMemo(() => getHomepageTrendingCards(), []);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -231,7 +219,7 @@ export function TrendingSpots() {
   };
 
   return (
-    <section className="mb-24" data-trending-source="historical">
+    <section className="mb-24" data-trending-source="today">
       <TrendingSpotsHeader
         onScrollLeft={() => scroll("left")}
         onScrollRight={() => scroll("right")}
@@ -241,12 +229,12 @@ export function TrendingSpots() {
         ref={scrollContainerRef}
         className={`flex items-stretch overflow-x-auto gap-3 px-6 md:px-12 no-scrollbar pb-4 ${TRENDING_ROW_MIN_HEIGHT_CLASS}`}
       >
-        {ranked.length === 0 ? (
+        {cards.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
             Trending spots are unavailable for this month.
           </div>
         ) : (
-          ranked.map((card, i) => (
+          cards.map((card, i) => (
             <TrendingCard
               key={card.destinationId}
               card={card}

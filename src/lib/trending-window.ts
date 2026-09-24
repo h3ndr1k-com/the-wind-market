@@ -68,9 +68,9 @@ export function trendingEntriesToCards(
 }
 
 /**
- * Homepage Trending cards for `today`'s UTC month — static climatology only.
- * Worldwide wind rank (no origin / home-airport filter). No forecast /
- * Open-Meteo fetch; safe for SSR and first client paint.
+ * Homepage Trending WHO list for `today`'s UTC month — climatology snapshot
+ * (≥4★ worldwide). Knots are overlaid from today's wind cache in
+ * loadHomepageTrendingCards(); this helper stays sync for tests and the pool.
  */
 export function getHomepageTrendingCards(
   today: Date = new Date(),

@@ -25,7 +25,9 @@ describe("trending spots source", () => {
     expect(src).not.toContain("ProgressBar");
     expect(src).not.toMatch(/fetch\s*\(\s*[`'"]\/api\/trending/);
     expect(src).not.toContain("useOriginAirport");
-    expect(src).toContain("getHomepageTrendingCards");
+    expect(src).not.toContain("Historical avg");
+    expect(src).not.toMatch(/Best:/);
+    expect(src).toContain("StarRating");
   });
 
   it("keeps a star-only photo overlay", () => {
