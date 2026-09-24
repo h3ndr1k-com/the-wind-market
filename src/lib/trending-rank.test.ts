@@ -83,10 +83,7 @@ describe("rankTrendingWorldwide", () => {
     for (let i = 1; i < cards.length; i++) {
       const prev = cards[i - 1];
       const cur = cards[i];
-      expect(prev.windValueStars).toBeGreaterThanOrEqual(cur.windValueStars);
-      if (prev.windValueStars === cur.windValueStars) {
-        expect(prev.avgWindSpeedKts).toBeGreaterThanOrEqual(cur.avgWindSpeedKts);
-      }
+      expect(prev.avgWindSpeedKts).toBeGreaterThanOrEqual(cur.avgWindSpeedKts);
     }
   });
 
@@ -118,7 +115,7 @@ describe("rankTrendingWorldwide", () => {
     expect(cards.every((c) => c.spotId === "present")).toBe(true);
   });
 
-  it("does not backfill spots with only one kiteable day", () => {
+  it("includes spots with a single kiteable day when filling the row", () => {
     const spots = Array.from({ length: 8 }, (_, i) =>
       spot(`s${i}`, { name: `S${i}`, destinationId: `dest-${i}` }),
     );
@@ -136,7 +133,7 @@ describe("rankTrendingWorldwide", () => {
       }),
     );
     const cards = rankTrendingWorldwide(spots, forecasts, "kite", 10);
-    expect(cards).toHaveLength(3);
+    expect(cards).toHaveLength(8);
   });
 
   it("respects the display limit", () => {

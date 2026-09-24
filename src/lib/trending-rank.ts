@@ -56,9 +56,10 @@ function scoreFlyToSpots(
     });
   }
   scored.sort((a, b) => {
-    const starDiff = b.windValueStars - a.windValueStars;
-    if (starDiff !== 0) return starDiff;
-    return b.avgWindSpeedKts - a.avgWindSpeedKts;
+    if (b.avgWindSpeedKts !== a.avgWindSpeedKts) {
+      return b.avgWindSpeedKts - a.avgWindSpeedKts;
+    }
+    return b.windValueStars - a.windValueStars;
   });
   return scored;
 }

@@ -251,8 +251,8 @@ export function summarizeSpotPageWind(
 
 /** Days of live forecast the homepage Trending row ranks on. */
 export const TRENDING_WINDOW_DAYS = 3;
-/** Hard floor: at least this many kiteable days in the trending window. */
-export const TRENDING_MIN_KITEABLE_DAYS = 2;
+/** Hard floor: at least one kiteable day in the trending window. */
+export const TRENDING_MIN_KITEABLE_DAYS = 1;
 
 /**
  * Rank input for the live Trending row: first `windowDays` local forecast

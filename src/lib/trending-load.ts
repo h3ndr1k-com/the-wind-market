@@ -40,23 +40,17 @@ async function computeTrendingCards(sport: SportMode): Promise<TrendingLiveCard[
   if (cards.length < TRENDING_COUNT) {
     const month = new Date().getUTCMonth() + 1;
     const flyTo = filterFlyToDestinations(spots);
-    const candidates = rankSpotsByClimatology(flyTo, month, sport).slice(
-      0,
-      COLD_LIVE_FETCH_CAP,
+    const already = new Set(
+      [...forecasts.entries()].filter(([, h]) => h.length > 0).map(([id]) => id),
     );
-    const needFetch = candidates.filter((s) => {
-      const h = forecasts.get(s.id);
-      return !h || h.length === 0;
-    });
-    if (needFetch.length > 0) {
-      const live = await fetchAllWindForecasts(needFetch);
+    const candidates = rankSpotsByClimatology(flyTo, month, sport)
+      .filter((s) => !already.has(s.id))
+      .slice(0, COLD_LIVE_FETCH_CAP);
+    if (candidates.length > 0) {
+      const live = await fetchAllWindForecasts(candidates);
       const merged = new Map<string, HourlyWind[]>(forecasts);
       for (const [id, hourly] of live) {
         if (hourly.length > 0) merged.set(id, hourly);
-      }
-      for (const s of candidates) {
-        const h = forecasts.get(s.id);
-        if (h && h.length > 0) merged.set(s.id, h);
       }
       cards = rankTrendingWorldwide(spots, merged, sport);
     }

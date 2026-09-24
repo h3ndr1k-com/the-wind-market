@@ -12,7 +12,6 @@ import {
   isDayKiteableAt,
   isHourKiteableAt,
   kiteableHoursPct,
-  TRENDING_MIN_KITEABLE_DAYS,
 } from "./scoring";
 import { HourlyWind, KiteSpot } from "@/types";
 
@@ -476,13 +475,24 @@ describe("summarizeTrendingWindow", () => {
     );
   }
 
-  it("returns null when fewer than 2 of 3 days are kiteable", () => {
+  it("returns null when no day in the window is kiteable", () => {
+    const hourly = [
+      ...dayAt("2026-09-01", 6, 90),
+      ...dayAt("2026-09-02", 6, 90),
+      ...dayAt("2026-09-03", 6, 90),
+    ];
+    expect(summarizeTrendingWindow(hourly, "kite", "open")).toBeNull();
+  });
+
+  it("ranks a window with 1 of 3 rideable days", () => {
     const hourly = [
       ...dayAt("2026-09-01", 22, 90),
       ...dayAt("2026-09-02", 6, 90),
       ...dayAt("2026-09-03", 6, 90),
     ];
-    expect(summarizeTrendingWindow(hourly, "kite", "open")).toBeNull();
+    const summary = summarizeTrendingWindow(hourly, "kite", "open");
+    expect(summary).not.toBeNull();
+    expect(summary!.kiteableDays).toBe(1);
   });
 
   it("ranks a window with 2 of 3 rideable days", () => {
@@ -493,7 +503,7 @@ describe("summarizeTrendingWindow", () => {
     ];
     const summary = summarizeTrendingWindow(hourly, "kite", "open");
     expect(summary).not.toBeNull();
-    expect(summary!.kiteableDays).toBe(TRENDING_MIN_KITEABLE_DAYS);
+    expect(summary!.kiteableDays).toBe(2);
     expect(summary!.totalDays).toBe(3);
     expect(summary!.avgWindSpeedKts).toBeGreaterThanOrEqual(20);
     expect(summary!.minRideableKts).toBe(20);
