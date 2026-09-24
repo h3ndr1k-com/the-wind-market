@@ -22,7 +22,7 @@ import { fetchAllWindForecasts } from "@/lib/wind-api";
 import {
   calculateWindValueScore,
   groupForecastByDay,
-  isDayKiteable,
+  isDayKiteableAt,
 } from "@/lib/scoring";
 import { renderAlertEmail, sendEmail } from "@/lib/email";
 import { authorizeCron } from "@/lib/cron-auth";
@@ -92,17 +92,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         if (alert.minWindValueStars != null) {
           const hourly = forecasts.get(spot.id) ?? [];
           if (hourly.length > 0) {
-            const days = groupForecastByDay(hourly);
+            const days = groupForecastByDay(hourly, "kite", spot.id);
             const minWindKts = 15; // baseline kite floor — alerts use default
-            const kiteableDays = days.filter((d) => isDayKiteable(d, minWindKts)).length;
+            const kiteableDays = days.filter((d) => isDayKiteableAt(d, spot.id, minWindKts)).length;
             const totalDays = days.length;
             const kiteableDaysPct =
               totalDays > 0 ? (kiteableDays / totalDays) * 100 : 0;
             const rideableHoursPct =
-              (days.reduce(
-                (sum, d) => sum + d.daytime.filter((h) => h.windSpeedKts >= minWindKts).length,
-                0
-              ) /
+              (days.reduce((sum, d) => sum + d.kiteableHours, 0) /
                 Math.max(1, days.reduce((sum, d) => sum + d.daytime.length, 0))) *
               100;
             const avgWindKts =

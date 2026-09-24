@@ -166,7 +166,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const priceAmount = price ? parseFloat(price.amount) : null;
     const ridePct =
       rd.best.forecast.length > 0
-        ? kiteableHoursPct(rd.best.forecast, q.minWind)
+        ? kiteableHoursPct(rd.best.forecast, q.minWind, rd.best.spot.id)
         : (rd.best.kiteableDaysPct ?? 0);
     const wvs = calculateWindValueScore({
       avgWindKts: rd.best.avgWindSpeedKts,

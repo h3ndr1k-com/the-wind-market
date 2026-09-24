@@ -532,7 +532,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // Skip when we have no forecast data for this spot (avoids killing all spots
     // when the target date is beyond the 16-day horizon).
     if (minRide != null && ranked.forecast.length > 0) {
-      const pct = kiteableHoursPct(ranked.forecast, rideableThreshold);
+      const pct = kiteableHoursPct(
+        ranked.forecast,
+        rideableThreshold,
+        ranked.spot.id,
+      );
       if (pct < minRide) return false;
     }
 
@@ -541,7 +545,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // when the user set min_ride explicitly (they control the bar) or when
     // forecast is empty (climatology / not-yet-loaded).
     if (minRide == null && ranked.forecast.length > 0) {
-      const pct = kiteableHoursPct(ranked.forecast, rideableThreshold);
+      const pct = kiteableHoursPct(
+        ranked.forecast,
+        rideableThreshold,
+        ranked.spot.id,
+      );
       if (pct < KITEABLE_MIN_PCT) return false;
     }
 
@@ -1474,7 +1482,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // fixed-date mode. (Previously blended 60% climatology + 40% live in flex,
     // which let a dead-calm 2-week forecast keep a high historical rating and
     // rank #1 — the reported "63% history but 2 kt forecast" bug.)
-    return kiteableHoursPct(s.forecast, rideableThreshold);
+    return kiteableHoursPct(s.forecast, rideableThreshold, s.spot.id);
   }, [rideableThreshold]);
 
   // Keep the spot-level order wind-led and stable. Price-dependent sorting is

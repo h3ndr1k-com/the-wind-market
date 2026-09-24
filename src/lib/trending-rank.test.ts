@@ -22,19 +22,29 @@ function spot(
   };
 }
 
-function dayForecast(date: string, speed: number): HourlyWind[] {
+function dayForecast(
+  date: string,
+  speed: number,
+  windDirectionDeg = 90,
+): HourlyWind[] {
   return Array.from({ length: 11 }, (_, i) => ({
     time: `${date}T${String(8 + i).padStart(2, "0")}:00`,
     windSpeedKts: speed,
-    windDirectionDeg: 90,
+    windDirectionDeg,
     gustSpeedKts: speed + 2,
   }));
 }
 
-function strongWeek(speed: number): HourlyWind[] {
+function strongWeek(speed: number, windDirectionDeg = 90): HourlyWind[] {
   const out: HourlyWind[] = [];
   for (let d = 1; d <= 14; d++) {
-    out.push(...dayForecast(`2026-09-${String(d).padStart(2, "0")}`, speed));
+    out.push(
+      ...dayForecast(
+        `2026-09-${String(d).padStart(2, "0")}`,
+        speed,
+        windDirectionDeg,
+      ),
+    );
   }
   return out;
 }
@@ -128,5 +138,22 @@ describe("rankTrendingWorldwide", () => {
     );
     const cards = rankTrendingWorldwide(spots, forecasts, "kite", 3, 4);
     expect(cards).toHaveLength(3);
+  });
+
+  it("does not rank a 4★-speed spot whose forecast wind is offshore", () => {
+    const spots = [
+      spot("bird-island-corpus", {
+        name: "Bird Island",
+        destinationId: "dest-bird",
+      }),
+      spot("open-water", { name: "Open Water", destinationId: "dest-open" }),
+    ];
+    const forecasts = new Map<string, HourlyWind[]>([
+      ["bird-island-corpus", strongWeek(22, 270)],
+      ["open-water", strongWeek(22, 90)],
+    ]);
+    const cards = rankTrendingWorldwide(spots, forecasts, "kite", 10, 4);
+    expect(cards.some((c) => c.spotId === "bird-island-corpus")).toBe(false);
+    expect(cards.some((c) => c.spotId === "open-water")).toBe(true);
   });
 });
