@@ -1,15 +1,15 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { getSpotImage } from "@/lib/spot-images";
 import { StarRating } from "@/components/ui/star-rating";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useResolvedOrigin } from "@/hooks/useResolvedOrigin";
+import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { buildTrendingFlightUrl } from "@/lib/affiliate-links";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
-import { getHomepageTrendingCards } from "@/lib/trending-window";
 import {
   TRENDING_CARD_HEIGHT_CLASS,
   TRENDING_CARD_SCROLL_PX,
@@ -117,17 +117,8 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
               .join(" & ")}
           </div>
 
-          <div className="text-[11px] text-on-surface-variant truncate">
-            {card.bestSeasonLabel ? (
-              <>
-                <span className="text-on-surface-variant/80">Best: </span>
-                <span className="font-medium text-on-surface">
-                  {card.bestSeasonLabel}
-                </span>
-              </>
-            ) : (
-              "\u00a0"
-            )}
+          <div className="text-[11px] text-primary font-medium truncate">
+            Rideable now
           </div>
 
           {siblingLine && (
@@ -144,7 +135,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
               <span className="text-[11px] text-on-surface-variant">kts</span>
             </div>
             <span className="text-[11px] text-on-surface-variant uppercase font-bold tracking-wide">
-              Historical avg
+              3-day avg
             </span>
           </div>
         </div>
@@ -173,9 +164,9 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
   );
 }
 
-const SECTION_EYEBROW = "Worldwide Historical Wind";
+const SECTION_EYEBROW = "Worldwide Rideable Wind";
 const SECTION_TITLE = "Trending Spots";
-const SECTION_SUBTITLE = "Windiest spots by long-term averages";
+const SECTION_SUBTITLE = "Windiest spots for the next 3 days";
 
 export function TrendingSpotsHeader({
   onScrollLeft,
@@ -215,14 +206,37 @@ export function TrendingSpotsHeader({
   );
 }
 
-/** Homepage Trending: static climatology snapshot — no /api/trending wait. */
-export function TrendingSpots() {
+/** Homepage Trending: persisted 3-day rideable scan — no Open-Meteo on paint. */
+export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { origin: hookOrigin } = useOriginAirport();
   const origin = useResolvedOrigin(hookOrigin);
+  const { sportMode } = useSportMode();
+  const [ranked, setRanked] = useState(cards);
 
-  // Synchronous from bundled snapshot — first paint has real cards, no spinner.
-  const ranked = useMemo(() => getHomepageTrendingCards(), []);
+  useEffect(() => {
+    setRanked(cards);
+  }, [cards]);
+
+  useEffect(() => {
+    if (sportMode === "kite") {
+      setRanked(cards);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/trending?sport=${sportMode}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { cards?: TrendingLiveCard[] } | null) => {
+        if (cancelled || !Array.isArray(data?.cards)) return;
+        setRanked(data.cards);
+      })
+      .catch(() => {
+        /* keep SSR kite cards */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sportMode, cards]);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -239,7 +253,7 @@ export function TrendingSpots() {
   };
 
   return (
-    <section className="mb-24" data-trending-source="historical">
+    <section className="mb-24" data-trending-source="live">
       <TrendingSpotsHeader
         onScrollLeft={() => scroll("left")}
         onScrollRight={() => scroll("right")}
@@ -251,7 +265,7 @@ export function TrendingSpots() {
       >
         {ranked.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
-            Trending spots are unavailable for this month.
+            Trending spots update every 3 days from live wind.
           </div>
         ) : (
           ranked.map((card, i) => (

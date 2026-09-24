@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { getAllSpots } from "@/lib/spots-db";
 import { TrendingSeedRow } from "@/components/home/trending-seed-row";
 import { HomeClient } from "./HomeClient";
+import { getPersistedTrendingCards } from "@/lib/trending-store";
+import type { TrendingLiveCard } from "@/lib/trending-rank";
 
 // Spot data is static (in-memory KITE_SPOTS), so the home shell can be
 // prerendered and served from the CDN instead of rendered per request — cuts
@@ -15,9 +17,9 @@ export const metadata: Metadata = {
 };
 
 // Skeleton paints layout chrome while HomeClient hydrates. TrendingSeedRow
-// SSR-renders climatology cards from the bundled snapshot so Trending is
-// visible on first paint — no /api/trending wait.
-function HomeSkeleton() {
+// SSR-renders persisted 3-day rideable cards so Trending is visible on first
+// paint — no Open-Meteo wait.
+function HomeSkeleton({ cards }: { cards: TrendingLiveCard[] }) {
   return (
     <main className="pt-24 pb-32">
       <section className="px-4 sm:px-6 md:px-12 mb-12 sm:mb-20">
@@ -31,16 +33,20 @@ function HomeSkeleton() {
           </div>
         </div>
       </section>
-      <TrendingSeedRow />
+      <TrendingSeedRow cards={cards} />
     </main>
   );
 }
 
 export default async function HomePage() {
-  const spots = await getAllSpots();
+  const [spots, trending] = await Promise.all([
+    getAllSpots(),
+    getPersistedTrendingCards("kite"),
+  ]);
+  const trendingCards = trending?.cards ?? [];
   return (
-    <Suspense fallback={<HomeSkeleton />}>
-      <HomeClient spots={spots} />
+    <Suspense fallback={<HomeSkeleton cards={trendingCards} />}>
+      <HomeClient spots={spots} trendingCards={trendingCards} />
     </Suspense>
   );
 }
