@@ -1,13 +1,10 @@
 // Server-only: homepage Trending cards with today's live kts.
 // Which spots: climatology snapshot (≥4★ worldwide) so the row is never empty
-// and never drops to 3.2★ cards. Knots: L1/L2 wind cache (today's daytime
-// mean), with a capped Open-Meteo fill for the displayed row only — not
-// #109's rank-on-miss of hundreds of spots.
+// and never drops to 3.2★ cards. Knots: wind L1/L2 (today's daytime mean).
+// fetchAllWindForecasts already prefers L2 and only fans out to Open-Meteo
+// for the displayed 10 — not #109's rank-on-miss of hundreds of spots.
 
-import {
-  fetchAllWindForecasts,
-  fetchCachedWindForecasts,
-} from "@/lib/wind-api";
+import { fetchAllWindForecasts } from "@/lib/wind-api";
 import { getSpotsByIds } from "@/lib/spots-db";
 import type { HourlyWind } from "@/types";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
@@ -20,7 +17,7 @@ import {
   sortByTodayKts,
 } from "@/lib/today-wind";
 
-const LIVE_FILL_TIMEOUT_MS = 4000;
+const LIVE_FILL_TIMEOUT_MS = 8000;
 const MEM_TTL_MS = 30 * 60 * 1000;
 
 interface Mem {
@@ -65,22 +62,11 @@ export async function loadHomepageTrendingCards(
   const base = getHomepageTrendingCards(today, TRENDING_COUNT);
   const spots = getSpotsByIds(base.map((c) => c.spotId));
 
-  let forecasts = await fetchCachedWindForecasts(spots);
-  const missing = spots.filter((s) => (forecasts.get(s.id)?.length ?? 0) === 0);
-  if (missing.length > 0) {
-    // Cache miss for the displayed 10 only — not a worldwide Open-Meteo scan.
-    const live = await withTimeout(
-      fetchAllWindForecasts(missing),
-      LIVE_FILL_TIMEOUT_MS,
-    );
-    if (live) {
-      const merged = new Map<string, HourlyWind[]>(forecasts);
-      for (const [id, hourly] of live) {
-        if (hourly.length > 0) merged.set(id, hourly);
-      }
-      forecasts = merged;
-    }
-  }
+  const live = await withTimeout(
+    fetchAllWindForecasts(spots),
+    LIVE_FILL_TIMEOUT_MS,
+  );
+  const forecasts: Map<string, HourlyWind[]> = live ?? new Map();
 
   const cards = sortByTodayKts(applyTodayWindKts(base, forecasts)).slice(
     0,
