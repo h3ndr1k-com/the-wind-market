@@ -16,7 +16,7 @@ interface TrendingCacheEntry {
 const CACHE = new Map<string, TrendingCacheEntry>();
 
 function cacheKey(sport: SportMode): string {
-  return `hold3d:${sport}`;
+  return `top10:${sport}`;
 }
 
 export function getCachedTrendingCards(

@@ -34,26 +34,35 @@ export function isTrendingScanFresh(
 
 async function computeTrendingCards(sport: SportMode): Promise<TrendingLiveCard[]> {
   const spots = await getAllSpots();
-  const forecasts = await fetchCachedWindForecasts(spots);
+  const flyTo = filterFlyToDestinations(spots);
+  const forecasts = new Map<string, HourlyWind[]>(
+    await fetchCachedWindForecasts(spots),
+  );
   let cards = rankTrendingWorldwide(spots, forecasts, sport);
 
-  if (cards.length < TRENDING_COUNT) {
-    const month = new Date().getUTCMonth() + 1;
-    const flyTo = filterFlyToDestinations(spots);
-    const already = new Set(
-      [...forecasts.entries()].filter(([, h]) => h.length > 0).map(([id]) => id),
-    );
-    const candidates = rankSpotsByClimatology(flyTo, month, sport)
-      .filter((s) => !already.has(s.id))
-      .slice(0, COLD_LIVE_FETCH_CAP);
-    if (candidates.length > 0) {
-      const live = await fetchAllWindForecasts(candidates);
-      const merged = new Map<string, HourlyWind[]>(forecasts);
-      for (const [id, hourly] of live) {
-        if (hourly.length > 0) merged.set(id, hourly);
-      }
-      cards = rankTrendingWorldwide(spots, merged, sport);
+  const month = new Date().getUTCMonth() + 1;
+  const queue = rankSpotsByClimatology(flyTo, month, sport);
+  let liveFetched = 0;
+  let cursor = 0;
+  while (
+    cards.length < TRENDING_COUNT &&
+    cursor < queue.length &&
+    liveFetched < COLD_LIVE_FETCH_CAP * 2
+  ) {
+    const batch: typeof queue = [];
+    while (cursor < queue.length && batch.length < 25) {
+      const spot = queue[cursor];
+      cursor += 1;
+      const hourly = forecasts.get(spot.id);
+      if (!hourly || hourly.length === 0) batch.push(spot);
     }
+    if (batch.length === 0) break;
+    const live = await fetchAllWindForecasts(batch);
+    liveFetched += batch.length;
+    for (const [id, hourly] of live) {
+      if (hourly.length > 0) forecasts.set(id, hourly);
+    }
+    cards = rankTrendingWorldwide(spots, forecasts, sport);
   }
 
   return cards.slice(0, TRENDING_COUNT);
