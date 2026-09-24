@@ -19,6 +19,8 @@ const CardSchema = z.object({
   conditions: z.array(z.string()),
   windValueStars: z.number(),
   avgWindSpeedKts: z.number(),
+  minRideableKts: z.number().optional(),
+  maxRideableKts: z.number().optional(),
   siblingNames: z.array(z.string()),
   nearestAirport: z.string().min(1),
   beginnerFriendly: z.boolean(),
@@ -30,7 +32,11 @@ export function parseTrendingCardsPayload(
 ): TrendingLiveCard[] | null {
   const parsed = z.array(CardSchema).safeParse(raw);
   if (!parsed.success) return null;
-  return parsed.data as TrendingLiveCard[];
+  return parsed.data.map((card) => ({
+    ...card,
+    minRideableKts: card.minRideableKts ?? card.avgWindSpeedKts,
+    maxRideableKts: card.maxRideableKts ?? card.avgWindSpeedKts,
+  })) as TrendingLiveCard[];
 }
 
 export function trendingHoldUntil(from: Date = new Date()): Date {

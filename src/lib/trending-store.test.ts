@@ -15,6 +15,8 @@ describe("parseTrendingCardsPayload", () => {
     conditions: ["chop"],
     windValueStars: 4.6,
     avgWindSpeedKts: 21.2,
+    minRideableKts: 20,
+    maxRideableKts: 25,
     siblingNames: ["Valdevaqueros"],
     nearestAirport: "XRY",
     beginnerFriendly: false,
@@ -26,6 +28,28 @@ describe("parseTrendingCardsPayload", () => {
     expect(cards).toHaveLength(1);
     expect(cards![0].spotId).toBe("tarifa");
     expect(cards![0].kiteableDays).toBe(3);
+    expect(cards![0].minRideableKts).toBe(20);
+    expect(cards![0].maxRideableKts).toBe(25);
+  });
+
+  it("fills min–max from the average when older snapshots omit them", () => {
+    const legacy = {
+      spotId: valid.spotId,
+      destinationId: valid.destinationId,
+      name: valid.name,
+      country: valid.country,
+      skillLevels: valid.skillLevels,
+      conditions: valid.conditions,
+      windValueStars: valid.windValueStars,
+      avgWindSpeedKts: valid.avgWindSpeedKts,
+      siblingNames: valid.siblingNames,
+      nearestAirport: valid.nearestAirport,
+      beginnerFriendly: valid.beginnerFriendly,
+      kiteableDays: valid.kiteableDays,
+    };
+    const cards = parseTrendingCardsPayload([legacy]);
+    expect(cards![0].minRideableKts).toBe(21.2);
+    expect(cards![0].maxRideableKts).toBe(21.2);
   });
 
   it("rejects malformed payloads", () => {

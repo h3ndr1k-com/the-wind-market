@@ -10,6 +10,7 @@ import { useResolvedOrigin } from "@/hooks/useResolvedOrigin";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { buildTrendingFlightUrl } from "@/lib/affiliate-links";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
+import { formatRideableWindRangeKts } from "@/lib/scoring";
 import {
   TRENDING_CARD_HEIGHT_CLASS,
   TRENDING_CARD_SCROLL_PX,
@@ -115,15 +116,15 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
             </div>
           )}
 
-          <div className="mt-auto flex items-center justify-between pt-2 border-t border-outline-variant/20">
-            <div className="flex items-baseline gap-0.5">
-              <span className="text-lg font-bold font-headline leading-none">
-                {Math.round(card.avgWindSpeedKts)}
-              </span>
-              <span className="text-[11px] text-on-surface-variant">kts</span>
-            </div>
-            <span className="text-[11px] text-on-surface-variant uppercase font-bold tracking-wide">
-              3-day avg
+          <div className="mt-auto flex items-center justify-between gap-1 pt-2 border-t border-outline-variant/20">
+            <span className="text-lg font-bold font-headline leading-none tracking-tight">
+              {formatRideableWindRangeKts(
+                card.minRideableKts,
+                card.maxRideableKts,
+              )}
+            </span>
+            <span className="text-[11px] text-on-surface-variant uppercase font-bold tracking-wide shrink-0">
+              3-day
             </span>
           </div>
         </div>

@@ -17,6 +17,8 @@ export interface TrendingLiveCard {
   conditions: KiteSpot["conditions"];
   windValueStars: number;
   avgWindSpeedKts: number;
+  minRideableKts: number;
+  maxRideableKts: number;
   siblingNames: string[];
   nearestAirport: string;
   beginnerFriendly: boolean;
@@ -27,6 +29,8 @@ type ScoredSpot = {
   spot: KiteSpot;
   windValueStars: number;
   avgWindSpeedKts: number;
+  minRideableKts: number;
+  maxRideableKts: number;
   kiteableDays: number;
 };
 
@@ -47,6 +51,8 @@ function scoreFlyToSpots(
       spot,
       windValueStars: summary.windValueStars,
       avgWindSpeedKts: summary.avgWindSpeedKts,
+      minRideableKts: summary.minRideableKts,
+      maxRideableKts: summary.maxRideableKts,
       kiteableDays: summary.kiteableDays,
     });
   }
@@ -78,6 +84,8 @@ function clusterScored(
         conditions: e.spot.conditions,
         windValueStars: e.windValueStars,
         avgWindSpeedKts: e.avgWindSpeedKts,
+        minRideableKts: e.minRideableKts,
+        maxRideableKts: e.maxRideableKts,
         siblingNames: [],
         nearestAirport: e.spot.nearestAirport,
         beginnerFriendly: e.spot.skillLevels.includes("beginner"),

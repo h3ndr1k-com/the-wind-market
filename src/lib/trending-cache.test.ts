@@ -16,6 +16,8 @@ const sampleCard: TrendingLiveCard = {
   conditions: ["chop"],
   windValueStars: 4.5,
   avgWindSpeedKts: 22,
+  minRideableKts: 20,
+  maxRideableKts: 25,
   siblingNames: [],
   nearestAirport: "XRY",
   beginnerFriendly: false,

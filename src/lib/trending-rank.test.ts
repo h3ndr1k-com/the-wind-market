@@ -166,4 +166,22 @@ describe("rankTrendingWorldwide", () => {
     expect(cards.some((c) => c.spotId === "bird-island-corpus")).toBe(false);
     expect(cards.some((c) => c.spotId === "open-water")).toBe(true);
   });
+
+  it("copies rideable min–max onto ranked cards", () => {
+    const spots = [spot("range", { name: "Range" })];
+    const forecasts = new Map<string, HourlyWind[]>([
+      [
+        "range",
+        [
+          ...dayForecast("2026-09-01", 20),
+          ...dayForecast("2026-09-02", 25),
+          ...dayForecast("2026-09-03", 22),
+        ],
+      ],
+    ]);
+    const cards = rankTrendingWorldwide(spots, forecasts, "kite", 10);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].minRideableKts).toBe(20);
+    expect(cards[0].maxRideableKts).toBe(25);
+  });
 });

@@ -8,6 +8,7 @@ import {
   findSpotsBestMonths,
   summarizeSpotPageWind,
   summarizeTrendingWindow,
+  formatRideableWindRangeKts,
   isDayKiteableAt,
   isHourKiteableAt,
   kiteableHoursPct,
@@ -495,6 +496,27 @@ describe("summarizeTrendingWindow", () => {
     expect(summary!.kiteableDays).toBe(TRENDING_MIN_KITEABLE_DAYS);
     expect(summary!.totalDays).toBe(3);
     expect(summary!.avgWindSpeedKts).toBeGreaterThanOrEqual(20);
+    expect(summary!.minRideableKts).toBe(20);
+    expect(summary!.maxRideableKts).toBe(22);
+  });
+
+  it("exposes min–max of rideable hours in the 3-day window", () => {
+    const hourly = [
+      ...dayAt("2026-09-01", 20, 90),
+      ...dayAt("2026-09-02", 25, 90),
+      ...dayAt("2026-09-03", 6, 90),
+    ];
+    const summary = summarizeTrendingWindow(hourly, "kite", "open");
+    expect(summary).not.toBeNull();
+    expect(summary!.minRideableKts).toBe(20);
+    expect(summary!.maxRideableKts).toBe(25);
+    expect(formatRideableWindRangeKts(summary!.minRideableKts, summary!.maxRideableKts)).toBe(
+      "20 to 25 kts",
+    );
+  });
+
+  it("formats a single knot when min and max round equal", () => {
+    expect(formatRideableWindRangeKts(21.2, 21.4)).toBe("21 kts");
   });
 
   it("uses only the first 3 days even if later days are windier", () => {

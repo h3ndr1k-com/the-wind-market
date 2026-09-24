@@ -267,6 +267,8 @@ export function summarizeTrendingWindow(
   windowDays: number = TRENDING_WINDOW_DAYS,
 ): {
   avgWindSpeedKts: number;
+  minRideableKts: number;
+  maxRideableKts: number;
   kiteableDays: number;
   totalDays: number;
   rideableHoursPct: number;
@@ -292,9 +294,11 @@ export function summarizeTrendingWindow(
   }
   if (rideableHours.length === 0) return null;
 
+  const speeds = rideableHours.map((h) => h.windSpeedKts);
   const avgWindSpeedKts =
-    rideableHours.reduce((sum, h) => sum + h.windSpeedKts, 0) /
-    rideableHours.length;
+    speeds.reduce((sum, kts) => sum + kts, 0) / speeds.length;
+  const minRideableKts = Math.min(...speeds);
+  const maxRideableKts = Math.max(...speeds);
   const rideableHoursPct =
     totalDaytime > 0
       ? Math.round((rideableHours.length / totalDaytime) * 100)
@@ -308,11 +312,24 @@ export function summarizeTrendingWindow(
 
   return {
     avgWindSpeedKts,
+    minRideableKts,
+    maxRideableKts,
     kiteableDays,
     totalDays: days.length,
     rideableHoursPct,
     windValueStars: stars,
   };
+}
+
+/** Homepage card copy: min–max of rideable hours, never a single average. */
+export function formatRideableWindRangeKts(
+  minKts: number,
+  maxKts: number,
+): string {
+  const lo = Math.round(Math.min(minKts, maxKts));
+  const hi = Math.round(Math.max(minKts, maxKts));
+  if (lo === hi) return `${lo} kts`;
+  return `${lo} to ${hi} kts`;
 }
 
 /**

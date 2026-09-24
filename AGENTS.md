@@ -29,7 +29,7 @@ To enable these features, set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_
 
 ### Trending cache (homepage)
 
-Homepage Trending is a **persisted 3-day rideable scan**, not monthly climatology. `scripts/refresh-trending.mjs` (GitHub Action every 3 days) ranks fly-to spots from L2 wind (`wind_forecast_cache`) using onshore/side-shore hours only, then upserts `trending_snapshot`. `GET /api/trending` and the homepage SSR that table — they do not fan out to Open-Meteo. Cards hold until the next successful scan. With no Supabase env the row is empty (honest), not a historical stand-in.
+Homepage Trending is a **persisted 3-day rideable scan**, not monthly climatology. `scripts/refresh-trending.mjs` (GitHub Action every 3 days) ranks fly-to spots from L2 wind (`wind_forecast_cache`) using onshore/side-shore hours only, then upserts `trending_snapshot`. `GET /api/trending` and the homepage SSR that table — they do not fan out to Open-Meteo. Cards hold until the next successful scan. Wind copy is the **min–max of rideable hours** in that window (not Historical avg, not a single 3-day average). With no Supabase env the row is empty (honest), not a historical stand-in.
 
 ### E2E tests
 

@@ -57,6 +57,8 @@ export function trendingEntriesToCards(
       conditions: spot.conditions,
       windValueStars: e.windValueStars,
       avgWindSpeedKts: e.meanWindKts,
+      minRideableKts: e.meanWindKts,
+      maxRideableKts: e.meanWindKts,
       siblingNames: e.siblingNames,
       nearestAirport: e.nearestAirport,
       beginnerFriendly: spot.skillLevels.includes("beginner"),
