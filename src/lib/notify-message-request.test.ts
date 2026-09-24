@@ -39,7 +39,9 @@ describe("notifyMessageRequest", () => {
             eq: (_col: string, id: string) => ({
               maybeSingle: async () => {
                 if (cols.includes("email")) {
-                  return { data: { email: "js@example.com" } };
+                  return {
+                    data: { email: "js@example.com", display_name: "JS Gagnon" },
+                  };
                 }
                 if (id === "requester") {
                   return { data: { display_name: "Hendrik Kaiser" } };
@@ -69,7 +71,9 @@ describe("notifyMessageRequest", () => {
       text: string;
     };
     expect(payload.to).toBe("js@example.com");
-    expect(payload.subject).toContain("Hendrik Kaiser");
+    expect(payload.subject).toContain("Hendrik");
+    expect(payload.html).toContain("Hey JS,");
+    expect(payload.html).toContain("Accept chat");
     expect(payload.html).toContain("https://www.thewindmarket.com/community");
     expect(payload.text).toContain("https://www.thewindmarket.com/community");
   });

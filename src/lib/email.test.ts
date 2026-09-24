@@ -2,33 +2,34 @@ import { describe, expect, it } from "vitest";
 import { renderMessageRequestEmail } from "./email";
 
 describe("renderMessageRequestEmail", () => {
-  it("includes accept URL and requester name in subject, html, and text", () => {
+  it("greets the recipient and uses a single Accept chat button", () => {
     const rendered = renderMessageRequestEmail({
-      requesterName: "Hendrik Kaiser",
-      acceptUrl: "https://www.thewindmarket.com/messages/abc-123",
+      requesterName: "Hélène Bouchard",
+      recipientName: "Hendrik Kaiser",
+      acceptUrl: "https://www.thewindmarket.com/community",
+      logoUrl: "https://www.thewindmarket.com/logo-email.png",
     });
-    expect(rendered.subject).toBe(
-      "Hendrik Kaiser wants to message you on The Wind Market",
-    );
-    expect(rendered.html).toContain("Hendrik Kaiser wants to chat");
-    expect(rendered.html).toContain(
-      'href="https://www.thewindmarket.com/messages/abc-123"',
-    );
-    expect(rendered.html).toContain("Open community");
-    expect(rendered.html.match(/Open community/g)?.length).toBe(1);
+    expect(rendered.subject).toBe("Hélène wants to chat on The Wind Market");
+    expect(rendered.html).toContain("Hey Hendrik,");
+    expect(rendered.html).toContain("Hélène wants to chat");
+    expect(rendered.html).toContain("Hélène sent you a message request");
+    expect(rendered.html).toContain("Accept chat");
+    expect(rendered.html.match(/Accept chat/g)?.length).toBe(1);
+    expect(rendered.html).not.toContain("Open community");
+    expect(rendered.html).toContain('bgcolor="#ffffff"');
     expect(rendered.html).toContain('bgcolor="#2997ff"');
-    expect(rendered.html).toContain('bgcolor="#0040dd"');
-    expect(rendered.html).not.toContain("color:#0B57D0");
-    expect(rendered.text).toContain("https://www.thewindmarket.com/messages/abc-123");
+    expect(rendered.html).toContain('src="https://www.thewindmarket.com/logo-email.png"');
+    expect(rendered.html).toContain('href="https://www.thewindmarket.com/community"');
+    expect(rendered.text).toContain("Hey Hendrik");
   });
 
   it("escapes requester names in HTML", () => {
     const rendered = renderMessageRequestEmail({
       requesterName: '<script>alert(1)</script>',
-      acceptUrl: "https://www.thewindmarket.com/messages/x",
+      recipientName: "Hendrik",
+      acceptUrl: "https://www.thewindmarket.com/community",
     });
     expect(rendered.html).not.toContain("<script>");
     expect(rendered.html).toContain("&lt;script&gt;");
-    expect(rendered.subject).toContain("<script>");
   });
 });

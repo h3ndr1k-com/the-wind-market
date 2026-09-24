@@ -21,7 +21,7 @@ export async function notifyMessageRequest(
     const [{ data: recipient }, { data: requester }] = await Promise.all([
       admin
         .from("profiles")
-        .select("email")
+        .select("email, display_name")
         .eq("user_id", params.recipientUserId)
         .maybeSingle(),
       admin
@@ -40,13 +40,20 @@ export async function notifyMessageRequest(
       typeof requester?.display_name === "string" && requester.display_name.trim()
         ? requester.display_name.trim()
         : "A rider";
+    const recipientName =
+      typeof recipient?.display_name === "string" && recipient.display_name.trim()
+        ? recipient.display_name.trim()
+        : "";
 
     // /community is public. Linking at /messages/{id} 307s logged-out users
     // to /login?from=…, which email clients surface as a "Redirect notice".
-    const acceptUrl = `${getSiteUrl()}/community`;
+    const site = getSiteUrl();
+    const acceptUrl = `${site}/community`;
     const { subject, html, text } = renderMessageRequestEmail({
       requesterName,
+      recipientName,
       acceptUrl,
+      logoUrl: `${site}/logo-email.png`,
     });
 
     return await sendEmail({ to, subject, html, text });
