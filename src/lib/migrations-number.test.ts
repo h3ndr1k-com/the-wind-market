@@ -17,6 +17,6 @@ describe("supabase migrations", () => {
       ([prefix, n]) => n > 1 && prefix !== "013",
     );
     expect(extraDupes).toEqual([]);
-    expect(unique.has("018")).toBe(true);
+    expect(unique.has("019")).toBe(true);
   });
 });

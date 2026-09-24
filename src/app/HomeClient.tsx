@@ -13,6 +13,7 @@ import { TrendingSpots } from "@/components/home/trending-spots";
 import { PriceRegistryProvider } from "@/contexts/price-registry";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
+import type { TrendingLiveCard } from "@/lib/trending-rank";
 
 // ClimatologyExplorer pulls in Leaflet (~80KB) via ClimatologyMap. It lives
 // below the fold — defer until the home shell + Trending row are hydrated.
@@ -49,9 +50,10 @@ function LazyClimatologyExplorer({ spots }: { spots: KiteSpot[] }) {
 
 interface HomeClientProps {
   spots: KiteSpot[];
+  trendingCards: TrendingLiveCard[];
 }
 
-export function HomeClient({ spots }: HomeClientProps) {
+export function HomeClient({ spots, trendingCards }: HomeClientProps) {
   const { location, requestLocation } = useGeolocation();
   const { origin, setOrigin } = useOriginAirport();
 
@@ -72,7 +74,7 @@ export function HomeClient({ spots }: HomeClientProps) {
       <main className="pt-24 pb-32 relative z-10">
         <HeroSection spots={spots} origin={origin} onOriginChange={setOrigin} />
 
-        <TrendingSpots />
+        <TrendingSpots cards={trendingCards} />
         <LazyClimatologyExplorer spots={spots} />
 
         {activeBanner && <AdBannerStrip banner={activeBanner} />}
