@@ -43,7 +43,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
   const siblingLine =
     card.siblingNames.length > 0
       ? `+ ${card.siblingNames.length === 1 ? card.siblingNames[0] : `${card.siblingNames.length} more spots`}`
-      : "\u00a0";
+      : null;
 
   return (
     <div
@@ -79,14 +79,14 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
           </div>
         </div>
 
-        <div className="px-3 pt-2.5 pb-2 flex flex-col flex-1 min-h-0 text-left">
-          <div className="h-[28px] flex items-center gap-1 flex-wrap overflow-hidden">
-            <span className="text-[10px] text-on-surface-variant font-medium truncate">
+        <div className="px-3 pt-3 pb-2 flex flex-col flex-1 min-h-0 text-left gap-1">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs text-on-surface-variant font-semibold truncate">
               {card.country}
             </span>
             <span className="w-1 h-1 bg-outline-variant rounded-full shrink-0" />
             <span
-              className={`text-[9px] uppercase font-bold shrink-0 ${
+              className={`text-[10px] uppercase font-bold shrink-0 ${
                 skillLabel === "Expert"
                   ? "text-tertiary"
                   : skillLabel === "Beginner"
@@ -99,29 +99,25 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
             {card.beginnerFriendly && skillLabel !== "Beginner" && (
               <>
                 <span className="w-1 h-1 bg-outline-variant rounded-full shrink-0" />
-                <span className="text-[9px] uppercase font-bold text-primary shrink-0">
+                <span className="text-[10px] uppercase font-bold text-primary shrink-0">
                   Beginner-friendly
                 </span>
               </>
             )}
           </div>
 
-          <h4 className="h-[38px] text-[15px] font-headline font-bold tracking-tight line-clamp-2 leading-[1.15]">
+          <h4 className="text-[17px] font-headline font-bold tracking-tight line-clamp-2 leading-snug">
             {card.name}
           </h4>
 
-          <div className="h-[14px] text-[9px] text-primary font-medium truncate">
-            {siblingLine}
-          </div>
-
-          <div className="h-[14px] text-[9px] text-on-surface-variant uppercase tracking-widest truncate">
+          <div className="text-[10px] text-on-surface-variant uppercase tracking-widest truncate">
             Water:{" "}
             {card.conditions
               .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
               .join(" & ")}
           </div>
 
-          <div className="h-[16px] text-[10px] text-on-surface-variant truncate">
+          <div className="text-[11px] text-on-surface-variant truncate">
             {card.bestSeasonLabel ? (
               <>
                 <span className="text-on-surface-variant/80">Best: </span>
@@ -134,14 +130,20 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
             )}
           </div>
 
+          {siblingLine && (
+            <div className="text-[11px] text-primary font-medium truncate">
+              {siblingLine}
+            </div>
+          )}
+
           <div className="mt-auto flex items-center justify-between pt-2 border-t border-outline-variant/20">
             <div className="flex items-baseline gap-0.5">
-              <span className="text-base font-bold font-headline">
+              <span className="text-lg font-bold font-headline leading-none">
                 {Math.round(card.avgWindSpeedKts)}
               </span>
-              <span className="text-[10px] text-on-surface-variant">kts</span>
+              <span className="text-[11px] text-on-surface-variant">kts</span>
             </div>
-            <span className="text-[8px] text-on-surface-variant uppercase font-bold tracking-tighter">
+            <span className="text-[11px] text-on-surface-variant uppercase font-bold tracking-wide">
               Historical avg
             </span>
           </div>
