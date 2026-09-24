@@ -17,11 +17,6 @@ import {
   TRENDING_ROW_MIN_HEIGHT_CLASS,
 } from "@/components/home/trending-card-layout";
 
-function getSpotIcon(index: number): string {
-  const icons = ["air", "waves", "sunny"];
-  return icons[index % icons.length];
-}
-
 function getSkillLabel(skillLevels: TrendingLiveCard["skillLevels"]): string {
   if (skillLevels.includes("advanced")) return "Expert";
   if (skillLevels.includes("intermediate")) return "Intermediate";
@@ -65,15 +60,8 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
             className="object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10" />
-          <div className="absolute top-1.5 left-1.5">
-            <div className="w-7 h-7 bg-surface-container/80 backdrop-blur-sm rounded-md flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined text-[16px]">
-                {getSpotIcon(index)}
-              </span>
-            </div>
-          </div>
-          <div className="absolute top-1.5 right-1.5">
-            <div className="px-1.5 py-1 rounded-full bg-surface-container/80 backdrop-blur-sm">
+          <div className="absolute top-1.5 right-1.5 left-1.5 flex justify-end">
+            <div className="px-1.5 py-1 rounded-full bg-surface-container/80 backdrop-blur-sm shrink-0">
               <StarRating score={card.windValueStars} size="xs" showNumeric />
             </div>
           </div>
