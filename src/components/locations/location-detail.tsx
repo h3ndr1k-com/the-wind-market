@@ -5,11 +5,14 @@ import { useMemo } from "react";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
 import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
-import { scoreWind, groupForecastByDay } from "@/lib/scoring";
+import { scoreWind, groupForecastByDay, isDayKiteableAt } from "@/lib/scoring";
 import { Badge } from "@/components/ui/badge";
 import { WindIndicator } from "@/components/ui/wind-indicator";
 import { degreesToCardinal } from "@/lib/utils";
 import { windQualityLabel, windChipStyle } from "@/lib/wind-color";
+import { directionVerdict } from "@/lib/direction";
+import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
+import { SPORT_CONFIG } from "@/lib/sport-config";
 import { HotelBookingButtons } from "@/components/affiliate/hotel-booking-buttons";
 import { BottomNav } from "@/components/layout/bottom-nav";
 
@@ -25,14 +28,27 @@ interface SpotMiniCardProps {
 
 function SpotMiniCard({ spot, forecast }: SpotMiniCardProps) {
   const { sportMode } = useSportMode();
-  const days = groupForecastByDay(forecast, sportMode);
+  const days = groupForecastByDay(forecast, sportMode, spot.id);
   const today = new Date().toISOString().split("T")[0];
   const todayForecast = days.find((d) => d.date === today) ?? days[0];
   const wind = todayForecast
     ? { avgSpeedKts: todayForecast.avgSpeedKts, dominantDirection: todayForecast.dominantDirection }
     : scoreWind(forecast.slice(0, 24), sportMode);
-  const label = windQualityLabel(wind.avgSpeedKts);
-  const badgeStyle = windChipStyle(wind.avgSpeedKts);
+  const dir = SPOT_DIRECTIONS[spot.id];
+  const verdict = dir
+    ? directionVerdict(
+        {
+          usableDirections: dir.usableDirections,
+          shoreNormalDeg: dir.shoreNormalDeg,
+        },
+        wind.dominantDirection,
+      )
+    : "unknown";
+  const offshore = verdict === "offshore";
+  const label = offshore ? "Offshore" : windQualityLabel(wind.avgSpeedKts);
+  const badgeStyle = offshore
+    ? { backgroundColor: "rgba(107,114,128,0.18)", color: "#9ca3af" }
+    : windChipStyle(wind.avgSpeedKts);
 
   return (
     <Link
@@ -99,15 +115,21 @@ export function LocationDetail({ location, spots, forecasts }: LocationDetailPro
   // Find best wind among child spots for the hero card
   const spotWindData = spots.map((spot) => {
     const hourly = effectiveForecasts[spot.id] ?? [];
-    const days = groupForecastByDay(hourly, sportMode);
+    const days = groupForecastByDay(hourly, sportMode, spot.id);
     const today = new Date().toISOString().split("T")[0];
     const todayForecast = days.find((d) => d.date === today) ?? days[0];
     return { spot, todayForecast, hourly };
   });
 
+  const minKts = SPORT_CONFIG[sportMode].minKts;
   const bestToday = spotWindData
     .filter((d) => d.todayForecast)
-    .sort((a, b) => (b.todayForecast?.avgSpeedKts ?? 0) - (a.todayForecast?.avgSpeedKts ?? 0))[0];
+    .sort((a, b) => {
+      const aRide = isDayKiteableAt(a.todayForecast!, a.spot.id, minKts) ? 1 : 0;
+      const bRide = isDayKiteableAt(b.todayForecast!, b.spot.id, minKts) ? 1 : 0;
+      if (aRide !== bRide) return bRide - aRide;
+      return (b.todayForecast?.avgSpeedKts ?? 0) - (a.todayForecast?.avgSpeedKts ?? 0);
+    })[0];
 
   // Aggregate conditions and skill levels
   const allConditions = [...new Set(spots.flatMap((s) => s.conditions))];

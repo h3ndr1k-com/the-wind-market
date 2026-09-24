@@ -1053,7 +1053,10 @@ export function SpotDetail({
 
   const { sportMode } = useSportMode();
   const { profile, setProfile, mounted: profileMounted } = useProfile();
-  const days = useMemo(() => groupForecastByDay(hourly, sportMode), [hourly, sportMode]);
+  const days = useMemo(
+    () => groupForecastByDay(hourly, sportMode, spot.id),
+    [hourly, sportMode, spot.id],
+  );
 
   const related = useMemo(() => relatedSpots(spot), [spot]);
   const aboutTeaser = getSpotAboutTeaser(spot.id, spot.description);
@@ -1090,8 +1093,8 @@ export function SpotDetail({
   };
 
   const spotWind = useMemo(
-    () => summarizeSpotPageWind(hourly, sportMode),
-    [hourly, sportMode],
+    () => summarizeSpotPageWind(hourly, sportMode, 15, spot.id),
+    [hourly, sportMode, spot.id],
   );
   const meanSpeed = spotWind.avgWindSpeedKts;
   const ridingPct = spotWind.rideableHoursPct;

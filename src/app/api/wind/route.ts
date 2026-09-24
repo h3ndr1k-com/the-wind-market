@@ -95,7 +95,7 @@ export async function GET(request: Request) {
       const summaries = Object.fromEntries(
         spots.map((spot) => {
           const hourly = forecasts.get(spot.id) ?? [];
-          const summary = summarizeSpotPageWind(hourly, sport);
+          const summary = summarizeSpotPageWind(hourly, sport, 15, spot.id);
           const wind = scoreWind(hourly, sport);
           const avgGustSpeedKts = hourly.length
             ? hourly.reduce((sum, h) => sum + h.gustSpeedKts, 0) / hourly.length

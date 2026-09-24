@@ -205,8 +205,8 @@ export function DestinationCard({
       : null;
 
   const computedRidePct = useMemo(
-    () => kiteableHoursPct(best.forecast, 12),
-    [best.forecast],
+    () => kiteableHoursPct(best.forecast, 12, best.spot.id),
+    [best.forecast, best.spot.id],
   );
   const ridePct = ridePctOverride ?? computedRidePct;
   // Display formatting: 1 decimal place. The climatology+live blend in

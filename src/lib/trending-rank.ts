@@ -44,7 +44,7 @@ function scoreFlyToSpots(
   for (const spot of flyTo) {
     const hourly = forecasts.get(spot.id);
     if (!hourly || hourly.length === 0) continue;
-    const summary = summarizeSpotPageWind(hourly, sport);
+    const summary = summarizeSpotPageWind(hourly, sport, 15, spot.id);
     scored.push({
       spot,
       windValueStars: summary.windValueStars,
