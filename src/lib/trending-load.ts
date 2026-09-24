@@ -47,7 +47,7 @@ async function computeTrendingCards(sport: SportMode): Promise<TrendingLiveCard[
   while (
     cards.length < TRENDING_COUNT &&
     cursor < queue.length &&
-    liveFetched < COLD_LIVE_FETCH_CAP * 2
+    liveFetched < COLD_LIVE_FETCH_CAP
   ) {
     const batch: typeof queue = [];
     while (cursor < queue.length && batch.length < 25) {
@@ -59,14 +59,21 @@ async function computeTrendingCards(sport: SportMode): Promise<TrendingLiveCard[
     if (batch.length === 0) break;
     const live = await fetchAllWindForecasts(batch);
     liveFetched += batch.length;
+    let added = 0;
     for (const [id, hourly] of live) {
-      if (hourly.length > 0) forecasts.set(id, hourly);
+      if (hourly.length > 0) {
+        forecasts.set(id, hourly);
+        added += 1;
+      }
     }
+    if (added === 0) break;
     cards = rankTrendingWorldwide(spots, forecasts, sport);
   }
 
   return cards.slice(0, TRENDING_COUNT);
 }
+
+export const TRENDING_PARTIAL_TTL_MS = 2 * 60 * 1000;
 
 export async function resolveTrendingCards(sport: SportMode): Promise<{
   cards: TrendingLiveCard[];
@@ -75,13 +82,19 @@ export async function resolveTrendingCards(sport: SportMode): Promise<{
 }> {
   const mem = getCachedTrendingCards(sport);
   if (mem && mem.cards.length > 0) {
-    return { cards: mem.cards, computedAt: mem.computedAt, source: "memory" };
+    const ttl =
+      mem.cards.length >= TRENDING_COUNT
+        ? TRENDING_HOLD_MS
+        : TRENDING_PARTIAL_TTL_MS;
+    if (Date.now() - mem.computedAt < ttl) {
+      return { cards: mem.cards, computedAt: mem.computedAt, source: "memory" };
+    }
   }
 
   const persisted = await getPersistedTrendingCards(sport);
   if (
     persisted &&
-    persisted.cards.length > 0 &&
+    persisted.cards.length >= TRENDING_COUNT &&
     isTrendingScanFresh(persisted.computedAt)
   ) {
     setCachedTrendingCards(sport, persisted.cards, persisted.computedAt);
@@ -96,7 +109,9 @@ export async function resolveTrendingCards(sport: SportMode): Promise<{
   const computedAt = Date.now();
   if (cards.length > 0) {
     setCachedTrendingCards(sport, cards, computedAt);
-    void upsertPersistedTrendingCards(sport, cards, new Date(computedAt));
+    if (cards.length >= TRENDING_COUNT) {
+      void upsertPersistedTrendingCards(sport, cards, new Date(computedAt));
+    }
   }
   return { cards, computedAt, source: "live" };
 }
