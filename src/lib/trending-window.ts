@@ -69,7 +69,8 @@ export function trendingEntriesToCards(
 
 /**
  * Homepage Trending cards for `today`'s UTC month — static climatology only.
- * No forecast / Open-Meteo fetch; safe for SSR and first client paint.
+ * Worldwide wind rank (no origin / home-airport filter). No forecast /
+ * Open-Meteo fetch; safe for SSR and first client paint.
  */
 export function getHomepageTrendingCards(
   today: Date = new Date(),

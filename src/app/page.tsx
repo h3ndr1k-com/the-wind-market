@@ -14,9 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-// Skeleton paints layout chrome while HomeClient hydrates. TrendingSeedRow
-// SSR-renders climatology cards from the bundled snapshot so Trending is
-// visible on first paint — no /api/trending wait.
+// Safety fallback if HomeClient suspends. Trending is a snapshot sibling of
+// the hero (not behind useSearchParams), so the real tree already paints
+// cards on first HTML — this seed row matches that markup.
 function HomeSkeleton() {
   return (
     <main className="pt-24 pb-32">
