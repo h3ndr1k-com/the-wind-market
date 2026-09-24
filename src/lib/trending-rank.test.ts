@@ -55,7 +55,7 @@ function strongDays(
 }
 
 describe("rankTrendingWorldwide", () => {
-  it("excludes spots below the 4★ floor", () => {
+  it("excludes spots that are not rideable", () => {
     const spots = [spot("calm"), spot("windy", { name: "Windy" })];
     const forecasts = new Map<string, HourlyWind[]>([
       ["calm", strongDays(8)],

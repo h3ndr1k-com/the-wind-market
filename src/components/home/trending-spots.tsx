@@ -14,6 +14,7 @@ import { formatRideableWindRangeKts } from "@/lib/scoring";
 import {
   TRENDING_CARD_HEIGHT_CLASS,
   TRENDING_CARD_SCROLL_PX,
+  TRENDING_CARD_SKELETON_CLASS,
   TRENDING_CARD_WIDTH_CLASS,
   TRENDING_ROW_MIN_HEIGHT_CLASS,
 } from "@/components/home/trending-card-layout";
@@ -106,10 +107,6 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
               .join(" & ")}
           </div>
 
-          <div className="text-[11px] text-primary font-medium truncate">
-            Rideable now
-          </div>
-
           {siblingLine && (
             <div className="text-[11px] text-primary font-medium truncate">
               {siblingLine}
@@ -122,9 +119,6 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
                 card.minRideableKts,
                 card.maxRideableKts,
               )}
-            </span>
-            <span className="text-[11px] text-on-surface-variant uppercase font-bold tracking-wide shrink-0">
-              3-day
             </span>
           </div>
         </div>
@@ -153,9 +147,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
   );
 }
 
-const SECTION_EYEBROW = "Worldwide Rideable Wind";
 const SECTION_TITLE = "Trending Spots";
-const SECTION_SUBTITLE = "Windiest spots for the next 3 days";
 
 export function TrendingSpotsHeader({
   onScrollLeft,
@@ -166,13 +158,7 @@ export function TrendingSpotsHeader({
 }) {
   return (
     <div className="px-6 md:px-12 flex justify-between items-end mb-8">
-      <div>
-        <h2 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-2">
-          {SECTION_EYEBROW}
-        </h2>
-        <h3 className="text-3xl font-headline font-bold">{SECTION_TITLE}</h3>
-        <p className="text-sm text-on-surface-variant mt-1">{SECTION_SUBTITLE}</p>
-      </div>
+      <h3 className="text-3xl font-headline font-bold">{SECTION_TITLE}</h3>
       <div className="flex gap-2">
         <button
           type="button"
@@ -195,24 +181,28 @@ export function TrendingSpotsHeader({
   );
 }
 
-/** Homepage Trending: persisted 3-day rideable scan — no Open-Meteo on paint. */
+/** Homepage Trending: 10 windiest spots, held 3 days. */
 export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { origin: hookOrigin } = useOriginAirport();
   const origin = useResolvedOrigin(hookOrigin);
   const { sportMode } = useSportMode();
   const [ranked, setRanked] = useState(cards);
+  const [loading, setLoading] = useState(cards.length === 0);
 
   useEffect(() => {
     setRanked(cards);
+    setLoading(cards.length === 0);
   }, [cards]);
 
   useEffect(() => {
-    if (sportMode === "kite") {
+    if (sportMode === "kite" && cards.length > 0) {
       setRanked(cards);
+      setLoading(false);
       return;
     }
     let cancelled = false;
+    setLoading(true);
     fetch(`/api/trending?sport=${sportMode}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { cards?: TrendingLiveCard[] } | null) => {
@@ -221,6 +211,9 @@ export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
       })
       .catch(() => {
         /* keep SSR kite cards */
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
@@ -252,10 +245,13 @@ export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
         ref={scrollContainerRef}
         className={`flex items-stretch overflow-x-auto gap-3 px-6 md:px-12 no-scrollbar pb-4 ${TRENDING_ROW_MIN_HEIGHT_CLASS}`}
       >
-        {ranked.length === 0 ? (
-          <div className="text-sm text-on-surface-variant px-2">
-            Trending spots update every 3 days from live wind.
-          </div>
+        {loading && ranked.length === 0 ? (
+          Array.from({ length: 6 }, (_, i) => (
+            <div
+              key={`trending-skel-${i}`}
+              className={`${TRENDING_CARD_SKELETON_CLASS} glass-card rounded-2xl animate-pulse bg-surface-container/40`}
+            />
+          ))
         ) : (
           ranked.map((card, i) => (
             <TrendingCard

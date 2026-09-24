@@ -5,7 +5,7 @@
 import type { SportMode } from "@/components/providers/sport-mode-provider";
 import { filterFlyToDestinations } from "@/lib/fly-to-spots";
 import { summarizeTrendingWindow } from "@/lib/scoring";
-import { MIN_TRENDING_STARS, TRENDING_COUNT } from "@/lib/trending-window";
+import { TRENDING_COUNT } from "@/lib/trending-window";
 import type { HourlyWind, KiteSpot } from "@/types";
 
 export interface TrendingLiveCard {
@@ -46,7 +46,6 @@ function scoreFlyToSpots(
     if (!hourly || hourly.length === 0) continue;
     const summary = summarizeTrendingWindow(hourly, sport, spot.id);
     if (!summary) continue;
-    if (summary.windValueStars < MIN_TRENDING_STARS) continue;
     scored.push({
       spot,
       windValueStars: summary.windValueStars,

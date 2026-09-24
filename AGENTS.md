@@ -29,7 +29,7 @@ To enable these features, set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_
 
 ### Trending cache (homepage)
 
-Homepage Trending is a **persisted 3-day rideable scan**, not monthly climatology. `scripts/refresh-trending.mjs` (GitHub Action every 3 days) ranks fly-to spots from L2 wind (`wind_forecast_cache`) using onshore/side-shore hours only, then upserts `trending_snapshot`. `GET /api/trending` and the homepage SSR that table — they do not fan out to Open-Meteo. Cards hold until the next successful scan. Wind copy is the **min–max of rideable hours** in that window (not Historical avg, not a single 3-day average). With no Supabase env the row is empty (honest), not a historical stand-in.
+Homepage Trending lists the **10 windiest** worldwide fly-to spots (onshore/side-shore rideable hours). The ranked row is cached **3 days** in memory (`src/lib/trending-cache.ts`) and in `trending_snapshot` when Supabase is set; a miss ranks from L2 wind plus a capped Open-Meteo fill, then holds until the next check. Card wind copy is the min–max of rideable hours in that window. The section title is **Trending Spots** only.
 
 ### E2E tests
 
