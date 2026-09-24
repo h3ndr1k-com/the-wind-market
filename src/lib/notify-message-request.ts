@@ -41,7 +41,9 @@ export async function notifyMessageRequest(
         ? requester.display_name.trim()
         : "A rider";
 
-    const acceptUrl = `${getSiteUrl()}/messages/${params.conversationId}`;
+    // /community is public. Linking at /messages/{id} 307s logged-out users
+    // to /login?from=…, which email clients surface as a "Redirect notice".
+    const acceptUrl = `${getSiteUrl()}/community`;
     const { subject, html, text } = renderMessageRequestEmail({
       requesterName,
       acceptUrl,

@@ -167,35 +167,48 @@ export function renderMessageRequestEmail(
 ): { subject: string; html: string; text: string } {
   const name = p.requesterName.trim() || "A rider";
   const safeName = escapeHtml(name);
+  const href = escapeHtml(p.acceptUrl);
   const subject = `${name} wants to message you on The Wind Market`;
 
+  // Table + bgcolor so the CTA stays visible when clients strip CSS
+  // `background`. A second underlined link uses dark blue text so it is
+  // readable on a white body even if the filled button is flattened.
   const html = `
-    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:24px;">
-      <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#888;margin:0 0 16px;">
-        The Wind Market
-      </p>
-      <h1 style="font-size:22px;margin:0 0 16px;">${safeName} wants to chat</h1>
-      <p style="color:#555;margin:0 0 16px;">
-        They sent you a message request. Accept it to start a 1:1 chat with another kiter.
-      </p>
-      <div style="margin:24px 0;">
-        <a href="${p.acceptUrl}" style="display:inline-block;background:#0071e3;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;">
-          Accept and chat
-        </a>
-      </div>
-      <p style="color:#999;font-size:12px;margin-top:32px;">
-        Sign in if prompted, then tap Accept on the request. Until you accept, they can send but you cannot reply.
-      </p>
-    </div>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#ffffff;">
+      <tr>
+        <td style="background-color:#ffffff;padding:24px;font-family:Arial,Helvetica,sans-serif;">
+          <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#5f6368;margin:0 0 16px;">
+            The Wind Market
+          </p>
+          <h1 style="font-size:22px;color:#202124;margin:0 0 16px;">${safeName} wants to chat</h1>
+          <p style="color:#3c4043;margin:0 0 24px;font-size:16px;line-height:1.5;">
+            They sent you a message request. Open the community to accept and start chatting.
+          </p>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;">
+            <tr>
+              <td bgcolor="#0B57D0" style="background-color:#0B57D0;border-radius:8px;">
+                <a href="${href}" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.2;font-weight:bold;color:#ffffff;text-decoration:none;background-color:#0B57D0;border-radius:8px;">
+                  Open community
+                </a>
+              </td>
+            </tr>
+          </table>
+          <p style="margin:0 0 24px;font-size:16px;">
+            <a href="${href}" style="color:#0B57D0;text-decoration:underline;font-weight:bold;">Open community</a>
+          </p>
+          <p style="color:#5f6368;font-size:13px;margin:0;line-height:1.4;">
+            In Chat, accept the request to reply. This link goes straight to the community — no extra redirect.
+          </p>
+        </td>
+      </tr>
+    </table>
   `;
 
   const text = [
     `${name} wants to message you on The Wind Market`,
     "",
-    "Accept the request to start chatting:",
+    "Open the community to accept and start chatting:",
     p.acceptUrl,
-    "",
-    "Sign in if prompted, then tap Accept. Until you accept, they can send but you cannot reply.",
   ].join("\n");
 
   return { subject, html, text };

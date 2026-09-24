@@ -70,9 +70,8 @@ describe("notifyMessageRequest", () => {
     };
     expect(payload.to).toBe("js@example.com");
     expect(payload.subject).toContain("Hendrik Kaiser");
-    expect(payload.html).toContain(
-      "https://www.thewindmarket.com/messages/467a9b71-74ff-4f96-b7e0-7d44d8444d65",
-    );
+    expect(payload.html).toContain("https://www.thewindmarket.com/community");
+    expect(payload.text).toContain("https://www.thewindmarket.com/community");
   });
 
   it("skips send when the recipient has no email", async () => {

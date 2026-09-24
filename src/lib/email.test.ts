@@ -14,7 +14,9 @@ describe("renderMessageRequestEmail", () => {
     expect(rendered.html).toContain(
       'href="https://www.thewindmarket.com/messages/abc-123"',
     );
-    expect(rendered.html).toContain("Accept and chat");
+    expect(rendered.html).toContain("Open community");
+    expect(rendered.html).toContain('bgcolor="#0B57D0"');
+    expect(rendered.html).toContain("color:#0B57D0");
     expect(rendered.text).toContain("https://www.thewindmarket.com/messages/abc-123");
   });
 
