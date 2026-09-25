@@ -565,10 +565,32 @@ function useProfileController() {
       }
     }
 
+    const applySignedOutLocalProfile = () => {
+      // Abort any pending Supabase write
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      cleanupRealtime?.();
+
+      // Fall back to LS immediately. markMounted() also flips mountedRef, so
+      // the 3s safety net won't later re-fetch and flip the UI back to authed.
+      const ls = readLocalProfile();
+      authedUserRef.current = null;
+      setUser(null);
+      setProfileState(ls);
+      profileRef.current = ls;
+      markMounted();
+    };
+
     (async () => {
       const user = await resolveInitialUser();
       if (disposed) return;
-      if (!user) return; // SIGNED_OUT path handled by the onAuthStateChange listener below
+      if (!user) {
+        // Genuinely unauthed (including post-logout, cookies already gone).
+        // Do NOT wait for onAuthStateChange SIGNED_OUT — it may never fire
+        // if the browser client never primed a session — or the 3s safety
+        // net. That delay is what made the homepage still look signed-in.
+        applySignedOutLocalProfile();
+        return;
+      }
       // The 3s net may have recovered already if this path was slow; don't
       // double-load or double-subscribe over it.
       if (mountedRef.current) return;
@@ -592,30 +614,8 @@ function useProfileController() {
       setUser(user);  // <-- keep state in sync with ref
 
       if (event === "SIGNED_OUT" || !user) {
-        // Abort any pending Supabase write
-        if (debounceRef.current) clearTimeout(debounceRef.current);
-        cleanupRealtime?.();
-
-        // Fall back to LS. markMounted() here also flips mountedRef, so the
-        // 3s safety net won't later re-fetch and flip the UI back to authed.
-        const ls = readLocalProfile();
-        setProfileState(ls);
-        profileRef.current = ls;
-        markMounted();
-
-        // Re-wire LS event listeners
-        const refresh = () => {
-          const next = readLocalProfile();
-          profileRef.current = next;
-          setProfileState(next);
-        };
-        const onStorage = (e: StorageEvent) => { if (e.key === STORAGE_KEY) refresh(); };
-        window.addEventListener(PROFILE_CHANGE_EVENT, refresh);
-        window.addEventListener("storage", onStorage);
-        return () => {
-          window.removeEventListener(PROFILE_CHANGE_EVENT, refresh);
-          window.removeEventListener("storage", onStorage);
-        };
+        applySignedOutLocalProfile();
+        return;
       }
 
       // INITIAL_SESSION already returned early above; SIGNED_IN is the only

@@ -108,9 +108,8 @@ export function ProfileClient() {
               </p>
             </div>
             {/* Plain <a>, not next/link — Link would prefetch /auth/signout on
-                hover and silently log the user out. This page is middleware-
-                gated, so the button always shows (the user is always authed
-                here); the email appears once useProfile resolves it. */}
+                hover and silently log the user out. /auth/signout expires
+                cookies and 302s home without waiting on GoTrue revoke. */}
             <div className="flex flex-col items-end gap-2 shrink-0">
               {user?.email && (
                 <span className="text-xs text-on-surface-variant/60 truncate max-w-[180px]">{user.email}</span>
