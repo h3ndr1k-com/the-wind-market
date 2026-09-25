@@ -6,6 +6,11 @@ from __future__ import annotations
 
 from typing import Any
 
+try:
+    from tier_a_wave2 import TIER_A_WAVE2
+except ImportError:  # when loaded as scripts.catalog.tier_a_curated
+    from scripts.catalog.tier_a_wave2 import TIER_A_WAVE2  # type: ignore
+
 # fmt: off
 TIER_A_CURATED: list[dict[str, Any]] = [
     # --- Hendrik spot-check anchors (missing or underrepresented) ---
@@ -17,7 +22,7 @@ TIER_A_CURATED: list[dict[str, Any]] = [
     {"id": "exmouth-wa", "name": "Exmouth (Town Beach)", "country": "Australia", "lat": -21.932, "lon": 114.128, "nearestAirport": "LEA", "bestMonths": [5, 6, 7, 8, 9, 10], "conditions": ["flat", "chop"], "skillLevels": ["intermediate", "advanced"], "continent": "Oceania", "closestCity": "Exmouth"},
     {"id": "geraldton-ocean-view", "name": "Geraldton (Back Beach)", "country": "Australia", "lat": -28.77, "lon": 114.615, "nearestAirport": "GET", "bestMonths": [1, 2, 3, 9, 10, 11, 12], "conditions": ["chop", "wave"], "skillLevels": ["intermediate", "advanced"], "continent": "Oceania", "closestCity": "Geraldton"},
     {"id": "jeddah-kite-beach", "name": "Jeddah Kite Beach", "country": "Saudi Arabia", "lat": 21.72, "lon": 39.08, "nearestAirport": "JED", "bestMonths": [1, 2, 3, 4, 5, 6, 7, 8, 9], "conditions": ["flat", "chop"], "skillLevels": ["beginner", "intermediate"], "continent": "Asia", "closestCity": "Jeddah"},
-    {"id": "santa-maria-sal-kite", "name": "Santa Maria (Sal)", "country": "Cape Verde", "lat": 16.598, "lon": -22.905, "nearestAirport": "SID", "bestMonths": [1, 2, 3, 4, 11, 12], "conditions": ["flat", "chop"], "skillLevels": ["beginner", "intermediate", "advanced"], "continent": "Africa", "closestCity": "Santa Maria"},
+    {"id": "santa-maria-sal-kite", "name": "Santa Maria (Sal)", "country": "Cape Verde", "lat": 16.598, "lon": -22.905, "nearestAirport": "SID", "bestMonths": [1, 2, 3, 4, 11, 12], "conditions": ["flat", "chop"], "skillLevels": ["beginner", "intermediate", "advanced"], "continent": "Africa", "closestCity": "Santa Maria", "destinationId": "sid"},
     # --- Under-covered countries (1–2 flyable spots each) ---
     {"id": "luanda-mussulo", "name": "Mussulo", "country": "Angola", "lat": -8.838, "lon": 13.233, "nearestAirport": "LAD", "bestMonths": [6, 7, 8, 9], "conditions": ["flat", "chop"], "skillLevels": ["intermediate"], "continent": "Africa", "closestCity": "Luanda"},
     {"id": "cotonou-kite", "name": "Cotonou Beach", "country": "Benin", "lat": 6.357, "lon": 2.412, "nearestAirport": "COO", "bestMonths": [12, 1, 2, 3, 4], "conditions": ["chop"], "skillLevels": ["intermediate"], "continent": "Africa", "closestCity": "Cotonou"},
@@ -159,7 +164,7 @@ TIER_A_CURATED: list[dict[str, Any]] = [
     {"id": "kappel-creek-cyprus", "name": "Kapparis", "country": "Cyprus", "lat": 35.033, "lon": 34.033, "nearestAirport": "LCA", "bestMonths": [4, 5, 6, 7, 8, 9, 10], "conditions": ["chop"], "skillLevels": ["intermediate"], "continent": "Europe", "closestCity": "Ayia Napa"},
     {"id": "larnaca-salt-lake", "name": "Larnaca (Mackenzie)", "country": "Cyprus", "lat": 34.883, "lon": 33.617, "nearestAirport": "LCA", "bestMonths": [4, 5, 6, 7, 8, 9, 10], "conditions": ["chop"], "skillLevels": ["intermediate"], "continent": "Europe", "closestCity": "Larnaca"},
     {"id": "gokova-turkey", "name": "Gökova (Akyaka)", "country": "Turkey", "lat": 37.05, "lon": 28.333, "nearestAirport": "DLM", "bestMonths": [5, 6, 7, 8, 9, 10], "conditions": ["flat", "chop"], "skillLevels": ["intermediate"], "continent": "Europe", "closestCity": "Akyaka"},
-    {"id": "alaçati-turkey", "name": "Alaçatı", "country": "Turkey", "lat": 38.283, "lon": 26.367, "nearestAirport": "ADB", "bestMonths": [5, 6, 7, 8, 9, 10], "conditions": ["flat", "chop"], "skillLevels": ["beginner", "intermediate", "advanced"], "continent": "Europe", "closestCity": "Alaçatı"},
+    {"id": "alacati-cesme", "name": "Alaçatı", "country": "Turkey", "lat": 38.283, "lon": 26.367, "nearestAirport": "ADB", "bestMonths": [5, 6, 7, 8, 9, 10], "conditions": ["flat", "chop"], "skillLevels": ["beginner", "intermediate", "advanced"], "continent": "Europe", "closestCity": "Alaçatı"},
     {"id": "urla-turkey", "name": "Urla (Altıntaş)", "country": "Turkey", "lat": 38.317, "lon": 26.767, "nearestAirport": "ADB", "bestMonths": [5, 6, 7, 8, 9, 10], "conditions": ["flat", "chop"], "skillLevels": ["intermediate"], "continent": "Europe", "closestCity": "Urla"},
     {"id": "vassiliki-greece", "name": "Vassiliki", "country": "Greece", "lat": 38.633, "lon": 20.6, "nearestAirport": "PVK", "bestMonths": [5, 6, 7, 8, 9], "conditions": ["flat", "chop"], "skillLevels": ["intermediate"], "continent": "Europe", "closestCity": "Vassiliki"},
     {"id": "kouremenos-crete", "name": "Kouremenos", "country": "Greece", "lat": 35.2, "lon": 26.267, "nearestAirport": "HER", "bestMonths": [5, 6, 7, 8, 9], "conditions": ["chop"], "skillLevels": ["intermediate"], "continent": "Europe", "closestCity": "Palekastro"},
@@ -172,3 +177,5 @@ TIER_A_CURATED: list[dict[str, Any]] = [
     {"id": "laguna-de-rocha-extra", "name": "José Ignacio", "country": "Uruguay", "lat": -34.833, "lon": -54.617, "nearestAirport": "PDP", "bestMonths": [10, 11, 12, 1, 2, 3], "conditions": ["chop"], "skillLevels": ["intermediate"], "continent": "Americas", "closestCity": "José Ignacio"},
 ]
 # fmt: on
+
+TIER_A_CURATED.extend(TIER_A_WAVE2)

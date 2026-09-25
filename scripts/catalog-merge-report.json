@@ -1,15 +1,267 @@
 {
-  "beforeCount": 416,
-  "afterCount": 563,
-  "netNew": 147,
+  "beforeCount": 733,
+  "afterCount": 733,
+  "netNew": 0,
   "skippedDuplicates": [
+    {
+      "id": "baie-de-sakalava",
+      "reason": "id:baie-de-sakalava"
+    },
+    {
+      "id": "fremantle-port-beach",
+      "reason": "id:fremantle-port-beach"
+    },
+    {
+      "id": "mandurah-pyramids-beach",
+      "reason": "id:mandurah-pyramids-beach"
+    },
+    {
+      "id": "safety-bay-wa",
+      "reason": "id:safety-bay-wa"
+    },
+    {
+      "id": "lancelin-wa",
+      "reason": "id:lancelin-wa"
+    },
+    {
+      "id": "exmouth-wa",
+      "reason": "id:exmouth-wa"
+    },
+    {
+      "id": "geraldton-ocean-view",
+      "reason": "id:geraldton-ocean-view"
+    },
+    {
+      "id": "jeddah-kite-beach",
+      "reason": "id:jeddah-kite-beach"
+    },
+    {
+      "id": "santa-maria-sal-kite",
+      "reason": "id:santa-maria-sal-kite"
+    },
+    {
+      "id": "luanda-mussulo",
+      "reason": "id:luanda-mussulo"
+    },
+    {
+      "id": "cotonou-kite",
+      "reason": "id:cotonou-kite"
+    },
+    {
+      "id": "djibouti-khor-ambado",
+      "reason": "id:djibouti-khor-ambado"
+    },
+    {
+      "id": "massawa-eritrea",
+      "reason": "id:massawa-eritrea"
+    },
+    {
+      "id": "lake-langano-ethiopia",
+      "reason": "id:lake-langano-ethiopia"
+    },
+    {
+      "id": "algiers-plage",
+      "reason": "id:algiers-plage"
+    },
+    {
+      "id": "lome-togo",
+      "reason": "id:lome-togo"
+    },
+    {
+      "id": "livingstone-zambia",
+      "reason": "id:livingstone-zambia"
+    },
+    {
+      "id": "kariba-zimbabwe",
+      "reason": "id:kariba-zimbabwe"
+    },
+    {
+      "id": "montserrat-kite",
+      "reason": "id:montserrat-kite"
+    },
+    {
+      "id": "kitava-png",
+      "reason": "id:kitava-png"
+    },
+    {
+      "id": "berbera-somalia",
+      "reason": "id:berbera-somalia"
+    },
+    {
+      "id": "odessa-ukraine",
+      "reason": "id:odessa-ukraine"
+    },
+    {
+      "id": "knokke-belgium",
+      "reason": "id:knokke-belgium"
+    },
+    {
+      "id": "kapchagay-kazakhstan",
+      "reason": "id:kapchagay-kazakhstan"
+    },
+    {
+      "id": "cabarete-kite-beach",
+      "reason": "id:cabarete-kite-beach"
+    },
+    {
+      "id": "punta-tiburon-columbia",
+      "reason": "id:punta-tiburon-columbia"
+    },
+    {
+      "id": "los-roques-kite",
+      "reason": "id:los-roques-kite"
+    },
+    {
+      "id": "playa-copa-chile",
+      "reason": "id:playa-copa-chile"
+    },
+    {
+      "id": "pichilemu-chile",
+      "reason": "id:pichilemu-chile"
+    },
+    {
+      "id": "canoa-ecuador",
+      "reason": "id:canoa-ecuador"
+    },
+    {
+      "id": "mancora-peru",
+      "reason": "id:mancora-peru"
+    },
+    {
+      "id": "paracas-peru",
+      "reason": "id:paracas-peru"
+    },
+    {
+      "id": "ilha-do-caju-brazil",
+      "reason": "id:ilha-do-caju-brazil"
+    },
+    {
+      "id": "barra-grande-brazil",
+      "reason": "id:barra-grande-brazil"
+    },
+    {
+      "id": "lagoinha-brazil",
+      "reason": "id:lagoinha-brazil"
+    },
+    {
+      "id": "somo-spain",
+      "reason": "id:somo-spain"
+    },
+    {
+      "id": "valdevaqueros-tarifa",
+      "reason": "id:valdevaqueros-tarifa"
+    },
+    {
+      "id": "sotavento-fuerteventura",
+      "reason": "id:sotavento-fuerteventura"
+    },
+    {
+      "id": "rhodes-prasonisi",
+      "reason": "id:rhodes-prasonisi"
+    },
+    {
+      "id": "naxos-mikri-vigla",
+      "reason": "id:naxos-mikri-vigla"
+    },
+    {
+      "id": "paros-new-golden-beach",
+      "reason": "id:paros-new-golden-beach"
+    },
+    {
+      "id": "limnos-keros",
+      "reason": "id:limnos-keros"
+    },
+    {
+      "id": "sardinia-punta-trettu",
+      "reason": "id:sardinia-punta-trettu"
+    },
+    {
+      "id": "sicily-lo-stagnone",
+      "reason": "id:sicily-lo-stagnone"
+    },
+    {
+      "id": "sylt-germany",
+      "reason": "id:sylt-germany"
+    },
+    {
+      "id": "fehmarn-gollendorf",
+      "reason": "id:fehmarn-gollendorf"
+    },
+    {
+      "id": "romo-denmark",
+      "reason": "id:romo-denmark"
+    },
+    {
+      "id": "hatteras-nc",
+      "reason": "id:hatteras-nc"
+    },
     {
       "id": "south-padre-tx",
       "reason": "id:south-padre-tx"
     },
     {
+      "id": "sherman-island-ca",
+      "reason": "id:sherman-island-ca"
+    },
+    {
+      "id": "third-avenue-sf",
+      "reason": "id:third-avenue-sf"
+    },
+    {
+      "id": "cumbuco-brazil-extra",
+      "reason": "id:cumbuco-brazil-extra"
+    },
+    {
+      "id": "dakhla-lagoon-morocco",
+      "reason": "id:dakhla-lagoon-morocco"
+    },
+    {
       "id": "windsurfing-club-essaouira",
       "reason": "coord-similar:essaouira-morocco"
+    },
+    {
+      "id": "el-gouna-egypt",
+      "reason": "id:el-gouna-egypt"
+    },
+    {
+      "id": "soma-bay-egypt",
+      "reason": "id:soma-bay-egypt"
+    },
+    {
+      "id": "hamata-egypt",
+      "reason": "id:hamata-egypt"
+    },
+    {
+      "id": "tofo-mozambique",
+      "reason": "id:tofo-mozambique"
+    },
+    {
+      "id": "paje-zanzibar",
+      "reason": "id:paje-zanzibar"
+    },
+    {
+      "id": "watamu-kenya",
+      "reason": "id:watamu-kenya"
+    },
+    {
+      "id": "diani-beach-kenya",
+      "reason": "id:diani-beach-kenya"
+    },
+    {
+      "id": "cape-town-blouberg",
+      "reason": "id:cape-town-blouberg"
+    },
+    {
+      "id": "langebaan-sa",
+      "reason": "id:langebaan-sa"
+    },
+    {
+      "id": "muine-vietnam",
+      "reason": "id:muine-vietnam"
+    },
+    {
+      "id": "ninh-thuan-vietnam",
+      "reason": "id:ninh-thuan-vietnam"
     },
     {
       "id": "boracay-bulabog",
@@ -20,16 +272,252 @@
       "reason": "id:siargao-philippines"
     },
     {
+      "id": "panglao-philippines",
+      "reason": "id:panglao-philippines"
+    },
+    {
       "id": "bali-sanur",
       "reason": "id:bali-sanur"
+    },
+    {
+      "id": "lombok-sekotong",
+      "reason": "id:lombok-sekotong"
+    },
+    {
+      "id": "sri-lanka-arugam",
+      "reason": "id:sri-lanka-arugam"
+    },
+    {
+      "id": "negombo-sri-lanka",
+      "reason": "id:negombo-sri-lanka"
+    },
+    {
+      "id": "kite-beach-dubai",
+      "reason": "id:kite-beach-dubai"
+    },
+    {
+      "id": "fujairah-uae",
+      "reason": "id:fujairah-uae"
+    },
+    {
+      "id": "masirah-oman",
+      "reason": "id:masirah-oman"
+    },
+    {
+      "id": "doha-katara",
+      "reason": "id:doha-katara"
+    },
+    {
+      "id": "tel-aviv-kite",
+      "reason": "id:tel-aviv-kite"
+    },
+    {
+      "id": "aqaba-jordan",
+      "reason": "id:aqaba-jordan"
+    },
+    {
+      "id": "jeju-korea",
+      "reason": "id:jeju-korea"
+    },
+    {
+      "id": "pingtan-china",
+      "reason": "id:pingtan-china"
+    },
+    {
+      "id": "taitung-taiwan",
+      "reason": "id:taitung-taiwan"
+    },
+    {
+      "id": "penghu-taiwan",
+      "reason": "id:penghu-taiwan"
+    },
+    {
+      "id": "koh-phangan-thailand",
+      "reason": "id:koh-phangan-thailand"
+    },
+    {
+      "id": "hua-hin-thailand",
+      "reason": "id:hua-hin-thailand"
+    },
+    {
+      "id": "langkawi-malaysia",
+      "reason": "id:langkawi-malaysia"
+    },
+    {
+      "id": "port-douglas-au",
+      "reason": "id:port-douglas-au"
+    },
+    {
+      "id": "airlie-beach-au",
+      "reason": "id:airlie-beach-au"
+    },
+    {
+      "id": "byron-bay-au",
+      "reason": "id:byron-bay-au"
+    },
+    {
+      "id": "gold-coast-au",
+      "reason": "id:gold-coast-au"
+    },
+    {
+      "id": "noumea-anse-vata",
+      "reason": "id:noumea-anse-vata"
+    },
+    {
+      "id": "fiji-nadi",
+      "reason": "id:fiji-nadi"
+    },
+    {
+      "id": "bora-bora-french-polynesia",
+      "reason": "id:bora-bora-french-polynesia"
+    },
+    {
+      "id": "tahiti-papeete",
+      "reason": "id:tahiti-papeete"
+    },
+    {
+      "id": "christchurch-new-zealand",
+      "reason": "id:christchurch-new-zealand"
+    },
+    {
+      "id": "queenstown-nz",
+      "reason": "id:queenstown-nz"
+    },
+    {
+      "id": "punta-chame-panama",
+      "reason": "id:punta-chame-panama"
+    },
+    {
+      "id": "lake-aremar-nicaragua",
+      "reason": "id:lake-aremar-nicaragua"
+    },
+    {
+      "id": "la-union-el-salvador",
+      "reason": "id:la-union-el-salvador"
+    },
+    {
+      "id": "utila-honduras",
+      "reason": "id:utila-honduras"
+    },
+    {
+      "id": "caye-caulker-belize",
+      "reason": "id:caye-caulker-belize"
     },
     {
       "id": "tulum-mexico",
       "reason": "coord-name:Tulum"
     },
     {
+      "id": "la-ventana-baja",
+      "reason": "id:la-ventana-baja"
+    },
+    {
+      "id": "los-barriles-baja",
+      "reason": "id:los-barriles-baja"
+    },
+    {
+      "id": "sherbrooke-qc",
+      "reason": "id:sherbrooke-qc"
+    },
+    {
+      "id": "squamish-bc",
+      "reason": "id:squamish-bc"
+    },
+    {
       "id": "nitinat-lake-bc",
       "reason": "id:nitinat-lake-bc"
+    },
+    {
+      "id": "cabarete-bahamas",
+      "reason": "id:cabarete-bahamas"
+    },
+    {
+      "id": "silver-rock-barbados",
+      "reason": "id:silver-rock-barbados"
+    },
+    {
+      "id": "cabarete-cuba",
+      "reason": "id:cabarete-cuba"
+    },
+    {
+      "id": "punta-canal-jamaica",
+      "reason": "id:punta-canal-jamaica"
+    },
+    {
+      "id": "cabarete-haiti",
+      "reason": "id:cabarete-haiti"
+    },
+    {
+      "id": "windsor-essex-ontario",
+      "reason": "id:windsor-essex-ontario"
+    },
+    {
+      "id": "port-stanley-ontario",
+      "reason": "id:port-stanley-ontario"
+    },
+    {
+      "id": "saint-pierre-et-miquelon",
+      "reason": "id:saint-pierre-et-miquelon"
+    },
+    {
+      "id": "punta-del-este-uy",
+      "reason": "id:punta-del-este-uy"
+    },
+    {
+      "id": "mar-del-plata-ar",
+      "reason": "id:mar-del-plata-ar"
+    },
+    {
+      "id": "florianopolis-br",
+      "reason": "id:florianopolis-br"
+    },
+    {
+      "id": "buzios-brazil",
+      "reason": "id:buzios-brazil"
+    },
+    {
+      "id": "ilha-comprida-br",
+      "reason": "id:ilha-comprida-br"
+    },
+    {
+      "id": "leucate-france",
+      "reason": "id:leucate-france"
+    },
+    {
+      "id": "hyeres-france",
+      "reason": "id:hyeres-france"
+    },
+    {
+      "id": "wissant-france",
+      "reason": "id:wissant-france"
+    },
+    {
+      "id": "brouwersdam-nl",
+      "reason": "id:brouwersdam-nl"
+    },
+    {
+      "id": "cadzand-nl",
+      "reason": "id:cadzand-nl"
+    },
+    {
+      "id": "saint-peter-ording",
+      "reason": "id:saint-peter-ording"
+    },
+    {
+      "id": "labege-lac",
+      "reason": "id:labege-lac"
+    },
+    {
+      "id": "laguna-de-leon",
+      "reason": "id:laguna-de-leon"
+    },
+    {
+      "id": "punta-san-juan-peru",
+      "reason": "id:punta-san-juan-peru"
+    },
+    {
+      "id": "playa-brava-chile",
+      "reason": "id:playa-brava-chile"
     },
     {
       "id": "kite-surfing-union-island",
@@ -40,161 +528,829 @@
       "reason": "coord-name:Orient Bay"
     },
     {
+      "id": "grand-cul-de-sac-guadeloupe",
+      "reason": "id:grand-cul-de-sac-guadeloupe"
+    },
+    {
+      "id": "le-morne-mauritius",
+      "reason": "id:le-morne-mauritius"
+    },
+    {
+      "id": "bel-ombre-mauritius",
+      "reason": "id:bel-ombre-mauritius"
+    },
+    {
+      "id": "seychelles-mahe",
+      "reason": "id:seychelles-mahe"
+    },
+    {
+      "id": "praslin-seychelles",
+      "reason": "id:praslin-seychelles"
+    },
+    {
+      "id": "nosy-iranja-madagascar",
+      "reason": "id:nosy-iranja-madagascar"
+    },
+    {
+      "id": "ifaty-madagascar",
+      "reason": "id:ifaty-madagascar"
+    },
+    {
+      "id": "sidi-ifni-morocco",
+      "reason": "id:sidi-ifni-morocco"
+    },
+    {
+      "id": "taghazout-morocco",
+      "reason": "id:taghazout-morocco"
+    },
+    {
+      "id": "hammamet-tunisia",
+      "reason": "id:hammamet-tunisia"
+    },
+    {
+      "id": "djerba-tunisia",
+      "reason": "id:djerba-tunisia"
+    },
+    {
+      "id": "hurghada-soma-bay-extra",
+      "reason": "id:hurghada-soma-bay-extra"
+    },
+    {
+      "id": "ras-sudr-egypt",
+      "reason": "id:ras-sudr-egypt"
+    },
+    {
+      "id": "kappel-creek-cyprus",
+      "reason": "id:kappel-creek-cyprus"
+    },
+    {
+      "id": "larnaca-salt-lake",
+      "reason": "id:larnaca-salt-lake"
+    },
+    {
       "id": "gokova-turkey",
       "reason": "coord-name:G\u00f6kova (Akyaka)"
     },
     {
+      "id": "alacati-cesme",
+      "reason": "coord-name:Ala\u00e7at\u0131"
+    },
+    {
+      "id": "urla-turkey",
+      "reason": "id:urla-turkey"
+    },
+    {
       "id": "vassiliki-greece",
       "reason": "coord-name:Vassiliki"
+    },
+    {
+      "id": "kouremenos-crete",
+      "reason": "id:kouremenos-crete"
+    },
+    {
+      "id": "naxos-agios-georgios",
+      "reason": "id:naxos-agios-georgios"
+    },
+    {
+      "id": "kos-kite",
+      "reason": "id:kos-kite"
+    },
+    {
+      "id": "punta-pellaro-italy",
+      "reason": "id:punta-pellaro-italy"
+    },
+    {
+      "id": "porto-pollo-sardinia",
+      "reason": "id:porto-pollo-sardinia"
+    },
+    {
+      "id": "lake-garda-italy",
+      "reason": "id:lake-garda-italy"
+    },
+    {
+      "id": "silvaplana-swiss",
+      "reason": "id:silvaplana-swiss"
+    },
+    {
+      "id": "laguna-de-rocha-extra",
+      "reason": "id:laguna-de-rocha-extra"
+    },
+    {
+      "id": "prea-ceara",
+      "reason": "id:prea-ceara"
+    },
+    {
+      "id": "icarai-de-amontada",
+      "reason": "id:icarai-de-amontada"
+    },
+    {
+      "id": "atins-lencois",
+      "reason": "id:atins-lencois"
+    },
+    {
+      "id": "camocim-brazil",
+      "reason": "id:camocim-brazil"
+    },
+    {
+      "id": "macapa-brazil",
+      "reason": "id:macapa-brazil"
+    },
+    {
+      "id": "cabo-de-la-vela",
+      "reason": "id:cabo-de-la-vela"
+    },
+    {
+      "id": "palomino-colombia",
+      "reason": "id:palomino-colombia"
+    },
+    {
+      "id": "el-cuyo-mexico",
+      "reason": "coord-name:El Cuyo"
+    },
+    {
+      "id": "isla-blanca-mexico",
+      "reason": "id:isla-blanca-mexico"
+    },
+    {
+      "id": "holbox-mexico",
+      "reason": "id:holbox-mexico"
+    },
+    {
+      "id": "celestun-mexico",
+      "reason": "id:celestun-mexico"
+    },
+    {
+      "id": "pozo-izquierdo",
+      "reason": "id:pozo-izquierdo"
+    },
+    {
+      "id": "el-medano-tenerife",
+      "reason": "id:el-medano-tenerife"
+    },
+    {
+      "id": "famara-lanzarote",
+      "reason": "id:famara-lanzarote"
+    },
+    {
+      "id": "flag-beach-fuerteventura",
+      "reason": "id:flag-beach-fuerteventura"
+    },
+    {
+      "id": "jandia-fuerteventura",
+      "reason": "id:jandia-fuerteventura"
+    },
+    {
+      "id": "la-santa-lanzarote",
+      "reason": "id:la-santa-lanzarote"
+    },
+    {
+      "id": "porto-santo-madeira",
+      "reason": "id:porto-santo-madeira"
+    },
+    {
+      "id": "guincho-cascais",
+      "reason": "coord-name:Guincho"
+    },
+    {
+      "id": "peniche-portugal",
+      "reason": "id:peniche-portugal"
+    },
+    {
+      "id": "lagos-portugal",
+      "reason": "id:lagos-portugal"
+    },
+    {
+      "id": "viana-do-castelo",
+      "reason": "id:viana-do-castelo"
+    },
+    {
+      "id": "hood-river-event-site",
+      "reason": "id:hood-river-event-site"
+    },
+    {
+      "id": "kanaha-maui",
+      "reason": "id:kanaha-maui"
+    },
+    {
+      "id": "kailua-oahu-extra",
+      "reason": "id:kailua-oahu-extra"
+    },
+    {
+      "id": "corpus-christi-cole-park",
+      "reason": "id:corpus-christi-cole-park"
+    },
+    {
+      "id": "outer-banks-avon",
+      "reason": "id:outer-banks-avon"
+    },
+    {
+      "id": "key-west-smathers",
+      "reason": "id:key-west-smathers"
+    },
+    {
+      "id": "fort-lauderdale-kite",
+      "reason": "coord-similar:fort-lauderdale-fl"
+    },
+    {
+      "id": "cape-hatteras-waves",
+      "reason": "id:cape-hatteras-waves"
+    },
+    {
+      "id": "bonaire-atlantis",
+      "reason": "id:bonaire-atlantis"
+    },
+    {
+      "id": "aruba-fisherman-hut",
+      "reason": "id:aruba-fisherman-hut"
+    },
+    {
+      "id": "curacao-sint-michiel",
+      "reason": "id:curacao-sint-michiel"
+    },
+    {
+      "id": "long-beach-tobago",
+      "reason": "id:long-beach-tobago"
+    },
+    {
+      "id": "st-barths-st-jean",
+      "reason": "id:st-barths-st-jean"
+    },
+    {
+      "id": "anguilla-meads-bay",
+      "reason": "id:anguilla-meads-bay"
+    },
+    {
+      "id": "st-kitts-frigate-bay",
+      "reason": "id:st-kitts-frigate-bay"
+    },
+    {
+      "id": "dominica-mero",
+      "reason": "id:dominica-mero"
+    },
+    {
+      "id": "st-lucia-vigie",
+      "reason": "id:st-lucia-vigie"
+    },
+    {
+      "id": "grenada-grand-anse",
+      "reason": "id:grenada-grand-anse"
+    },
+    {
+      "id": "antigua-jabberwock",
+      "reason": "id:antigua-jabberwock"
+    },
+    {
+      "id": "turks-grace-bay",
+      "reason": "coord-name:Grace Bay"
+    },
+    {
+      "id": "nassau-junkanoo",
+      "reason": "id:nassau-junkanoo"
+    },
+    {
+      "id": "exuma-tropic-of-cancer",
+      "reason": "id:exuma-tropic-of-cancer"
+    },
+    {
+      "id": "puerto-plata-kitesurf-city",
+      "reason": "id:puerto-plata-kitesurf-city"
+    },
+    {
+      "id": "las-terrenas-dr",
+      "reason": "id:las-terrenas-dr"
+    },
+    {
+      "id": "bavaro-punta-cana",
+      "reason": "id:bavaro-punta-cana"
+    },
+    {
+      "id": "essaouira-sidi-kaouki",
+      "reason": "id:essaouira-sidi-kaouki"
+    },
+    {
+      "id": "mirleft-morocco",
+      "reason": "id:mirleft-morocco"
+    },
+    {
+      "id": "sidi-rbat",
+      "reason": "id:sidi-rbat"
+    },
+    {
+      "id": "plage-blanche-tan-tan",
+      "reason": "id:plage-blanche-tan-tan"
+    },
+    {
+      "id": "sal-santa-maria-ponta-preta",
+      "reason": "id:sal-santa-maria-ponta-preta"
+    },
+    {
+      "id": "boa-vista-praia-de-chaves",
+      "reason": "id:boa-vista-praia-de-chaves"
+    },
+    {
+      "id": "sal-kite-beach-club",
+      "reason": "id:sal-kite-beach-club"
+    },
+    {
+      "id": "el-gouna-mangroovy",
+      "reason": "id:el-gouna-mangroovy"
+    },
+    {
+      "id": "marsa-alam-lagoon",
+      "reason": "id:marsa-alam-lagoon"
+    },
+    {
+      "id": "dahab-laguna",
+      "reason": "id:dahab-laguna"
+    },
+    {
+      "id": "ain-sokhna",
+      "reason": "id:ain-sokhna"
+    },
+    {
+      "id": "zanzibar-jambiani",
+      "reason": "id:zanzibar-jambiani"
+    },
+    {
+      "id": "pemba-tanzania",
+      "reason": "id:pemba-tanzania"
+    },
+    {
+      "id": "lamu-kenya",
+      "reason": "id:lamu-kenya"
+    },
+    {
+      "id": "malindi-kenya",
+      "reason": "id:malindi-kenya"
+    },
+    {
+      "id": "vilanculos-main",
+      "reason": "id:vilanculos-main"
+    },
+    {
+      "id": "ponta-do-ouro",
+      "reason": "id:ponta-do-ouro"
+    },
+    {
+      "id": "swakopmund-namibia",
+      "reason": "id:swakopmund-namibia"
+    },
+    {
+      "id": "luderitz-namibia",
+      "reason": "id:luderitz-namibia"
+    },
+    {
+      "id": "jeffreys-bay",
+      "reason": "id:jeffreys-bay"
+    },
+    {
+      "id": "plettenberg-bay",
+      "reason": "id:plettenberg-bay"
+    },
+    {
+      "id": "port-elizabeth-sardinia-bay",
+      "reason": "id:port-elizabeth-sardinia-bay"
+    },
+    {
+      "id": "durban-addington",
+      "reason": "id:durban-addington"
+    },
+    {
+      "id": "kalpitiya-dutch-bay",
+      "reason": "id:kalpitiya-dutch-bay"
+    },
+    {
+      "id": "kalpitiya-donkey-point",
+      "reason": "id:kalpitiya-donkey-point"
+    },
+    {
+      "id": "trincomalee-sri-lanka",
+      "reason": "id:trincomalee-sri-lanka"
+    },
+    {
+      "id": "mandvi-india",
+      "reason": "id:mandvi-india"
+    },
+    {
+      "id": "rameswaram-india",
+      "reason": "id:rameswaram-india"
+    },
+    {
+      "id": "diu-india",
+      "reason": "id:diu-india"
+    },
+    {
+      "id": "om-beach-gokarna",
+      "reason": "id:om-beach-gokarna"
+    },
+    {
+      "id": "kovalam-india",
+      "reason": "id:kovalam-india"
+    },
+    {
+      "id": "phu-quoc-vietnam",
+      "reason": "id:phu-quoc-vietnam"
+    },
+    {
+      "id": "vung-tau-vietnam",
+      "reason": "id:vung-tau-vietnam"
+    },
+    {
+      "id": "nha-trang-vietnam",
+      "reason": "id:nha-trang-vietnam"
+    },
+    {
+      "id": "gili-trawangan",
+      "reason": "id:gili-trawangan"
+    },
+    {
+      "id": "nusa-lembongan",
+      "reason": "id:nusa-lembongan"
+    },
+    {
+      "id": "sumbawa-super-suck",
+      "reason": "id:sumbawa-super-suck"
+    },
+    {
+      "id": "kalimantan-derawan",
+      "reason": "id:kalimantan-derawan"
+    },
+    {
+      "id": "clark-philippines",
+      "reason": "id:clark-philippines"
+    },
+    {
+      "id": "puerto-galera",
+      "reason": "id:puerto-galera"
+    },
+    {
+      "id": "pagudpud",
+      "reason": "id:pagudpud"
+    },
+    {
+      "id": "koh-samui-chaweng",
+      "reason": "id:koh-samui-chaweng"
+    },
+    {
+      "id": "phuket-natai",
+      "reason": "id:phuket-natai"
+    },
+    {
+      "id": "ras-al-khaimah-al-hamra",
+      "reason": "id:ras-al-khaimah-al-hamra"
+    },
+    {
+      "id": "abu-dhabi-yas",
+      "reason": "id:abu-dhabi-yas"
+    },
+    {
+      "id": "bahrain-amwaj-south",
+      "reason": "id:bahrain-amwaj-south"
+    },
+    {
+      "id": "kuwait-messilah",
+      "reason": "id:kuwait-messilah"
+    },
+    {
+      "id": "yanbu-saudi",
+      "reason": "id:yanbu-saudi"
+    },
+    {
+      "id": "al-wajh-saudi",
+      "reason": "id:al-wajh-saudi"
+    },
+    {
+      "id": "dammam-half-moon",
+      "reason": "id:dammam-half-moon"
+    },
+    {
+      "id": "salalah-oman",
+      "reason": "id:salalah-oman"
+    },
+    {
+      "id": "sur-oman",
+      "reason": "id:sur-oman"
+    },
+    {
+      "id": "eilat-north-beach",
+      "reason": "id:eilat-north-beach"
+    },
+    {
+      "id": "haifa-kite",
+      "reason": "id:haifa-kite"
+    },
+    {
+      "id": "jeju-hamdeok-west",
+      "reason": "id:jeju-hamdeok-west"
+    },
+    {
+      "id": "busan-haeundae",
+      "reason": "id:busan-haeundae"
+    },
+    {
+      "id": "okinawa-yomitan",
+      "reason": "id:okinawa-yomitan"
+    },
+    {
+      "id": "ibaraki-oarako",
+      "reason": "id:ibaraki-oarako"
+    },
+    {
+      "id": "fukuoka-itoshima",
+      "reason": "id:fukuoka-itoshima"
+    },
+    {
+      "id": "hainan-sanya",
+      "reason": "id:hainan-sanya"
+    },
+    {
+      "id": "weihai-china",
+      "reason": "id:weihai-china"
+    },
+    {
+      "id": "qingdao-china",
+      "reason": "id:qingdao-china"
+    },
+    {
+      "id": "rottnest-wa",
+      "reason": "id:rottnest-wa"
+    },
+    {
+      "id": "garden-island-wa",
+      "reason": "id:garden-island-wa"
+    },
+    {
+      "id": "broome-cable-beach",
+      "reason": "id:broome-cable-beach"
+    },
+    {
+      "id": "karratha-wa",
+      "reason": "id:karratha-wa"
+    },
+    {
+      "id": "esperance-wa",
+      "reason": "id:esperance-wa"
+    },
+    {
+      "id": "margaret-river-wa",
+      "reason": "id:margaret-river-wa"
+    },
+    {
+      "id": "adelaide-seacliff",
+      "reason": "id:adelaide-seacliff"
+    },
+    {
+      "id": "sydney-botany-bay",
+      "reason": "id:sydney-botany-bay"
+    },
+    {
+      "id": "newcastle-stockton",
+      "reason": "id:newcastle-stockton"
+    },
+    {
+      "id": "hobart-kingston",
+      "reason": "id:hobart-kingston"
+    },
+    {
+      "id": "darwin-mindil",
+      "reason": "id:darwin-mindil"
+    },
+    {
+      "id": "castlepoint-nz",
+      "reason": "id:castlepoint-nz"
+    },
+    {
+      "id": "new-plymouth-nz",
+      "reason": "id:new-plymouth-nz"
+    },
+    {
+      "id": "auckland-takapuna",
+      "reason": "id:auckland-takapuna"
+    },
+    {
+      "id": "napier-nz",
+      "reason": "id:napier-nz"
+    },
+    {
+      "id": "nadi-denarau",
+      "reason": "id:nadi-denarau"
+    },
+    {
+      "id": "suva-fiji",
+      "reason": "id:suva-fiji"
+    },
+    {
+      "id": "rarotonga-muri",
+      "reason": "id:rarotonga-muri"
+    },
+    {
+      "id": "apia-samoa",
+      "reason": "id:apia-samoa"
+    },
+    {
+      "id": "nuku-alofa-tonga",
+      "reason": "id:nuku-alofa-tonga"
+    },
+    {
+      "id": "guam-tumon",
+      "reason": "id:guam-tumon"
+    },
+    {
+      "id": "saipan-micro",
+      "reason": "id:saipan-micro"
+    },
+    {
+      "id": "palau-koror",
+      "reason": "id:palau-koror"
+    },
+    {
+      "id": "tarifa-valdevaqueros-dunes",
+      "reason": "id:tarifa-valdevaqueros-dunes"
+    },
+    {
+      "id": "los-canos-de-meca",
+      "reason": "id:los-canos-de-meca"
+    },
+    {
+      "id": "bolonia-spain",
+      "reason": "id:bolonia-spain"
+    },
+    {
+      "id": "delta-de-lebre",
+      "reason": "id:delta-de-lebre"
+    },
+    {
+      "id": "tarifa-rio-jara",
+      "reason": "id:tarifa-rio-jara"
+    },
+    {
+      "id": "olbia-pittulongu",
+      "reason": "id:olbia-pittulongu"
+    },
+    {
+      "id": "alghero-sardinia",
+      "reason": "id:alghero-sardinia"
+    },
+    {
+      "id": "vieste-gargano",
+      "reason": "id:vieste-gargano"
+    },
+    {
+      "id": "rimini-italy",
+      "reason": "id:rimini-italy"
+    },
+    {
+      "id": "lefkada-milos-beach",
+      "reason": "id:lefkada-milos-beach"
+    },
+    {
+      "id": "zakynthos-laganas",
+      "reason": "id:zakynthos-laganas"
+    },
+    {
+      "id": "karpathos-afratis",
+      "reason": "id:karpathos-afratis"
+    },
+    {
+      "id": "andros-greece",
+      "reason": "id:andros-greece"
+    },
+    {
+      "id": "uk-rhosneigr",
+      "reason": "id:uk-rhosneigr"
+    },
+    {
+      "id": "uk-camber-sands",
+      "reason": "coord-name:Camber Sands"
+    },
+    {
+      "id": "uk-west-wittering",
+      "reason": "id:uk-west-wittering"
+    },
+    {
+      "id": "ireland-rossbeigh",
+      "reason": "id:ireland-rossbeigh"
+    },
+    {
+      "id": "ireland-lahinch",
+      "reason": "coord-name:Lahinch"
+    },
+    {
+      "id": "norway-lista",
+      "reason": "id:norway-lista"
+    },
+    {
+      "id": "sweden-apeldalsviken",
+      "reason": "id:sweden-apeldalsviken"
+    },
+    {
+      "id": "finland-hango",
+      "reason": "coord-name:Hanko"
+    },
+    {
+      "id": "estonia-parnu-extra",
+      "reason": "id:estonia-parnu-extra"
+    },
+    {
+      "id": "latvia-jurmala",
+      "reason": "id:latvia-jurmala"
+    },
+    {
+      "id": "lithuania-nida",
+      "reason": "id:lithuania-nida"
+    },
+    {
+      "id": "poland-hel",
+      "reason": "id:poland-hel"
+    },
+    {
+      "id": "croatia-zrce",
+      "reason": "id:croatia-zrce"
+    },
+    {
+      "id": "croatia-bol-brac",
+      "reason": "id:croatia-bol-brac"
+    },
+    {
+      "id": "montenegro-ulcinj",
+      "reason": "id:montenegro-ulcinj"
+    },
+    {
+      "id": "albania-durres",
+      "reason": "id:albania-durres"
+    },
+    {
+      "id": "bulgaria-sunny-beach",
+      "reason": "id:bulgaria-sunny-beach"
+    },
+    {
+      "id": "romania-mamaia",
+      "reason": "id:romania-mamaia"
+    },
+    {
+      "id": "georgia-batumi",
+      "reason": "id:georgia-batumi"
+    },
+    {
+      "id": "iceland-reykjanes",
+      "reason": "id:iceland-reykjanes"
+    },
+    {
+      "id": "faroe-torshavn",
+      "reason": "id:faroe-torshavn"
+    },
+    {
+      "id": "greenland-nuuk",
+      "reason": "id:greenland-nuuk"
+    },
+    {
+      "id": "canada-toronto-cherry",
+      "reason": "id:canada-toronto-cherry"
+    },
+    {
+      "id": "canada-wasaga",
+      "reason": "id:canada-wasaga"
+    },
+    {
+      "id": "canada-kitimat",
+      "reason": "id:canada-kitimat"
+    },
+    {
+      "id": "canada-magdalen",
+      "reason": "id:canada-magdalen"
+    },
+    {
+      "id": "argentina-necochea",
+      "reason": "id:argentina-necochea"
+    },
+    {
+      "id": "argentina-pinamar",
+      "reason": "id:argentina-pinamar"
+    },
+    {
+      "id": "chile-pichidangui",
+      "reason": "id:chile-pichidangui"
+    },
+    {
+      "id": "chile-tongoy",
+      "reason": "id:chile-tongoy"
+    },
+    {
+      "id": "chile-arica",
+      "reason": "id:chile-arica"
+    },
+    {
+      "id": "peru-huanchaco",
+      "reason": "id:peru-huanchaco"
+    },
+    {
+      "id": "ecuador-montanita",
+      "reason": "id:ecuador-montanita"
+    },
+    {
+      "id": "ecuador-playa-brujas",
+      "reason": "id:ecuador-playa-brujas"
     }
   ],
-  "addedIds": [
-    "baie-de-sakalava",
-    "fremantle-port-beach",
-    "mandurah-pyramids-beach",
-    "safety-bay-wa",
-    "lancelin-wa",
-    "exmouth-wa",
-    "geraldton-ocean-view",
-    "jeddah-kite-beach",
-    "santa-maria-sal-kite",
-    "luanda-mussulo",
-    "cotonou-kite",
-    "djibouti-khor-ambado",
-    "massawa-eritrea",
-    "lake-langano-ethiopia",
-    "algiers-plage",
-    "lome-togo",
-    "livingstone-zambia",
-    "kariba-zimbabwe",
-    "montserrat-kite",
-    "kitava-png",
-    "berbera-somalia",
-    "odessa-ukraine",
-    "knokke-belgium",
-    "kapchagay-kazakhstan",
-    "cabarete-kite-beach",
-    "punta-tiburon-columbia",
-    "los-roques-kite",
-    "playa-copa-chile",
-    "pichilemu-chile",
-    "canoa-ecuador",
-    "mancora-peru",
-    "paracas-peru",
-    "ilha-do-caju-brazil",
-    "barra-grande-brazil",
-    "lagoinha-brazil",
-    "somo-spain",
-    "valdevaqueros-tarifa",
-    "sotavento-fuerteventura",
-    "rhodes-prasonisi",
-    "naxos-mikri-vigla",
-    "paros-new-golden-beach",
-    "limnos-keros",
-    "sardinia-punta-trettu",
-    "sicily-lo-stagnone",
-    "sylt-germany",
-    "fehmarn-gollendorf",
-    "romo-denmark",
-    "hatteras-nc",
-    "sherman-island-ca",
-    "third-avenue-sf",
-    "cumbuco-brazil-extra",
-    "dakhla-lagoon-morocco",
-    "el-gouna-egypt",
-    "soma-bay-egypt",
-    "hamata-egypt",
-    "tofo-mozambique",
-    "paje-zanzibar",
-    "watamu-kenya",
-    "diani-beach-kenya",
-    "cape-town-blouberg",
-    "langebaan-sa",
-    "muine-vietnam",
-    "ninh-thuan-vietnam",
-    "panglao-philippines",
-    "lombok-sekotong",
-    "sri-lanka-arugam",
-    "negombo-sri-lanka",
-    "kite-beach-dubai",
-    "fujairah-uae",
-    "masirah-oman",
-    "doha-katara",
-    "tel-aviv-kite",
-    "aqaba-jordan",
-    "jeju-korea",
-    "pingtan-china",
-    "taitung-taiwan",
-    "penghu-taiwan",
-    "koh-phangan-thailand",
-    "hua-hin-thailand",
-    "langkawi-malaysia",
-    "port-douglas-au",
-    "airlie-beach-au",
-    "byron-bay-au",
-    "gold-coast-au",
-    "noumea-anse-vata",
-    "fiji-nadi",
-    "bora-bora-french-polynesia",
-    "tahiti-papeete",
-    "christchurch-new-zealand",
-    "queenstown-nz",
-    "punta-chame-panama",
-    "lake-aremar-nicaragua",
-    "la-union-el-salvador",
-    "utila-honduras",
-    "caye-caulker-belize",
-    "la-ventana-baja",
-    "los-barriles-baja",
-    "sherbrooke-qc",
-    "squamish-bc",
-    "cabarete-bahamas",
-    "silver-rock-barbados",
-    "cabarete-cuba",
-    "punta-canal-jamaica",
-    "cabarete-haiti",
-    "windsor-essex-ontario",
-    "port-stanley-ontario",
-    "saint-pierre-et-miquelon",
-    "punta-del-este-uy",
-    "mar-del-plata-ar",
-    "florianopolis-br",
-    "buzios-brazil",
-    "ilha-comprida-br",
-    "leucate-france",
-    "hyeres-france",
-    "wissant-france",
-    "brouwersdam-nl",
-    "cadzand-nl",
-    "saint-peter-ording",
-    "labege-lac",
-    "laguna-de-leon",
-    "punta-san-juan-peru",
-    "playa-brava-chile",
-    "grand-cul-de-sac-guadeloupe",
-    "le-morne-mauritius",
-    "bel-ombre-mauritius",
-    "seychelles-mahe",
-    "praslin-seychelles",
-    "nosy-iranja-madagascar",
-    "ifaty-madagascar",
-    "sidi-ifni-morocco",
-    "taghazout-morocco",
-    "hammamet-tunisia",
-    "djerba-tunisia",
-    "hurghada-soma-bay-extra",
-    "ras-sudr-egypt",
-    "kappel-creek-cyprus",
-    "larnaca-salt-lake",
-    "ala\u00e7ati-turkey",
-    "urla-turkey",
-    "kouremenos-crete",
-    "naxos-agios-georgios",
-    "kos-kite",
-    "punta-pellaro-italy",
-    "porto-pollo-sardinia",
-    "lake-garda-italy",
-    "silvaplana-swiss",
-    "laguna-de-rocha-extra"
-  ]
+  "addedIds": []
 }

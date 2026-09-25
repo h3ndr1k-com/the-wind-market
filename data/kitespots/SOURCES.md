@@ -39,3 +39,7 @@ python3 scripts/merge_catalog_seeds.py --export-seeds   # refresh tier-a-seeds.j
 python3 scripts/merge_catalog_seeds.py --write          # merge into src/lib/spots-data.ts
 npm run build:trending                                  # refresh climatology snapshot pool
 ```
+
+## Wave 2
+
+`scripts/catalog/tier_a_wave2.py` adds another curated fly-to batch (Canaries, Brazil NE, Red Sea, WA, Caribbean, Med, Pacific). Merge copies nearby climatology so new spots can enter the snapshot pool. Trending poll round-robins countries; live rank and snapshot display head keep one destination per country unless only one country worldwide clears the wind floor.

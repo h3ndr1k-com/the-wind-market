@@ -31,7 +31,21 @@ SPOTS_TS = KITE_APP / "src" / "lib" / "spots-data.ts"
 SEEDS_PATH = KITE_APP / "data" / "kitespots" / "tier-a-seeds.json"
 REPORT_PATH = SCRIPT_DIR / "catalog-merge-report.json"
 
+DEST_OVERRIDES = {
+    "santa-maria-sal-kite": "sid",
+}
+
 COORD_DEDUPE_DEG = 0.025  # ~2.5 km
+
+
+def inject_destination_id(block: str, dest: str) -> str:
+    if re.search(r"\bdestinationId:", block):
+        return re.sub(r'destinationId:\s*"[^"]*"', f'destinationId: {json.dumps(dest)}', block, count=1)
+    return block.replace(
+        "catalogTier:",
+        f"destinationId: {json.dumps(dest)},\n    catalogTier:",
+        1,
+    )
 
 MIDDLE_EAST_COUNTRIES = {
     "Bahrain", "Israel", "Jordan", "Kuwait", "Lebanon", "Oman", "Qatar",
@@ -115,8 +129,14 @@ def split_object_blocks(inner: str) -> list[str]:
 
 def grab_field(block: str, field: str, string: bool = True) -> Any:
     if string:
-        m = re.search(rf'\b{field}:\s*"([^"]*)"', block)
-        return m.group(1) if m else None
+        m = re.search(rf'\b{field}:\s*"((?:\\.|[^"\\])*)"', block)
+        if not m:
+            return None
+        raw = m.group(1)
+        try:
+            return json.loads(f'"{raw}"')
+        except json.JSONDecodeError:
+            return raw
     m = re.search(rf"\b{field}:\s*(-?\d+(?:\.\d+)?)", block)
     return float(m.group(1)) if m else None
 
@@ -135,10 +155,44 @@ def block_meta(block: str) -> dict[str, Any]:
     return {
         "id": grab_field(block, "id"),
         "name": grab_field(block, "name") or "",
+        "country": grab_field(block, "country") or "",
+        "airport": grab_field(block, "nearestAirport") or "",
         "lat": grab_field(block, "lat", string=False),
         "lon": grab_field(block, "lon", string=False),
+        "hours": grab_array(block, "kiteableHoursByMonth"),
+        "mean": grab_array(block, "meanWindKtsByMonth"),
+        "dest": grab_field(block, "destinationId"),
         "block": block,
     }
+
+
+def inherit_climatology(seed: dict[str, Any], existing: list[dict[str, Any]]) -> None:
+    """Copy kiteable hours / dest cluster from the nearest catalog neighbor."""
+    if seed.get("kiteableHoursByMonth"):
+        return
+    lat, lon = seed["lat"], seed["lon"]
+    best = None
+    best_d = 9e9
+    for e in existing:
+        if not e.get("hours") or e["lat"] is None or e["lon"] is None:
+            continue
+        d = (e["lat"] - lat) ** 2 + (e["lon"] - lon) ** 2
+        same_country = e.get("country") == seed.get("country")
+        same_iata = (e.get("airport") or "") == (seed.get("nearestAirport") or "")
+        # Prefer same airport / country, then nearest.
+        score = d - (0.15 if same_iata else 0) - (0.05 if same_country else 0)
+        if score < best_d:
+            best_d = score
+            best = e
+    if best is None or best_d > 4:  # ~2 deg
+        return
+    seed["kiteableHoursByMonth"] = best["hours"]
+    if best.get("mean") and not seed.get("meanWindKtsByMonth"):
+        seed["meanWindKtsByMonth"] = best["mean"]
+    if not seed.get("destinationId") and best.get("dest") and (
+        (best.get("airport") or "") == (seed.get("nearestAirport") or "")
+    ):
+        seed["destinationId"] = best["dest"]
 
 
 def coord_key(lat: float, lon: float) -> tuple[int, int]:
@@ -170,6 +224,9 @@ def seed_to_block(seed: dict[str, Any]) -> str:
     loc_slug = slugify(seed.get("closestCity") or seed["name"])
     continent = normalize_continent(seed["country"], seed.get("continent"))
     tier = seed.get("catalogTier", "A")
+    dest = seed.get("destinationId")
+    if not dest and seed.get("nearestAirport"):
+        dest = seed["nearestAirport"].strip().lower()
     lines = [
         "  {",
         f'    id: {json.dumps(seed["id"])},',
@@ -184,12 +241,18 @@ def seed_to_block(seed: dict[str, Any]) -> str:
         f'    nearestAirport: {json.dumps(seed.get("nearestAirport") or "")},',
         f'    catalogTier: {json.dumps(tier)},',
     ]
+    if dest:
+        lines.append(f'    destinationId: {json.dumps(dest)},')
     if seed.get("closestCity"):
         lines.append(f'    closestCity: {json.dumps(seed["closestCity"])},')
     if continent:
         lines.append(f'    continent: {json.dumps(continent)},')
     if seed.get("description"):
         lines.append(f'    description: {json.dumps(seed["description"])},')
+    if seed.get("meanWindKtsByMonth"):
+        lines.append(f'    meanWindKtsByMonth: {json.dumps(seed["meanWindKtsByMonth"])},')
+    if seed.get("kiteableHoursByMonth"):
+        lines.append(f'    kiteableHoursByMonth: {json.dumps(seed["kiteableHoursByMonth"])},')
     lines.append("  }")
     return "\n".join(lines)
 
@@ -266,7 +329,21 @@ def merge(write: bool, dry: bool) -> int:
 
     ts_text = SPOTS_TS.read_text(encoding="utf-8")
     prefix, _inner, spots_suffix, blocks = parse_spot_blocks(ts_text)
+    uniq_blocks: list[str] = []
+    seen_ids: set[str] = set()
+    for b in blocks:
+        bid = grab_field(b, "id")
+        if not bid or bid in seen_ids:
+            continue
+        seen_ids.add(bid)
+        uniq_blocks.append(b)
+    blocks = uniq_blocks
     existing_meta = [block_meta(b) for b in blocks]
+    for i, meta in enumerate(existing_meta):
+        dest = DEST_OVERRIDES.get(meta["id"] or "")
+        if dest:
+            blocks[i] = inject_destination_id(blocks[i], dest)
+            existing_meta[i] = block_meta(blocks[i])
 
     added: list[dict[str, Any]] = []
     skipped: list[dict[str, str]] = []
@@ -279,7 +356,19 @@ def merge(write: bool, dry: bool) -> int:
         if dup:
             skipped.append({"id": seed["id"], "reason": dup})
             continue
+        inherit_climatology(seed, existing_meta)
         added.append({"id": seed["id"], "name": seed["name"], "lat": seed["lat"], "lon": seed["lon"]})
+        existing_meta.append({
+            "id": seed["id"],
+            "name": seed["name"],
+            "lat": seed["lat"],
+            "lon": seed["lon"],
+            "country": seed.get("country"),
+            "airport": seed.get("nearestAirport"),
+            "hours": seed.get("kiteableHoursByMonth"),
+            "mean": seed.get("meanWindKtsByMonth"),
+            "dest": seed.get("destinationId"),
+        })
         blocks.append(seed_to_block(seed))
 
     # Header comment
