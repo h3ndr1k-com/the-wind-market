@@ -82,11 +82,8 @@ function buildMonth(month) {
   // the rest of the cluster ride along as siblingNames.
   const byDest = new Map();
   const out = [];
+  const countryCount = new Map();
   for (const spot of ranked) {
-    // Same gate the home explorer + /deals use: in-season (bestMonths) AND
-    // plausible climatology (drops corrupt cells like 21h/day kiteable). Without
-    // this the snapshot would surface a spot in a month it isn't in season for,
-    // or with a physically-impossible hours value.
     if (!isClimatologyKiteable(spot, monthIdx)) continue;
 
     const scored = climatologyStars(spot, monthIdx);
@@ -96,6 +93,10 @@ function buildMonth(month) {
     const key = spot.destinationId ?? spot.id;
     const at = byDest.get(key);
     if (at === undefined) {
+      const country = spot.country || "Unknown";
+      const n = countryCount.get(country) ?? 0;
+      if (n >= 1) continue;
+      countryCount.set(country, n + 1);
       byDest.set(key, out.length);
       out.push({
         destinationId: key,
@@ -113,11 +114,47 @@ function buildMonth(month) {
     }
   }
 
+  // Fill remaining slots with a 2nd destination per country if the world list is thin.
+  if (out.length < KEEP_PER_MONTH) {
+    for (const spot of ranked) {
+      if (out.length >= KEEP_PER_MONTH) break;
+      if (!isClimatologyKiteable(spot, monthIdx)) continue;
+      const scored = climatologyStars(spot, monthIdx);
+      if (!scored || scored.stars < MIN_SNAPSHOT_STARS) continue;
+      const key = spot.destinationId ?? spot.id;
+      if (byDest.has(key)) continue;
+      byDest.set(key, out.length);
+      out.push({
+        destinationId: key,
+        headlineSpotId: spot.id,
+        name: spot.name,
+        country: spot.country,
+        nearestAirport: spot.nearestAirport,
+        siblingNames: [],
+        windValueStars: Math.round(scored.stars * 10) / 10,
+        kiteableHoursPerDay: Math.round(scored.hoursPerDay * 100) / 100,
+        meanWindKts: Math.round(scored.meanWindKts * 10) / 10,
+      });
+    }
+  }
+
   // rankSpotsByClimatology already sorts the pool by hours/day, but collapsing
   // can reorder slightly — sort the headline cards by stars descending so the
   // row reads best-first, matching the trending row's sort.
   out.sort((a, b) => b.windValueStars - a.windValueStars);
-  return out.slice(0, KEEP_PER_MONTH);
+  const DISPLAY = 10;
+  const head = [];
+  const rest = [];
+  const usedCountry = new Set();
+  for (const e of out) {
+    if (head.length < DISPLAY && !usedCountry.has(e.country)) {
+      usedCountry.add(e.country);
+      head.push(e);
+    } else {
+      rest.push(e);
+    }
+  }
+  return [...head, ...rest].slice(0, KEEP_PER_MONTH);
 }
 
 const byMonth = {};

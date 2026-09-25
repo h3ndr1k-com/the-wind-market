@@ -30,4 +30,17 @@ describe("buildTrendingPollOrder", () => {
     expect(ids.indexOf("kalpitiya-lagoon")).toBeLessThan(ids.indexOf("zz-tail"));
     expect(ids.indexOf("sal")).toBeLessThan(ids.indexOf("zz-tail"));
   });
+
+  it("round-robins countries so one nation cannot occupy the whole head", () => {
+    const spots = [
+      spot("cv-a", { country: "Cape Verde" }),
+      spot("cv-b", { country: "Cape Verde" }),
+      spot("cv-c", { country: "Cape Verde" }),
+      spot("kalpitiya-lagoon", { lat: 8.24, lon: 79.74, country: "Sri Lanka" }),
+      spot("perth-pelican-point", { lat: -31.98, lon: 115.82, country: "Australia" }),
+    ];
+    const order = buildTrendingPollOrder(spots, new Date(Date.UTC(2026, 8, 25)));
+    const head = order.slice(0, 3).map((s) => s.country);
+    expect(new Set(head).size).toBeGreaterThanOrEqual(2);
+  });
 });

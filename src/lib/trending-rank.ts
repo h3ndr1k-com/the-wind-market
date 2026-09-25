@@ -8,6 +8,8 @@ import { summarizeSpotPageWind } from "@/lib/scoring";
 import { todayWindSummary } from "@/lib/today-wind";
 import {
   clusterTrendingByCountryGeo,
+  MAX_TRENDING_PER_COUNTRY,
+  TRENDING_GEO_CLUSTER_KM,
   type TrendingCoord,
 } from "@/lib/trending-cluster";
 import {
@@ -109,9 +111,15 @@ function clusterHeadlines(
   minStars: number,
   limit: number,
   skipDestinations: Set<string> = new Set(),
+  maxPerCountry: number = MAX_TRENDING_PER_COUNTRY,
 ): TrendingLiveCard[] {
   const { cards, coords } = clusterScored(scored, minStars, skipDestinations);
-  return clusterTrendingByCountryGeo(cards, coords).slice(0, limit);
+  return clusterTrendingByCountryGeo(
+    cards,
+    coords,
+    TRENDING_GEO_CLUSTER_KM,
+    maxPerCountry,
+  ).slice(0, limit);
 }
 
 export function rankTrendingWorldwide(
@@ -122,9 +130,28 @@ export function rankTrendingWorldwide(
   minStars: number = MIN_TRENDING_STARS,
 ): TrendingLiveCard[] {
   const scored = scoreFlyToSpots(spots, forecasts, sport);
+  const qualifyingCountries = new Set(
+    scored
+      .filter((s) => s.windValueStars >= minStars)
+      .map((s) => s.spot.country),
+  );
   const primary = clusterHeadlines(scored, minStars, limit);
+  // Only stack extra same-country destinations when the live world list is a
+  // single nation (Cape Verde trade-wind days).
+  if (primary.length < limit && qualifyingCountries.size <= 1) {
+    const used = new Set(primary.map((c) => c.destinationId));
+    primary.push(
+      ...clusterHeadlines(
+        scored,
+        minStars,
+        limit - primary.length,
+        used,
+        99,
+      ),
+    );
+  }
   if (primary.length >= TRENDING_MIN_DISPLAY || primary.length >= limit) {
-    return primary;
+    return primary.slice(0, limit);
   }
 
   const used = new Set(primary.map((c) => c.destinationId));
@@ -187,5 +214,13 @@ export function rankTrendingToday(
   const scored = scoreTodayFlyTo(spots, forecasts).filter(
     (e) => e.avgWindSpeedKts >= minKts,
   );
-  return clusterHeadlines(scored, 0, limit);
+  const countries = new Set(scored.map((s) => s.spot.country));
+  const primary = clusterHeadlines(scored, 0, limit);
+  if (primary.length < limit && countries.size <= 1) {
+    const used = new Set(primary.map((c) => c.destinationId));
+    primary.push(
+      ...clusterHeadlines(scored, 0, limit - primary.length, used, 99),
+    );
+  }
+  return primary.slice(0, limit);
 }

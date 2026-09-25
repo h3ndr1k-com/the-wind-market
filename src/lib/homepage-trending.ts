@@ -3,8 +3,8 @@
 // Empty row if nothing worldwide clears the floor — no 12 kt / 3.2★ dummies.
 // Instant first paint: SSR HTML, no /api/trending, no progress bar.
 // Worldwide: L2 cache across fly-to spots first. Cold Open-Meteo is time-boxed
-// in chunks using the Tier-A poll order (priority + climatology pool + rest)
-// — never #109's wait-for-hundreds rank-on-miss.
+// in chunks using the country-round-robin Tier-A poll order (priority +
+// climatology pool + rest) — never #109's wait-for-hundreds rank-on-miss.
 
 import {
   fetchAllWindForecasts,

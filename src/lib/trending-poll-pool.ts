@@ -12,10 +12,8 @@ import type { KiteSpot } from "@/types";
 
 /**
  * Order for time-boxed live wind polls (homepage Trending cold path, /api/trending).
- * 1) Famous priority IDs (Kalpitiya, Sal, Sakalava, Perth/Jeddah, …)
- * 2) This month's climatology snapshot pool (TRENDING_POOL_MAX)
- * 3) Remaining Tier-A fly-to spots
- * 4) Other fly-to (Tier B) — long tail last
+ * Round-robin by country so one windy island chain (Cape Verde) cannot consume
+ * the entire Open-Meteo budget before Kalpitiya / Perth / Jeddah are fetched.
  */
 export function buildTrendingPollOrder(
   spots: KiteSpot[],
@@ -23,36 +21,52 @@ export function buildTrendingPollOrder(
 ): KiteSpot[] {
   const flyTo = filterFlyToDestinations(spots);
   const tierA = filterTierASpots(flyTo);
-  const tierAById = new Map(tierA.map((s) => [s.id, s]));
   const flyById = new Map(flyTo.map((s) => [s.id, s]));
 
-  const ordered: KiteSpot[] = [];
-  const seen = new Set<string>();
-
-  const push = (spot: KiteSpot | undefined) => {
-    if (!spot || seen.has(spot.id)) return;
-    seen.add(spot.id);
-    ordered.push(spot);
+  const buckets = new Map<string, KiteSpot[]>();
+  const pushBucket = (spot: KiteSpot | undefined, front: boolean) => {
+    if (!spot) return;
+    const key = spot.country || "Unknown";
+    const list = buckets.get(key) ?? [];
+    if (list.some((s) => s.id === spot.id)) return;
+    if (front) list.unshift(spot);
+    else list.push(spot);
+    buckets.set(key, list);
   };
 
   for (const id of TRENDING_PRIORITY_SPOT_IDS) {
-    push(tierAById.get(id) ?? flyById.get(id));
+    pushBucket(flyById.get(id), true);
   }
 
   const poolIds = getHomepageTrendingCards(today, TRENDING_POOL_MAX).map(
     (c) => c.spotId,
   );
   for (const spot of getSpotsByIds(poolIds)) {
-    push(tierAById.get(spot.id) ?? flyById.get(spot.id));
+    pushBucket(flyById.get(spot.id), false);
   }
-
   for (const spot of tierA) {
-    push(spot);
+    pushBucket(spot, false);
   }
-
   for (const spot of flyTo) {
-    push(spot);
+    pushBucket(spot, false);
   }
 
+  const queues = [...buckets.values()];
+  const ordered: KiteSpot[] = [];
+  const seen = new Set<string>();
+  let progressed = true;
+  while (progressed) {
+    progressed = false;
+    for (const q of queues) {
+      while (q.length > 0) {
+        const next = q.shift()!;
+        if (seen.has(next.id)) continue;
+        seen.add(next.id);
+        ordered.push(next);
+        progressed = true;
+        break;
+      }
+    }
+  }
   return ordered;
 }
