@@ -64,8 +64,12 @@ function clusterScored(
   minStars: number,
   limit: number,
   skipDestinations: Set<string> = new Set(),
+  maxPerCountry: number = 1,
+  skipCountries: Set<string> = new Set(),
 ): TrendingLiveCard[] {
   const byDest = new Map<string, number>();
+  const countryCount = new Map<string, number>();
+  for (const c of skipCountries) countryCount.set(c, maxPerCountry);
   const out: TrendingLiveCard[] = [];
   for (const e of scored) {
     if (e.windValueStars < minStars) continue;
@@ -73,6 +77,10 @@ function clusterScored(
     if (skipDestinations.has(key)) continue;
     const at = byDest.get(key);
     if (at === undefined) {
+      const country = e.spot.country || "Unknown";
+      const n = countryCount.get(country) ?? 0;
+      if (n >= maxPerCountry) continue;
+      countryCount.set(country, n + 1);
       byDest.set(key, out.length);
       const season = getBestSeasonLabel(e.spot);
       out.push({
@@ -105,17 +113,38 @@ export function rankTrendingWorldwide(
   minStars: number = MIN_TRENDING_STARS,
 ): TrendingLiveCard[] {
   const scored = scoreFlyToSpots(spots, forecasts, sport);
-  const primary = clusterScored(scored, minStars, limit);
+  const primary = clusterScored(scored, minStars, limit, new Set(), 1);
+  const qualifyingCountries = new Set(
+    scored
+      .filter((s) => s.windValueStars >= minStars)
+      .map((s) => s.spot.country),
+  );
+  // Only stack extra destinations from the same country when the live world
+  // list is a single nation (Cape Verde trade-wind days).
+  if (primary.length < limit && qualifyingCountries.size <= 1) {
+    const used = new Set(primary.map((c) => c.destinationId));
+    const extra = clusterScored(
+      scored,
+      minStars,
+      limit - primary.length,
+      used,
+      99,
+    );
+    primary.push(...extra);
+  }
   if (primary.length >= TRENDING_MIN_DISPLAY || primary.length >= limit) {
-    return primary;
+    return primary.slice(0, limit);
   }
 
   const used = new Set(primary.map((c) => c.destinationId));
+  const usedCountries = new Set(primary.map((c) => c.country));
   const backfill = clusterScored(
     scored,
     TRENDING_BACKFILL_MIN_STARS,
     limit - primary.length,
     used,
+    1,
+    usedCountries,
   );
   return [...primary, ...backfill].slice(0, limit);
 }

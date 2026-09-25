@@ -48,7 +48,7 @@ describe("loadHomepageTrendingCards", () => {
       expect(spots.length).toBeLessThanOrEqual(TRENDING_POOL_MAX);
       const out = new Map<string, HourlyWind[]>();
       spots.forEach((s, i) => {
-        out.set(s.id, daytime("2026-09-24", 11 + i * 2));
+        out.set(s.id, daytime("2026-09-24", 22 + i));
       });
       return out;
     });

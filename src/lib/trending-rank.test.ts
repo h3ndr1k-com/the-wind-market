@@ -85,6 +85,22 @@ describe("rankTrendingWorldwide", () => {
     }
   });
 
+  it("keeps at most one destination per country when the world list is full", () => {
+    const spots = [
+      spot("sal", { name: "Sal", country: "Cape Verde", destinationId: "sid" }),
+      spot("bvc", { name: "Boa Vista", country: "Cape Verde", destinationId: "bvc" }),
+      spot("vxe", { name: "Sao Vicente", country: "Cape Verde", destinationId: "vxe" }),
+      spot("kal", { name: "Kalpitiya", country: "Sri Lanka", destinationId: "cmb" }),
+      spot("freo", { name: "Fremantle", country: "Australia", destinationId: "per" }),
+    ];
+    const forecasts = new Map(
+      spots.map((s) => [s.id, strongWeek(24)] as const),
+    );
+    const cards = rankTrendingWorldwide(spots, forecasts, "kite", 10, 4);
+    expect(cards.filter((c) => c.country === "Cape Verde")).toHaveLength(1);
+    expect(new Set(cards.map((c) => c.country)).size).toBe(3);
+  });
+
   it("clusters by destinationId and keeps siblings", () => {
     const spots = [
       spot("main", { name: "Main", destinationId: "dest-1" }),

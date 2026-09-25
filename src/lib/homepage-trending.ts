@@ -1,15 +1,16 @@
-// Server-only: homepage Trending cards with today's live kts.
-// Which spots: climatology snapshot (≥4★ worldwide) so the row is never empty
-// and never drops to 3.2★ cards. Knots: wind L1/L2 (today's daytime mean).
-// fetchAllWindForecasts already prefers L2 and only fans out to Open-Meteo
-// for the displayed 10 — not #109's rank-on-miss of hundreds of spots.
+// Server-only: homepage Trending from today's live wind on a country-diverse
+// Tier-A poll (not hundreds of Open-Meteo calls). Falls back to the climatology
+// snapshot overlay only when the live rank is empty.
 
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 import { filterFlyToDestinations } from "@/lib/fly-to-spots";
 import { getAllSpots } from "@/lib/spots-db";
 import { buildTrendingPollOrder } from "@/lib/trending-poll-pool";
 import type { HourlyWind } from "@/types";
-import type { TrendingLiveCard } from "@/lib/trending-rank";
+import {
+  rankTrendingWorldwide,
+  type TrendingLiveCard,
+} from "@/lib/trending-rank";
 import {
   TRENDING_COUNT,
   TRENDING_POOL_MAX,
@@ -75,10 +76,17 @@ export async function loadHomepageTrendingCards(
   );
   const forecasts: Map<string, HourlyWind[]> = live ?? new Map();
 
-  const cards = sortByTodayKts(applyTodayWindKts(base, forecasts)).slice(
+  const liveRanked = rankTrendingWorldwide(pollSpots, forecasts).slice(
     0,
     TRENDING_COUNT,
   );
+  const cards =
+    liveRanked.length > 0
+      ? liveRanked
+      : sortByTodayKts(applyTodayWindKts(base, forecasts)).slice(
+          0,
+          TRENDING_COUNT,
+        );
   mem = { day, at: Date.now(), cards };
   return cards;
 }
