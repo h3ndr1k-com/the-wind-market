@@ -33,18 +33,19 @@ describe("passesTrendingWindFloor", () => {
 });
 
 describe("passesTrendingTodayKtsFloor", () => {
-  it("uses a 20 kt live floor", () => {
-    expect(MIN_TRENDING_TODAY_KTS).toBe(20);
+  it("uses a 15 kt live floor", () => {
+    expect(MIN_TRENDING_TODAY_KTS).toBe(15);
   });
 
-  it("keeps cards at or above 20 kt", () => {
+  it("keeps cards at or above 15 kt", () => {
+    expect(passesTrendingTodayKtsFloor(15)).toBe(true);
     expect(passesTrendingTodayKtsFloor(20)).toBe(true);
     expect(passesTrendingTodayKtsFloor(24)).toBe(true);
   });
 
-  it("drops below 20 kt", () => {
-    expect(passesTrendingTodayKtsFloor(19)).toBe(false);
-    expect(passesTrendingTodayKtsFloor(18)).toBe(false);
+  it("drops below 15 kt", () => {
+    expect(passesTrendingTodayKtsFloor(14)).toBe(false);
+    expect(passesTrendingTodayKtsFloor(12)).toBe(false);
     expect(passesTrendingTodayKtsFloor(8)).toBe(false);
   });
 });
