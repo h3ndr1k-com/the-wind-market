@@ -152,7 +152,11 @@ function filterDaytimeHours(hourly: HourlyWind[], targetDate: Date | null): Hour
   });
 }
 
-export function groupForecastByDay(hourly: HourlyWind[], sportMode: SportMode = "kite"): DayForecast[] {
+export function groupForecastByDay(
+  hourly: HourlyWind[],
+  sportMode: SportMode = "kite",
+  spotId?: string,
+): DayForecast[] {
   const dayMap = new Map<string, HourlyWind[]>();
 
   for (const h of hourly) {
@@ -171,7 +175,9 @@ export function groupForecastByDay(hourly: HourlyWind[], sportMode: SportMode = 
       const source = daytime.length > 0 ? daytime : all;
       const wind = scoreWind(source, sportMode);
       const minKts = SPORT_CONFIG[sportMode].minKts;
-      const kiteableHours = daytime.filter((h) => h.windSpeedKts >= minKts).length;
+      const kiteableHours = daytime.filter((h) =>
+        isHourKiteableAt(h, minKts, spotId),
+      ).length;
       return { date, daytime, all, kiteableHours, ...wind };
     });
 }
@@ -181,6 +187,7 @@ export function summarizeSpotPageWind(
   hourly: HourlyWind[],
   sportMode: SportMode = "kite",
   minWindKts: number = 15,
+  spotId?: string,
 ): {
   avgWindSpeedKts: number;
   peakWindSpeedKts: number;
@@ -191,7 +198,7 @@ export function summarizeSpotPageWind(
   kiteableDaysPct: number;
   windValueStars: number;
 } {
-  const days = groupForecastByDay(hourly, sportMode);
+  const days = groupForecastByDay(hourly, sportMode, spotId);
   const recentDays = days.slice(0, 7);
   const speeds = recentDays.map((d) => d.avgSpeedKts);
   const meanSpeed =
@@ -216,7 +223,11 @@ export function summarizeSpotPageWind(
       ? Math.round((kiteableHoursCount / totalDaytimeHours) * 100)
       : 0;
 
-  const kiteableDays = days.filter((d) => isDayKiteable(d, minWindKts)).length;
+  const kiteableDays = days.filter((d) =>
+    spotId
+      ? isDayKiteableAt(d, spotId, minWindKts)
+      : isDayKiteable(d, minWindKts),
+  ).length;
   const totalDays = days.length;
   const kiteableDaysPct = totalDays > 0 ? (kiteableDays / totalDays) * 100 : 0;
 
@@ -280,32 +291,59 @@ export function ratingFromKiteablePct(pct: number): number {
 }
 
 export function isDayKiteable(day: DayForecast, minWindKts: number): boolean {
-  const qualifyingHours = day.daytime.filter(
-    (h) =>
-      h.windSpeedKts >= minWindKts &&
-      (h.windSpeedKts === 0 || h.gustSpeedKts / h.windSpeedKts <= MAX_GUST_RATIO),
+  const qualifyingHours = day.daytime.filter((h) =>
+    isHourKiteableAt(h, minWindKts),
   ).length;
   return qualifyingHours >= MIN_KITEABLE_HOURS;
 }
 
 /**
- * Direction-aware version. A day with plenty of wind but the wind is OFFSHORE
- * at this spot is NOT kiteable — the rider gets blown out to sea. Returns the
- * plain wind-hours check when the spot has no direction data (OSM imports).
+ * One daytime hour is kiteable when speed, gust shape, and (when we know the
+ * beach orientation) wind direction all check out. Offshore hours never count
+ * even if they are screaming — the rider would be blown out to sea.
+ * Missing direction data stays speed-only so OSM imports are not punished.
+ */
+export function isHourKiteableAt(
+  hour: HourlyWind,
+  minWindKts: number,
+  spotId?: string,
+): boolean {
+  if (hour.windSpeedKts < minWindKts) return false;
+  if (
+    hour.windSpeedKts > 0 &&
+    hour.gustSpeedKts / hour.windSpeedKts > MAX_GUST_RATIO
+  ) {
+    return false;
+  }
+  if (!spotId) return true;
+  const dir = SPOT_DIRECTIONS[spotId];
+  if (!dir || !dir.usableDirections || dir.usableDirections.length === 0) {
+    return true;
+  }
+  const verdict = directionVerdict(
+    {
+      usableDirections: dir.usableDirections,
+      shoreNormalDeg: dir.shoreNormalDeg,
+    },
+    hour.windDirectionDeg,
+  );
+  return verdict !== "offshore";
+}
+
+/**
+ * Direction-aware version. Counts hours that are actually rideable at this
+ * beach (onshore or side-shore), not hours that are merely windy. A day with
+ * plenty of offshore wind is NOT kiteable.
  */
 export function isDayKiteableAt(
   day: DayForecast,
   spotId: string,
   minWindKts: number
 ): boolean {
-  if (!isDayKiteable(day, minWindKts)) return false;
-  const dir = SPOT_DIRECTIONS[spotId];
-  if (!dir) return true; // no direction data — fall back to wind-only
-  const verdict = directionVerdict(
-    { usableDirections: dir.usableDirections, shoreNormalDeg: dir.shoreNormalDeg },
-    day.dominantDirection
-  );
-  return verdict !== "offshore";
+  const qualifyingHours = day.daytime.filter((h) =>
+    isHourKiteableAt(h, minWindKts, spotId),
+  ).length;
+  return qualifyingHours >= MIN_KITEABLE_HOURS;
 }
 
 /**
@@ -361,7 +399,7 @@ export function rankSpotsForWindow(
       return d >= startStr && d <= endStr;
     });
 
-    const days = groupForecastByDay(windowHourly, sportMode);
+    const days = groupForecastByDay(windowHourly, sportMode, spot.id);
     // Direction-aware kiteable-day count: a day with offshore wind at this
     // spot doesn't count, no matter how strong the wind.
     const kiteableDays = days.filter((d) => isDayKiteableAt(d, spot.id, minWindKts)).length;
@@ -809,7 +847,7 @@ export function windScoreForWindow(
     const d = h.time.split("T")[0];
     return d >= startStr && d <= lastStr;
   });
-  const days = groupForecastByDay(windowHourly, sportMode);
+  const days = groupForecastByDay(windowHourly, sportMode, spotId);
   // Require the FULL trip to be covered by live forecast. A window only
   // partially inside the ~14-day horizon would otherwise be scored on 1–2 days
   // and misrepresent the trip — signal "no live data" (null) so the caller uses
@@ -1245,7 +1283,8 @@ export const MAX_GUST_RATIO = 1.8;
 // wind (gust ratio ≤ MAX_GUST_RATIO). Used by the /deals "min kite time %" filter.
 export function kiteableHoursPct(
   forecast: HourlyWind[],
-  minWindKts: number = 12
+  minWindKts: number = 12,
+  spotId?: string,
 ): number {
   if (forecast.length === 0) return 0;
   const daytime = forecast.filter((h) => {
@@ -1253,13 +1292,9 @@ export function kiteableHoursPct(
     return hour >= 8 && hour <= 18;
   });
   if (daytime.length === 0) return 0;
-  const rideable = daytime.filter((h) => {
-    if (h.windSpeedKts < minWindKts) return false;
-    // Exclude chaotic hours: gusts far exceed sustained wind (e.g. 10 kt
-    // sustained + 20 kt gusts). Guard div-by-zero for near-calm readings.
-    if (h.windSpeedKts > 0 && h.gustSpeedKts / h.windSpeedKts > MAX_GUST_RATIO) return false;
-    return true;
-  }).length;
+  const rideable = daytime.filter((h) =>
+    isHourKiteableAt(h, minWindKts, spotId),
+  ).length;
   return Math.round((rideable / daytime.length) * 100);
 }
 

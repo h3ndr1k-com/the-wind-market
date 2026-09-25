@@ -6,8 +6,9 @@
 //            deal flag for those N only (cache → Travelpayouts → Duffel).
 // Fixed dates only (V1). Emits .tmp/search-trace.json for the crash-test harness.
 //
-// This route is the canonical pipeline; the live /deals UI is NOT yet wired to
-// it (deliberate follow-up). Distance is internal — never returned as a price.
+// Rate limits and paid-provider budgets run BEFORE layer 2. Exhausted budgets
+// still return ranked results with modeled estimates — they never unbounded
+// Duffel/Travelpayouts.
 
 import { NextRequest, NextResponse } from "next/server";
 import { promises as fs } from "fs";
@@ -25,6 +26,19 @@ import { priceCandidates } from "@/lib/pricing";
 import { getOriginRef } from "@/lib/origin-coords";
 import { SPORT_CONFIG } from "@/lib/sport-config";
 import { clamp } from "@/lib/utils";
+import { trustedClientIdentity } from "@/lib/client-identity";
+import { consumeRateLimit } from "@/lib/durable-rate-limit";
+import {
+  SEARCH_GLOBAL_LIMIT,
+  SEARCH_GLOBAL_WINDOW_MS,
+  SEARCH_MAX_CANDIDATES,
+  SEARCH_MAX_N_PARAM,
+  SEARCH_MAX_PAID_LOOKUPS,
+  SEARCH_PER_CLIENT_LIMIT,
+  SEARCH_PER_CLIENT_WINDOW_MS,
+  SEARCH_TIME_BUDGET_MS,
+  SEARCH_UNTRUSTED_LIMIT,
+} from "@/lib/search-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +47,7 @@ const Query = z.object({
   depart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD"),
   return: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD"),
   sort: z.enum(["value", "wind"]).default("value"),
-  n: z.coerce.number().int().min(1).max(60).default(25),
+  n: z.coerce.number().int().min(1).max(SEARCH_MAX_N_PARAM).default(25),
   sport: z.enum(["kite", "wing", "windsurf"]).default("kite"),
   min_wind: z.coerce.number().min(1).max(60).optional(),
 });
@@ -63,6 +77,39 @@ export async function GET(request: NextRequest) {
   if (!originRef) {
     return NextResponse.json({ error: `unknown origin airport ${origin}` }, { status: 400 });
   }
+
+  const identity = trustedClientIdentity(request);
+  const perClientLimit = identity.trusted ? SEARCH_PER_CLIENT_LIMIT : SEARCH_UNTRUSTED_LIMIT;
+  const paidConfigured = Boolean(
+    process.env.DUFFEL_ACCESS_TOKEN || process.env.TRAVELPAYOUTS_TOKEN,
+  );
+
+  const perClient = await consumeRateLimit(
+    `search:${identity.key}`,
+    perClientLimit,
+    SEARCH_PER_CLIENT_WINDOW_MS,
+  );
+  if (!perClient.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      {
+        status: 429,
+        headers: { "Retry-After": String(perClient.retryAfterSec) },
+      },
+    );
+  }
+
+  const global = await consumeRateLimit(
+    "search:global",
+    SEARCH_GLOBAL_LIMIT,
+    SEARCH_GLOBAL_WINDOW_MS,
+  );
+  // Paid providers need the shared (durable) limiter. Until migration 018 is
+  // applied, skip live Duffel/Travelpayouts rather than spending unbounded.
+  const durableReady =
+    !paidConfigured ||
+    (perClient.backend === "durable" && global.backend === "durable");
+  const allowProviders = global.allowed && durableReady;
 
   const t0 = Date.now();
   const minWind = min_wind ?? SPORT_CONFIG[sport].minKts;
@@ -106,10 +153,16 @@ export async function GET(request: NextRequest) {
     return { spot, kiteableDaysPct: 0, rideableDays: 0, avgWindKts: 0 };
   });
 
-  const candidates = selectCandidates(inputs, originRef, { sortMode: sort, n });
+  const priceN = Math.min(n, SEARCH_MAX_CANDIDATES);
+  const candidates = selectCandidates(inputs, originRef, { sortMode: sort, n: priceN });
   const tSelect = Date.now();
 
-  const results = await priceCandidates(candidates, originRef, depart, ret);
+  const results = await priceCandidates(candidates, originRef, depart, ret, {
+    allowProviders,
+    allowLive: allowProviders,
+    timeBudgetMs: SEARCH_TIME_BUDGET_MS,
+    maxPaidLookups: allowProviders ? SEARCH_MAX_PAID_LOOKUPS : 0,
+  });
   const tPrice = Date.now();
 
   await writeTrace({
@@ -120,6 +173,12 @@ export async function GET(request: NextRequest) {
     counts: { spots: spots.length, candidates: candidates.length, results: results.length },
     timingMs: { selection: tSelect - t0, pricing: tPrice - tSelect, total: tPrice - t0 },
     flightCallsDuringSelection: 0, // selectCandidates is pure — structurally zero
+    budgets: {
+      allowProviders,
+      identityTrusted: identity.trusted,
+      perClientBackend: perClient.backend,
+      globalBackend: global.backend,
+    },
     sample: candidates.slice(0, 5).map((c) => ({
       spotId: c.spot.id,
       dest: c.spot.nearestAirport,
@@ -134,5 +193,9 @@ export async function GET(request: NextRequest) {
     dates: { depart, return: ret },
     count: results.length,
     results, // PricedResult[] — real prices + deal flags, no distance fields
+    budgets: {
+      allowProviders,
+      pricedCandidates: candidates.length,
+    },
   });
 }

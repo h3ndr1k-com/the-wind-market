@@ -1,11 +1,14 @@
-// Pure ranking for GET /api/trending (live Wind Value). Homepage Trending no
-// longer uses this path — it renders from the climatology snapshot instead.
+// Pure ranking for Trending cards.
+// - rankTrendingToday: homepage row — today's daytime kts, 20 kt floor, no backfill.
+// - rankTrendingWorldwide: GET /api/trending — 7-day Wind Value (≥4★, may backfill).
 
 import type { SportMode } from "@/components/providers/sport-mode-provider";
 import { filterFlyToDestinations } from "@/lib/fly-to-spots";
 import { summarizeSpotPageWind } from "@/lib/scoring";
+import { todayWindSummary } from "@/lib/today-wind";
 import {
   MIN_TRENDING_STARS,
+  MIN_TRENDING_TODAY_KTS,
   TRENDING_BACKFILL_MIN_STARS,
   TRENDING_COUNT,
   TRENDING_MIN_DISPLAY,
@@ -44,7 +47,7 @@ function scoreFlyToSpots(
   for (const spot of flyTo) {
     const hourly = forecasts.get(spot.id);
     if (!hourly || hourly.length === 0) continue;
-    const summary = summarizeSpotPageWind(hourly, sport);
+    const summary = summarizeSpotPageWind(hourly, sport, 15, spot.id);
     scored.push({
       spot,
       windValueStars: summary.windValueStars,
@@ -118,4 +121,46 @@ export function rankTrendingWorldwide(
     used,
   );
   return [...primary, ...backfill].slice(0, limit);
+}
+
+function scoreTodayFlyTo(
+  spots: KiteSpot[],
+  forecasts: Map<string, HourlyWind[]>,
+): ScoredSpot[] {
+  const flyTo = filterFlyToDestinations(spots);
+  const scored: ScoredSpot[] = [];
+  for (const spot of flyTo) {
+    const hourly = forecasts.get(spot.id);
+    if (!hourly || hourly.length === 0) continue;
+    const live = todayWindSummary(hourly, spot.id);
+    if (!live) continue;
+    scored.push({
+      spot,
+      windValueStars: live.stars,
+      avgWindSpeedKts: live.kts,
+    });
+  }
+  scored.sort((a, b) => {
+    const ktsDiff = b.avgWindSpeedKts - a.avgWindSpeedKts;
+    if (ktsDiff !== 0) return ktsDiff;
+    return b.windValueStars - a.windValueStars;
+  });
+  return scored;
+}
+
+/**
+ * Homepage Trending: worldwide fly-to spots whose **today** daytime mean is
+ * ≥ 20 kt. Stars come from that same day. If none qualify, returns [] —
+ * never backfills with 18 kt / 3.2★ / climatology placeholders.
+ */
+export function rankTrendingToday(
+  spots: KiteSpot[],
+  forecasts: Map<string, HourlyWind[]>,
+  limit: number = TRENDING_COUNT,
+  minKts: number = MIN_TRENDING_TODAY_KTS,
+): TrendingLiveCard[] {
+  const scored = scoreTodayFlyTo(spots, forecasts).filter(
+    (e) => e.avgWindSpeedKts >= minKts,
+  );
+  return clusterScored(scored, 0, limit);
 }

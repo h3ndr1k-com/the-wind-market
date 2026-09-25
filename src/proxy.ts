@@ -8,6 +8,8 @@ import {
   skipAuthLookup,
 } from "@/lib/route-access";
 
+// Next.js 16.3 renamed the `middleware` file convention to `proxy`.
+
 // Short-lived memo of positively-validated auth cookies. getUser() costs a
 // network round-trip to Supabase (cross-region: project is us-west-2, edge
 // mostly isn't) on EVERY gated page view — the single biggest TTFB line item
@@ -40,7 +42,7 @@ function markValidated(sig: string) {
   validatedCookies.set(sig, Date.now());
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Supabase invite/magic-link emails land on the project's Site URL with

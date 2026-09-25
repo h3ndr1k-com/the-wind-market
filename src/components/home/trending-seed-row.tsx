@@ -1,26 +1,29 @@
 import {
+  EMPTY_TRENDING,
   TrendingCard,
   TrendingSpotsHeader,
 } from "@/components/home/trending-spots";
 import { TRENDING_ROW_MIN_HEIGHT_CLASS } from "@/components/home/trending-card-layout";
-import { getHomepageTrendingCards } from "@/lib/trending-window";
+import type { TrendingLiveCard } from "@/lib/trending-rank";
 
-// SSR seed for the Trending row — real climatology cards from the bundled
-// snapshot so first HTML paint already shows spots (no spinner / empty row).
-// HomeClient replaces this with the interactive client row on hydrate; both
-// read the same getHomepageTrendingCards() source so markup matches.
-export function TrendingSeedRow() {
-  const cards = getHomepageTrendingCards();
-
+// SSR seed for the Trending row — same live 20 kt cards the page loaded so
+// first HTML already shows the row (no spinner / loading bar).
+export function TrendingSeedRow({ cards }: { cards: TrendingLiveCard[] }) {
   return (
-    <section className="mb-24" data-trending-source="historical">
+    <section className="mb-24" data-trending-source="today">
       <TrendingSpotsHeader />
       <div
         className={`flex items-stretch overflow-x-auto gap-3 px-6 md:px-12 no-scrollbar pb-4 ${TRENDING_ROW_MIN_HEIGHT_CLASS}`}
       >
-        {cards.map((card, i) => (
-          <TrendingCard key={card.destinationId} card={card} index={i} origin="" />
-        ))}
+        {cards.length === 0 ? (
+          <div className="text-sm text-on-surface-variant px-2">
+            {EMPTY_TRENDING}
+          </div>
+        ) : (
+          cards.map((card, i) => (
+            <TrendingCard key={card.destinationId} card={card} index={i} origin="" />
+          ))
+        )}
       </div>
     </section>
   );

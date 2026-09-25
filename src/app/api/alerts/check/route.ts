@@ -1,9 +1,9 @@
 // src/app/api/alerts/check/route.ts
 // Vercel Cron endpoint: evaluate every due alert once a day.
 //
-// Authentication: Vercel Cron includes `Authorization: Bearer <CRON_SECRET>`
-// when it fires a scheduled function (if CRON_SECRET is set in env). For
-// local/manual invocation, callers must supply the same bearer.
+// Authentication: CRON_SECRET is required. Vercel Cron sends
+// `Authorization: Bearer <CRON_SECRET>`. Manual callers must send the same
+// bearer. Missing secret or a spoofed `x-vercel-cron` header is rejected.
 //
 // Flow per alert:
 //   1. Look up spot by id (from spots-data.ts).
@@ -22,28 +22,20 @@ import { fetchAllWindForecasts } from "@/lib/wind-api";
 import {
   calculateWindValueScore,
   groupForecastByDay,
-  isDayKiteable,
+  isDayKiteableAt,
 } from "@/lib/scoring";
 import { renderAlertEmail, sendEmail } from "@/lib/email";
+import { authorizeCron } from "@/lib/cron-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const SNOOZE_DAYS = 3;
 
-function authorized(request: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET;
-  // If no secret is configured, we only allow requests from Vercel's cron
-  // infra (which sets `x-vercel-cron`). For local dev/testing, set
-  // CRON_SECRET and pass it as Authorization: Bearer.
-  const header = request.headers.get("authorization") ?? "";
-  if (secret) return header === `Bearer ${secret}`;
-  return request.headers.get("x-vercel-cron") === "1";
-}
-
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  if (!authorized(request)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const auth = authorizeCron(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   const startedAt = Date.now();
@@ -100,17 +92,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         if (alert.minWindValueStars != null) {
           const hourly = forecasts.get(spot.id) ?? [];
           if (hourly.length > 0) {
-            const days = groupForecastByDay(hourly);
+            const days = groupForecastByDay(hourly, "kite", spot.id);
             const minWindKts = 15; // baseline kite floor — alerts use default
-            const kiteableDays = days.filter((d) => isDayKiteable(d, minWindKts)).length;
+            const kiteableDays = days.filter((d) => isDayKiteableAt(d, spot.id, minWindKts)).length;
             const totalDays = days.length;
             const kiteableDaysPct =
               totalDays > 0 ? (kiteableDays / totalDays) * 100 : 0;
             const rideableHoursPct =
-              (days.reduce(
-                (sum, d) => sum + d.daytime.filter((h) => h.windSpeedKts >= minWindKts).length,
-                0
-              ) /
+              (days.reduce((sum, d) => sum + d.kiteableHours, 0) /
                 Math.max(1, days.reduce((sum, d) => sum + d.daytime.length, 0))) *
               100;
             const avgWindKts =

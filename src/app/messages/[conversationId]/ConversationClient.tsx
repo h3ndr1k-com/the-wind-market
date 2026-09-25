@@ -35,6 +35,7 @@ export function ConversationClient({ conversationId }: { conversationId: string 
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [responding, setResponding] = useState(false);
+  const [emailNotice, setEmailNotice] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const status = conversation?.status;
@@ -45,6 +46,18 @@ export function ConversationClient({ conversationId }: { conversationId: string 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);
+
+  useEffect(() => {
+    try {
+      const notice = sessionStorage.getItem("messageRequestEmailNotice");
+      if (notice) {
+        setEmailNotice(notice);
+        sessionStorage.removeItem("messageRequestEmailNotice");
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Clear the other side's unread state on open, on focus, and whenever a
   // new message arrives while the thread is visible.
@@ -126,6 +139,12 @@ export function ConversationClient({ conversationId }: { conversationId: string 
               </Link>
             )}
           </div>
+
+          {emailNotice && (
+            <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-2 mb-4">
+              {emailNotice}
+            </p>
+          )}
 
           {loading && (
             <div className="flex-1 flex items-center justify-center">

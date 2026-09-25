@@ -71,6 +71,7 @@ async function resolveCurrent(
   returnDate: string | undefined,
   currentPriceMaxAgeMs?: number,
   allowLive = true,
+  allowProviders = true,
 ): Promise<{ value: number; currency: string; source: PriceSource; numConnections: number | null; deepLink: string | null } | null> {
   // 1. short-TTL cache
   const cached = await cacheGetCurrent(
@@ -86,6 +87,7 @@ async function resolveCurrent(
       deepLink: cached.deepLink,
     };
   }
+  if (!allowProviders) return null;
   // 2. Travelpayouts cached quote
   const tp = await getCurrentCached(origin, dest, departDate, returnDate);
   if (tp) {
@@ -143,6 +145,16 @@ export interface RoutePrice {
   estimateUsd: number | null;
 }
 
+export interface PriceRouteOptions {
+  currentPriceMaxAgeMs?: number;
+  allowLive?: boolean;
+  /** When false, skip Travelpayouts + Duffel (cache-only). */
+  allowProviders?: boolean;
+  timeBudgetMs?: number;
+  /** Cap paid provider lookups (TP miss → Duffel counts as one). */
+  maxPaidLookups?: number;
+}
+
 export async function priceRouteCore(
   originIata: string,
   destIata: string,
@@ -151,6 +163,7 @@ export async function priceRouteCore(
   month: string,
   currentPriceMaxAgeMs?: number,
   allowLive = true,
+  allowProviders = true,
 ): Promise<RoutePrice> {
   const [current, baseline] = await Promise.all([
     resolveCurrent(
@@ -160,8 +173,13 @@ export async function priceRouteCore(
       returnDate,
       currentPriceMaxAgeMs,
       allowLive,
+      allowProviders,
     ),
-    resolveBaseline(originIata, destIata, month),
+    allowProviders
+      ? resolveBaseline(originIata, destIata, month)
+      : cacheGetBaseline({ origin: originIata, dest: destIata, month }).then((cached) =>
+          cached ? { typical: cached.typicalValue, currency: cached.currency } : null,
+        ),
   ]);
 
   const typical = baseline?.typical ?? null;
@@ -204,7 +222,7 @@ export async function priceRoutes(
   dests: string[],
   departDate: string,
   returnDate?: string,
-  options?: { currentPriceMaxAgeMs?: number; allowLive?: boolean; timeBudgetMs?: number },
+  options?: PriceRouteOptions,
 ): Promise<Map<string, RoutePrice>> {
   const month = departDate.slice(0, 7);
   const unique = [...new Set(dests.map((d) => d.toUpperCase()))];
@@ -220,11 +238,17 @@ export async function priceRoutes(
   // the budget still persist via setCurrentPrice, warming the next call.
   const budget = options?.timeBudgetMs;
   const deadline = budget == null ? Infinity : Date.now() + budget;
+  const maxPaid = options?.maxPaidLookups;
+  let paidUsed = 0;
 
   let next = 0;
   async function worker() {
     while (next < unique.length && Date.now() < deadline) {
       const dest = unique[next++];
+      const allowProviders =
+        (options?.allowProviders ?? true) &&
+        (maxPaid == null || paidUsed < maxPaid);
+      if (allowProviders) paidUsed += 1;
       out.set(
         dest,
         await priceRouteCore(
@@ -235,6 +259,7 @@ export async function priceRoutes(
           month,
           options?.currentPriceMaxAgeMs,
           options?.allowLive ?? true,
+          allowProviders,
         ),
       );
     }
@@ -298,12 +323,14 @@ export async function priceCandidates(
   origin: OriginRef,
   departDate: string,
   returnDate?: string,
+  options?: PriceRouteOptions,
 ): Promise<PricedResult[]> {
   const priced = await priceRoutes(
     origin.iata,
     candidates.map((c) => c.spot.nearestAirport),
     departDate,
     returnDate,
+    options,
   );
 
   return candidates

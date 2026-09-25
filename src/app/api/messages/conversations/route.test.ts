@@ -1,0 +1,142 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const getUser = vi.fn();
+const maybeSingle = vi.fn();
+const insertSingle = vi.fn();
+const notifyMessageRequest = vi.fn();
+
+vi.mock("@supabase/ssr", () => ({
+  createServerClient: vi.fn(() => ({
+    auth: { getUser },
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({ maybeSingle }),
+        }),
+        or: () => ({
+          neq: () => ({
+            order: async () => ({ data: [], error: null }),
+          }),
+        }),
+      }),
+      insert: () => ({
+        select: () => ({ single: insertSingle }),
+      }),
+    }),
+  })),
+}));
+
+vi.mock("@/lib/notify-message-request", () => ({
+  notifyMessageRequest: (...args: unknown[]) => notifyMessageRequest(...args),
+}));
+
+vi.mock("@/lib/message-rate-limiter", () => ({
+  checkConvoCreateRateLimit: () => ({ allowed: true }),
+}));
+
+import { NextRequest } from "next/server";
+import { POST } from "@/app/api/messages/conversations/route";
+
+const requesterId = "11111111-1111-4111-8111-111111111111";
+const targetId = "22222222-2222-4222-8222-222222222222";
+const convoId = "33333333-3333-4333-8333-333333333333";
+
+function postReq(body: unknown) {
+  return new NextRequest("http://localhost/api/messages/conversations", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("POST /api/messages/conversations", () => {
+  beforeEach(() => {
+    getUser.mockReset();
+    maybeSingle.mockReset();
+    insertSingle.mockReset();
+    notifyMessageRequest.mockReset();
+    notifyMessageRequest.mockResolvedValue({ ok: true });
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
+  });
+
+  it("emails the recipient only when a new pending request is created", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: requesterId } }, error: null });
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+    insertSingle.mockResolvedValue({
+      data: {
+        id: convoId,
+        user_a: requesterId,
+        user_b: targetId,
+        initiated_by: requesterId,
+        status: "pending",
+        last_message_at: null,
+        last_message_preview: null,
+        last_message_sender_id: null,
+        created_at: "2026-09-24T00:00:00.000Z",
+        updated_at: "2026-09-24T00:00:00.000Z",
+      },
+      error: null,
+    });
+
+    const res = await POST(postReq({ targetUserId: targetId }));
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.emailSent).toBe(true);
+    expect(notifyMessageRequest).toHaveBeenCalledWith({
+      conversationId: convoId,
+      recipientUserId: targetId,
+      requesterUserId: requesterId,
+    });
+  });
+
+  it("does not re-email when the conversation already exists", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: requesterId } }, error: null });
+    maybeSingle.mockResolvedValue({
+      data: {
+        id: convoId,
+        user_a: requesterId,
+        user_b: targetId,
+        initiated_by: requesterId,
+        status: "pending",
+        last_message_at: null,
+        last_message_preview: null,
+        last_message_sender_id: null,
+        created_at: "2026-09-24T00:00:00.000Z",
+        updated_at: "2026-09-24T00:00:00.000Z",
+      },
+      error: null,
+    });
+
+    const res = await POST(postReq({ targetUserId: targetId }));
+    expect(res.status).toBe(200);
+    expect(notifyMessageRequest).not.toHaveBeenCalled();
+  });
+
+  it("includes emailSent false when notify fails", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: requesterId } }, error: null });
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+    insertSingle.mockResolvedValue({
+      data: {
+        id: convoId,
+        user_a: requesterId,
+        user_b: targetId,
+        initiated_by: requesterId,
+        status: "pending",
+        last_message_at: null,
+        last_message_preview: null,
+        last_message_sender_id: null,
+        created_at: "2026-09-24T00:00:00.000Z",
+        updated_at: "2026-09-24T00:00:00.000Z",
+      },
+      error: null,
+    });
+    notifyMessageRequest.mockResolvedValue({ ok: false, error: "RESEND_API_KEY missing" });
+
+    const res = await POST(postReq({ targetUserId: targetId }));
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.emailSent).toBe(false);
+    expect(body.emailError).toBe("RESEND_API_KEY missing");
+  });
+});

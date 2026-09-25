@@ -4,6 +4,8 @@ import { getSpotsByIds } from "@/lib/spots-db";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 import { scoreWind, summarizeSpotPageWind } from "@/lib/scoring";
 import type { SportMode } from "@/components/providers/sport-mode-provider";
+import { trustedClientIdentity } from "@/lib/client-identity";
+import { consumeRateLimit } from "@/lib/durable-rate-limit";
 
 // Deliberately NOT using route-level `revalidate`: it would cache partial or
 // degraded payloads server-side for the full window regardless of the
@@ -14,6 +16,9 @@ export const dynamic = "force-dynamic";
 // 50 = enough for the homepage to show an extensive list of top spots
 // With BATCH_SIZE=5 in wind-api this is ~2s worst case, well under Open-Meteo's per-minute budget.
 const MAX_SPOT_IDS = 50;
+const WIND_PER_CLIENT_LIMIT = 30;
+const WIND_UNTRUSTED_LIMIT = 10;
+const WIND_WINDOW_MS = 60_000;
 
 // Comma-separated spot IDs. Required — no fan-out fallback.
 // Capped at MAX_SPOT_IDS so a stale or malicious client can't trigger a
@@ -36,6 +41,26 @@ export async function GET(request: Request) {
     return NextResponse.json(
       { error: "invalid_params", details: parsed.error.flatten().fieldErrors },
       { status: 400 }
+    );
+  }
+
+  const identity = trustedClientIdentity(request);
+  const windLimit = identity.trusted ? WIND_PER_CLIENT_LIMIT : WIND_UNTRUSTED_LIMIT;
+  const rate = await consumeRateLimit(
+    `wind:${identity.key}`,
+    windLimit,
+    WIND_WINDOW_MS,
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rate.retryAfterSec),
+          "Cache-Control": "no-store",
+        },
+      },
     );
   }
 
@@ -70,7 +95,7 @@ export async function GET(request: Request) {
       const summaries = Object.fromEntries(
         spots.map((spot) => {
           const hourly = forecasts.get(spot.id) ?? [];
-          const summary = summarizeSpotPageWind(hourly, sport);
+          const summary = summarizeSpotPageWind(hourly, sport, 15, spot.id);
           const wind = scoreWind(hourly, sport);
           const avgGustSpeedKts = hourly.length
             ? hourly.reduce((sum, h) => sum + h.gustSpeedKts, 0) / hourly.length

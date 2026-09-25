@@ -54,6 +54,7 @@ function acquire(userId: string) {
   if (channel && channelUserId === userId) return;
 
   const supabase = createBrowserSupabaseClient();
+  if (!supabase) return;
   if (channel) supabase.removeChannel(channel);
   channelUserId = userId;
   channel = supabase
@@ -84,7 +85,7 @@ function acquire(userId: string) {
 function release() {
   refs--;
   if (refs > 0 || !channel) return;
-  createBrowserSupabaseClient().removeChannel(channel);
+  createBrowserSupabaseClient()?.removeChannel(channel);
   channel = null;
   channelUserId = null;
   emit(0);

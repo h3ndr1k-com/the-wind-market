@@ -62,6 +62,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     destination: r.destination,
     depart: r.depart,
     returnDate: r.returnDate,
+    adults: r.adults,
     maxStops: maxStops ?? null,
   }));
 
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // without it, L2-cache-hit cards lost the median and mis-rendered the tier.
   const entries = await Promise.all(
     routes.map(async (r): Promise<[string, FlightPrice | null]> => {
-      const hit = hits.get(cacheRouteKey({ ...r, maxStops }));
+      const hit = hits.get(cacheRouteKey({ ...r, maxStops, adults: r.adults }));
       const ageMinutes = hit
         ? Math.max(0, Math.round((Date.now() - new Date(hit.fetchedAt).getTime()) / 60_000))
         : null;

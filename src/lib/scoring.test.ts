@@ -7,6 +7,9 @@ import {
   rankSpotsForWindow,
   findSpotsBestMonths,
   summarizeSpotPageWind,
+  isDayKiteableAt,
+  isHourKiteableAt,
+  kiteableHoursPct,
 } from "./scoring";
 import { HourlyWind, KiteSpot } from "@/types";
 
@@ -398,6 +401,66 @@ describe("flexCandidateWindows", () => {
       const a = Array(12).fill(8); a[deadMonth] = 0; return a;
     })() };
     expect(flexCandidateWindows(calm, new Set([deadMonth]), TRIP_LEN)).toEqual([]);
+  });
+});
+
+describe("direction-aware kiteable hours", () => {
+  // Bird Island: usable N/NE/E/SE/S, shoreNormal 100° — W/NW are offshore.
+  const bird = "bird-island-corpus";
+
+  it("counts onshore hours and rejects offshore hours", () => {
+    const onshore = hour("2026-04-19T12:00", 20, 22, 90);
+    const offshore = hour("2026-04-19T13:00", 25, 27, 270);
+    expect(isHourKiteableAt(onshore, 15, bird)).toBe(true);
+    expect(isHourKiteableAt(offshore, 15, bird)).toBe(false);
+    expect(isHourKiteableAt(offshore, 15)).toBe(true);
+  });
+
+  it("does not treat an all-offshore day as kiteable", () => {
+    const forecast = Array.from({ length: 11 }, (_, i) =>
+      hour(
+        `2026-04-19T${String(8 + i).padStart(2, "0")}:00`,
+        22,
+        24,
+        270,
+      ),
+    );
+    const day = groupForecastByDay(forecast, "kite", bird)[0];
+    expect(day.kiteableHours).toBe(0);
+    expect(isDayKiteable(day, 15)).toBe(true);
+    expect(isDayKiteableAt(day, bird, 15)).toBe(false);
+  });
+
+  it("summarizeSpotPageWind drops kiteable days when the wind is offshore", () => {
+    const hourly: HourlyWind[] = [];
+    for (let d = 1; d <= 7; d++) {
+      hourly.push(
+        ...Array.from({ length: 11 }, (_, i) =>
+          hour(
+            `2026-09-${String(d).padStart(2, "0")}T${String(8 + i).padStart(2, "0")}:00`,
+            22,
+            24,
+            270,
+          ),
+        ),
+      );
+    }
+    const speedOnly = summarizeSpotPageWind(hourly, "kite");
+    const directed = summarizeSpotPageWind(hourly, "kite", 15, bird);
+    expect(speedOnly.kiteableDays).toBe(7);
+    expect(directed.kiteableDays).toBe(0);
+    expect(directed.rideableHoursPct).toBe(0);
+    expect(directed.windValueStars).toBeLessThan(speedOnly.windValueStars);
+    expect(directed.windValueStars).toBeLessThan(4);
+  });
+
+  it("kiteableHoursPct ignores offshore hours for a known beach", () => {
+    const hourly = [
+      hour("2026-04-19T10:00", 20, 22, 90),
+      hour("2026-04-19T11:00", 20, 22, 270),
+    ];
+    expect(kiteableHoursPct(hourly, 15)).toBe(100);
+    expect(kiteableHoursPct(hourly, 15, bird)).toBe(50);
   });
 });
 

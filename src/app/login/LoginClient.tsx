@@ -32,15 +32,17 @@ export function LoginClient({ error, from }: { error?: string; from?: string }) 
       // opportunistic refresh call against a 2s ceiling so the button can't hang.
       if (body.access_token && body.refresh_token) {
         const supabase = createBrowserSupabaseClient();
-        await Promise.race([
-          supabase.auth
-            .setSession({
-              access_token: body.access_token,
-              refresh_token: body.refresh_token,
-            })
-            .catch(() => undefined),
-          new Promise<void>((resolve) => setTimeout(resolve, SETSESSION_TIMEOUT_MS)),
-        ]);
+        if (supabase) {
+          await Promise.race([
+            supabase.auth
+              .setSession({
+                access_token: body.access_token,
+                refresh_token: body.refresh_token,
+              })
+              .catch(() => undefined),
+            new Promise<void>((resolve) => setTimeout(resolve, SETSESSION_TIMEOUT_MS)),
+          ]);
+        }
       }
       // Honor ?from=<path> when the middleware (or the profile icon / banner)
       // deep-linked us here. Falls back to "/" when missing. The page-level

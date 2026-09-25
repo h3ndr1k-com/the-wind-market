@@ -11,7 +11,7 @@ import {
   fetchCachedWindForecasts,
 } from "@/lib/wind-api";
 import { filterFlyToDestinations } from "@/lib/fly-to-spots";
-import { rankSpotsByClimatology } from "@/lib/scoring";
+import { buildTrendingPollOrder } from "@/lib/trending-poll-pool";
 import { rankTrendingWorldwide } from "@/lib/trending-rank";
 import {
   getCachedTrendingCards,
@@ -41,12 +41,8 @@ async function computeTrendingCards(sport: SportMode) {
   // Cold cache: live-fetch the month's typically windiest fly-to spots, then
   // re-rank by live Wind Value so Trending still works without L2.
   if (cards.length < TRENDING_COUNT) {
-    const month = new Date().getUTCMonth() + 1;
     const flyTo = filterFlyToDestinations(spots);
-    const candidates = rankSpotsByClimatology(flyTo, month, sport).slice(
-      0,
-      COLD_LIVE_FETCH_CAP,
-    );
+    const candidates = buildTrendingPollOrder(flyTo).slice(0, COLD_LIVE_FETCH_CAP);
     const needFetch = candidates.filter((s) => {
       const h = forecasts.get(s.id);
       return !h || h.length === 0;

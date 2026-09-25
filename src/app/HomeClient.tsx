@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { KiteSpot } from "@/types";
-import { useGeolocation } from "@/hooks/useGeolocation";
-import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
-import { HeroSection } from "@/components/home/hero-section";
+import { HomeHero, HomeHeroFallback } from "@/components/home/home-hero";
 import { TrendingSpots } from "@/components/home/trending-spots";
 import { PriceRegistryProvider } from "@/contexts/price-registry";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
+import type { TrendingLiveCard } from "@/lib/trending-rank";
 
 // ClimatologyExplorer pulls in Leaflet (~80KB) via ClimatologyMap. It lives
 // below the fold — defer until the home shell + Trending row are hydrated.
@@ -49,18 +48,10 @@ function LazyClimatologyExplorer({ spots }: { spots: KiteSpot[] }) {
 
 interface HomeClientProps {
   spots: KiteSpot[];
+  trendingCards: TrendingLiveCard[];
 }
 
-export function HomeClient({ spots }: HomeClientProps) {
-  const { location, requestLocation } = useGeolocation();
-  const { origin, setOrigin } = useOriginAirport();
-
-  // Prefill departure for Find Deals via geolocation; Trending is wind-only.
-  useEffect(() => {
-    if (!origin && !location) requestLocation();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
+export function HomeClient({ spots, trendingCards }: HomeClientProps) {
   return (
     <PriceRegistryProvider>
       {/* Fixed atmospheric backdrop — covers the viewport so it stays as the
@@ -70,9 +61,11 @@ export function HomeClient({ spots }: HomeClientProps) {
       <TopNav />
 
       <main className="pt-24 pb-32 relative z-10">
-        <HeroSection spots={spots} origin={origin} onOriginChange={setOrigin} />
+        <Suspense fallback={<HomeHeroFallback spots={spots} />}>
+          <HomeHero spots={spots} />
+        </Suspense>
 
-        <TrendingSpots />
+        <TrendingSpots cards={trendingCards} />
         <LazyClimatologyExplorer spots={spots} />
 
         {activeBanner && <AdBannerStrip banner={activeBanner} />}

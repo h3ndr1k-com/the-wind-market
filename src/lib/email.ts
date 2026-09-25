@@ -34,6 +34,16 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
     return { ok: false, error: "RESEND_API_KEY missing" };
   }
 
+  const from = DEFAULT_FROM;
+  if (
+    process.env.NODE_ENV === "production" &&
+    from.includes("resend.dev")
+  ) {
+    console.error(
+      "RESEND_FROM uses resend.dev test domain — external recipients will not receive email. Set RESEND_FROM to a verified domain on Vercel.",
+    );
+  }
+
   const res = await fetch(RESEND_URL, {
     method: "POST",
     headers: {
@@ -41,7 +51,7 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      from: DEFAULT_FROM,
+      from,
       to: [params.to],
       subject: params.subject,
       html: params.html,
@@ -143,6 +153,80 @@ export function renderAlertEmail(p: AlertFiredEmailParams): { subject: string; h
   ]
     .filter(Boolean)
     .join("\n");
+
+  return { subject, html, text };
+}
+
+// --- Message-request email ---------------------------------------------------
+
+export interface MessageRequestEmailParams {
+  requesterName: string;
+  recipientName?: string;
+  acceptUrl: string;
+  logoUrl?: string;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+export function firstName(full: string): string {
+  const token = full.trim().split(/\s+/)[0] ?? "";
+  return token;
+}
+
+export function renderMessageRequestEmail(
+  p: MessageRequestEmailParams,
+): { subject: string; html: string; text: string } {
+  const requester = p.requesterName.trim() || "A rider";
+  const recipientFirst = firstName(p.recipientName ?? "");
+  const requesterFirst = firstName(requester) || requester;
+  const safeRequester = escapeHtml(requesterFirst);
+  const greeting = recipientFirst ? `Hey ${escapeHtml(recipientFirst)},` : "Hey,";
+  const href = escapeHtml(p.acceptUrl);
+  const logoUrl = p.logoUrl ? escapeHtml(p.logoUrl) : "";
+  const subject = `${requesterFirst} wants to chat on The Wind Market`;
+
+  const logoRow = logoUrl
+    ? `<img src="${logoUrl}" alt="The Wind Market" width="180" style="display:block;border:0;height:auto;margin:0 0 20px;" />`
+    : `<p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#2997ff;margin:0 0 20px;font-weight:bold;">The Wind Market</p>`;
+
+  const html = `
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#ffffff;">
+      <tr>
+        <td bgcolor="#ffffff" style="background-color:#ffffff;padding:32px 24px;font-family:Arial,Helvetica,sans-serif;">
+          ${logoRow}
+          <p style="font-size:16px;color:#1d1d1f;margin:0 0 8px;">${greeting}</p>
+          <h1 style="font-size:22px;color:#1d1d1f;margin:0 0 12px;">${safeRequester} wants to chat</h1>
+          <p style="color:#3c4043;margin:0 0 24px;font-size:16px;line-height:1.5;">
+            ${safeRequester} sent you a message request. Sign in to accept and start chatting.
+          </p>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td bgcolor="#2997ff" style="background-color:#2997ff;border-radius:999px;">
+                <a href="${href}" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.2;font-weight:bold;color:#ffffff;text-decoration:none;background-color:#2997ff;border-radius:999px;">
+                  Accept chat
+                </a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  `;
+
+  const text = [
+    greeting.replace(/,$/, ""),
+    "",
+    `${requesterFirst} wants to chat`,
+    `${requesterFirst} sent you a message request. Sign in to accept and start chatting.`,
+    "",
+    `Accept chat: ${p.acceptUrl}`,
+  ].join("\n");
 
   return { subject, html, text };
 }

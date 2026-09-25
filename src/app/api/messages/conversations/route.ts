@@ -7,6 +7,7 @@ import {
   type ConversationRow,
 } from "@/lib/community-mappers";
 import { checkConvoCreateRateLimit } from "@/lib/message-rate-limiter";
+import { notifyMessageRequest } from "@/lib/notify-message-request";
 import type { ConversationSummary, PublicProfile } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -177,8 +178,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: insertError.message }, { status: 500 });
   }
 
+  const conversation = conversationFromRow(created as ConversationRow);
+  // Email is best-effort: a Resend/service-role miss must not undo the request.
+  const emailResult = await notifyMessageRequest({
+    conversationId: conversation.id,
+    recipientUserId: targetUserId,
+    requesterUserId: user.id,
+  }).catch((err) => {
+    console.error("notifyMessageRequest:", err);
+    return { ok: false as const, error: "notify_failed" };
+  });
+
   return NextResponse.json(
-    { data: conversationFromRow(created as ConversationRow) },
+    {
+      data: conversation,
+      emailSent: emailResult.ok,
+      ...(emailResult.ok ? {} : { emailError: emailResult.error ?? "send_failed" }),
+    },
     { status: 201 },
   );
 }

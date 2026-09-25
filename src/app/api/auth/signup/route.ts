@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServerClient } from "@supabase/ssr";
 import { checkAuthRateLimit } from "@/lib/auth-rate-limiter";
+import { trustedClientIdentity } from "@/lib/client-identity";
+import { getSiteUrl } from "@/lib/site-url";
+import { evaluateSignupResponse, SIGNUP_MIN_PASSWORD } from "@/lib/signup";
 
-// POST { email, password } → { ok: true, access_token, refresh_token } + Set-Cookie.
+// POST { email, password } → { ok: true, needs_email_confirmation: true }
 //
-// Creates a Supabase auth user with email_confirm:true (so they don't need to
-// click a verification email) and immediately signs them in. Returns the
-// session tokens so the browser client can call setSession() — same dual-write
-// pattern as verify-otp.
-//
-// Password rules are enforced by Supabase's auth.config (default min length 6).
-// We only do a sanity check here for early-out errors.
+// Public signup must prove email ownership. We use the anon signUp() path
+// (never admin.createUser({ email_confirm: true })) and never return session
+// tokens. Invitees do not use this route — they arrive via /auth/confirm
+// (type=invite) and set a password on /auth/setup.
+
 export async function POST(request: NextRequest) {
   const { email, password } = (await request.json()) as {
     email?: string;
@@ -20,18 +20,15 @@ export async function POST(request: NextRequest) {
   if (!email || !password) {
     return NextResponse.json({ error: "missing_params" }, { status: 400 });
   }
-  if (password.length < 8) {
+  if (password.length < SIGNUP_MIN_PASSWORD) {
     return NextResponse.json(
       { error: "Password must be at least 8 characters." },
       { status: 400 },
     );
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
-  const rate = checkAuthRateLimit(ip, email);
+  const identity = trustedClientIdentity(request);
+  const rate = checkAuthRateLimit(identity.key, email);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "rate_limited" },
@@ -39,64 +36,39 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 1) Create the auth user with email pre-confirmed. admin.createUser bypasses
-  //    the "Confirm email" toggle entirely — they're signed in on the first try.
-  const admin = createServiceClient();
-  const { error: createError } = await admin.auth.admin.createUser({
-    email: email.trim().toLowerCase(),
-    password,
-    email_confirm: true,
-  });
-  if (createError) {
-    // 422 = user already exists. Surface a friendly message so the UI can
-    // suggest "sign in instead" without exposing internal codes.
-    const exists =
-      createError.message.toLowerCase().includes("already") ||
-      createError.message.toLowerCase().includes("duplicate") ||
-      (createError as { status?: number }).status === 422;
-    return NextResponse.json(
-      {
-        error: exists
-          ? "An account with this email already exists. Sign in instead — or if you got an invite email, use the link in it to set your password."
-          : createError.message,
-      },
-      { status: exists ? 409 : 400 },
-    );
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anon) {
+    return NextResponse.json({ error: "auth_unconfigured" }, { status: 503 });
   }
 
-  // 2) Sign in to get a session. Same pendingCookies pattern as verify-otp so
-  //    middleware sees the auth cookies on the very next request.
-  const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach((c) => pendingCookies.push(c));
-        },
+  // Cookie writes are discarded: even if the dashboard has Confirm email off
+  // and signUp() returns a session, we must not persist it.
+  const supabase = createServerClient(url, anon, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
       },
+      setAll() {},
     },
-  );
-
-  const { data, error: signInError } = await supabase.auth.signInWithPassword({
-    email: email.trim().toLowerCase(),
-    password,
   });
-  if (signInError || !data.session) {
-    return NextResponse.json(
-      { error: signInError?.message ?? "no_session_after_signup" },
-      { status: 500 },
-    );
-  }
 
-  const { access_token, refresh_token } = data.session;
-  const response = NextResponse.json({ ok: true, access_token, refresh_token });
-  pendingCookies.forEach(({ name, value, options }) =>
-    response.cookies.set(name, value, options),
-  );
-  return response;
+  const emailNorm = email.trim().toLowerCase();
+  const { data, error: signUpError } = await supabase.auth.signUp({
+    email: emailNorm,
+    password,
+    options: {
+      emailRedirectTo: `${getSiteUrl()}/auth/callback`,
+    },
+  });
+
+  const outcome = evaluateSignupResponse({
+    error: signUpError
+      ? { message: signUpError.message, status: (signUpError as { status?: number }).status }
+      : null,
+    user: data.user,
+    session: data.session,
+  });
+
+  return NextResponse.json(outcome.body, { status: outcome.status });
 }

@@ -9,6 +9,7 @@ import { KITE_SPOTS } from "@/lib/spots-data";
 import { countryToFlag } from "@/lib/country-flag";
 import { ForecastTable } from "@/components/spots/forecast-table";
 import { WindProfileChart } from "@/components/spots/wind-profile-chart";
+import { groupForecastByDay, isDayKiteableAt } from "@/lib/scoring";
 import { useWindData } from "@/hooks/useWindData";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import type { HourlyWind } from "@/types";
@@ -27,26 +28,25 @@ function formatDate(iso: string): string | null {
 // Compact forecast stats derived inline from the 14-day hourly series — no
 // extra fetch, no scoring import. Kiteable days = days whose peak wind clears
 // the threshold; avg/peak over all hours; latest available water temp.
-function forecastStats(hourly: HourlyWind[]) {
+function forecastStats(hourly: HourlyWind[], spotId: string) {
   if (hourly.length === 0) {
     return { kiteableDays: 0, totalDays: 0, avgKts: null as number | null, peakKts: null as number | null, waterTempC: null as number | null };
   }
-  const byDay = new Map<string, number>(); // date → peak wind that day
+  const days = groupForecastByDay(hourly, "kite", spotId);
   let sum = 0;
   let peak = 0;
   let waterTempC: number | null = null;
   for (const h of hourly) {
-    const day = h.time.slice(0, 10);
-    byDay.set(day, Math.max(byDay.get(day) ?? 0, h.windSpeedKts));
     sum += h.windSpeedKts;
     if (h.windSpeedKts > peak) peak = h.windSpeedKts;
     if (typeof h.seaTempC === "number") waterTempC = h.seaTempC;
   }
-  let kiteableDays = 0;
-  for (const dayPeak of byDay.values()) if (dayPeak >= KITEABLE_KTS) kiteableDays += 1;
+  const kiteableDays = days.filter((d) =>
+    isDayKiteableAt(d, spotId, KITEABLE_KTS),
+  ).length;
   return {
     kiteableDays,
-    totalDays: byDay.size,
+    totalDays: days.length,
     avgKts: Math.round(sum / hourly.length),
     peakKts: Math.round(peak),
     waterTempC: waterTempC != null ? Math.round(waterTempC) : null,
@@ -73,7 +73,7 @@ export function WindClient() {
     () => forecasts?.get(spotId) ?? [],
     [forecasts, spotId],
   );
-  const stats = useMemo(() => forecastStats(hourly), [hourly]);
+  const stats = useMemo(() => forecastStats(hourly, spotId), [hourly, spotId]);
 
   // Highlight the departure month on the wind-by-month chart when we have it.
   const departMonthIdx = useMemo(() => {

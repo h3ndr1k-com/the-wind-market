@@ -110,6 +110,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       destination,
       depart,
       returnDate,
+      adults,
       maxStops: maxStops ?? null,
     };
 

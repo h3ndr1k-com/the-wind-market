@@ -7,7 +7,7 @@
 // warm origins + common NA/EU home airports; falls back to the utils hub set.
 
 import { OriginRef } from "@/lib/scoring";
-import { findNearestAirport } from "@/lib/utils";
+import { findGeolocationAirportByCode, findNearestAirport } from "@/lib/utils";
 
 // Hand-curated origin coordinates (airport reference points).
 const ORIGIN_COORDS: Record<string, { lat: number; lon: number }> = {
@@ -21,6 +21,7 @@ const ORIGIN_COORDS: Record<string, { lat: number; lon: number }> = {
   // USA
   JFK: { lat: 40.6413, lon: -73.7781 },
   EWR: { lat: 40.6895, lon: -74.1745 },
+  LGA: { lat: 40.7769, lon: -73.874 },
   BOS: { lat: 42.3656, lon: -71.0096 },
   MIA: { lat: 25.7959, lon: -80.287 },
   FLL: { lat: 26.0742, lon: -80.1506 },
@@ -36,6 +37,12 @@ const ORIGIN_COORDS: Record<string, { lat: number; lon: number }> = {
   LHR: { lat: 51.47, lon: -0.4543 },
   CDG: { lat: 49.0097, lon: 2.5479 },
   FRA: { lat: 50.0333, lon: 8.5706 },
+  BER: { lat: 52.3667, lon: 13.5033 },
+  MUC: { lat: 48.3538, lon: 11.7861 },
+  DUB: { lat: 53.4213, lon: -6.2701 },
+  VIE: { lat: 48.1103, lon: 16.5697 },
+  ZRH: { lat: 47.4582, lon: 8.5555 },
+  CPH: { lat: 55.618, lon: 12.6508 },
   MAD: { lat: 40.4983, lon: -3.5676 },
   BCN: { lat: 41.2971, lon: 2.0785 },
   LIS: { lat: 38.7756, lon: -9.1354 },
@@ -48,6 +55,8 @@ export function getOriginRef(iata: string | null | undefined): OriginRef | null 
   const code = iata.toUpperCase();
   const hit = ORIGIN_COORDS[code];
   if (hit) return { iata: code, lat: hit.lat, lon: hit.lon };
+  const geo = findGeolocationAirportByCode(code);
+  if (geo) return { iata: geo.code, lat: geo.lat, lon: geo.lon };
   return null;
 }
 

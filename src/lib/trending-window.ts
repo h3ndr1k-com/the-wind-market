@@ -1,8 +1,7 @@
 // src/lib/trending-window.ts
-// Single source of truth for WHICH spots the homepage Trending row shows and
-// WHAT trip window it prices them for. Both the page (HomeClient) and the
-// nightly warm cron (warm-prices-plan) import these, so the priced keys the
-// row reads are byte-identical to the keys the cron warms.
+// Trip window + climatology candidate pool shared by homepage Trending and
+// the nightly warm-prices cron. Homepage *display* ranking is live 20 kt
+// (loadHomepageTrendingCards); this file stays the priced-key contract.
 
 import { getBestSeasonLabel } from "@/lib/best-season";
 import { getSpotsByIds } from "@/lib/spots-db";
@@ -16,12 +15,17 @@ import type { TrendingLiveCard } from "@/lib/trending-rank";
 export const TRENDING_COUNT = 10;
 
 // Minimum cards the homepage row should show when enough worldwide wind data
-// exists — sized so six cards span the desktop carousel width.
+// exists — sized so six cards span the desktop carousel width. Homepage
+// Trending no longer backfills to this count; it is honest-empty below 20 kt.
 export const TRENDING_MIN_DISPLAY = 6;
 
 // Relaxed Wind Value floor used only to backfill when fewer than
 // TRENDING_MIN_DISPLAY spots clear MIN_TRENDING_STARS (live /api/trending).
+// Homepage Trending does not use this — no 3.2★ / 18 kt dummies.
 export const TRENDING_BACKFILL_MIN_STARS = 3;
+
+// Homepage Trending: only show spots whose today live daytime mean is ≥ this.
+export const MIN_TRENDING_TODAY_KTS = 20;
 
 // Max destination clusters kept per month in the climatology snapshot
 // (scripts/build-trending-snapshot.mjs KEEP_PER_MONTH). Wider than
@@ -36,6 +40,11 @@ export const MIN_TRENDING_STARS = 4;
 /** True while wind is loading (null) or live stars clear the Trending floor. */
 export function passesTrendingWindFloor(score: number | null): boolean {
   return score == null || score >= MIN_TRENDING_STARS;
+}
+
+/** Homepage Trending knot floor — displayed (rounded) daytime mean. */
+export function passesTrendingTodayKtsFloor(kts: number): boolean {
+  return kts >= MIN_TRENDING_TODAY_KTS;
 }
 
 /** Map snapshot entries → homepage card props (skill/conditions from spots-db). */
@@ -68,8 +77,10 @@ export function trendingEntriesToCards(
 }
 
 /**
- * Homepage Trending cards for `today`'s UTC month — static climatology only.
- * No forecast / Open-Meteo fetch; safe for SSR and first client paint.
+ * Climatology candidate pool for `today`'s UTC month (worldwide, ≥4★ at
+ * snapshot build). Homepage display ranking is live 20 kt in
+ * loadHomepageTrendingCards(); this helper is the cold Open-Meteo fill set
+ * and the warm-price pool — sync, no forecast I/O.
  */
 export function getHomepageTrendingCards(
   today: Date = new Date(),

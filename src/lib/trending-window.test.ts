@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   MIN_TRENDING_STARS,
+  MIN_TRENDING_TODAY_KTS,
   TRENDING_COUNT,
   getHomepageTrendingCards,
+  passesTrendingTodayKtsFloor,
   passesTrendingWindFloor,
   trendingEntries,
   trendingEntriesToCards,
@@ -27,6 +29,23 @@ describe("passesTrendingWindFloor", () => {
     expect(passesTrendingWindFloor(0.5)).toBe(false);
     expect(passesTrendingWindFloor(1)).toBe(false);
     expect(passesTrendingWindFloor(3.9)).toBe(false);
+  });
+});
+
+describe("passesTrendingTodayKtsFloor", () => {
+  it("uses a 20 kt live floor", () => {
+    expect(MIN_TRENDING_TODAY_KTS).toBe(20);
+  });
+
+  it("keeps cards at or above 20 kt", () => {
+    expect(passesTrendingTodayKtsFloor(20)).toBe(true);
+    expect(passesTrendingTodayKtsFloor(24)).toBe(true);
+  });
+
+  it("drops below 20 kt", () => {
+    expect(passesTrendingTodayKtsFloor(19)).toBe(false);
+    expect(passesTrendingTodayKtsFloor(18)).toBe(false);
+    expect(passesTrendingTodayKtsFloor(8)).toBe(false);
   });
 });
 
@@ -59,5 +78,18 @@ describe("getHomepageTrendingCards", () => {
     expect(viaHelper.map((c) => c.avgWindSpeedKts)).toEqual(
       viaMap.map((c) => c.avgWindSpeedKts),
     );
+  });
+
+  it("ranks worldwide wind, not a home-airport or origin slice", () => {
+    expect(getHomepageTrendingCards.length).toBeLessThanOrEqual(2);
+    for (const month of [1, 4, 7, 9, 12]) {
+      const cards = getHomepageTrendingCards(
+        new Date(Date.UTC(2026, month - 1, 15)),
+      );
+      expect(cards.length).toBe(TRENDING_COUNT);
+      const countries = new Set(cards.map((c) => c.country));
+      expect(countries.size).toBeGreaterThanOrEqual(3);
+      expect(cards.every((c) => c.windValueStars >= 4)).toBe(true);
+    }
   });
 });
