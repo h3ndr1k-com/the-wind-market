@@ -34,4 +34,8 @@ describe("spot hero images", () => {
     expect(getSpotImage("not-a-real-spot")).toBe(PLACEHOLDER);
     expect(getSpotImage(null)).toBe(PLACEHOLDER);
   });
+
+  it("uses the curated Kalpitiya Lagoon hero", () => {
+    expect(getSpotImage("kalpitiya-lagoon")).toBe("/images/spots/kalpitiya-lagoon.jpg");
+  });
 });
