@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import type { HourlyWind } from "@/types";
 import { TRENDING_COUNT, TRENDING_POOL_MAX } from "@/lib/trending-window";
 
 vi.mock("@/lib/wind-api", () => ({
   fetchAllWindForecasts: vi.fn(),
+  fetchCachedWindForecasts: vi.fn(),
 }));
 
 vi.mock("@/lib/spots-db", async () => {
@@ -22,7 +23,10 @@ vi.mock("@/lib/spots-db", async () => {
   };
 });
 
-import { fetchAllWindForecasts } from "@/lib/wind-api";
+import {
+  fetchAllWindForecasts,
+  fetchCachedWindForecasts,
+} from "@/lib/wind-api";
 import {
   clearHomepageTrendingWindCache,
   loadHomepageTrendingCards,
@@ -41,14 +45,20 @@ describe("loadHomepageTrendingCards", () => {
   beforeEach(() => {
     clearHomepageTrendingWindCache();
     vi.mocked(fetchAllWindForecasts).mockReset();
+    vi.mocked(fetchCachedWindForecasts).mockReset();
+    vi.mocked(fetchCachedWindForecasts).mockResolvedValue(new Map());
   });
 
-  it("polls the Tier-A trending pool for live kts (not only the 10 display cards)", async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("keeps only poll-pool spots at ≥20 kt today and does not backfill 12 kt cards", async () => {
     vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
       expect(spots.length).toBeLessThanOrEqual(TRENDING_POOL_MAX);
       const out = new Map<string, HourlyWind[]>();
       spots.forEach((s, i) => {
-        out.set(s.id, daytime("2026-09-24", 11 + i * 2));
+        out.set(s.id, daytime("2026-09-24", i === 0 ? 26 : 12));
       });
       return out;
     });
@@ -56,14 +66,76 @@ describe("loadHomepageTrendingCards", () => {
     const cards = await loadHomepageTrendingCards(
       new Date(Date.UTC(2026, 8, 24)),
     );
-    expect(cards).toHaveLength(TRENDING_COUNT);
+    expect(fetchCachedWindForecasts).toHaveBeenCalled();
     expect(fetchAllWindForecasts).toHaveBeenCalledTimes(1);
     const fetched = vi.mocked(fetchAllWindForecasts).mock.calls[0][0];
     expect(fetched.length).toBeLessThanOrEqual(TRENDING_POOL_MAX);
-    const kts = cards.map((c) => c.avgWindSpeedKts);
-    expect(kts.every((n) => n > 0)).toBe(true);
-    expect(kts.every((n) => n === 18)).toBe(false);
-    expect(kts[0]).toBeGreaterThanOrEqual(kts[kts.length - 1]);
-    expect(new Set(cards.map((c) => c.country)).size).toBeGreaterThanOrEqual(3);
+    expect(cards.length).toBeGreaterThanOrEqual(1);
+    expect(cards.length).toBeLessThanOrEqual(TRENDING_COUNT);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 20)).toBe(true);
+    expect(cards.some((c) => c.avgWindSpeedKts === 12)).toBe(false);
+  });
+
+  it("returns no cards when nothing in the live fill is at 20 kt (no climatology dummy)", async () => {
+    vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
+      const out = new Map<string, HourlyWind[]>();
+      for (const s of spots) out.set(s.id, daytime("2026-09-24", 18));
+      return out;
+    });
+
+    const cards = await loadHomepageTrendingCards(
+      new Date(Date.UTC(2026, 8, 24)),
+    );
+    expect(cards).toEqual([]);
+  });
+
+  it("returns no cards when live fill times out rather than showing snapshot 4.4★", async () => {
+    vi.useFakeTimers();
+    vi.mocked(fetchAllWindForecasts).mockImplementation(
+      () => new Promise(() => {}),
+    );
+
+    const pending = loadHomepageTrendingCards(new Date(Date.UTC(2026, 8, 24)));
+    await vi.advanceTimersByTimeAsync(8_000);
+    const cards = await pending;
+    expect(cards).toEqual([]);
+  });
+
+  it("uses worldwide L2 hits, not only the climatology snapshot head", async () => {
+    vi.mocked(fetchCachedWindForecasts).mockImplementation(async (spots) => {
+      const tarifa = spots.find((s) => s.id === "tarifa");
+      expect(tarifa).toBeDefined();
+      const out = new Map<string, HourlyWind[]>();
+      out.set("tarifa", daytime("2026-09-24", 28));
+      return out;
+    });
+    vi.mocked(fetchAllWindForecasts).mockResolvedValue(new Map());
+
+    const cards = await loadHomepageTrendingCards(
+      new Date(Date.UTC(2026, 8, 24)),
+    );
+    expect(cards.some((c) => c.spotId === "tarifa")).toBe(true);
+    expect(cards[0].avgWindSpeedKts).toBe(28);
+    expect(cards[0].windValueStars).not.toBe(4.4);
+  });
+
+  it("does not clone the same climatology star onto every live card", async () => {
+    vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
+      const out = new Map<string, HourlyWind[]>();
+      spots.forEach((s, i) => {
+        const speed = i < 3 ? 26 : i < 6 ? 20 : 12;
+        out.set(s.id, daytime("2026-09-24", speed));
+      });
+      return out;
+    });
+
+    const cards = await loadHomepageTrendingCards(
+      new Date(Date.UTC(2026, 8, 24)),
+    );
+    expect(cards.length).toBeGreaterThan(1);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 20)).toBe(true);
+    const stars = cards.map((c) => c.windValueStars);
+    expect(new Set(stars).size).toBeGreaterThan(1);
+    expect(stars.every((s) => s === 4.4)).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { rankTrendingWorldwide } from "./trending-rank";
+import { rankTrendingToday, rankTrendingWorldwide } from "./trending-rank";
 import type { HourlyWind, KiteSpot } from "@/types";
 
 function spot(
@@ -155,5 +155,85 @@ describe("rankTrendingWorldwide", () => {
     const cards = rankTrendingWorldwide(spots, forecasts, "kite", 10, 4);
     expect(cards.some((c) => c.spotId === "bird-island-corpus")).toBe(false);
     expect(cards.some((c) => c.spotId === "open-water")).toBe(true);
+  });
+});
+
+describe("rankTrendingToday", () => {
+  it("excludes spots below 20 kt today", () => {
+    const spots = [
+      spot("calm", { name: "Calm" }),
+      spot("windy", { name: "Windy" }),
+    ];
+    const forecasts = new Map<string, HourlyWind[]>([
+      ["calm", dayForecast("2026-09-25", 18)],
+      ["windy", dayForecast("2026-09-25", 22)],
+    ]);
+    const cards = rankTrendingToday(spots, forecasts, 10, 20);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 20)).toBe(true);
+    expect(cards.some((c) => c.spotId === "calm")).toBe(false);
+    expect(cards.some((c) => c.spotId === "windy")).toBe(true);
+  });
+
+  it("returns no cards when nothing worldwide is at 20 kt (no 18 kt / 3.2★ backfill)", () => {
+    const spots = Array.from({ length: 8 }, (_, i) =>
+      spot(`s${i}`, { name: `S${i}`, destinationId: `dest-${i}` }),
+    );
+    const forecasts = new Map(
+      spots.map((s) => [s.id, dayForecast("2026-09-25", 18)] as const),
+    );
+    const cards = rankTrendingToday(spots, forecasts, 10, 20);
+    expect(cards).toEqual([]);
+  });
+
+  it("uses live today stars, not a cloned climatology 4.4", () => {
+    const spots = [
+      spot("a", { name: "A", destinationId: "dest-a" }),
+      spot("b", { name: "B", destinationId: "dest-b" }),
+    ];
+    const forecasts = new Map<string, HourlyWind[]>([
+      ["a", dayForecast("2026-09-25", 20)],
+      ["b", dayForecast("2026-09-25", 24)],
+    ]);
+    const cards = rankTrendingToday(spots, forecasts, 10, 20);
+    expect(cards).toHaveLength(2);
+    const stars = cards.map((c) => c.windValueStars);
+    expect(new Set(stars).size).toBeGreaterThan(1);
+    expect(stars.every((s) => s === 4.4)).toBe(false);
+    const stronger = cards.find((c) => c.spotId === "b");
+    const floor = cards.find((c) => c.spotId === "a");
+    expect(stronger!.windValueStars).toBeGreaterThan(floor!.windValueStars);
+  });
+
+  it("ranks windiest today first", () => {
+    const spots = [
+      spot("a", { name: "A" }),
+      spot("b", { name: "B" }),
+      spot("c", { name: "C" }),
+    ];
+    const forecasts = new Map<string, HourlyWind[]>([
+      ["a", dayForecast("2026-09-25", 21)],
+      ["b", dayForecast("2026-09-25", 28)],
+      ["c", dayForecast("2026-09-25", 24)],
+    ]);
+    const cards = rankTrendingToday(spots, forecasts, 10, 20);
+    expect(cards.map((c) => c.spotId)).toEqual(["b", "c", "a"]);
+  });
+
+  it("clusters by destinationId", () => {
+    const spots = [
+      spot("main", { name: "Main", destinationId: "dest-1" }),
+      spot("sib", { name: "Sibling", destinationId: "dest-1" }),
+      spot("other", { name: "Other", destinationId: "dest-2" }),
+    ];
+    const forecasts = new Map<string, HourlyWind[]>([
+      ["main", dayForecast("2026-09-25", 24)],
+      ["sib", dayForecast("2026-09-25", 21)],
+      ["other", dayForecast("2026-09-25", 20)],
+    ]);
+    const cards = rankTrendingToday(spots, forecasts, 10, 20);
+    const dest1 = cards.find((c) => c.destinationId === "dest-1");
+    expect(dest1!.spotId).toBe("main");
+    expect(dest1!.siblingNames).toContain("Sibling");
+    expect(cards.filter((c) => c.destinationId === "dest-1")).toHaveLength(1);
   });
 });
