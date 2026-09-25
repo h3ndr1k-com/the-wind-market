@@ -23,6 +23,7 @@
     "catalog:export-seeds": "python3 scripts/merge_catalog_seeds.py --export-seeds",
     "catalog:merge:dry": "python3 scripts/merge_catalog_seeds.py --dry",
     "catalog:merge": "python3 scripts/merge_catalog_seeds.py --write",
+    "spots:images": "node scripts/fetch-spot-images.mjs",
     "spots:help": "echo '\\n  XLSX flow (legacy):\\n    npm run spots:dry            → preview from data/kitespots/Liste de Spots.xlsx (writes to .tmp/)\\n    npm run spots:build          → write the real src/lib/spots-data.ts\\n\\n  Notion flow (current):\\n    npm run spots:from-notion:dry → preview from latest Notion CSV (writes to .tmp/)\\n    npm run spots:from-notion     → write the real src/lib/spots-data.ts\\n\\n  Diff:\\n    npm run spots:diff           → compare live spots-data.ts against the Notion CSV export\\n'",
     "content:gen:slice1": "python3 scripts/generate_spot_content.py --dry --ids canary-islands-fuerteventura-rene-egli-school-and-coralejo,cape-town,cape-verde-boa-vista,cumbuco-ceara,dakhla-morocco,essaouira-morocco,hood-river-gorge-or,hurghada,isole-dello-stagnone,jericoacoara,kalpitiya-lagoon,langebaan,le-morne,maui,mui-ne-bay,sisal-yucatan,taiba-ceara,watamu,zanzibar",
     "content:gen:dry": "python3 scripts/generate_spot_content.py --dry",

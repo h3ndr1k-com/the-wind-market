@@ -32,6 +32,24 @@ Seed fields are limited to **name, lat, lon, country, nearest airport, season, w
 
 Explicit `catalogTier` on a spot overrides inference. Most legacy spots rely on inference so IDs stay stable.
 
+## Spot hero photos (royalty-free)
+
+Hero images are resolved in `src/lib/spot-images.ts` by **spot id**. They are not shown with a license caption in the UI; keep the JSON `source` / `title` / `license` fields so we can attribute if needed.
+
+| Source | License | How it lands |
+|--------|---------|----------------|
+| Notion export covers | whatever was attached in Notion | `source: notion-cover` → `/images/spots/<id>.jpg` |
+| Wikimedia Commons / Wikipedia lead photos | **CC0, Public Domain, CC BY, CC BY-SA only** (commercial-safe; NC/ND/fair-use skipped) | `node scripts/fetch-spot-images.mjs` writes `https://upload.wikimedia.org/...` |
+| Unsplash | [Unsplash License](https://unsplash.com/license) | Fallback placeholder in `spot-images.ts`; host already allowlisted in `next.config.ts` |
+
+Do **not** scrape Google Maps / Google user photos for this pipeline (not a royalty-free grant). Manual curated files can still go in `MANUAL_OVERRIDES`.
+
+```bash
+node scripts/fetch-spot-images.mjs            # fill missing ids only
+node scripts/fetch-spot-images.mjs --limit 20 # smoke
+node scripts/fetch-spot-images.mjs --ids kalpitiya-lagoon,tarifa
+```
+
 ## Regenerating
 
 ```bash

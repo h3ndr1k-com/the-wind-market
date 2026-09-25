@@ -3,14 +3,13 @@
  *
  * Lookup order:
  *   1. MANUAL_OVERRIDES — curated hand-picked photos for flagship spots.
- *   2. generated JSON — photos scraped from Google Maps via .tmp/apify/.
- *   3. PLACEHOLDER — neutral beach photo used when the spot is unknown.
+ *   2. generated JSON — Notion covers (local /images/spots) or Wikimedia
+ *      Commons stills (CC0 / Public Domain / CC BY / CC BY-SA) from
+ *      scripts/fetch-spot-images.mjs.
+ *   3. PLACEHOLDER — Unsplash beach photo (Unsplash License) when unknown.
  *
- * Keys are spot.id (NOT locationSlug). The scraper emits one entry per
- * KITE_SPOTS row and the resolver receives the spot's id, so the mapping
- * is one-to-one. Previous versions keyed by locationSlug, but every spot
- * in a location-cluster would share the same photo — and most lookups
- * silently fell back to PLACEHOLDER because the keys never matched.
+ * Keys are spot.id (NOT locationSlug). fetch-spot-images.mjs emits one
+ * entry per KITE_SPOTS row and the resolver receives the spot's id.
  *
  * To add or upgrade a hero image for a specific spot, put the id and URL
  * into MANUAL_OVERRIDES below. Any HTTPS host must also be allowed in

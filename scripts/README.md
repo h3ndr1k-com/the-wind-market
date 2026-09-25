@@ -49,7 +49,13 @@ A backup is written next to the original with the date in the filename. Slug col
 
 ### `fetch-spot-images.mjs`
 
-Pre-existing — fetches Wikipedia images per location into `src/lib/spot-images.generated.json`.
+Fills missing spot hero images from Wikimedia Commons (CC0 / Public Domain / CC BY / CC BY-SA). Keys by `KiteSpot.id`. Existing Notion-cover entries are not overwritten unless `--force`.
+
+```bash
+node scripts/fetch-spot-images.mjs
+node scripts/fetch-spot-images.mjs --limit 20
+node scripts/fetch-spot-images.mjs --ids kalpitiya-lagoon,baie-de-sakalava
+```
 
 ## Dependencies
 
