@@ -5,11 +5,14 @@
 // for the displayed 10 — not #109's rank-on-miss of hundreds of spots.
 
 import { fetchAllWindForecasts } from "@/lib/wind-api";
-import { getSpotsByIds } from "@/lib/spots-db";
+import { filterFlyToDestinations } from "@/lib/fly-to-spots";
+import { getAllSpots } from "@/lib/spots-db";
+import { buildTrendingPollOrder } from "@/lib/trending-poll-pool";
 import type { HourlyWind } from "@/types";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
 import {
   TRENDING_COUNT,
+  TRENDING_POOL_MAX,
   getHomepageTrendingCards,
 } from "@/lib/trending-window";
 import {
@@ -60,10 +63,14 @@ export async function loadHomepageTrendingCards(
   }
 
   const base = getHomepageTrendingCards(today, TRENDING_COUNT);
-  const spots = getSpotsByIds(base.map((c) => c.spotId));
+  const flyTo = filterFlyToDestinations(await getAllSpots());
+  const pollSpots = buildTrendingPollOrder(flyTo, today).slice(
+    0,
+    TRENDING_POOL_MAX,
+  );
 
   const live = await withTimeout(
-    fetchAllWindForecasts(spots),
+    fetchAllWindForecasts(pollSpots),
     LIVE_FILL_TIMEOUT_MS,
   );
   const forecasts: Map<string, HourlyWind[]> = live ?? new Map();

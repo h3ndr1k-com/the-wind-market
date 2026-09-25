@@ -20,6 +20,9 @@ export interface KiteLocation {
 
 export type Continent = "Americas" | "Europe" | "Africa" | "Asia" | "Oceania";
 
+/** Catalog visibility tier. Tier A = fly-to + airport (trending/wind poll). */
+export type CatalogTier = "A" | "B" | "C";
+
 export interface NearbyHotel {
   name: string;
   bookingCode: string; // Booking.com property ID, opaque
@@ -43,6 +46,8 @@ export interface KiteSpot {
   sourceId?: number;        // DB Spot ID from the source spreadsheet
   references?: string;      // freeform References cell
   continent?: Continent;    // coarse 5-bucket grouping from XLSX section header
+  // Catalog tier (Tier A = homepage/trending poll pool). Inferred when omitted.
+  catalogTier?: CatalogTier;
   // Climatology enriched from Open-Meteo Archive (10-yr historical wind).
   // 12-element arrays, index 0 = January.
   meanWindKtsByMonth?: number[];    // mean daytime (8-18 local) wind speed in knots; legacy fallback
