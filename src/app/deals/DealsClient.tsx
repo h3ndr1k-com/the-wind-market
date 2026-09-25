@@ -43,10 +43,8 @@ import {
   type PriceRoute,
 } from "@/hooks/useFlightPricesBatch";
 import {
-  compareDealMetrics,
   calculateBestValueScore,
-  calculateNearbyWindScore,
-  selectBestValueCandidates,
+  compareDealMetrics,
   rankBestValueTwoStage,
   type DealSortMetrics,
 } from "@/lib/deal-sort";
@@ -118,9 +116,9 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
   { value: "bestPrice", label: "Best Deals",           icon: "local_offer" },
 ];
 
-// WIND_POOL_LIMIT is the wind-forecast pool ceiling (Most Wind / Best Deals).
-// Open-Meteo is free + cached. Best Value does not use this as membership:
-// it origin-ranks by nearby+wind first, then fare-ranks that pool.
+// WIND_POOL_LIMIT is the live-forecast pool for every sort mode. Open-Meteo
+// is free + cached. Origin proximity ranks this worldwide set; it does not
+// choose which spots get a forecast.
 const WIND_POOL_LIMIT = 200;
 // Batch/cache-check a broad wind-ranked cohort so cached fares can backfill
 // provider misses without allowing mediocre previously-cached destinations to
@@ -145,22 +143,6 @@ const PAGINATION_STRIDE = 10;
 // drift — a country shown in the explorer for a month always clears this gate.
 const MIN_CLIMATOLOGY_HOURS = MIN_CLIMATOLOGY_HOURS_PER_DAY;  // hours/day
 const MIN_CLIMATOLOGY_KTS = 15;   // kts (legacy fallback)
-
-/** Climatology hours/day → 0–100 ride %, same 10h daylight window as cards. */
-function ridePctFromHoursPerDay(hoursPerDay: number): number {
-  if (!Number.isFinite(hoursPerDay) || hoursPerDay <= 0) return 0;
-  return Math.min(100, (Math.min(10, hoursPerDay) / 10) * 100);
-}
-
-function ridePctFromClimatologyMonth(spot: KiteSpot, monthIdx: number): number {
-  const hours = spot.kiteableHoursByMonth?.[monthIdx];
-  if (typeof hours === "number") return ridePctFromHoursPerDay(hours);
-  const kts = spot.meanWindKtsByMonth?.[monthIdx];
-  if (typeof kts === "number" && kts > 0) {
-    return Math.min(100, (kts / 25) * 100);
-  }
-  return 0;
-}
 
 export function DealsClient(props: DealsClientProps) {
   return (
@@ -875,36 +857,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return m;
   }, [flexSpotMonths]);
 
-  // Best Value stage 1: reorder flex entries by nearby + wind from this origin
-  // so LHR and JFK do not share a worldwide windiest membership. Other sort
-  // modes keep the climatology (hours/day) order.
-  const originBiasedFlexSpotMonths = useMemo(() => {
-    if (!flexSpotMonths) return null;
-    if (sortMode !== "windValue" || !userLocation) return flexSpotMonths;
-    return selectBestValueCandidates(
-      flexSpotMonths,
-      (e) => ({
-        ridePct: ridePctFromHoursPerDay(e.hoursPerDay),
-        proximityScore: scoreProximity(e.spot, userLocation),
-      }),
-      flexSpotMonths.length,
-    );
-  }, [flexSpotMonths, sortMode, userLocation]);
-
   const liveCandidates = useMemo(() => {
     const filtered = filteredSpots;
-    const originAwareBestValue = sortMode === "windValue" && !!userLocation;
-    // Best Value visible membership is the nearby-windy prefix, not a global
-    // windiest-200. Wide enough for Load More / dest hub-dedupe; tight enough
-    // that LHR vs JFK carousels actually move. Most Wind keeps the worldwide
-    // forecast ceiling.
-    const poolSize = originAwareBestValue
-      ? Math.max(visibleCount * PRICE_CANDIDATE_MULTIPLIER * 2, 80)
-      : Math.max(visibleCount, WIND_POOL_LIMIT);
+    // Every sort mode forecasts the worldwide climatology prefix. Origin
+    // proximity ranks that pool afterwards; it does not decide who is fetched.
+    const poolSize = Math.max(visibleCount, WIND_POOL_LIMIT);
 
-    const flexEntries = originBiasedFlexSpotMonths;
-    if (flexEntries) {
-      return flexEntries.map((e) => e.spot).slice(0, poolSize);
+    if (flexSpotMonths) {
+      return flexSpotMonths.map((e) => e.spot).slice(0, poolSize);
     }
 
     const month = tripWindow.start.getMonth() + 1;
@@ -918,30 +878,14 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const eligibleIds = new Set(climatologyEligible.map((s) => s.id));
     const offSeason = filtered.filter((s) => !eligibleIds.has(s.id));
 
-    if (originAwareBestValue && userLocation) {
-      const originLoc = userLocation;
-      const nearbyWindy = selectBestValueCandidates(
-        climatologyEligible,
-        (s) => ({
-          ridePct: ridePctFromClimatologyMonth(s, monthIdx),
-          proximityScore: scoreProximity(s, originLoc),
-        }),
-        poolSize,
-      );
-      if (nearbyWindy.length >= poolSize) return nearbyWindy;
-      return [...nearbyWindy, ...offSeason].slice(0, poolSize);
-    }
-
     const climatologyRanked = rankSpotsByClimatology(climatologyEligible, month, sportMode);
     return [...climatologyRanked, ...offSeason].slice(0, poolSize);
   }, [
     filteredSpots,
-    originBiasedFlexSpotMonths,
+    flexSpotMonths,
     tripWindow,
     sportMode,
     visibleCount,
-    sortMode,
-    userLocation,
   ]);
 
   const candidateIds = useMemo(
@@ -1089,11 +1033,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
     const DAYLIGHT_KITE_HOURS = 10;
 
     // Flex branch: synthesize from each spot's OWN best month. Best Value
-    // uses the origin-nearby prefix (liveCandidates) so worldwide windiest
-    // spots do not re-enter after stage-1 membership. Other modes keep the
-    // full climatology list. windScore uses that month's hours/day — not the
-    // trip-window month — so a Dec 9h/day peak outranks a Jul 6h/day peak.
-    const flexEntries = originBiasedFlexSpotMonths ?? flexSpotMonths;
+    // stays inside the worldwide forecast prefix (liveCandidates). Other
+    // modes keep the full climatology list. windScore uses that month's
+    // hours/day — not the trip-window month — so a Dec 9h/day peak outranks
+    // a Jul 6h/day peak.
+    const flexEntries = flexSpotMonths;
     if (flexEntries) {
       const allow =
         sortMode === "windValue" && userLocation
@@ -1209,7 +1153,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
       .filter((r) => r.windScore > 0);
   }, [
     flexSpotMonths,
-    originBiasedFlexSpotMonths,
     sortMode,
     userLocation,
     beyondHorizonInfo.beyond,
@@ -1286,7 +1229,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     if (!isMonthFlex || !origin) return [];
     const seen = new Set<string>();
     const requests: Array<{ destId: string; airport: string; month: string }> = [];
-    for (const e of originBiasedFlexSpotMonths ?? flexSpotMonths ?? []) {
+    for (const e of flexSpotMonths ?? []) {
       const destId = e.spot.destinationId ?? e.spot.id;
       if (seen.has(destId)) continue;
       seen.add(destId);
@@ -1299,7 +1242,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
       if (requests.length >= 24) break;
     }
     return requests;
-  }, [isMonthFlex, origin, originBiasedFlexSpotMonths, flexSpotMonths, airportByDestination, saturdayWindowsByDestination]);
+  }, [isMonthFlex, origin, flexSpotMonths, airportByDestination, saturdayWindowsByDestination]);
   const monthFlexSig = useMemo(
     () =>
       [
@@ -1485,10 +1428,11 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return kiteableHoursPct(s.forecast, rideableThreshold, s.spot.id);
   }, [rideableThreshold]);
 
-  // Keep the spot-level order wind-led and stable. Price-dependent sorting is
-  // applied once, after spots have been aggregated into destinations, where
-  // there is exactly one displayed fare per row. Sorting spots by streaming
-  // prices caused both visible reshuffles and inconsistent cluster winners.
+  // Spot order picks the cluster winner before destination aggregation.
+  // Best Value uses a stable distance estimate (not streaming fares) plus
+  // live ride % and origin proximity — the same two-tier comparator as the
+  // card list. Streaming prices stay at destination rank so cards don't
+  // reshuffle while quotes arrive.
   const sortedSpots = useMemo(() => {
     const list = activeSpots.filter(matchesFilters);
 
@@ -1507,19 +1451,26 @@ function DealsClientInner({ spots }: DealsClientProps) {
     return list.sort((a, b) => {
       const reachable = reachabilityCompare(a, b);
       if (reachable !== 0) return reachable;
-      // Best Value stage 1: nearby + windy from this origin. Cluster winners
-      // then follow this order into dest aggregation so freeze/fallbacks are
-      // not a worldwide windiest list with fares painted on.
-      if (sortMode === "windValue" && userLocation) {
-        const sa = calculateNearbyWindScore({
-          ridePct: ridePctOf(a),
-          proximityScore: scoreProximity(a.spot, userLocation),
-        });
-        const sb = calculateNearbyWindScore({
-          ridePct: ridePctOf(b),
-          proximityScore: scoreProximity(b.spot, userLocation),
-        });
-        if (sa !== sb) return sb - sa;
+      if (sortMode === "windValue") {
+        const metricsFor = (s: RankedSpot): DealSortMetrics => {
+          const airport = s.spot.nearestAirport;
+          const price =
+            origin && airport
+              ? estimateRouteFareUsd(origin, airport, { oneWay: !returnStr })
+              : null;
+          return {
+            id: s.spot.id,
+            name: s.spot.name,
+            ridePct: ridePctOf(s),
+            windValueSort: 0,
+            discountPct: 0,
+            price,
+            proximityScore: userLocation
+              ? scoreProximity(s.spot, userLocation)
+              : undefined,
+          };
+        };
+        return compareDealMetrics("windValue", metricsFor(a), metricsFor(b));
       }
       const aPct = ridePctOf(a);
       const bPct = ridePctOf(b);
@@ -1542,7 +1493,7 @@ function DealsClientInner({ spots }: DealsClientProps) {
     // searchParams ref is stable per navigation so referencing it is enough
     // to re-sort when filters change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSpots, sortMode, ridePctOf, originRef, userLocation]);
+  }, [activeSpots, sortMode, ridePctOf, origin, returnStr, userLocation]);
 
   // Single-spot flex: sort the per-window options by current sortMode.
   // Each option's price is looked up via liftedPrices using routeKey
@@ -1712,12 +1663,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
           : undefined,
       };
     };
-    if (sortMode === "windValue" && userLocation) {
-      return rankBestValueTwoStage(
-        dedupedDestinations,
-        metricFor,
-        Math.max(visibleCount * PRICE_CANDIDATE_MULTIPLIER, visibleCount),
-      );
+    if (sortMode === "windValue") {
+      return rankBestValueTwoStage(dedupedDestinations, metricFor);
     }
     return [...dedupedDestinations].sort((a, b) =>
       compareDealMetrics(sortMode, metricFor(a), metricFor(b)),
@@ -1732,7 +1679,6 @@ function DealsClientInner({ spots }: DealsClientProps) {
     maxStops,
     liftedPrices,
     userLocation,
-    visibleCount,
   ]);
 
   // Freeze the provider cohort independently from the price-aware display
@@ -1740,9 +1686,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
   // cards; neither event is permission to replace an in-flight destination
   // with a new cold lookup. The cohort resets for a materially new search and
   // only appends when Load More increases the visible page size.
-  // Seed from rankedDestinations so Best Value's origin-nearby pool (then
-  // cheap + remaining wind) and Best Deals (cheapest first) pick the page,
-  // not a global windiest-30 that ignores origin.
+  // Seed from rankedDestinations so Best Value (headline wind, then fare and
+  // proximity) and Best Deals (cheapest first) pick the page.
   const pricingCohortSig = `${paginationContextSig}|${sortMode}`;
   const [pricingCohort, setPricingCohort] = useState<{
     sig: string;
