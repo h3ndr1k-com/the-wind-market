@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
-import { conversationViewerId } from "@/lib/conversation-viewer";
+import { conversationViewerId, messageSenderId } from "@/lib/conversation-viewer";
 import { patchConversationStatus } from "@/lib/patch-conversation";
 import { useProfile } from "@/hooks/useProfile";
 import type {
@@ -29,11 +29,11 @@ interface MessageRealtimeRow {
   created_at: string;
 }
 
-function fromRealtimeRow(row: MessageRealtimeRow): Message {
+function fromRealtimeRow(row: MessageRealtimeRow & { senderId?: string }): Message {
   return {
     id: row.id,
     conversationId: row.conversation_id,
-    senderId: row.sender_id,
+    senderId: messageSenderId(row) || row.sender_id,
     body: row.body,
     readAt: row.read_at,
     createdAt: row.created_at,
@@ -72,7 +72,13 @@ export function useMessages(conversationId: string) {
       }
       const detailJson = await detailRes.json();
       const messagesJson = await messagesRes.json();
-      const list = ((messagesJson.data ?? []) as Message[]).slice().reverse();
+      const list = ((messagesJson.data ?? []) as Array<Message & { sender_id?: string }>)
+        .map((row) => ({
+          ...row,
+          senderId: messageSenderId(row) || row.senderId,
+        }))
+        .slice()
+        .reverse();
       seenIds.current = new Set(list.map((m) => m.id));
       setDetail(detailJson.data as ConversationDetail);
       setMessages(list);

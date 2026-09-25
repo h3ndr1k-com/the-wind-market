@@ -7,7 +7,12 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { UserAvatar } from "@/components/community/user-avatar";
 import { useMessages } from "@/hooks/useMessages";
 import { useProfile } from "@/hooks/useProfile";
-import { conversationViewerId, isOwnMessage } from "@/lib/conversation-viewer";
+import {
+  conversationViewerId,
+  isOwnMessage,
+  messageBubbleClass,
+  messageBubbleRowClass,
+} from "@/lib/conversation-viewer";
 import { respondErrorMessage } from "@/lib/patch-conversation";
 
 function formatTime(timestamp: string): string {
@@ -187,7 +192,7 @@ export function ConversationClient({ conversationId }: { conversationId: string 
               )}
 
               {/* Bubbles */}
-              <div className="flex-1 space-y-2 overflow-y-auto">
+              <div className="flex-1 flex flex-col gap-2 overflow-y-auto">
                 {messages.length === 0 && (
                   <p className="text-center text-xs text-on-surface-variant/50 py-8">
                     {iAmRequester
@@ -196,19 +201,14 @@ export function ConversationClient({ conversationId }: { conversationId: string 
                   </p>
                 )}
                 {messages.map((msg) => {
-                  const mine = isOwnMessage(msg, mineId);
+                  const mine = isOwnMessage(msg, mineId, otherParticipant?.userId);
                   return (
                     <div
                       key={msg.id}
-                      className={`flex w-full ${mine ? "justify-end" : "justify-start"}`}
+                      data-mine={mine ? "true" : "false"}
+                      className={messageBubbleRowClass(mine)}
                     >
-                      <div
-                        className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
-                          mine
-                            ? "bg-primary text-on-primary rounded-br-md"
-                            : "bg-surface-container text-on-surface rounded-bl-md"
-                        }`}
-                      >
+                      <div className={messageBubbleClass(mine)}>
                         <p className="text-sm whitespace-pre-wrap break-words">{msg.body}</p>
                         <p
                           className={`text-[10px] mt-1 ${mine ? "text-on-primary/60" : "text-on-surface-variant/50"}`}
