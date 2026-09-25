@@ -6,11 +6,25 @@
 
 const RESEND_URL = "https://api.resend.com/emails";
 
-// Default FROM address. For MVP we use Resend's shared test domain which
-// only delivers to the account owner's verified email — fine for dogfooding.
-// Once you verify your own domain in Resend, flip FROM to an @kiteapp-ish
-// address via the RESEND_FROM env var.
-const DEFAULT_FROM = process.env.RESEND_FROM || "Kite App <onboarding@resend.dev>";
+// Same verified-domain sender as Supabase Auth SMTP. Resend's onboarding@resend.dev
+// test domain returns HTTP 200 but only delivers to the account owner — never
+// to a second kiter inbox. Override with RESEND_FROM after verifying DNS.
+export const VERIFIED_DEFAULT_FROM = "The Wind Market <noreply@thewindmarket.com>";
+export const RESEND_FROM_TEST_DOMAIN_ERROR = "RESEND_FROM_TEST_DOMAIN";
+
+export function resolveEmailFrom(): string {
+  const configured = process.env.RESEND_FROM?.trim();
+  return configured || VERIFIED_DEFAULT_FROM;
+}
+
+export function isResendTestFrom(from: string): boolean {
+  return /@resend\.dev\b/i.test(from) || /resend\.dev>/i.test(from);
+}
+
+export function emailHostFromAddress(from: string): string {
+  const match = from.match(/@([^>\s]+)/);
+  return (match?.[1] ?? "").toLowerCase();
+}
 
 export interface SendEmailParams {
   to: string;
@@ -34,14 +48,16 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
     return { ok: false, error: "RESEND_API_KEY missing" };
   }
 
-  const from = DEFAULT_FROM;
-  if (
-    process.env.NODE_ENV === "production" &&
-    from.includes("resend.dev")
-  ) {
+  const from = resolveEmailFrom();
+  const fromHost = emailHostFromAddress(from);
+  const isProd =
+    process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "production";
+  if (isProd && isResendTestFrom(from)) {
     console.error(
-      "RESEND_FROM uses resend.dev test domain — external recipients will not receive email. Set RESEND_FROM to a verified domain on Vercel.",
+      "RESEND_FROM uses resend.dev test domain — refusing send. External recipients will not receive email. Set RESEND_FROM to a verified domain on Vercel (e.g. The Wind Market <noreply@thewindmarket.com>).",
+      { fromHost },
     );
+    return { ok: false, error: RESEND_FROM_TEST_DOMAIN_ERROR };
   }
 
   const res = await fetch(RESEND_URL, {
@@ -61,11 +77,12 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
 
   if (!res.ok) {
     const error = await res.text();
-    console.error("Resend send failed:", res.status, error);
+    console.error("Resend send failed:", res.status, error, { fromHost });
     return { ok: false, error: `HTTP ${res.status}: ${error}` };
   }
 
   const data = (await res.json()) as { id?: string };
+  console.info("sendEmail:", { ok: true, fromHost, resendId: data.id });
   return { ok: true, id: data.id };
 }
 

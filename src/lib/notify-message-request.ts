@@ -13,34 +13,46 @@ export interface NotifyMessageRequestParams {
   requesterUserId: string;
 }
 
+function isPlausibleEmail(value: string): boolean {
+  if (value.length < 3 || value.length > 320) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function readEmail(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
 async function resolveRecipientEmail(
   admin: ReturnType<typeof createServiceClient>,
   recipientUserId: string,
-): Promise<{ email: string; displayName: string | null }> {
+): Promise<{ email: string; displayName: string | null; emailSource: "auth" | "profile" | "missing" }> {
   const { data: recipient } = await admin
     .from("profiles")
     .select("email, display_name")
     .eq("user_id", recipientUserId)
     .maybeSingle();
 
-  const profileEmail =
-    typeof recipient?.email === "string" ? recipient.email.trim() : "";
+  const profileEmail = readEmail(recipient?.email);
   const displayName =
     typeof recipient?.display_name === "string" && recipient.display_name.trim()
       ? recipient.display_name.trim()
       : null;
 
-  if (profileEmail) {
-    return { email: profileEmail, displayName };
-  }
-
   const { data: authUser, error } = await admin.auth.admin.getUserById(recipientUserId);
   if (error) {
     console.error("notifyMessageRequest auth lookup failed:", error.message);
   }
-  const authEmail =
-    typeof authUser?.user?.email === "string" ? authUser.user.email.trim() : "";
-  return { email: authEmail, displayName };
+  const authEmail = readEmail(authUser?.user?.email);
+
+  // Auth email is the inbox that received the magic link — prefer it over a
+  // stale or whitespace/invalid profiles.email so fallback is not skipped.
+  if (isPlausibleEmail(authEmail)) {
+    return { email: authEmail, displayName, emailSource: "auth" };
+  }
+  if (isPlausibleEmail(profileEmail)) {
+    return { email: profileEmail, displayName, emailSource: "profile" };
+  }
+  return { email: "", displayName, emailSource: "missing" };
 }
 
 export async function notifyMessageRequest(
@@ -53,7 +65,7 @@ export async function notifyMessageRequest(
 
   try {
     const admin = createServiceClient();
-    const [{ email: to, displayName: recipientName }, { data: requester }] = await Promise.all([
+    const [{ email: to, displayName: recipientName, emailSource }, { data: requester }] = await Promise.all([
       resolveRecipientEmail(admin, params.recipientUserId),
       admin
         .from("profiles")
@@ -63,7 +75,12 @@ export async function notifyMessageRequest(
     ]);
 
     if (!to) {
-      console.warn("notifyMessageRequest skipped:", { ...logBase, ok: false, error: "recipient_email_missing" });
+      console.warn("notifyMessageRequest skipped:", {
+        ...logBase,
+        ok: false,
+        error: "recipient_email_missing",
+        emailSource,
+      });
       return { ok: false, error: "recipient_email_missing" };
     }
 
@@ -87,6 +104,8 @@ export async function notifyMessageRequest(
       ok: result.ok,
       error: result.error,
       resendId: result.id,
+      emailSource,
+      toHost: to.includes("@") ? to.slice(to.lastIndexOf("@") + 1).toLowerCase() : "",
     });
     return result;
   } catch (err) {

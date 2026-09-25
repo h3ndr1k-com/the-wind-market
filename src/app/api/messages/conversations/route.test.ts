@@ -4,6 +4,7 @@ const getUser = vi.fn();
 const maybeSingle = vi.fn();
 const insertSingle = vi.fn();
 const notifyMessageRequest = vi.fn();
+const checkMessageRequestNotifyRateLimit = vi.fn();
 
 vi.mock("@supabase/ssr", () => ({
   createServerClient: vi.fn(() => ({
@@ -32,6 +33,8 @@ vi.mock("@/lib/notify-message-request", () => ({
 
 vi.mock("@/lib/message-rate-limiter", () => ({
   checkConvoCreateRateLimit: () => ({ allowed: true }),
+  checkMessageRequestNotifyRateLimit: (...args: unknown[]) =>
+    checkMessageRequestNotifyRateLimit(...args),
 }));
 
 import { NextRequest } from "next/server";
@@ -56,6 +59,8 @@ describe("POST /api/messages/conversations", () => {
     insertSingle.mockReset();
     notifyMessageRequest.mockReset();
     notifyMessageRequest.mockResolvedValue({ ok: true });
+    checkMessageRequestNotifyRateLimit.mockReset();
+    checkMessageRequestNotifyRateLimit.mockReturnValue({ allowed: true });
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
   });
@@ -90,7 +95,7 @@ describe("POST /api/messages/conversations", () => {
     });
   });
 
-  it("does not re-email when the conversation already exists", async () => {
+  it("re-emails when a pending request is posted again", async () => {
     getUser.mockResolvedValue({ data: { user: { id: requesterId } }, error: null });
     maybeSingle.mockResolvedValue({
       data: {
@@ -110,6 +115,62 @@ describe("POST /api/messages/conversations", () => {
 
     const res = await POST(postReq({ targetUserId: targetId }));
     expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.emailSent).toBe(true);
+    expect(notifyMessageRequest).toHaveBeenCalledWith({
+      conversationId: convoId,
+      recipientUserId: targetId,
+      requesterUserId: requesterId,
+    });
+  });
+
+  it("does not re-email accepted conversations", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: requesterId } }, error: null });
+    maybeSingle.mockResolvedValue({
+      data: {
+        id: convoId,
+        user_a: requesterId,
+        user_b: targetId,
+        initiated_by: requesterId,
+        status: "accepted",
+        last_message_at: null,
+        last_message_preview: null,
+        last_message_sender_id: null,
+        created_at: "2026-09-24T00:00:00.000Z",
+        updated_at: "2026-09-24T00:00:00.000Z",
+      },
+      error: null,
+    });
+
+    const res = await POST(postReq({ targetUserId: targetId }));
+    expect(res.status).toBe(200);
+    expect(notifyMessageRequest).not.toHaveBeenCalled();
+  });
+
+  it("returns notify_rate_limited without sending when pending retry is too soon", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: requesterId } }, error: null });
+    checkMessageRequestNotifyRateLimit.mockReturnValue({ allowed: false, retryAfter: 40 });
+    maybeSingle.mockResolvedValue({
+      data: {
+        id: convoId,
+        user_a: requesterId,
+        user_b: targetId,
+        initiated_by: requesterId,
+        status: "pending",
+        last_message_at: null,
+        last_message_preview: null,
+        last_message_sender_id: null,
+        created_at: "2026-09-24T00:00:00.000Z",
+        updated_at: "2026-09-24T00:00:00.000Z",
+      },
+      error: null,
+    });
+
+    const res = await POST(postReq({ targetUserId: targetId }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.emailSent).toBe(false);
+    expect(body.emailError).toBe("notify_rate_limited");
     expect(notifyMessageRequest).not.toHaveBeenCalled();
   });
 
