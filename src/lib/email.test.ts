@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { renderMessageRequestEmail } from "./email";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  RESEND_FROM_TEST_DOMAIN_ERROR,
+  VERIFIED_DEFAULT_FROM,
+  isResendTestFrom,
+  renderMessageRequestEmail,
+  resolveEmailFrom,
+  sendEmail,
+} from "./email";
 
 describe("renderMessageRequestEmail", () => {
   it("greets the recipient and uses a single Accept chat button", () => {
@@ -45,5 +52,65 @@ describe("renderMessageRequestEmail", () => {
     });
     expect(rendered.html).not.toContain("<script>");
     expect(rendered.html).toContain("&lt;script&gt;");
+  });
+});
+
+describe("sendEmail from-address", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("treats resend.dev as the test sender", () => {
+    expect(isResendTestFrom("Kite App <onboarding@resend.dev>")).toBe(true);
+    expect(isResendTestFrom("The Wind Market <noreply@thewindmarket.com>")).toBe(false);
+  });
+
+  it("defaults to the verified thewindmarket.com sender", () => {
+    vi.stubEnv("RESEND_FROM", "");
+    expect(resolveEmailFrom()).toBe(VERIFIED_DEFAULT_FROM);
+  });
+
+  it("refuses resend.dev in production without calling Resend", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("RESEND_FROM", "Kite App <onboarding@resend.dev>");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await sendEmail({
+      to: "kiter@example.com",
+      subject: "hi",
+      html: "<p>hi</p>",
+    });
+
+    expect(result).toEqual({ ok: false, error: RESEND_FROM_TEST_DOMAIN_ERROR });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("posts the configured from address", async () => {
+    vi.stubEnv("NODE_ENV", "test");
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("RESEND_FROM", "The Wind Market <noreply@thewindmarket.com>");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: "re_ok" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await sendEmail({
+      to: "kiter@example.com",
+      subject: "hi",
+      html: "<p>hi</p>",
+      text: "hi",
+    });
+
+    expect(result).toEqual({ ok: true, id: "re_ok" });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string) as {
+      from: string;
+      to: string[];
+    };
+    expect(body.from).toBe("The Wind Market <noreply@thewindmarket.com>");
+    expect(body.to).toEqual(["kiter@example.com"]);
   });
 });

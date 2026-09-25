@@ -59,6 +59,10 @@ describe("notifyMessageRequest", () => {
       }
       return profileQuery({ data: null });
     });
+    getUserById.mockResolvedValue({
+      data: { user: { email: "js@example.com" } },
+      error: null,
+    });
     sendEmail.mockResolvedValue({ ok: true, id: "re_1" });
 
     const result = await notifyMessageRequest({
@@ -68,7 +72,7 @@ describe("notifyMessageRequest", () => {
     });
 
     expect(result).toEqual({ ok: true, id: "re_1" });
-    expect(getUserById).not.toHaveBeenCalled();
+    expect(getUserById).toHaveBeenCalledWith("recipient");
     expect(sendEmail).toHaveBeenCalledTimes(1);
     const payload = sendEmail.mock.calls[0][0] as {
       to: string;
@@ -158,6 +162,78 @@ describe("notifyMessageRequest", () => {
 
     expect(result.ok).toBe(true);
     expect(getUserById).toHaveBeenCalledWith("recipient");
+    expect(sendEmail.mock.calls[0][0].to).toBe("pat@example.com");
+  });
+
+  it("prefers auth.users email over a stale profile email", async () => {
+    from.mockImplementation((table: string) => {
+      if (table === "profiles") {
+        return {
+          select: (cols: string) => ({
+            eq: (_col: string, id: string) => ({
+              maybeSingle: async () => {
+                if (cols.includes("email")) {
+                  return { data: { email: "old@example.com", display_name: "Pat" } };
+                }
+                if (id === "requester") {
+                  return { data: { display_name: "Alex" } };
+                }
+                return { data: null };
+              },
+            }),
+          }),
+        };
+      }
+      return profileQuery({ data: null });
+    });
+    getUserById.mockResolvedValue({
+      data: { user: { email: "pat@example.com" } },
+      error: null,
+    });
+    sendEmail.mockResolvedValue({ ok: true, id: "re_3" });
+
+    const result = await notifyMessageRequest({
+      conversationId: "c1",
+      recipientUserId: "recipient",
+      requesterUserId: "requester",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(sendEmail.mock.calls[0][0].to).toBe("pat@example.com");
+  });
+
+  it("falls back to profile email when auth email is invalid", async () => {
+    from.mockImplementation((table: string) => {
+      if (table === "profiles") {
+        return {
+          select: (cols: string) => ({
+            eq: (_col: string, id: string) => ({
+              maybeSingle: async () => {
+                if (cols.includes("email")) {
+                  return { data: { email: "  pat@example.com  ", display_name: "Pat" } };
+                }
+                if (id === "requester") {
+                  return { data: { display_name: "Alex" } };
+                }
+                return { data: null };
+              },
+            }),
+          }),
+        };
+      }
+      return profileQuery({ data: null });
+    });
+    getUserById.mockResolvedValue({
+      data: { user: { email: "not-an-email" } },
+      error: null,
+    });
+    sendEmail.mockResolvedValue({ ok: true, id: "re_4" });
+
+    await notifyMessageRequest({
+      conversationId: "c1",
+      recipientUserId: "recipient",
+      requesterUserId: "requester",
+    });
     expect(sendEmail.mock.calls[0][0].to).toBe("pat@example.com");
   });
 
