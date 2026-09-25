@@ -66,16 +66,21 @@ export function ProfileClient() {
       <>
         <TopNav activeTab="profile" />
         <main className="pt-24 pb-32 px-6 md:px-12">
-          <div className="h-8 w-48 bg-surface-container/50 rounded animate-pulse mb-6" />
-          <div className="space-y-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-32 bg-surface-container/50 rounded-2xl animate-pulse"
-              />
-            ))}
+          <div className="h-8 w-48 bg-surface-container/50 rounded animate-pulse mb-2" />
+          <div className="h-4 w-96 max-w-full bg-surface-container/30 rounded animate-pulse mb-8" />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-4">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-40 bg-surface-container/50 rounded-2xl animate-pulse"
+                />
+              ))}
+            </div>
+            <div className="h-64 bg-surface-container/40 rounded-2xl animate-pulse" />
           </div>
         </main>
+        <Footer />
         <BottomNav />
       </>
     );

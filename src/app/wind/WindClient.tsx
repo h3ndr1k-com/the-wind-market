@@ -177,7 +177,7 @@ export function WindClient() {
               <h2 className="font-headline text-2xl font-bold uppercase tracking-tight">14-Day Forecast</h2>
             </div>
             {loading && hourly.length === 0 ? (
-              <div className="h-48 bg-surface-container-low rounded-2xl border-2 border-white/15 animate-pulse" />
+              <div className="min-h-[420px] bg-surface-container-low rounded-2xl border-2 border-white/15 animate-pulse" />
             ) : hourly.length === 0 ? (
               <p className="text-sm text-on-surface-variant">No live forecast available for this spot right now.</p>
             ) : (

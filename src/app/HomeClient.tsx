@@ -13,11 +13,19 @@ import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
 
+/** Countries-view footprint so the footer does not jump when the explorer mounts. */
+export const CLIMATOLOGY_SECTION_MIN_CLASS = "min-h-[640px]";
+
 // ClimatologyExplorer pulls in Leaflet (~80KB) via ClimatologyMap. It lives
 // below the fold — defer until the home shell + Trending row are hydrated.
 const ClimatologyExplorer = dynamic(
   () => import("@/components/home/climatology-explorer").then((m) => m.ClimatologyExplorer),
-  { ssr: false, loading: () => null },
+  {
+    ssr: false,
+    loading: () => (
+      <div className={`${CLIMATOLOGY_SECTION_MIN_CLASS} mb-24`} aria-hidden />
+    ),
+  },
 );
 
 function LazyClimatologyExplorer({ spots }: { spots: KiteSpot[] }) {
@@ -40,7 +48,10 @@ function LazyClimatologyExplorer({ spots }: { spots: KiteSpot[] }) {
   }, [visible]);
 
   return (
-    <div ref={markerRef} className={visible ? undefined : "min-h-48"}>
+    <div
+      ref={markerRef}
+      className={`${CLIMATOLOGY_SECTION_MIN_CLASS}${visible ? "" : " mb-24"}`}
+    >
       {visible ? <ClimatologyExplorer spots={spots} /> : null}
     </div>
   );
