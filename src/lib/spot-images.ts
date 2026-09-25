@@ -30,6 +30,7 @@ const PLACEHOLDER =
 // (planned) will land in the same folder.
 const MANUAL_OVERRIDES: Record<string, string> = {
   "fisherman-s-hut": "/images/spots/fisherman-s-hut.jpg",
+  "kalpitiya-lagoon": "/images/spots/kalpitiya-lagoon.jpg",
 };
 
 type GeneratedEntry = { url: string; source: string; title: string };
