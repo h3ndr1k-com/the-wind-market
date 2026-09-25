@@ -3013,16 +3013,15 @@ function DealsClientInner({ spots }: DealsClientProps) {
             const unitLabel = isSingleSpotFlex
               ? shown === 1 ? "date" : "dates"
               : shown === 1 ? "destination" : "destinations";
-            // In fixed-date mode, the live forecast pool grows with
-            // visibleCount. Keep Load more available when the current pool is
-            // exhausted but matching worldwide candidates have not been
-            // forecast-ranked yet; otherwise the button disappears at the
-            // initial 60-spot fetch ceiling and the rest of the world is
-            // unreachable.
+            // Fixed dates forecast the climatology top WIND_POOL_LIMIT up
+            // front. Load more only walks that ranked set. Do not keep the
+            // button alive just because the catalog is larger — spots past
+            // the cap are not fetched, so the click would add no wind.
             const hasUnfetchedCandidates =
               !isSingleSpotFlex &&
               !isFlexMode &&
-              liveCandidates.length < filteredSpots.length;
+              liveCandidates.length < filteredSpots.length &&
+              visibleIds.length < Math.min(candidateIds.length, WIND_POOL_LIMIT);
             const hasMore = isSingleSpotFlex
               ? sortedSingleSpotOptions.length > visibleCount
               : filteredDestinations.length > pageLimit || hasUnfetchedCandidates;
