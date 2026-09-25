@@ -24,9 +24,9 @@ describe("spot hero images", () => {
   });
 
   it("resolves a generated hero by spot id instead of the Unsplash placeholder", () => {
-    const id = Object.keys(generated)[0];
+    const [id, entry] = Object.entries(generated)[0]!;
     expect(id).toBeTruthy();
-    expect(getSpotImage(id)).toBe(generated[id].url);
+    expect(getSpotImage(id)).toBe(entry.url);
     expect(getSpotImage(id)).not.toBe(PLACEHOLDER);
   });
 
