@@ -7,6 +7,8 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { UserAvatar } from "@/components/community/user-avatar";
 import { useMessages } from "@/hooks/useMessages";
 import { useProfile } from "@/hooks/useProfile";
+import { conversationViewerId, isOwnMessage } from "@/lib/conversation-viewer";
+import { respondErrorMessage } from "@/lib/patch-conversation";
 
 function formatTime(timestamp: string): string {
   return new Date(timestamp).toLocaleTimeString("en-US", {
@@ -29,11 +31,12 @@ export function ConversationClient({ conversationId }: { conversationId: string 
     markRead,
     accept,
     decline,
+    viewerUserId,
   } = useMessages(conversationId);
 
   const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [respondError, setRespondError] = useState<string | null>(null);
   const [responding, setResponding] = useState(false);
   const [emailNotice, setEmailNotice] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -42,6 +45,10 @@ export function ConversationClient({ conversationId }: { conversationId: string 
   const otherName = otherParticipant?.displayName ?? "Rider";
   const composerDisabled =
     status === "declined" || (status === "pending" && !iAmRequester);
+  const mineId =
+    viewerUserId ??
+    user?.id ??
+    (conversation ? conversationViewerId(conversation, iAmRequester) : undefined);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
@@ -71,33 +78,33 @@ export function ConversationClient({ conversationId }: { conversationId: string 
 
   async function onSend() {
     const body = draft.trim();
-    if (!body || sending) return;
-    setSending(true);
+    if (!body) return;
+    setDraft("");
     setSendError(null);
     try {
       await sendMessage(body);
-      setDraft("");
     } catch (err) {
+      setDraft(body);
       const msg = err instanceof Error ? err.message : "send_failed";
       setSendError(
         msg === "rate_limited"
           ? "Slow down a little — try again in a minute."
           : msg === "not_allowed"
             ? "You can't send messages in this conversation."
-            : "Couldn't send. Try again.",
+            : `Couldn't send (${msg}). Try again.`,
       );
-    } finally {
-      setSending(false);
     }
   }
 
   async function onRespond(action: "accept" | "decline") {
+    if (responding) return;
     setResponding(true);
+    setRespondError(null);
     try {
       if (action === "accept") await accept();
       else await decline();
-    } catch {
-      // refetch path will surface state; keep the banner
+    } catch (err) {
+      setRespondError(respondErrorMessage(err));
     } finally {
       setResponding(false);
     }
@@ -189,9 +196,12 @@ export function ConversationClient({ conversationId }: { conversationId: string 
                   </p>
                 )}
                 {messages.map((msg) => {
-                  const mine = msg.senderId === user?.id;
+                  const mine = isOwnMessage(msg, mineId);
                   return (
-                    <div key={msg.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                    <div
+                      key={msg.id}
+                      className={`flex w-full ${mine ? "justify-end" : "justify-start"}`}
+                    >
                       <div
                         className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
                           mine
@@ -220,6 +230,9 @@ export function ConversationClient({ conversationId }: { conversationId: string 
                     <p className="text-xs text-on-surface-variant mb-3">
                       {otherName} wants to message you. Accept to start chatting.
                     </p>
+                    {respondError && (
+                      <p className="text-xs text-error mb-3">{respondError}</p>
+                    )}
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
@@ -258,13 +271,13 @@ export function ConversationClient({ conversationId }: { conversationId: string 
                       }}
                       placeholder={`Message ${otherName}…`}
                       rows={1}
-                      disabled={composerDisabled || sending}
+                      disabled={composerDisabled}
                       className="flex-1 resize-none bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/50 px-3 py-2.5 focus:outline-none max-h-32"
                     />
                     <button
                       type="button"
                       onClick={onSend}
-                      disabled={!draft.trim() || sending || composerDisabled}
+                      disabled={!draft.trim() || composerDisabled}
                       aria-label="Send message"
                       className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-40 shrink-0"
                     >

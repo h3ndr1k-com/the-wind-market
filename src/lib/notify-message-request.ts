@@ -5,6 +5,7 @@
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { renderMessageRequestEmail, sendEmail, type SendEmailResult } from "@/lib/email";
+import { FELLOW_KITER } from "@/lib/requester-display-name";
 import { getSiteUrl } from "@/lib/site-url";
 
 export interface NotifyMessageRequestParams {
@@ -70,7 +71,7 @@ export async function notifyMessageRequest(
     const requesterName =
       typeof requester?.display_name === "string" && requester.display_name.trim()
         ? requester.display_name.trim()
-        : "A rider";
+        : FELLOW_KITER;
 
     const site = getSiteUrl();
     const acceptUrl = `${site}/login?from=${encodeURIComponent("/messages")}`;

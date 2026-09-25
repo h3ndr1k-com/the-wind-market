@@ -86,6 +86,43 @@ describe("notifyMessageRequest", () => {
     expect(payload.text).toContain(acceptHref);
   });
 
+  it("falls back to A Fellow Kiter when the requester has no display name", async () => {
+    from.mockImplementation((table: string) => {
+      if (table === "profiles") {
+        return {
+          select: (cols: string) => ({
+            eq: (_col: string, id: string) => ({
+              maybeSingle: async () => {
+                if (cols.includes("email")) {
+                  return {
+                    data: { email: "js@example.com", display_name: "JS Gagnon" },
+                  };
+                }
+                if (id === "requester") {
+                  return { data: { display_name: "  " } };
+                }
+                return { data: null };
+              },
+            }),
+          }),
+        };
+      }
+      return profileQuery({ data: null });
+    });
+    sendEmail.mockResolvedValue({ ok: true, id: "re_3" });
+
+    await notifyMessageRequest({
+      conversationId: "c1",
+      recipientUserId: "recipient",
+      requesterUserId: "requester",
+    });
+
+    const payload = sendEmail.mock.calls[0][0] as { subject: string; html: string };
+    expect(payload.subject).toBe("A Fellow Kiter wants to chat on The Wind Market");
+    expect(payload.html).toContain("A Fellow Kiter wants to chat");
+    expect(payload.html).not.toContain("A rider");
+  });
+
   it("falls back to auth.users email when profile email is missing", async () => {
     from.mockImplementation((table: string) => {
       if (table === "profiles") {

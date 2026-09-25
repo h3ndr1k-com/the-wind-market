@@ -4,6 +4,10 @@
 //
 // Docs: https://resend.com/docs/api-reference/emails/send-email
 
+import { firstName, requesterLabel } from "@/lib/requester-display-name";
+
+export { firstName, requesterLabel } from "@/lib/requester-display-name";
+
 const RESEND_URL = "https://api.resend.com/emails";
 
 // Default FROM address. For MVP we use Resend's shared test domain which
@@ -174,17 +178,11 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
-export function firstName(full: string): string {
-  const token = full.trim().split(/\s+/)[0] ?? "";
-  return token;
-}
-
 export function renderMessageRequestEmail(
   p: MessageRequestEmailParams,
 ): { subject: string; html: string; text: string } {
-  const requester = p.requesterName.trim() || "A rider";
   const recipientFirst = firstName(p.recipientName ?? "");
-  const requesterFirst = firstName(requester) || requester;
+  const requesterFirst = requesterLabel(p.requesterName);
   const safeRequester = escapeHtml(requesterFirst);
   const greeting = recipientFirst ? `Hey ${escapeHtml(recipientFirst)},` : "Hey,";
   const href = escapeHtml(p.acceptUrl);
