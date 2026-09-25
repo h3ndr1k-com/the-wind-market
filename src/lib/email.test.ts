@@ -23,6 +23,20 @@ describe("renderMessageRequestEmail", () => {
     expect(rendered.text).toContain("Hey Hendrik");
   });
 
+  it("uses A Fellow Kiter when the requester has no usable name", () => {
+    for (const requesterName of ["", "   ", "A", "A rider"]) {
+      const rendered = renderMessageRequestEmail({
+        requesterName,
+        recipientName: "Hendrik",
+        acceptUrl: "https://www.thewindmarket.com/login?from=%2Fmessages",
+      });
+      expect(rendered.subject).toBe("A Fellow Kiter wants to chat on The Wind Market");
+      expect(rendered.html).toContain("A Fellow Kiter wants to chat");
+      expect(rendered.html).not.toContain(">A wants to chat");
+      expect(rendered.text).toContain("A Fellow Kiter wants to chat");
+    }
+  });
+
   it("escapes requester names in HTML", () => {
     const rendered = renderMessageRequestEmail({
       requesterName: '<script>alert(1)</script>',

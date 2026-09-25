@@ -7,6 +7,10 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { UserAvatar } from "@/components/community/user-avatar";
 import { useConversations } from "@/hooks/useConversations";
+import {
+  patchConversationStatus,
+  respondErrorMessage,
+} from "@/lib/patch-conversation";
 import type { ConversationSummary } from "@/types";
 
 function getRelativeTime(timestamp: string): string {
@@ -24,9 +28,11 @@ function getRelativeTime(timestamp: string): string {
 function ConversationRow({
   summary,
   onRespond,
+  respondingId,
 }: {
   summary: ConversationSummary;
   onRespond?: (id: string, action: "accept" | "decline") => void;
+  respondingId?: string | null;
 }) {
   const { conversation, otherParticipant, unreadCount, isRequest } = summary;
   const name = otherParticipant.displayName ?? "Rider";
@@ -70,14 +76,16 @@ function ConversationRow({
           <button
             type="button"
             onClick={() => onRespond(conversation.id, "accept")}
-            className="px-4 py-1.5 rounded-full bg-primary text-on-primary text-xs font-medium hover:bg-primary/90 transition-colors"
+            disabled={respondingId === conversation.id}
+            className="px-4 py-1.5 rounded-full bg-primary text-on-primary text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             Accept
           </button>
           <button
             type="button"
             onClick={() => onRespond(conversation.id, "decline")}
-            className="px-4 py-1.5 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-medium hover:bg-error/15 hover:text-error transition-colors"
+            disabled={respondingId === conversation.id}
+            className="px-4 py-1.5 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-medium hover:bg-error/15 hover:text-error transition-colors disabled:opacity-50"
           >
             Decline
           </button>
@@ -90,6 +98,7 @@ function ConversationRow({
 export function MessagesClient() {
   const { conversations, loading, error, refetch } = useConversations();
   const [respondError, setRespondError] = useState<string | null>(null);
+  const [respondingId, setRespondingId] = useState<string | null>(null);
 
   const chats = conversations.filter((c) => c.conversation.status === "accepted");
   const requests = conversations.filter((c) => c.isRequest);
@@ -98,21 +107,17 @@ export function MessagesClient() {
   );
 
   async function onRespond(id: string, action: "accept" | "decline") {
+    if (respondingId) return;
     setRespondError(null);
+    setRespondingId(id);
     try {
-      const res = await fetch(`/api/messages/conversations/${id}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error ?? `HTTP ${res.status}`);
-      }
-      refetch();
+      await patchConversationStatus(id, action);
+      await refetch();
     } catch (err) {
-      setRespondError(err instanceof Error ? err.message : "failed");
+      setRespondError(respondErrorMessage(err));
+      await refetch();
+    } finally {
+      setRespondingId(null);
     }
   }
 
@@ -156,7 +161,7 @@ export function MessagesClient() {
           {!loading && !error && (
             <>
               {respondError && (
-                <p className="text-xs text-error mb-3">Couldn&apos;t update the request. Try again.</p>
+                <p className="text-xs text-error mb-3">{respondError}</p>
               )}
 
               {requests.length > 0 && (
@@ -166,7 +171,12 @@ export function MessagesClient() {
                   </h2>
                   <div className="space-y-3">
                     {requests.map((s) => (
-                      <ConversationRow key={s.conversation.id} summary={s} onRespond={onRespond} />
+                      <ConversationRow
+                        key={s.conversation.id}
+                        summary={s}
+                        onRespond={onRespond}
+                        respondingId={respondingId}
+                      />
                     ))}
                   </div>
                 </section>

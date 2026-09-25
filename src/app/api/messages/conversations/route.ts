@@ -84,6 +84,8 @@ export async function GET(request: NextRequest) {
 
   const summaries: ConversationSummary[] = conversations.map((conversation) => {
     const otherId = conversation.userA === user.id ? conversation.userB : conversation.userA;
+    const isRequest = conversation.status === "pending" && conversation.initiatedBy !== user.id;
+    const unread = unreadByConvo.get(conversation.id) ?? 0;
     return {
       conversation,
       otherParticipant:
@@ -96,8 +98,8 @@ export async function GET(request: NextRequest) {
           homeBase: null,
           bio: null,
         } satisfies PublicProfile),
-      unreadCount: unreadByConvo.get(conversation.id) ?? 0,
-      isRequest: conversation.status === "pending" && conversation.initiatedBy !== user.id,
+      unreadCount: isRequest ? Math.max(unread, 1) : unread,
+      isRequest,
       iAmRequester: conversation.initiatedBy === user.id,
     };
   });
