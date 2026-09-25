@@ -34,7 +34,8 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-space-grotesk",
   weight: ["500", "700"],
-  display: "swap",
+  // optional: skip a late headline swap that reflows the hero (CLS).
+  display: "optional",
 });
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;

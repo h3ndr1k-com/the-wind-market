@@ -36,7 +36,14 @@ export function KiteSizeNudge() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState(false);
 
-  if (!mounted) return null;
+  if (!mounted) {
+    return (
+      <div
+        className="max-w-6xl mx-auto px-6 md:px-12 mb-6 min-h-[52px]"
+        aria-hidden
+      />
+    );
+  }
   if (sportMode !== "kite") return null;
   if (dismissed) return null;
   if (profile.gear.some((g) => g.type === "kite")) return null;

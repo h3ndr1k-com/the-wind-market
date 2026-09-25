@@ -72,6 +72,7 @@ import { DateOptimizer } from "@/components/deals/date-optimizer";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { DestinationCard } from "@/components/destinations/destination-card";
+import { DealCardSkeleton } from "@/components/destinations/deal-card-skeleton";
 import {
   aggregateSpotsByDestination,
   representativeAirport,
@@ -2890,8 +2891,8 @@ function DealsClientInner({ spots }: DealsClientProps) {
           )}
           <div className="grid grid-cols-1 gap-4">
             {showLoader ? (
-              <div className="min-h-[480px] flex items-center justify-center px-6">
-                <div className="w-full max-w-sm">
+              <>
+                <div className="mb-4 max-w-sm">
                   <ProgressBar
                     value={initialLoadValue}
                     label={
@@ -2903,7 +2904,10 @@ function DealsClientInner({ spots }: DealsClientProps) {
                     }
                   />
                 </div>
-              </div>
+                <DealCardSkeleton />
+                <DealCardSkeleton />
+                <DealCardSkeleton />
+              </>
             ) : isSingleSpotFlex && singleSpotForFlex && filteredDestinations[0] ? (
               // Single-spot flex render path: N cards for the SAME
               // destination, one per candidate month window. Each card

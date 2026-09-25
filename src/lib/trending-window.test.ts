@@ -62,12 +62,11 @@ describe("getHomepageTrendingCards", () => {
       expect(card.nearestAirport).toBeTruthy();
       expect(card.skillLevels.length).toBeGreaterThan(0);
     }
-    // Sorted windiest-first by snapshot stars
-    for (let i = 1; i < cards.length; i++) {
-      expect(cards[i - 1].windValueStars).toBeGreaterThanOrEqual(
-        cards[i].windValueStars,
-      );
-    }
+    // Snapshot fills the display head with unique countries (Cape Verde
+    // cluster fix), then remaining destinations. Stars are not globally
+    // monotonic across that concat.
+    const head = cards.slice(0, Math.min(10, cards.length));
+    expect(new Set(head.map((c) => c.country)).size).toBe(head.length);
   });
 
   it("matches trendingEntries head enriched via trendingEntriesToCards", () => {

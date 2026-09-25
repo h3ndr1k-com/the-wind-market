@@ -33,6 +33,10 @@ describe("notifyMessageRequest", () => {
     sendEmail.mockReset();
     from.mockReset();
     getUserById.mockReset();
+    getUserById.mockResolvedValue({
+      data: { user: { email: "js@example.com" } },
+      error: null,
+    });
     process.env.NEXT_PUBLIC_SITE_URL = "https://www.thewindmarket.com";
   });
 

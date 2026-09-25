@@ -7,8 +7,10 @@
 html[data-profile-banner="true"] {
   --profile-banner-h: 44px;
 }
-html[data-profile-banner="true"] main {
-  padding-top: calc(6rem + var(--profile-banner-h));
+/* Additive banner offset. Do not override main's own nav padding (pt-16 vs
+   pt-24) — that previously jumped /deals from 4rem to 6rem+44px. */
+#main-content {
+  padding-top: var(--profile-banner-h);
 }
 
 @theme {
