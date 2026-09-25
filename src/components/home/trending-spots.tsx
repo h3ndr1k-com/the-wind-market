@@ -65,7 +65,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10" />
           <div className="absolute top-1.5 right-1.5 left-1.5 flex justify-end">
             <div className="px-1.5 py-1 rounded-full bg-surface-container/80 backdrop-blur-sm shrink-0">
-              <StarRating score={card.windValueStars} size="xs" showNumeric />
+              <StarRating score={card.windValueStars} size="xs" compact />
             </div>
           </div>
         </div>

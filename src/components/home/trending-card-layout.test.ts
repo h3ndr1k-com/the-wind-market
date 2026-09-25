@@ -31,8 +31,9 @@ describe("trending spots source", () => {
     expect(src).toContain("No spots at 15 knots or more today.");
   });
 
-  it("keeps a star-only photo overlay", () => {
+  it("keeps a compact star overlay (no five-star row, no sport icons)", () => {
     expect(src).toContain("StarRating");
+    expect(src).toContain("compact");
     expect(src).not.toMatch(/getSpotIcon|icons = \["air"/);
   });
 });
