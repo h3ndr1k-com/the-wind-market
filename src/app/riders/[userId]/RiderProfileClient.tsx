@@ -97,12 +97,14 @@ export function RiderProfileClient({ userId }: { userId: string }) {
     setStartError(null);
     try {
       const { conversationId, emailSent, emailError } = await startConversation(userId);
-      if (emailSent === false) {
+      if (emailSent === false && emailError !== "notify_rate_limited") {
         try {
           const notice =
             emailError === "recipient_email_missing"
               ? "Request sent — we couldn't find their email. Ask them to open Chat in the app."
-              : "Request sent — we couldn't email them. Ask them to open Chat to accept.";
+              : emailError === "RESEND_FROM_TEST_DOMAIN"
+                ? "Request sent — outgoing email is still on Resend's test sender, so only the account owner can receive it. Ask them to open Chat to accept."
+                : "Request sent — we couldn't email them. Ask them to open Chat to accept.";
           sessionStorage.setItem("messageRequestEmailNotice", notice);
         } catch {
           // ignore quota / private mode

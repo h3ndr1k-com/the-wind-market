@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { useProfile } from "@/hooks/useProfile";
+import { totalInboxBadge } from "@/lib/inbox-badge";
 import type { ConversationSummary } from "@/types";
 
 // Total unread across the user's conversations, for the nav badges.
@@ -39,10 +40,7 @@ async function refetch() {
     const res = await fetch("/api/messages/conversations", { credentials: "include" });
     if (!res.ok) return;
     const json = await res.json();
-    const total = ((json.data ?? []) as ConversationSummary[]).reduce(
-      (sum, c) => sum + c.unreadCount,
-      0,
-    );
+    const total = totalInboxBadge((json.data ?? []) as ConversationSummary[]);
     emit(total);
   } catch {
     // badge is a decoration — never surface errors
@@ -62,6 +60,11 @@ function acquire(userId: string) {
     .on(
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "messages" },
+      () => refetch(),
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "conversations" },
       () => refetch(),
     )
     .on(

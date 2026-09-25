@@ -1,11 +1,17 @@
 // Pure ranking for Trending cards.
-// - rankTrendingToday: homepage row — today's daytime kts, 20 kt floor, no backfill.
+// - rankTrendingToday: homepage row — today's daytime kts, 15 kt floor, no backfill.
 // - rankTrendingWorldwide: GET /api/trending — 7-day Wind Value (≥4★, may backfill).
 
 import type { SportMode } from "@/components/providers/sport-mode-provider";
 import { filterFlyToDestinations } from "@/lib/fly-to-spots";
 import { summarizeSpotPageWind } from "@/lib/scoring";
 import { todayWindSummary } from "@/lib/today-wind";
+import {
+  clusterTrendingByCountryGeo,
+  MAX_TRENDING_PER_COUNTRY,
+  TRENDING_GEO_CLUSTER_KM,
+  type TrendingCoord,
+} from "@/lib/trending-cluster";
 import {
   MIN_TRENDING_STARS,
   MIN_TRENDING_TODAY_KTS,
@@ -65,25 +71,17 @@ function scoreFlyToSpots(
 function clusterScored(
   scored: ScoredSpot[],
   minStars: number,
-  limit: number,
   skipDestinations: Set<string> = new Set(),
-  maxPerCountry: number = 1,
-  skipCountries: Set<string> = new Set(),
-): TrendingLiveCard[] {
+): { cards: TrendingLiveCard[]; coords: Map<string, TrendingCoord> } {
   const byDest = new Map<string, number>();
-  const countryCount = new Map<string, number>();
-  for (const c of skipCountries) countryCount.set(c, maxPerCountry);
   const out: TrendingLiveCard[] = [];
+  const coords = new Map<string, TrendingCoord>();
   for (const e of scored) {
     if (e.windValueStars < minStars) continue;
     const key = e.spot.destinationId ?? e.spot.id;
     if (skipDestinations.has(key)) continue;
     const at = byDest.get(key);
     if (at === undefined) {
-      const country = e.spot.country || "Unknown";
-      const n = countryCount.get(country) ?? 0;
-      if (n >= maxPerCountry) continue;
-      countryCount.set(country, n + 1);
       byDest.set(key, out.length);
       const season = getBestSeasonLabel(e.spot);
       out.push({
@@ -100,12 +98,28 @@ function clusterScored(
         beginnerFriendly: e.spot.skillLevels.includes("beginner"),
         bestSeasonLabel: season,
       });
-      if (out.length >= limit) break;
+      coords.set(e.spot.id, { lat: e.spot.lat, lon: e.spot.lon });
     } else {
       out[at].siblingNames.push(e.spot.name);
     }
   }
-  return out;
+  return { cards: out, coords };
+}
+
+function clusterHeadlines(
+  scored: ScoredSpot[],
+  minStars: number,
+  limit: number,
+  skipDestinations: Set<string> = new Set(),
+  maxPerCountry: number = MAX_TRENDING_PER_COUNTRY,
+): TrendingLiveCard[] {
+  const { cards, coords } = clusterScored(scored, minStars, skipDestinations);
+  return clusterTrendingByCountryGeo(
+    cards,
+    coords,
+    TRENDING_GEO_CLUSTER_KM,
+    maxPerCountry,
+  ).slice(0, limit);
 }
 
 export function rankTrendingWorldwide(
@@ -116,40 +130,49 @@ export function rankTrendingWorldwide(
   minStars: number = MIN_TRENDING_STARS,
 ): TrendingLiveCard[] {
   const scored = scoreFlyToSpots(spots, forecasts, sport);
-  const primary = clusterScored(scored, minStars, limit, new Set(), 1);
   const qualifyingCountries = new Set(
     scored
       .filter((s) => s.windValueStars >= minStars)
       .map((s) => s.spot.country),
   );
-  // Only stack extra destinations from the same country when the live world
-  // list is a single nation (Cape Verde trade-wind days).
+  const primary = clusterHeadlines(scored, minStars, limit);
+  // Only stack extra same-country destinations when the live world list is a
+  // single nation (Cape Verde trade-wind days).
   if (primary.length < limit && qualifyingCountries.size <= 1) {
     const used = new Set(primary.map((c) => c.destinationId));
-    const extra = clusterScored(
-      scored,
-      minStars,
-      limit - primary.length,
-      used,
-      99,
+    primary.push(
+      ...clusterHeadlines(
+        scored,
+        minStars,
+        limit - primary.length,
+        used,
+        99,
+      ),
     );
-    primary.push(...extra);
   }
   if (primary.length >= TRENDING_MIN_DISPLAY || primary.length >= limit) {
     return primary.slice(0, limit);
   }
 
   const used = new Set(primary.map((c) => c.destinationId));
-  const usedCountries = new Set(primary.map((c) => c.country));
-  const backfill = clusterScored(
+  const backfill = clusterHeadlines(
     scored,
     TRENDING_BACKFILL_MIN_STARS,
     limit - primary.length,
     used,
-    1,
-    usedCountries,
   );
-  return [...primary, ...backfill].slice(0, limit);
+  return clusterTrendingByCountryGeo([...primary, ...backfill], coordsFor(scored)).slice(
+    0,
+    limit,
+  );
+}
+
+function coordsFor(scored: ScoredSpot[]): Map<string, TrendingCoord> {
+  const coords = new Map<string, TrendingCoord>();
+  for (const e of scored) {
+    coords.set(e.spot.id, { lat: e.spot.lat, lon: e.spot.lon });
+  }
+  return coords;
 }
 
 function scoreTodayFlyTo(
@@ -179,8 +202,8 @@ function scoreTodayFlyTo(
 
 /**
  * Homepage Trending: worldwide fly-to spots whose **today** daytime mean is
- * ≥ 20 kt. Stars come from that same day. If none qualify, returns [] —
- * never backfills with 18 kt / 3.2★ / climatology placeholders.
+ * ≥ 15 kt. Stars come from that same day. If none qualify, returns [] —
+ * never backfills with 12 kt / 3.2★ / climatology placeholders.
  */
 export function rankTrendingToday(
   spots: KiteSpot[],
@@ -191,12 +214,12 @@ export function rankTrendingToday(
   const scored = scoreTodayFlyTo(spots, forecasts).filter(
     (e) => e.avgWindSpeedKts >= minKts,
   );
-  const primary = clusterScored(scored, 0, limit, new Set(), 1);
   const countries = new Set(scored.map((s) => s.spot.country));
+  const primary = clusterHeadlines(scored, 0, limit);
   if (primary.length < limit && countries.size <= 1) {
     const used = new Set(primary.map((c) => c.destinationId));
     primary.push(
-      ...clusterScored(scored, 0, limit - primary.length, used, 99),
+      ...clusterHeadlines(scored, 0, limit - primary.length, used, 99),
     );
   }
   return primary.slice(0, limit);

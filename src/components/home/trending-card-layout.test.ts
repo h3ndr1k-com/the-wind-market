@@ -28,7 +28,7 @@ describe("trending spots source", () => {
     expect(src).not.toContain("Historical avg");
     expect(src).not.toMatch(/Best:/);
     expect(src).toContain("StarRating");
-    expect(src).toContain("No spots at 20 knots or more today.");
+    expect(src).toContain("No spots at 15 knots or more today.");
   });
 
   it("keeps a star-only photo overlay", () => {

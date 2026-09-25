@@ -155,7 +155,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
 export const SECTION_EYEBROW = "Worldwide Wind";
 export const SECTION_TITLE = "Trending Spots";
 export const SECTION_SUBTITLE = "Today's wind";
-export const EMPTY_TRENDING = "No spots at 20 knots or more today.";
+export const EMPTY_TRENDING = "No spots at 15 knots or more today.";
 
 export function TrendingSpotsHeader({
   onScrollLeft,

@@ -1,18 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { z } from "zod";
 import {
   conversationFromRow,
   pickProfile,
   type ConversationRow,
 } from "@/lib/community-mappers";
+import { createServiceClient } from "@/lib/supabase/server";
 import type { PublicProfile } from "@/types";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const fetchCache = "force-no-store";
 
-function makeClient(request: NextRequest) {
+function makeClient(
+  request: NextRequest,
+  pendingCookies: Array<{ name: string; value: string; options: CookieOptions }>,
+) {
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -21,10 +25,24 @@ function makeClient(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll() {},
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach((c) => pendingCookies.push(c));
+        },
       },
     },
   );
+}
+
+function jsonWithCookies(
+  pendingCookies: Array<{ name: string; value: string; options: CookieOptions }>,
+  body: unknown,
+  status = 200,
+) {
+  const response = NextResponse.json(body, { status });
+  pendingCookies.forEach(({ name, value, options }) =>
+    response.cookies.set(name, value, options),
+  );
+  return response;
 }
 
 const CONVERSATION_SELECT =
@@ -36,15 +54,16 @@ export async function GET(
   request: NextRequest,
   ctx: { params: Promise<{ conversationId: string }> },
 ) {
+  const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
   const { conversationId } = await ctx.params;
   if (!IdParam.safeParse(conversationId).success) {
     return NextResponse.json({ error: "invalid_conversation_id" }, { status: 400 });
   }
 
-  const supabase = makeClient(request);
+  const supabase = makeClient(request, pendingCookies);
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "not_authenticated" }, { status: 401 });
+    return jsonWithCookies(pendingCookies, { error: "not_authenticated" }, 401);
   }
 
   // RLS returns no row for non-participants — indistinguishable from absent.
@@ -54,10 +73,10 @@ export async function GET(
     .eq("id", conversationId)
     .maybeSingle();
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return jsonWithCookies(pendingCookies, { error: error.message }, 500);
   }
   if (!row) {
-    return NextResponse.json({ error: "not_found" }, { status: 404 });
+    return jsonWithCookies(pendingCookies, { error: "not_found" }, 404);
   }
 
   const conversation = conversationFromRow(row as ConversationRow);
@@ -79,12 +98,13 @@ export async function GET(
       bio: null,
     } satisfies PublicProfile);
 
-  return NextResponse.json({
+  return jsonWithCookies(pendingCookies, {
     data: {
       conversation,
       otherParticipant,
       isRequest: conversation.status === "pending" && conversation.initiatedBy !== user.id,
       iAmRequester: conversation.initiatedBy === user.id,
+      viewerUserId: user.id,
     },
   });
 }
@@ -97,6 +117,7 @@ export async function PATCH(
   request: NextRequest,
   ctx: { params: Promise<{ conversationId: string }> },
 ) {
+  const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
   const { conversationId } = await ctx.params;
   if (!IdParam.safeParse(conversationId).success) {
     return NextResponse.json({ error: "invalid_conversation_id" }, { status: 400 });
@@ -113,28 +134,109 @@ export async function PATCH(
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "invalid_body" }, { status: 400 });
   }
 
-  const supabase = makeClient(request);
+  const supabase = makeClient(request, pendingCookies);
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "not_authenticated" }, { status: 401 });
+    return jsonWithCookies(pendingCookies, { error: "not_authenticated" }, 401);
   }
 
-  const status = parsed.data.action === "accept" ? "accepted" : "declined";
+  const nextStatus = parsed.data.action === "accept" ? "accepted" : "declined";
+  const logBase = { conversationId, userId: user.id, action: parsed.data.action };
 
-  // RLS conversations_recipient_respond restricts this to the recipient of a
-  // pending request; anyone else updates zero rows.
-  const { data: updated, error } = await supabase
+  // Cookie-session UPDATE + maybeSingle() RETURNING is flaky under
+  // conversations_recipient_respond: USING requires status='pending', so after
+  // a successful flip PostgREST can return zero rows (PGRST116 / empty
+  // maybeSingle) even though the row is already accepted. Retry then 403s.
+  // Auth from cookies; write/read via service role after an explicit recipient check.
+  let admin: ReturnType<typeof createServiceClient> | typeof supabase = supabase;
+  try {
+    admin = createServiceClient();
+  } catch (err) {
+    console.warn("PATCH conversation: service role unavailable, using session client", {
+      ...logBase,
+      error: err instanceof Error ? err.message : "service_unavailable",
+    });
+  }
+
+  const { data: existing, error: loadError } = await admin
     .from("conversations")
-    .update({ status })
+    .select(CONVERSATION_SELECT)
+    .eq("id", conversationId)
+    .maybeSingle();
+  if (loadError) {
+    console.error("PATCH conversation load failed:", { ...logBase, error: loadError.message });
+    return jsonWithCookies(pendingCookies, { error: loadError.message, detail: "load_failed" }, 500);
+  }
+  if (!existing) {
+    return jsonWithCookies(pendingCookies, { error: "not_found" }, 404);
+  }
+
+  const row = existing as ConversationRow;
+  const isParticipant = user.id === row.user_a || user.id === row.user_b;
+  const isRecipient = isParticipant && user.id !== row.initiated_by;
+  if (!isParticipant) {
+    return jsonWithCookies(
+      pendingCookies,
+      { error: "not_allowed", detail: "not_participant" },
+      403,
+    );
+  }
+  if (!isRecipient) {
+    return jsonWithCookies(
+      pendingCookies,
+      { error: "not_allowed", detail: "only_recipient_can_respond" },
+      403,
+    );
+  }
+
+  if (row.status === nextStatus) {
+    return jsonWithCookies(pendingCookies, { data: conversationFromRow(row) });
+  }
+  if (row.status !== "pending") {
+    console.warn("PATCH conversation refused:", { ...logBase, status: row.status });
+    return jsonWithCookies(
+      pendingCookies,
+      { error: "not_allowed", detail: `status_is_${row.status}` },
+      403,
+    );
+  }
+
+  const { data: updated, error } = await admin
+    .from("conversations")
+    .update({ status: nextStatus })
     .eq("id", conversationId)
     .select(CONVERSATION_SELECT)
     .maybeSingle();
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-  if (!updated) {
-    return NextResponse.json({ error: "not_allowed" }, { status: 403 });
+    console.error("PATCH conversation update failed:", {
+      ...logBase,
+      error: error.message,
+      code: error.code,
+    });
+    return jsonWithCookies(
+      pendingCookies,
+      { error: error.message, detail: error.code ?? "update_failed" },
+      500,
+    );
   }
 
-  return NextResponse.json({ data: conversationFromRow(updated as ConversationRow) });
+  if (!updated) {
+    const { data: reread } = await admin
+      .from("conversations")
+      .select(CONVERSATION_SELECT)
+      .eq("id", conversationId)
+      .maybeSingle();
+    if (reread && (reread as ConversationRow).status === nextStatus) {
+      console.warn("PATCH conversation empty RETURNING; reread succeeded", logBase);
+      return jsonWithCookies(pendingCookies, { data: conversationFromRow(reread as ConversationRow) });
+    }
+    console.error("PATCH conversation empty update", logBase);
+    return jsonWithCookies(
+      pendingCookies,
+      { error: "update_failed", detail: "empty_returning" },
+      500,
+    );
+  }
+
+  return jsonWithCookies(pendingCookies, { data: conversationFromRow(updated as ConversationRow) });
 }

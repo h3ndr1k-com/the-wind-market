@@ -6,7 +6,7 @@ import { loadHomepageTrendingCards } from "@/lib/homepage-trending";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
 import { HomeClient } from "./HomeClient";
 
-// Spot data is static. Trending cards are today's live ≥20 kt worldwide
+// Spot data is static. Trending cards are today's live ≥15 kt worldwide
 // spots (wind L1/L2), refreshed on the same 30-min cadence as spot pages.
 
 export const revalidate = 1800;

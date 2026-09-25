@@ -1,6 +1,6 @@
 // Server-only: homepage Trending cards from today's live wind.
-// Floor: ≥ 20 kt daytime mean. Stars: today's wind quality (not climatology).
-// Empty row if nothing worldwide clears the floor — no 18 kt / 3.2★ dummies.
+// Floor: ≥ 15 kt daytime mean. Stars: today's wind quality (not climatology).
+// Empty row if nothing worldwide clears the floor — no 12 kt / 3.2★ dummies.
 // Instant first paint: SSR HTML, no /api/trending, no progress bar.
 // Worldwide: L2 cache across fly-to spots first. Cold Open-Meteo is time-boxed
 // in chunks using the country-round-robin Tier-A poll order (priority +

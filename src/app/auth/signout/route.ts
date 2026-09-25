@@ -1,45 +1,37 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
+import { after, NextRequest, NextResponse } from "next/server";
+import {
+  expireAuthCookies,
+  readAccessTokenFromCookies,
+  revokeRefreshTokenInBackground,
+} from "@/lib/supabase/signout-cookies";
 
-// Sign out reliably. Build the redirect response FIRST, then let
-// supabase.auth.signOut() write the cookie-removal headers onto it via the
-// setAll callback — the same request.cookies/response.cookies pattern that
-// middleware and /api/profile/* use. The old version used createSessionClient
-// (cookies() from next/headers), which has been unreliable on Node lambdas in
-// this app; signOut() there could invalidate the server session without the
-// Set-Cookie reaching the browser, leaving a stale auth cookie so the user
-// appeared still-logged-in. This guarantees the cookie is expired.
+export const dynamic = "force-dynamic";
+
+function scheduleBackground(work: () => void): void {
+  try {
+    after(work);
+  } catch {
+    // Vitest / runtimes without a Next request store still fire-and-forget.
+    queueMicrotask(work);
+  }
+}
+
+// Instant sign-out: expire auth cookies and 302 home without waiting on
+// GoTrue. supabase.auth.signOut() POSTs /logout and can hang on the Web Lock
+// (lock:sb-*-auth-token); awaiting it is what made "Log out" feel stuck.
+// Remote revoke still happens, just after the redirect is sent.
 export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(new URL("/", request.url));
+  response.headers.set("Cache-Control", "private, no-store, must-revalidate");
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
-          );
-        },
-      },
-    },
-  );
+  const cookies = request.cookies.getAll();
+  const accessToken = readAccessTokenFromCookies(cookies);
+  expireAuthCookies(cookies, (name, value, options) => {
+    response.cookies.set(name, value, options);
+  });
 
-  // Triggers setAll with the auth cookies set to empty/expired → written onto
-  // the redirect response, so the browser drops them.
-  await supabase.auth.signOut();
-
-  // Belt-and-suspenders: explicitly expire any Supabase auth cookie (and its
-  // chunked variants sb-<ref>-auth-token.0/.1/…) in case signOut didn't emit
-  // a removal for every chunk.
-  for (const { name } of request.cookies.getAll()) {
-    if (name.startsWith("sb-") && name.includes("-auth-token")) {
-      response.cookies.set(name, "", { maxAge: 0, path: "/" });
-    }
+  if (accessToken) {
+    scheduleBackground(() => revokeRefreshTokenInBackground(accessToken));
   }
 
   return response;

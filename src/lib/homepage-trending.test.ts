@@ -53,7 +53,7 @@ describe("loadHomepageTrendingCards", () => {
     vi.useRealTimers();
   });
 
-  it("keeps only live spots at ≥20 kt today and does not backfill 12 kt cards", async () => {
+  it("keeps only live spots at ≥15 kt today and does not backfill 12 kt cards", async () => {
     let calls = 0;
     vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
       calls += 1;
@@ -70,14 +70,14 @@ describe("loadHomepageTrendingCards", () => {
     expect(fetchCachedWindForecasts).toHaveBeenCalled();
     expect(cards.length).toBeGreaterThanOrEqual(1);
     expect(cards.length).toBeLessThanOrEqual(TRENDING_COUNT);
-    expect(cards.every((c) => c.avgWindSpeedKts >= 20)).toBe(true);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 15)).toBe(true);
     expect(cards.some((c) => c.avgWindSpeedKts === 12)).toBe(false);
   });
 
-  it("returns no cards when nothing live is at 20 kt (no climatology dummy)", async () => {
+  it("returns no cards when nothing live is at 15 kt (no climatology dummy)", async () => {
     vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
       const out = new Map<string, HourlyWind[]>();
-      for (const s of spots) out.set(s.id, daytime("2026-09-24", 18));
+      for (const s of spots) out.set(s.id, daytime("2026-09-24", 12));
       return out;
     });
 
@@ -123,7 +123,7 @@ describe("loadHomepageTrendingCards", () => {
       const out = new Map<string, HourlyWind[]>();
       spots.forEach((s) => {
         if (!speeds.has(s.id)) {
-          speeds.set(s.id, speeds.size < 3 ? 26 : speeds.size < 6 ? 20 : 12);
+          speeds.set(s.id, speeds.size < 3 ? 26 : speeds.size < 6 ? 18 : 12);
         }
         out.set(s.id, daytime("2026-09-24", speeds.get(s.id)!));
       });
@@ -134,13 +134,13 @@ describe("loadHomepageTrendingCards", () => {
       new Date(Date.UTC(2026, 8, 24)),
     );
     expect(cards.length).toBeGreaterThan(1);
-    expect(cards.every((c) => c.avgWindSpeedKts >= 20)).toBe(true);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 15)).toBe(true);
     const stars = cards.map((c) => c.windValueStars);
     expect(new Set(stars).size).toBeGreaterThan(1);
     expect(stars.every((s) => s === 4.4)).toBe(false);
   });
 
-  it("keeps scanning the Tier-A poll order when early spots are under 20 kt", async () => {
+  it("keeps scanning the Tier-A poll order when early spots are under 15 kt", async () => {
     vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
       const out = new Map<string, HourlyWind[]>();
       for (const s of spots) {
@@ -154,6 +154,6 @@ describe("loadHomepageTrendingCards", () => {
       new Date(Date.UTC(2026, 8, 24)),
     );
     expect(cards.some((c) => c.spotId === "cape-verde-boa-vista")).toBe(true);
-    expect(cards.every((c) => c.avgWindSpeedKts >= 20)).toBe(true);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 15)).toBe(true);
   });
 });

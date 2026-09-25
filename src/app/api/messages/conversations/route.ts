@@ -6,7 +6,10 @@ import {
   pickProfile,
   type ConversationRow,
 } from "@/lib/community-mappers";
-import { checkConvoCreateRateLimit } from "@/lib/message-rate-limiter";
+import {
+  checkConvoCreateRateLimit,
+  checkMessageRequestNotifyRateLimit,
+} from "@/lib/message-rate-limiter";
 import { notifyMessageRequest } from "@/lib/notify-message-request";
 import type { ConversationSummary, PublicProfile } from "@/types";
 
@@ -84,6 +87,8 @@ export async function GET(request: NextRequest) {
 
   const summaries: ConversationSummary[] = conversations.map((conversation) => {
     const otherId = conversation.userA === user.id ? conversation.userB : conversation.userA;
+    const isRequest = conversation.status === "pending" && conversation.initiatedBy !== user.id;
+    const unread = unreadByConvo.get(conversation.id) ?? 0;
     return {
       conversation,
       otherParticipant:
@@ -96,8 +101,8 @@ export async function GET(request: NextRequest) {
           homeBase: null,
           bio: null,
         } satisfies PublicProfile),
-      unreadCount: unreadByConvo.get(conversation.id) ?? 0,
-      isRequest: conversation.status === "pending" && conversation.initiatedBy !== user.id,
+      unreadCount: isRequest ? Math.max(unread, 1) : unread,
+      isRequest,
       iAmRequester: conversation.initiatedBy === user.id,
     };
   });
@@ -153,7 +158,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: findError.message }, { status: 500 });
   }
   if (existing) {
-    return NextResponse.json({ data: conversationFromRow(existing as ConversationRow) });
+    return respondForExisting(
+      conversationFromRow(existing as ConversationRow),
+      user.id,
+      targetUserId,
+    );
   }
 
   const { data: created, error: insertError } = await supabase
@@ -172,29 +181,74 @@ export async function POST(request: NextRequest) {
         .eq("user_b", userB)
         .maybeSingle();
       if (raced) {
-        return NextResponse.json({ data: conversationFromRow(raced as ConversationRow) });
+        return respondForExisting(
+          conversationFromRow(raced as ConversationRow),
+          user.id,
+          targetUserId,
+        );
       }
     }
     return NextResponse.json({ error: insertError.message }, { status: 500 });
   }
 
   const conversation = conversationFromRow(created as ConversationRow);
-  // Email is best-effort: a Resend/service-role miss must not undo the request.
-  const emailResult = await notifyMessageRequest({
-    conversationId: conversation.id,
-    recipientUserId: targetUserId,
-    requesterUserId: user.id,
-  }).catch((err) => {
-    console.error("notifyMessageRequest:", err);
-    return { ok: false as const, error: "notify_failed" };
-  });
+  checkMessageRequestNotifyRateLimit(conversation.id);
+  return jsonWithEmail(conversation, await notifyBestEffort(conversation.id, targetUserId, user.id), 201);
+}
 
+function jsonWithEmail(
+  conversation: ReturnType<typeof conversationFromRow>,
+  emailResult: { ok: boolean; error?: string },
+  status: number,
+) {
   return NextResponse.json(
     {
       data: conversation,
       emailSent: emailResult.ok,
       ...(emailResult.ok ? {} : { emailError: emailResult.error ?? "send_failed" }),
     },
-    { status: 201 },
+    { status },
+  );
+}
+
+async function notifyBestEffort(
+  conversationId: string,
+  recipientUserId: string,
+  requesterUserId: string,
+) {
+  return notifyMessageRequest({
+    conversationId,
+    recipientUserId,
+    requesterUserId,
+  }).catch((err) => {
+    console.error("notifyMessageRequest:", err);
+    return { ok: false as const, error: "notify_failed" };
+  });
+}
+
+async function respondForExisting(
+  conversation: ReturnType<typeof conversationFromRow>,
+  requesterUserId: string,
+  targetUserId: string,
+) {
+  const isPendingRetry =
+    conversation.status === "pending" && conversation.initiatedBy === requesterUserId;
+  if (!isPendingRetry) {
+    return NextResponse.json({ data: conversation });
+  }
+
+  const notifyLimit = checkMessageRequestNotifyRateLimit(conversation.id);
+  if (!notifyLimit.allowed) {
+    return NextResponse.json({
+      data: conversation,
+      emailSent: false,
+      emailError: "notify_rate_limited",
+    });
+  }
+
+  return jsonWithEmail(
+    conversation,
+    await notifyBestEffort(conversation.id, targetUserId, requesterUserId),
+    200,
   );
 }

@@ -60,7 +60,7 @@ export function applyTodayWindKts(
 
 /**
  * Keep only cards at or above today's knot floor. No backfill — an empty
- * result means "nothing worldwide is at 20 kt today".
+ * result means "nothing worldwide is at 15 kt today".
  */
 export function filterByMinTodayKts(
   cards: TrendingLiveCard[],

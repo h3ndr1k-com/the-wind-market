@@ -12,10 +12,12 @@ interface Window {
 
 const MESSAGE_MAP = new Map<string, Window>();
 const CONVO_MAP = new Map<string, Window>();
+const NOTIFY_MAP = new Map<string, number>();
 
 const WINDOW_MS = 60 * 1000;
 const MESSAGE_MAX = 30; // messages per user per minute
 const CONVO_MAX = 10;   // new-conversation requests per user per minute
+export const MESSAGE_REQUEST_NOTIFY_COOLDOWN_MS = 60 * 1000;
 
 function hit(map: Map<string, Window>, key: string, max: number): { ok: boolean; retryAfter?: number } {
   const now = Date.now();
@@ -39,4 +41,20 @@ export function checkMessageRateLimit(userId: string): { allowed: boolean; retry
 export function checkConvoCreateRateLimit(userId: string): { allowed: boolean; retryAfter?: number } {
   const res = hit(CONVO_MAP, userId, CONVO_MAX);
   return { allowed: res.ok, retryAfter: res.retryAfter };
+}
+
+/** One message-request email per conversation per minute (pending retries). */
+export function checkMessageRequestNotifyRateLimit(
+  conversationId: string,
+): { allowed: boolean; retryAfter?: number } {
+  const now = Date.now();
+  const last = NOTIFY_MAP.get(conversationId);
+  if (last != null && now - last < MESSAGE_REQUEST_NOTIFY_COOLDOWN_MS) {
+    return {
+      allowed: false,
+      retryAfter: Math.ceil((MESSAGE_REQUEST_NOTIFY_COOLDOWN_MS - (now - last)) / 1000),
+    };
+  }
+  NOTIFY_MAP.set(conversationId, now);
+  return { allowed: true };
 }

@@ -87,18 +87,18 @@ describe("applyTodayWindKts", () => {
 });
 
 describe("filterByMinTodayKts", () => {
-  it("drops anything below 20 kt and does not backfill", () => {
+  it("drops anything below 15 kt and does not backfill", () => {
     const out = filterByMinTodayKts([
       card("a", 24),
-      card("b", 19),
-      card("c", 20),
+      card("b", 14),
+      card("c", 15),
       card("d", 8),
     ]);
     expect(out.map((c) => c.spotId)).toEqual(["a", "c"]);
   });
 
-  it("returns an empty list when nothing worldwide is at 20 kt", () => {
-    expect(filterByMinTodayKts([card("a", 18), card("b", 12)])).toEqual([]);
+  it("returns an empty list when nothing worldwide is at 15 kt", () => {
+    expect(filterByMinTodayKts([card("a", 12), card("b", 8)])).toEqual([]);
   });
 });
 
