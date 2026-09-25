@@ -2,9 +2,9 @@
 // Floor: ≥ 20 kt daytime mean. Stars: today's wind quality (not climatology).
 // Empty row if nothing worldwide clears the floor — no 18 kt / 3.2★ dummies.
 // Instant first paint: SSR HTML, no /api/trending, no progress bar.
-// Worldwide: L2 cache across fly-to spots; cold Open-Meteo uses the Tier-A
-// poll order (priority + climatology pool, ≤ TRENDING_POOL_MAX) — never
-// #109's rank-on-miss of hundreds of spots.
+// Worldwide: L2 cache across fly-to spots first. Cold Open-Meteo is time-boxed
+// in chunks using the Tier-A poll order (priority + climatology pool + rest)
+// — never #109's wait-for-hundreds rank-on-miss.
 
 import {
   fetchAllWindForecasts,
@@ -18,12 +18,10 @@ import {
   rankTrendingToday,
   type TrendingLiveCard,
 } from "@/lib/trending-rank";
-import {
-  TRENDING_COUNT,
-  TRENDING_POOL_MAX,
-} from "@/lib/trending-window";
+import { TRENDING_COUNT } from "@/lib/trending-window";
 
 const LIVE_FILL_TIMEOUT_MS = 8000;
+const LIVE_FILL_CHUNK = 40;
 const MEM_TTL_MS = 30 * 60 * 1000;
 
 interface Mem {
@@ -87,18 +85,19 @@ export async function loadHomepageTrendingCards(
   let cards = rankTrendingToday(spots, forecasts, TRENDING_COUNT);
 
   if (cards.length < TRENDING_COUNT) {
-    const need = buildTrendingPollOrder(spots, today)
-      .slice(0, TRENDING_POOL_MAX)
-      .filter((s) => !hasForecast(forecasts, s.id));
-    if (need.length > 0) {
-      const live = await withTimeout(
-        fetchAllWindForecasts(need),
-        LIVE_FILL_TIMEOUT_MS,
-      );
-      if (live) {
-        forecasts = mergeForecasts(forecasts, live);
-        cards = rankTrendingToday(spots, forecasts, TRENDING_COUNT);
-      }
+    const need = buildTrendingPollOrder(spots, today).filter(
+      (s) => !hasForecast(forecasts, s.id),
+    );
+    const deadline = Date.now() + LIVE_FILL_TIMEOUT_MS;
+    for (let i = 0; i < need.length; i += LIVE_FILL_CHUNK) {
+      const left = deadline - Date.now();
+      if (left <= 0) break;
+      const chunk = need.slice(i, i + LIVE_FILL_CHUNK);
+      const live = await withTimeout(fetchAllWindForecasts(chunk), left);
+      if (!live) break;
+      forecasts = mergeForecasts(forecasts, live);
+      cards = rankTrendingToday(spots, forecasts, TRENDING_COUNT);
+      if (cards.length >= TRENDING_COUNT) break;
     }
   }
 
