@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   MIN_TRENDING_STARS,
+  MIN_TRENDING_TODAY_KTS,
   TRENDING_COUNT,
   getHomepageTrendingCards,
+  passesTrendingTodayKtsFloor,
   passesTrendingWindFloor,
   trendingEntries,
   trendingEntriesToCards,
@@ -27,6 +29,23 @@ describe("passesTrendingWindFloor", () => {
     expect(passesTrendingWindFloor(0.5)).toBe(false);
     expect(passesTrendingWindFloor(1)).toBe(false);
     expect(passesTrendingWindFloor(3.9)).toBe(false);
+  });
+});
+
+describe("passesTrendingTodayKtsFloor", () => {
+  it("uses a 20 kt live floor", () => {
+    expect(MIN_TRENDING_TODAY_KTS).toBe(20);
+  });
+
+  it("keeps cards at or above 20 kt", () => {
+    expect(passesTrendingTodayKtsFloor(20)).toBe(true);
+    expect(passesTrendingTodayKtsFloor(24)).toBe(true);
+  });
+
+  it("drops below 20 kt", () => {
+    expect(passesTrendingTodayKtsFloor(19)).toBe(false);
+    expect(passesTrendingTodayKtsFloor(18)).toBe(false);
+    expect(passesTrendingTodayKtsFloor(8)).toBe(false);
   });
 });
 
