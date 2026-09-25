@@ -4,7 +4,7 @@ export function DealCardSkeleton() {
   return (
     <div
       aria-hidden
-      className="bg-surface-container-low rounded-2xl border-2 border-white/35 shadow-lg shadow-black/20 overflow-hidden min-h-[320px]"
+      className="bg-surface-container-low rounded-2xl border-2 border-white/35 shadow-lg shadow-black/20 overflow-hidden min-h-[520px] sm:min-h-[320px]"
     >
       <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-40" />
       <div className="p-4 sm:p-6 space-y-4 animate-pulse">

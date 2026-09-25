@@ -69,6 +69,10 @@ function DealsShell() {
             <div className="h-10 rounded-lg bg-surface-container-highest/20 border border-outline-variant/30" />
           </div>
         </div>
+        <div
+          className="max-w-6xl mx-auto px-6 md:px-12 mb-6 min-h-[52px]"
+          aria-hidden
+        />
         <div className="px-6 md:px-12 pb-12 md:pb-16 max-w-6xl mx-auto w-full">
           <div className="mb-4 max-w-sm">
             <ProgressBar indeterminate label="Preparing wind data…" />
