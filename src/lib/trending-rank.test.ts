@@ -10,9 +10,9 @@ function spot(
     id,
     locationSlug: id,
     name: overrides.name ?? id,
-    country: overrides.country ?? "Test",
-    lat: 0,
-    lon: 0,
+    country: overrides.country ?? `Test-${id}`,
+    lat: overrides.lat ?? 0,
+    lon: overrides.lon ?? 0,
     conditions: ["flat"],
     skillLevels: ["intermediate"],
     bestMonths: [1],
@@ -159,29 +159,43 @@ describe("rankTrendingWorldwide", () => {
 });
 
 describe("rankTrendingToday", () => {
-  it("excludes spots below 20 kt today", () => {
+  it("excludes spots below 15 kt today", () => {
     const spots = [
       spot("calm", { name: "Calm" }),
       spot("windy", { name: "Windy" }),
     ];
     const forecasts = new Map<string, HourlyWind[]>([
-      ["calm", dayForecast("2026-09-25", 18)],
+      ["calm", dayForecast("2026-09-25", 14)],
       ["windy", dayForecast("2026-09-25", 22)],
     ]);
-    const cards = rankTrendingToday(spots, forecasts, 10, 20);
-    expect(cards.every((c) => c.avgWindSpeedKts >= 20)).toBe(true);
+    const cards = rankTrendingToday(spots, forecasts, 10, 15);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 15)).toBe(true);
     expect(cards.some((c) => c.spotId === "calm")).toBe(false);
     expect(cards.some((c) => c.spotId === "windy")).toBe(true);
   });
 
-  it("returns no cards when nothing worldwide is at 20 kt (no 18 kt / 3.2★ backfill)", () => {
+  it("includes spots at 15–19 kt that the old 20 kt floor dropped", () => {
+    const spots = [
+      spot("mid", { name: "Mid" }),
+      spot("strong", { name: "Strong" }),
+    ];
+    const forecasts = new Map<string, HourlyWind[]>([
+      ["mid", dayForecast("2026-09-25", 16)],
+      ["strong", dayForecast("2026-09-25", 22)],
+    ]);
+    const cards = rankTrendingToday(spots, forecasts);
+    expect(cards.some((c) => c.spotId === "mid")).toBe(true);
+    expect(cards.some((c) => c.spotId === "strong")).toBe(true);
+  });
+
+  it("returns no cards when nothing worldwide is at 15 kt (no 12 kt / 3.2★ backfill)", () => {
     const spots = Array.from({ length: 8 }, (_, i) =>
       spot(`s${i}`, { name: `S${i}`, destinationId: `dest-${i}` }),
     );
     const forecasts = new Map(
-      spots.map((s) => [s.id, dayForecast("2026-09-25", 18)] as const),
+      spots.map((s) => [s.id, dayForecast("2026-09-25", 12)] as const),
     );
-    const cards = rankTrendingToday(spots, forecasts, 10, 20);
+    const cards = rankTrendingToday(spots, forecasts, 10, 15);
     expect(cards).toEqual([]);
   });
 
@@ -235,5 +249,58 @@ describe("rankTrendingToday", () => {
     expect(dest1!.spotId).toBe("main");
     expect(dest1!.siblingNames).toContain("Sibling");
     expect(cards.filter((c) => c.destinationId === "dest-1")).toHaveLength(1);
+  });
+
+  it("dedupes Cape Verde island-group spots to at most two cards", () => {
+    const spots = [
+      spot("sal", {
+        name: "Sal",
+        country: "Cape Verde",
+        lat: 16.716667,
+        lon: -22.933333,
+        destinationId: "sid",
+      }),
+      spot("santa-maria-sal-kite", {
+        name: "Santa Maria (Sal)",
+        country: "Cape Verde",
+        lat: 16.598,
+        lon: -22.905,
+        destinationId: "santa-maria-sal-kite",
+      }),
+      spot("cape-verde-boa-vista", {
+        name: "Boa Vista",
+        country: "Cape Verde",
+        lat: 16.13,
+        lon: -22.83,
+        destinationId: "bvc",
+      }),
+      spot("cape-verde-sao-vicente", {
+        name: "São Vicente",
+        country: "Cape Verde",
+        lat: 16.91,
+        lon: -24.94,
+        destinationId: "vxe",
+      }),
+      spot("tarifa", {
+        name: "Tarifa",
+        country: "Spain",
+        lat: 36.01,
+        lon: -5.6,
+        destinationId: "xry",
+      }),
+    ];
+    const forecasts = new Map(
+      spots.map((s) => [s.id, dayForecast("2026-09-25", 22)] as const),
+    );
+    const cards = rankTrendingToday(spots, forecasts, 16, 15);
+    const cv = cards.filter((c) => c.country === "Cape Verde");
+    expect(cv.length).toBeLessThanOrEqual(2);
+    expect(cv.length).toBe(2);
+    expect(cv[0].spotId).toBe("sal");
+    expect(cv[0].siblingNames).toEqual(
+      expect.arrayContaining(["Santa Maria (Sal)", "Boa Vista"]),
+    );
+    expect(cv[1].spotId).toBe("cape-verde-sao-vicente");
+    expect(cards.some((c) => c.spotId === "tarifa")).toBe(true);
   });
 });
