@@ -180,13 +180,21 @@ export async function POST(request: NextRequest) {
 
   const conversation = conversationFromRow(created as ConversationRow);
   // Email is best-effort: a Resend/service-role miss must not undo the request.
-  await notifyMessageRequest({
+  const emailResult = await notifyMessageRequest({
     conversationId: conversation.id,
     recipientUserId: targetUserId,
     requesterUserId: user.id,
   }).catch((err) => {
     console.error("notifyMessageRequest:", err);
+    return { ok: false as const, error: "notify_failed" };
   });
 
-  return NextResponse.json({ data: conversation }, { status: 201 });
+  return NextResponse.json(
+    {
+      data: conversation,
+      emailSent: emailResult.ok,
+      ...(emailResult.ok ? {} : { emailError: emailResult.error ?? "send_failed" }),
+    },
+    { status: 201 },
+  );
 }

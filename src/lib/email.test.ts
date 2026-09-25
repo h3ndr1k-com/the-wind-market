@@ -6,7 +6,7 @@ describe("renderMessageRequestEmail", () => {
     const rendered = renderMessageRequestEmail({
       requesterName: "Hélène Bouchard",
       recipientName: "Hendrik Kaiser",
-      acceptUrl: "https://www.thewindmarket.com/community",
+      acceptUrl: "https://www.thewindmarket.com/login?from=%2Fmessages",
       logoUrl: "https://www.thewindmarket.com/logo-email.png",
     });
     expect(rendered.subject).toBe("Hélène wants to chat on The Wind Market");
@@ -19,7 +19,7 @@ describe("renderMessageRequestEmail", () => {
     expect(rendered.html).toContain('bgcolor="#ffffff"');
     expect(rendered.html).toContain('bgcolor="#2997ff"');
     expect(rendered.html).toContain('src="https://www.thewindmarket.com/logo-email.png"');
-    expect(rendered.html).toContain('href="https://www.thewindmarket.com/community"');
+    expect(rendered.html).toContain('href="https://www.thewindmarket.com/login?from=%2Fmessages"');
     expect(rendered.text).toContain("Hey Hendrik");
   });
 
@@ -27,7 +27,7 @@ describe("renderMessageRequestEmail", () => {
     const rendered = renderMessageRequestEmail({
       requesterName: '<script>alert(1)</script>',
       recipientName: "Hendrik",
-      acceptUrl: "https://www.thewindmarket.com/community",
+      acceptUrl: "https://www.thewindmarket.com/login?from=%2Fmessages",
     });
     expect(rendered.html).not.toContain("<script>");
     expect(rendered.html).toContain("&lt;script&gt;");

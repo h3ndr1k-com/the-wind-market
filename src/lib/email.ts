@@ -34,6 +34,16 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
     return { ok: false, error: "RESEND_API_KEY missing" };
   }
 
+  const from = DEFAULT_FROM;
+  if (
+    process.env.NODE_ENV === "production" &&
+    from.includes("resend.dev")
+  ) {
+    console.error(
+      "RESEND_FROM uses resend.dev test domain — external recipients will not receive email. Set RESEND_FROM to a verified domain on Vercel.",
+    );
+  }
+
   const res = await fetch(RESEND_URL, {
     method: "POST",
     headers: {
@@ -41,7 +51,7 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      from: DEFAULT_FROM,
+      from,
       to: [params.to],
       subject: params.subject,
       html: params.html,
@@ -193,7 +203,7 @@ export function renderMessageRequestEmail(
           <p style="font-size:16px;color:#1d1d1f;margin:0 0 8px;">${greeting}</p>
           <h1 style="font-size:22px;color:#1d1d1f;margin:0 0 12px;">${safeRequester} wants to chat</h1>
           <p style="color:#3c4043;margin:0 0 24px;font-size:16px;line-height:1.5;">
-            ${safeRequester} sent you a message request. Open the community to accept and start chatting.
+            ${safeRequester} sent you a message request. Sign in to accept and start chatting.
           </p>
           <table role="presentation" cellpadding="0" cellspacing="0" border="0">
             <tr>
@@ -213,7 +223,7 @@ export function renderMessageRequestEmail(
     greeting.replace(/,$/, ""),
     "",
     `${requesterFirst} wants to chat`,
-    `${requesterFirst} sent you a message request. Open the community to accept and start chatting.`,
+    `${requesterFirst} sent you a message request. Sign in to accept and start chatting.`,
     "",
     `Accept chat: ${p.acceptUrl}`,
   ].join("\n");

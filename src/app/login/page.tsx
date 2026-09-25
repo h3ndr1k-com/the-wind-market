@@ -8,8 +8,9 @@ export const metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; from?: string }>;
+  searchParams: Promise<{ error?: string; from?: string; next?: string }>;
 }) {
-  const { error, from } = await searchParams;
-  return <LoginClient error={error} from={safeInternalPath(from) ?? undefined} />;
+  const { error, from, next } = await searchParams;
+  const redirectTarget = safeInternalPath(from) ?? safeInternalPath(next);
+  return <LoginClient error={error} from={redirectTarget ?? undefined} />;
 }
