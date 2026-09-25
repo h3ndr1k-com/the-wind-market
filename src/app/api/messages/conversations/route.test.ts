@@ -81,6 +81,8 @@ describe("POST /api/messages/conversations", () => {
 
     const res = await POST(postReq({ targetUserId: targetId }));
     expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.emailSent).toBe(true);
     expect(notifyMessageRequest).toHaveBeenCalledWith({
       conversationId: convoId,
       recipientUserId: targetId,
@@ -109,5 +111,32 @@ describe("POST /api/messages/conversations", () => {
     const res = await POST(postReq({ targetUserId: targetId }));
     expect(res.status).toBe(200);
     expect(notifyMessageRequest).not.toHaveBeenCalled();
+  });
+
+  it("includes emailSent false when notify fails", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: requesterId } }, error: null });
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+    insertSingle.mockResolvedValue({
+      data: {
+        id: convoId,
+        user_a: requesterId,
+        user_b: targetId,
+        initiated_by: requesterId,
+        status: "pending",
+        last_message_at: null,
+        last_message_preview: null,
+        last_message_sender_id: null,
+        created_at: "2026-09-24T00:00:00.000Z",
+        updated_at: "2026-09-24T00:00:00.000Z",
+      },
+      error: null,
+    });
+    notifyMessageRequest.mockResolvedValue({ ok: false, error: "RESEND_API_KEY missing" });
+
+    const res = await POST(postReq({ targetUserId: targetId }));
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.emailSent).toBe(false);
+    expect(body.emailError).toBe("RESEND_API_KEY missing");
   });
 });

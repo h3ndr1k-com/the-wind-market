@@ -96,7 +96,18 @@ export function RiderProfileClient({ userId }: { userId: string }) {
     setStarting(true);
     setStartError(null);
     try {
-      const conversationId = await startConversation(userId);
+      const { conversationId, emailSent, emailError } = await startConversation(userId);
+      if (emailSent === false) {
+        try {
+          const notice =
+            emailError === "recipient_email_missing"
+              ? "Request sent — we couldn't find their email. Ask them to open Chat in the app."
+              : "Request sent — we couldn't email them. Ask them to open Chat to accept.";
+          sessionStorage.setItem("messageRequestEmailNotice", notice);
+        } catch {
+          // ignore quota / private mode
+        }
+      }
       router.push(`/messages/${conversationId}`);
     } catch (err) {
       setStartError(err instanceof Error ? err.message : "failed_to_start");

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sendEmail = vi.fn();
 const from = vi.fn();
+const getUserById = vi.fn();
 
 vi.mock("@/lib/email", async () => {
   const actual = await vi.importActual<typeof import("@/lib/email")>("@/lib/email");
@@ -9,7 +10,10 @@ vi.mock("@/lib/email", async () => {
 });
 
 vi.mock("@/lib/supabase/server", () => ({
-  createServiceClient: () => ({ from }),
+  createServiceClient: () => ({
+    from,
+    auth: { admin: { getUserById } },
+  }),
 }));
 
 import { notifyMessageRequest } from "./notify-message-request";
@@ -28,6 +32,7 @@ describe("notifyMessageRequest", () => {
   beforeEach(() => {
     sendEmail.mockReset();
     from.mockReset();
+    getUserById.mockReset();
     process.env.NEXT_PUBLIC_SITE_URL = "https://www.thewindmarket.com";
   });
 
@@ -63,6 +68,7 @@ describe("notifyMessageRequest", () => {
     });
 
     expect(result).toEqual({ ok: true, id: "re_1" });
+    expect(getUserById).not.toHaveBeenCalled();
     expect(sendEmail).toHaveBeenCalledTimes(1);
     const payload = sendEmail.mock.calls[0][0] as {
       to: string;
@@ -74,14 +80,59 @@ describe("notifyMessageRequest", () => {
     expect(payload.subject).toContain("Hendrik");
     expect(payload.html).toContain("Hey JS,");
     expect(payload.html).toContain("Accept chat");
-    expect(payload.html).toContain("https://www.thewindmarket.com/community");
-    expect(payload.text).toContain("https://www.thewindmarket.com/community");
+    const acceptHref =
+      "https://www.thewindmarket.com/login?from=%2Fmessages";
+    expect(payload.html).toContain(acceptHref);
+    expect(payload.text).toContain(acceptHref);
+  });
+
+  it("falls back to auth.users email when profile email is missing", async () => {
+    from.mockImplementation((table: string) => {
+      if (table === "profiles") {
+        return {
+          select: (cols: string) => ({
+            eq: (_col: string, id: string) => ({
+              maybeSingle: async () => {
+                if (cols.includes("email")) {
+                  return { data: { email: "", display_name: "Pat" } };
+                }
+                if (id === "requester") {
+                  return { data: { display_name: "Alex" } };
+                }
+                return { data: null };
+              },
+            }),
+          }),
+        };
+      }
+      return profileQuery({ data: null });
+    });
+    getUserById.mockResolvedValue({
+      data: { user: { email: "pat@example.com" } },
+      error: null,
+    });
+    sendEmail.mockResolvedValue({ ok: true, id: "re_2" });
+
+    const result = await notifyMessageRequest({
+      conversationId: "c1",
+      recipientUserId: "recipient",
+      requesterUserId: "requester",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(getUserById).toHaveBeenCalledWith("recipient");
+    expect(sendEmail.mock.calls[0][0].to).toBe("pat@example.com");
   });
 
   it("skips send when the recipient has no email", async () => {
-    from.mockImplementation(() =>
-      profileQuery({ data: { email: null, display_name: "X" } }),
-    );
+    from.mockImplementation((table: string) => {
+      if (table === "profiles") {
+        return profileQuery({ data: { email: null, display_name: "X" } });
+      }
+      return profileQuery({ data: null });
+    });
+    getUserById.mockResolvedValue({ data: { user: { email: null } }, error: null });
+
     const result = await notifyMessageRequest({
       conversationId: "c1",
       recipientUserId: "recipient",

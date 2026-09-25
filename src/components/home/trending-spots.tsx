@@ -42,6 +42,8 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
   return (
     <div
       className={`spotlight-hover ${TRENDING_CARD_WIDTH_CLASS} ${TRENDING_CARD_HEIGHT_CLASS} glass-card rounded-2xl overflow-hidden group hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col`}
+      data-trending-kts={Math.round(card.avgWindSpeedKts)}
+      data-trending-stars={card.windValueStars}
     >
       <Link
         href={`/spots/${card.spotId}`}
@@ -150,9 +152,10 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
   );
 }
 
-const SECTION_EYEBROW = "Worldwide Wind";
-const SECTION_TITLE = "Trending Spots";
-const SECTION_SUBTITLE = "Today's wind";
+export const SECTION_EYEBROW = "Worldwide Wind";
+export const SECTION_TITLE = "Trending Spots";
+export const SECTION_SUBTITLE = "Today's wind";
+export const EMPTY_TRENDING = "No spots at 20 knots or more today.";
 
 export function TrendingSpotsHeader({
   onScrollLeft,
@@ -231,7 +234,7 @@ export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
       >
         {cards.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
-            Trending spots are unavailable for this month.
+            {EMPTY_TRENDING}
           </div>
         ) : (
           cards.map((card, i) => (

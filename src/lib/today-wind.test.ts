@@ -3,8 +3,10 @@ import type { HourlyWind } from "@/types";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
 import {
   applyTodayWindKts,
+  filterByMinTodayKts,
   sortByTodayKts,
   todayDaytimeAvgKts,
+  todayWindSummary,
 } from "./today-wind";
 
 function hour(time: string, windSpeedKts: number): HourlyWind {
@@ -22,14 +24,14 @@ function daytimeDay(date: string, speed: number): HourlyWind[] {
   );
 }
 
-const card = (id: string, kts: number): TrendingLiveCard => ({
+const card = (id: string, kts: number, stars = 4.4): TrendingLiveCard => ({
   spotId: id,
   destinationId: id,
   name: id,
   country: "Test",
   skillLevels: ["intermediate"],
   conditions: ["flat"],
-  windValueStars: 4.4,
+  windValueStars: stars,
   avgWindSpeedKts: kts,
   siblingNames: [],
   nearestAirport: "AAA",
@@ -51,16 +53,52 @@ describe("todayDaytimeAvgKts", () => {
   });
 });
 
+describe("todayWindSummary", () => {
+  it("scores today's live wind, not a cloned climatology 4.4", () => {
+    const twenty = todayWindSummary(daytimeDay("2026-09-24", 20));
+    const twentyFour = todayWindSummary(daytimeDay("2026-09-24", 24));
+    expect(twenty?.kts).toBe(20);
+    expect(twentyFour?.kts).toBe(24);
+    expect(twenty?.stars).not.toBe(twentyFour?.stars);
+    expect(twentyFour!.stars).toBeGreaterThan(twenty!.stars);
+  });
+
+  it("uses today's day only when later days are calmer", () => {
+    const hourly = [
+      ...daytimeDay("2026-09-24", 24),
+      ...daytimeDay("2026-09-25", 8),
+    ];
+    expect(todayWindSummary(hourly)?.kts).toBe(24);
+  });
+});
+
 describe("applyTodayWindKts", () => {
-  it("replaces climatology kts with today's forecast and zeros misses", () => {
-    const cards = [card("windy", 18), card("missing", 18)];
+  it("replaces climatology kts and stars with today's forecast; zeros misses", () => {
+    const cards = [card("windy", 18, 4.4), card("missing", 18, 4.4)];
     const forecasts = new Map<string, HourlyWind[]>([
       ["windy", daytimeDay("2026-09-24", 22)],
     ]);
     const out = applyTodayWindKts(cards, forecasts);
     expect(out[0].avgWindSpeedKts).toBe(22);
     expect(out[1].avgWindSpeedKts).toBe(0);
-    expect(out[0].windValueStars).toBe(4.4);
+    expect(out[0].windValueStars).not.toBe(4.4);
+    expect(out[1].windValueStars).toBe(0);
+  });
+});
+
+describe("filterByMinTodayKts", () => {
+  it("drops anything below 20 kt and does not backfill", () => {
+    const out = filterByMinTodayKts([
+      card("a", 24),
+      card("b", 19),
+      card("c", 20),
+      card("d", 8),
+    ]);
+    expect(out.map((c) => c.spotId)).toEqual(["a", "c"]);
+  });
+
+  it("returns an empty list when nothing worldwide is at 20 kt", () => {
+    expect(filterByMinTodayKts([card("a", 18), card("b", 12)])).toEqual([]);
   });
 });
 

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateBestValueScore,
-  calculateNearbyWindScore,
   compareDealMetrics,
   fareAffordability01,
+  HEADLINE_RIDE_PCT,
   rankBestValueTwoStage,
   rideableHoursPer100,
-  selectBestValueCandidates,
   type DealSortMetrics,
 } from "./deal-sort";
+import { getOriginRef } from "./origin-coords";
 import { scoreProximity } from "./scoring";
 import type { KiteSpot } from "@/types";
 
@@ -116,7 +116,7 @@ describe("calculateBestValueScore", () => {
   });
 });
 
-describe("two-stage Best Value pool", () => {
+describe("worldwide Best Value order", () => {
   const italySpot = spot("porto-pollo", 41.18, 9.32, "Italy");
   const tarifaSpot = spot("tarifa", 36.01, -5.6, "Spain");
   const vietnamSpot = spot("mui-ne", 11.04, 108.42, "Vietnam");
@@ -169,42 +169,99 @@ describe("two-stage Best Value pool", () => {
     }),
   ];
 
-  it("scores nearby European wind above Vietnam from London before fares attach", () => {
-    const italy = catalog(london).find((r) => r.id === "olb")!;
-    const vietnam = catalog(london).find((r) => r.id === "sgn")!;
-    expect(calculateNearbyWindScore(italy)).toBeGreaterThan(calculateNearbyWindScore(vietnam));
-  });
-
-  it("selects different membership from LHR vs JFK", () => {
-    const lhrIds = selectBestValueCandidates(catalog(london), (r) => r, 3).map((r) => r.id);
-    const jfkIds = selectBestValueCandidates(catalog(nyc), (r) => r, 3).map((r) => r.id);
+  it("orders LHR and JFK differently without dropping far spots", () => {
+    const lhrIds = rankBestValueTwoStage(catalog(london), (r) => r).map((r) => r.id);
+    const jfkIds = rankBestValueTwoStage(catalog(nyc), (r) => r).map((r) => r.id);
     expect(lhrIds).not.toEqual(jfkIds);
-    expect(lhrIds).toContain("olb");
-    expect(jfkIds).toContain("orf");
+    expect(lhrIds).toEqual(expect.arrayContaining(["olb", "tar", "sgn", "scl", "sjd", "orf"]));
+    expect(jfkIds).toEqual(expect.arrayContaining(["olb", "tar", "sgn", "scl", "sjd", "orf"]));
     expect(jfkIds[0]).not.toBe("olb");
   });
 
   it("does not lead LHR Best Value with Vietnam when Italy is closer and cheaper", () => {
-    const ranked = rankBestValueTwoStage(catalog(london), (r) => r, 3);
-    expect(["olb", "tar"]).toContain(ranked[0]?.id);
-    expect(ranked[0]?.id).not.toBe("sgn");
-    expect(ranked.map((r) => r.id)).toContain("olb");
-    expect(ranked.map((r) => r.id).slice(0, 3)).not.toContain("sgn");
+    const ranked = rankBestValueTwoStage(catalog(london), (r) => r).map((r) => r.id);
+    expect(["olb", "tar"]).toContain(ranked[0]);
+    expect(ranked[0]).not.toBe("sgn");
+    expect(ranked.indexOf("olb")).toBeLessThan(ranked.indexOf("sgn"));
+    expect(ranked.indexOf("tar")).toBeLessThan(ranked.indexOf("sgn"));
   });
 
-  it("keeps closer European wind ahead of Chile from LHR in the nearby-wind pool", () => {
-    const lhrPool = selectBestValueCandidates(catalog(london), (r) => r, 3).map((r) => r.id);
-    expect(lhrPool[0] === "olb" || lhrPool[0] === "tar").toBe(true);
-    expect(lhrPool.slice(0, 2).some((id) => id === "olb" || id === "tar")).toBe(true);
-    expect(lhrPool.indexOf("scl")).toBe(-1);
+  it("keeps closer European wind ahead of Chile from LHR inside the same set", () => {
+    const ranked = rankBestValueTwoStage(catalog(london), (r) => r).map((r) => r.id);
+    expect(ranked.indexOf("olb")).toBeLessThan(ranked.indexOf("scl"));
+    expect(ranked.indexOf("tar")).toBeLessThan(ranked.indexOf("scl"));
+    expect(ranked).toContain("scl");
   });
 
-  it("drops Vietnam from the LHR pool even when climatology listed it first", () => {
+  it("keeps Vietnam in the set when climatology listed it first", () => {
     const windFirst = [...catalog(london)].sort((a, b) => b.ridePct - a.ridePct);
     expect(windFirst[0]?.id).toBe("sgn");
-    const poolIds = selectBestValueCandidates(windFirst, (r) => r, 3).map((r) => r.id);
-    expect(poolIds).not.toContain("sgn");
-    expect(poolIds[0] === "olb" || poolIds[0] === "tar").toBe(true);
+    const ranked = rankBestValueTwoStage(windFirst, (r) => r).map((r) => r.id);
+    expect(ranked).toContain("sgn");
+    expect(["olb", "tar"]).toContain(ranked[0]);
+  });
+
+  it("ranks a 52% nearby spot below headline Caribbean and Cape Verde wind", () => {
+    const madeleine = row({
+      id: "yzd",
+      name: "Iles de la Madeleine",
+      ridePct: 52,
+      price: 400,
+      proximityScore: 40,
+    });
+    const belize = row({
+      id: "bze",
+      name: "Belize",
+      ridePct: 68,
+      price: 900,
+      proximityScore: 12,
+    });
+    const capeVerde = row({
+      id: "sid",
+      name: "Cape Verde",
+      ridePct: 80,
+      price: 700,
+      proximityScore: 18,
+    });
+    const ranked = rankBestValueTwoStage(
+      [madeleine, belize, capeVerde],
+      (r) => r,
+    ).map((r) => r.id);
+    expect(ranked.indexOf("yzd")).toBeGreaterThan(ranked.indexOf("bze"));
+    expect(ranked.indexOf("yzd")).toBeGreaterThan(ranked.indexOf("sid"));
+    expect(ranked[ranked.length - 1]).toBe("yzd");
+  });
+
+  it("never lets 58% outrank 62% on proximity alone", () => {
+    expect(HEADLINE_RIDE_PCT).toBe(60);
+    const near = row({ id: "near", ridePct: 58, price: 300, proximityScore: 95 });
+    const far = row({ id: "far", ridePct: 62, price: 1400, proximityScore: 8 });
+    expect(compareDealMetrics("windValue", far, near)).toBeLessThan(0);
+  });
+
+  it("ranks a far cheap windy Sri Lanka trip above nearby 52% Canada", () => {
+    const canada = row({
+      id: "yzd",
+      name: "Iles de la Madeleine",
+      ridePct: 52,
+      price: 350,
+      proximityScore: 45,
+    });
+    const sriLanka = row({
+      id: "cmb",
+      name: "Kalpitiya",
+      ridePct: 85,
+      price: 450,
+      proximityScore: 5,
+    });
+    expect(compareDealMetrics("windValue", sriLanka, canada)).toBeLessThan(0);
+  });
+});
+
+describe("Berlin origin", () => {
+  it("resolves BER to Brandenburg coordinates", () => {
+    const ber = getOriginRef("BER");
+    expect(ber).toEqual({ iata: "BER", lat: 52.3667, lon: 13.5033 });
   });
 });
 

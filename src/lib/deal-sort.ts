@@ -22,10 +22,16 @@ export interface DealSortMetrics {
 export const NEARBY_WIND_PROXIMITY_WEIGHT = 0.55;
 export const NEARBY_WIND_WIND_WEIGHT = 0.45;
 
-/** Stage 2 within that pool: remaining wind + cheap fare (+ proximity). */
-export const BEST_VALUE_PROXIMITY_WEIGHT = 0.4;
-export const BEST_VALUE_WIND_WEIGHT = 0.35;
-export const BEST_VALUE_FARE_WEIGHT = 0.25;
+/** Stage 2 within a wind tier: wind first, then cheap fare, then proximity. */
+export const BEST_VALUE_WIND_WEIGHT = 0.5;
+export const BEST_VALUE_FARE_WEIGHT = 0.3;
+export const BEST_VALUE_PROXIMITY_WEIGHT = 0.2;
+
+/**
+ * Headline ride %. 60% is the 4★ anchor on the 30%→1★ / 70%→5★ scale.
+ * Spots at or above this always rank above the 30–60% fill tier.
+ */
+export const HEADLINE_RIDE_PCT = 60;
 
 /**
  * Predicted rideable daylight hours per 100 currency units — retained for the
@@ -111,23 +117,29 @@ export function selectBestValueCandidates<T>(
     .slice(0, safeLimit);
 }
 
-/** Stage 1 pool, then stage 2 Best Value (cheap + remaining wind). */
+/**
+ * Best Value order for the full candidate set. Does not drop far spots —
+ * membership is the worldwide forecast pool; this only sorts it.
+ */
 export function rankBestValueTwoStage<T>(
   rows: readonly T[],
   metric: (row: T) => DealSortMetrics,
-  poolLimit: number,
 ): T[] {
   const wrapped = rows.map((row) => ({ row, metrics: metric(row) }));
-  const pool = selectBestValueCandidates(wrapped, (item) => item.metrics, poolLimit);
-  return [...pool]
+  return [...wrapped]
     .sort((a, b) => compareDealMetrics("windValue", a.metrics, b.metrics))
     .map((item) => item.row);
 }
 
+function headlineTier(ridePct: number): number {
+  return ridePct >= HEADLINE_RIDE_PCT ? 1 : 0;
+}
+
 /**
- * Stage 2 Best Value: 40% proximity + 35% wind + 25% cheap fare, inside the
- * origin-nearby windy pool. Missing terms drop out and the rest renormalizes
- * so an incomplete row is not treated as wind-only with a fake 5★ fare.
+ * Best Value inside a wind tier: 50% wind + 30% cheap fare + 20% proximity.
+ * Missing terms drop out and the rest renormalizes so an incomplete row is
+ * not treated as wind-only with a fake 5★ fare. Proximity is a tie-break,
+ * not a veto on a far windy bargain.
  */
 export function calculateBestValueScore(input: {
   ridePct: number;
@@ -178,6 +190,14 @@ export function compareDealMetrics(
 ): number {
   if (mode === "windOnly") return deterministicTie(a, b);
 
+  // Headline wind outranks the fill tier before fare presence, so a ripping
+  // far spot is not buried under a closer 52% trip that already has a quote.
+  if (mode === "windValue") {
+    const tierA = headlineTier(a.ridePct);
+    const tierB = headlineTier(b.ridePct);
+    if (tierA !== tierB) return tierB - tierA;
+  }
+
   // Price-dependent modes must compare like with like. Unresolved routes
   // sink below quoted/estimated ones so a missing fare cannot beat a real trip.
   const aHasPrice = hasUsablePrice(a);
@@ -193,7 +213,7 @@ export function compareDealMetrics(
     return deterministicTie(a, b);
   }
 
-  // "Best Value" (default): proximity + wind + cheap fare.
+  // "Best Value" inside the tier: wind + cheap fare + proximity.
   const valueA = calculateBestValueScore(a);
   const valueB = calculateBestValueScore(b);
   if (valueA !== valueB) return valueB - valueA;

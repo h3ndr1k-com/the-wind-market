@@ -65,7 +65,7 @@ describe("flex-month proximity ranking", () => {
     expect(compareDealMetrics("windOnly", a, b)).toBeLessThan(0);
   });
 
-  it("prefers a nearer moderate-wind spot over a far windier one on Best Value", () => {
+  it("prefers headline far wind over a nearer sub-60% spot on Best Value", () => {
     const near = spot("cape-cod", 42.01, -70.15, "United States");
     const far = spot("canary", 27.85, -15.35, "Spain");
     const nearRow: DealSortMetrics = {
@@ -86,7 +86,7 @@ describe("flex-month proximity ranking", () => {
       price: 1100,
       proximityScore: scoreProximity(far, montreal),
     };
-    expect(compareDealMetrics("windValue", nearRow, farRow)).toBeLessThan(0);
+    expect(compareDealMetrics("windValue", farRow, nearRow)).toBeLessThan(0);
     expect(compareDealMetrics("windOnly", farRow, nearRow)).toBeLessThan(0);
   });
 });

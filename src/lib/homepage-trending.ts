@@ -1,27 +1,27 @@
-// Server-only: homepage Trending from today's live wind on a country-diverse
-// Tier-A poll (not hundreds of Open-Meteo calls). Falls back to the climatology
-// snapshot overlay only when the live rank is empty.
+// Server-only: homepage Trending cards from today's live wind.
+// Floor: ≥ 20 kt daytime mean. Stars: today's wind quality (not climatology).
+// Empty row if nothing worldwide clears the floor — no 18 kt / 3.2★ dummies.
+// Instant first paint: SSR HTML, no /api/trending, no progress bar.
+// Worldwide: L2 cache across fly-to spots first. Cold Open-Meteo is time-boxed
+// in chunks using the country-round-robin Tier-A poll order (priority +
+// climatology pool + rest) — never #109's wait-for-hundreds rank-on-miss.
 
-import { fetchAllWindForecasts } from "@/lib/wind-api";
+import {
+  fetchAllWindForecasts,
+  fetchCachedWindForecasts,
+} from "@/lib/wind-api";
 import { filterFlyToDestinations } from "@/lib/fly-to-spots";
 import { getAllSpots } from "@/lib/spots-db";
 import { buildTrendingPollOrder } from "@/lib/trending-poll-pool";
 import type { HourlyWind } from "@/types";
 import {
-  rankTrendingWorldwide,
+  rankTrendingToday,
   type TrendingLiveCard,
 } from "@/lib/trending-rank";
-import {
-  TRENDING_COUNT,
-  TRENDING_POOL_MAX,
-  getHomepageTrendingCards,
-} from "@/lib/trending-window";
-import {
-  applyTodayWindKts,
-  sortByTodayKts,
-} from "@/lib/today-wind";
+import { TRENDING_COUNT } from "@/lib/trending-window";
 
 const LIVE_FILL_TIMEOUT_MS = 8000;
+const LIVE_FILL_CHUNK = 40;
 const MEM_TTL_MS = 30 * 60 * 1000;
 
 interface Mem {
@@ -51,6 +51,22 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   });
 }
 
+function hasForecast(forecasts: Map<string, HourlyWind[]>, id: string): boolean {
+  const hourly = forecasts.get(id);
+  return !!hourly && hourly.length > 0;
+}
+
+function mergeForecasts(
+  base: Map<string, HourlyWind[]>,
+  extra: Map<string, HourlyWind[]>,
+): Map<string, HourlyWind[]> {
+  const out = new Map(base);
+  for (const [id, hourly] of extra) {
+    if (hourly.length > 0) out.set(id, hourly);
+  }
+  return out;
+}
+
 export function clearHomepageTrendingWindCache(): void {
   mem = null;
 }
@@ -63,30 +79,28 @@ export async function loadHomepageTrendingCards(
     return mem.cards;
   }
 
-  const base = getHomepageTrendingCards(today, TRENDING_COUNT);
-  const flyTo = filterFlyToDestinations(await getAllSpots());
-  const pollSpots = buildTrendingPollOrder(flyTo, today).slice(
-    0,
-    TRENDING_POOL_MAX,
-  );
+  const spots = filterFlyToDestinations(await getAllSpots());
+  let forecasts: Map<string, HourlyWind[]> =
+    await fetchCachedWindForecasts(spots);
+  let cards = rankTrendingToday(spots, forecasts, TRENDING_COUNT);
 
-  const live = await withTimeout(
-    fetchAllWindForecasts(pollSpots),
-    LIVE_FILL_TIMEOUT_MS,
-  );
-  const forecasts: Map<string, HourlyWind[]> = live ?? new Map();
+  if (cards.length < TRENDING_COUNT) {
+    const need = buildTrendingPollOrder(spots, today).filter(
+      (s) => !hasForecast(forecasts, s.id),
+    );
+    const deadline = Date.now() + LIVE_FILL_TIMEOUT_MS;
+    for (let i = 0; i < need.length; i += LIVE_FILL_CHUNK) {
+      const left = deadline - Date.now();
+      if (left <= 0) break;
+      const chunk = need.slice(i, i + LIVE_FILL_CHUNK);
+      const live = await withTimeout(fetchAllWindForecasts(chunk), left);
+      if (!live) break;
+      forecasts = mergeForecasts(forecasts, live);
+      cards = rankTrendingToday(spots, forecasts, TRENDING_COUNT);
+      if (cards.length >= TRENDING_COUNT) break;
+    }
+  }
 
-  const liveRanked = rankTrendingWorldwide(pollSpots, forecasts).slice(
-    0,
-    TRENDING_COUNT,
-  );
-  const cards =
-    liveRanked.length > 0
-      ? liveRanked
-      : sortByTodayKts(applyTodayWindKts(base, forecasts)).slice(
-          0,
-          TRENDING_COUNT,
-        );
   mem = { day, at: Date.now(), cards };
   return cards;
 }
