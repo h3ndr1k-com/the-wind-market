@@ -51,6 +51,7 @@ interface SearchWindowProps {
   spots: KiteSpot[];
   origin: string;
   onOriginChange: (iata: string) => void;
+  onOriginFieldFocus?: () => void;
 }
 
 const FILTERS_STORAGE_KEY = "kite_search_filters";
@@ -60,7 +61,12 @@ const DEST_SELECT_BASE =
 const DEST_TYPE_SELECT = `${DEST_SELECT_BASE} text-xs font-bold text-primary uppercase shrink-0`;
 const DEST_VALUE_SELECT = `${DEST_SELECT_BASE} flex-1 min-w-0 text-sm font-medium text-on-surface`;
 
-export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProps) {
+export function SearchWindow({
+  spots,
+  origin,
+  onOriginChange,
+  onOriginFieldFocus,
+}: SearchWindowProps) {
   const router = useRouter();
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
   const [mounted, setMounted] = useState(false);
@@ -256,6 +262,7 @@ export function SearchWindow({ spots, origin, onOriginChange }: SearchWindowProp
               <AirportAutocomplete
                 value={origin}
                 onChange={onOriginChange}
+                onFocus={onOriginFieldFocus}
                 placeholder="City or airport"
                 className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
               />

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind, Region, UserLocation } from "@/types";
 import {
   rankSpotsForWindow,
@@ -88,6 +89,7 @@ import { useMinDuration } from "@/hooks/useMinDuration";
 import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
 import { WindExhaustedCard } from "@/components/deals/wind-exhausted-card";
 import { useProfile } from "@/hooks/useProfile";
+import { pageSearchParam } from "@/lib/url-search-params";
 import {
   PriceRegistryProvider,
   usePriceRegistry,
@@ -97,6 +99,7 @@ type SortMode = "windValue" | "windOnly" | "bestPrice";
 
 interface DealsClientProps {
   spots: KiteSpot[];
+  pageSearchParams: Record<string, string | undefined>;
 }
 
 function formatDisplayDate(dateStr: string): string {
@@ -178,8 +181,15 @@ const KITE_MIN_WIND_KTS: Record<string, number> = {
   "15m": 12, "16m": 11, "17m": 10, "18m": 9,
 };
 
-function DealsClientInner({ spots }: DealsClientProps) {
-  const searchParams = useSearchParams();
+function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
+  const searchParams = useMemo(
+    () => ({
+      get(key: string): string | null {
+        return pageSearchParam(pageSearchParams, key);
+      },
+    }),
+    [pageSearchParams],
+  );
   const router = useRouter();
   const { location, requestLocation } = useGeolocation();
   const { sportMode } = useSportMode();
@@ -187,13 +197,19 @@ function DealsClientInner({ spots }: DealsClientProps) {
   const { currency } = useCurrency();
   const { profile } = useProfile();
 
+  const seoRankedSpots = useMemo(
+    () =>
+      rankSpotsByClimatology(spots, new Date().getMonth() + 1, sportMode).slice(
+        0,
+        24,
+      ),
+    [spots, sportMode],
+  );
+
   // Origin fallback: explicit profile/typed airport wins; otherwise derive the
   // nearest airport from browser geolocation so first-time visitors still get
   // flight prices (and the leaderboard ranks by ROI, not wind-only). Mirrors
   // HomeClient/TrendingSpots. Empty string = no origin known anywhere.
-  useEffect(() => {
-    if (!profileOrigin && !location) requestLocation();
-  }, [profileOrigin, location, requestLocation]);
   const geoOrigin = useMemo(
     () => (location ? findNearestAirport(location.lat, location.lon).code : null),
     [location],
@@ -2453,6 +2469,9 @@ function DealsClientInner({ spots }: DealsClientProps) {
                           else p.delete("from");
                         });
                       }}
+                      onFocus={() => {
+                        if (!origin && !location) requestLocation();
+                      }}
                       placeholder="City or airport"
                       className="bg-transparent w-full text-base font-bold text-on-surface placeholder:text-outline/60 outline-none mt-0.5"
                     />
@@ -2907,6 +2926,26 @@ function DealsClientInner({ spots }: DealsClientProps) {
                 <DealCardSkeleton />
                 <DealCardSkeleton />
                 <DealCardSkeleton />
+                <nav
+                  aria-label="Top kite spots this month"
+                  className="mt-10 border-t border-outline-variant/20 pt-8"
+                >
+                  <h2 className="text-sm font-bold text-on-surface mb-3">
+                    Top spots this month
+                  </h2>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
+                    {seoRankedSpots.map((spot) => (
+                      <li key={spot.id}>
+                        <Link
+                          href={`/spots/${spot.id}`}
+                          className="text-primary hover:underline"
+                        >
+                          {spot.name}, {spot.country}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
               </>
             ) : isSingleSpotFlex && singleSpotForFlex && filteredDestinations[0] ? (
               // Single-spot flex render path: N cards for the SAME

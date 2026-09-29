@@ -9,6 +9,7 @@ interface Props {
   placeholder?: string;
   className?: string;                        // applied to the input element
   autoFocus?: boolean;
+  onFocus?: () => void;
 }
 
 // City/airport autocomplete. The user types a city, country, airport name, or
@@ -25,6 +26,7 @@ export function AirportAutocomplete({
   placeholder = "City or airport",
   className = "",
   autoFocus = false,
+  onFocus,
 }: Props) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -103,6 +105,7 @@ export function AirportAutocomplete({
           if (next === "" && value) onChange("");
         }}
         onFocus={(e) => {
+          onFocus?.();
           setOpen(true);
           // When focusing on a committed airport, select all so the next
           // keystroke replaces the label rather than appending to it.

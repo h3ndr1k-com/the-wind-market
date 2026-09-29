@@ -1169,9 +1169,9 @@ export function SpotDetail({
                 })()}
               </span>
               <div className="flex items-end gap-3 md:gap-4 flex-wrap">
-                <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-headline font-bold tracking-tighter text-glow">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-headline font-bold tracking-tighter text-glow">
                   {spot.name}
-                </h2>
+                </h1>
                 {/* Map pin + coordinates — single click-target opens
                     Google Maps centred on the spot's lat/lon. Lets the
                     user orient themselves when the spot name alone is

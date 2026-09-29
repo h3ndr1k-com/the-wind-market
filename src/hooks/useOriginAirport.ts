@@ -70,7 +70,7 @@ export function useOriginAirport(): {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const { location, requestLocation } = useGeolocation();
+  const { location } = useGeolocation();
   const [mounted, setMounted] = useState(false);
   const [origin, setOriginState] = useState("");
   const [originSource, setOriginSource] = useState<OriginSource>(null);
@@ -94,19 +94,9 @@ export function useOriginAirport(): {
       const stored = readLocalStorage();
       setOriginState(stored.origin);
       setOriginSource(stored.source);
-      // No airport anywhere → try geolocation as the fallback. Also refresh
-      // locations that were previously geo-selected (the user may have
-      // travelled), and inspect legacy saved origins once so the old
-      // Montreal→Toronto mapping can repair itself. Manual/profile choices do
-      // not trigger a location request. Once per session prevents re-prompts.
-      if (!stored.origin || stored.source === "geo" || stored.source === "legacy") {
-        let attempted = false;
-        try {
-          attempted = sessionStorage.getItem(GEO_ATTEMPTED_KEY) === "1";
-          if (!attempted) sessionStorage.setItem(GEO_ATTEMPTED_KEY, "1");
-        } catch {}
-        if (!attempted) requestLocation();
-      }
+      // Geolocation is requested on origin-field focus (SearchWindow), not on
+      // page load — avoids permission prompts during LCP and satisfies LH
+      // "geolocation on page load".
     }
 
     setMounted(true);
