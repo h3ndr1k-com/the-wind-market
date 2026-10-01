@@ -61,6 +61,19 @@ const cacheDir = resolve(outDir, "cache");
 const UA =
   "TheWindMarket/1.0 (https://www.thewindmarket.com; spot hero audit; local OCR)";
 const MAX_BYTES = 25 * 1024 * 1024;
+const REMOTE_GAP_MS = 400;
+
+function sleep(ms) {
+  return new Promise((done) => setTimeout(done, ms));
+}
+
+let nextRemoteAt = 0;
+async function paceRemote() {
+  const now = Date.now();
+  const at = Math.max(now, nextRemoteAt);
+  nextRemoteAt = at + REMOTE_GAP_MS;
+  if (at > now) await sleep(at - now);
+}
 
 function localPublicPath(urlPath) {
   if (typeof urlPath !== "string" || !urlPath.startsWith("/") || urlPath.startsWith("//")) {
@@ -97,20 +110,44 @@ async function loadBytes(url) {
   } catch {
     /* download */
   }
-  const res = await fetch(url, {
-    headers: { "User-Agent": UA, Accept: "image/*,*/*" },
-    redirect: "follow",
-    signal: AbortSignal.timeout(45_000),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  const type = res.headers.get("content-type") || "";
-  if (type.includes("text/html")) throw new Error(`HTML response for ${url}`);
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length < 32) throw new Error(`response too small for ${url}`);
-  if (buf.length > MAX_BYTES) throw new Error(`image exceeds 25MB (${url})`);
+  const buf = await fetchRemote(url);
   await mkdir(cacheDir, { recursive: true });
   await writeFile(cached, buf);
   return buf;
+}
+
+async function fetchRemote(url) {
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    await paceRemote();
+    const res = await fetch(url, {
+      headers: { "User-Agent": UA, Accept: "image/*,*/*" },
+      redirect: "follow",
+      signal: AbortSignal.timeout(45_000),
+    });
+    if (res.status === 429 || res.status === 503) {
+      lastStatus = res.status;
+      await res.arrayBuffer().catch(() => {});
+      const header = Number(res.headers.get("retry-after"));
+      const wait = Number.isFinite(header) && header > 0
+        ? Math.min(header * 1000, 20_000)
+        : Math.min(20_000, 1200 * 2 ** attempt);
+      console.error(`  HTTP ${res.status}, retrying in ${Math.round(wait / 1000)}s`);
+      await sleep(wait);
+      continue;
+    }
+    if (!res.ok) {
+      await res.arrayBuffer().catch(() => {});
+      throw new Error(`HTTP ${res.status} for ${url}`);
+    }
+    const type = res.headers.get("content-type") || "";
+    if (type.includes("text/html")) throw new Error(`HTML response for ${url}`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 32) throw new Error(`response too small for ${url}`);
+    if (buf.length > MAX_BYTES) throw new Error(`image exceeds 25MB (${url})`);
+    return buf;
+  }
+  throw new Error(`HTTP ${lastStatus} for ${url}`);
 }
 
 async function measure(buf) {
