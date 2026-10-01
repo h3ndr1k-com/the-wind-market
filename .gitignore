@@ -38,6 +38,9 @@ yarn-error.log*
 # intermediate/temp files
 .tmp/
 
+# Spot hero audit output (npm run spots:audit). Not a catalog change.
+scripts/out/
+
 # Notion CSV exports (transient — re-exportable from Notion)
 .planning/*.csv
 data/kitespots/.notion-export/

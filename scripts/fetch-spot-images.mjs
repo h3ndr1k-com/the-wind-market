@@ -24,7 +24,8 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { isAllowedLicense as licenseOk } from "./lib/spot-image-audit-rules.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..");
@@ -48,8 +49,6 @@ const SKIP_PATTERNS = [
   /portrait/i, /headshot/i, /ww1/i, /world[\s_-]*war/i, /botanical/i,
   /scheffel/i, /cedar[\s_-]*point/i,
 ];
-
-const ALLOWED_LICENSE = /^(cc0|cc[-\s]?by(?!.*n[cd])|public domain|pd[-_\s]|cc-zero)/i;
 
 /** Wikipedia titles that work better than the catalog name. */
 const TITLE_HINTS = {
@@ -200,14 +199,6 @@ async function fetchJson(url) {
 
 function isRealPhotoTitle(title) {
   return !SKIP_PATTERNS.some((rx) => rx.test(title));
-}
-
-function licenseOk(shortName) {
-  if (!shortName) return false;
-  const s = String(shortName).trim();
-  if (/\bn[cd]\b|noncommercial|no deriv/i.test(s)) return false;
-  if (/fair use/i.test(s)) return false;
-  return ALLOWED_LICENSE.test(s);
 }
 
 function upscale(url) {
@@ -489,7 +480,15 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+function invokedDirectly() {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  return import.meta.url === pathToFileURL(resolve(entry)).href;
+}
+
+if (invokedDirectly()) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
