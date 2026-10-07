@@ -420,7 +420,7 @@ export function SearchWindow({
               panels are collapsed. Hidden on mobile/tablet (bottom CTA below). */}
           {!showOptions &&
             findDealsButton(
-              "hidden lg:flex shrink-0 items-center justify-center gap-2 px-8 py-0 bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm uppercase tracking-wider transition-colors lg:rounded-tr-[14px] lg:rounded-bl-none"
+              "hidden lg:flex shrink-0 items-center justify-center gap-2 px-8 py-0 bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm uppercase tracking-wider transition-colors overflow-hidden rounded-r-2xl"
             )}
         </div>
 
@@ -675,7 +675,7 @@ export function SearchWindow({
         {/* Find Deals — always last: full-width on mobile/tablet, and on
             desktop whenever an expand panel (e.g. Options) is open. */}
         {findDealsButton(
-          `flex shrink-0 items-center justify-center gap-2 px-8 py-4 w-full bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm uppercase tracking-wider transition-colors rounded-br-[14px] rounded-bl-[14px] ${
+          `flex shrink-0 items-center justify-center gap-2 px-8 py-4 w-full bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm uppercase tracking-wider transition-colors overflow-hidden rounded-b-2xl ${
             showOptions ? "lg:flex" : "lg:hidden"
           }`
         )}
