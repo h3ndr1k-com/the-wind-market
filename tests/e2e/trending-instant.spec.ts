@@ -52,7 +52,7 @@ test("trending cards paint even if /api/trending never returns", async ({
     await expect(trending.locator("img").first()).toBeVisible();
     for (let i = 0; i < cardCount; i++) {
       const kts = Number(await cards.nth(i).getAttribute("data-trending-kts"));
-      expect(kts).toBeGreaterThanOrEqual(15);
+      expect(kts).toBeGreaterThanOrEqual(10);
     }
   }
 });

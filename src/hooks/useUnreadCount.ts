@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { useProfile } from "@/hooks/useProfile";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { totalInboxBadge } from "@/lib/inbox-badge";
 import type { ConversationSummary } from "@/types";
 
@@ -37,13 +38,15 @@ function getSnapshot() {
 
 async function refetch() {
   try {
-    const res = await fetch("/api/messages/conversations", { credentials: "include" });
+    const res = await fetchWithTimeout("/api/messages/conversations", {
+      credentials: "include",
+    });
     if (!res.ok) return;
     const json = await res.json();
     const total = totalInboxBadge((json.data ?? []) as ConversationSummary[]);
     emit(total);
   } catch {
-    // badge is a decoration — never surface errors
+    // badge is a decoration — never surface errors (incl. timeout)
   }
 }
 

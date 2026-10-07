@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { useProfile } from "@/hooks/useProfile";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import type { ConversationSummary } from "@/types";
 
 export function useConversations() {
@@ -13,7 +14,9 @@ export function useConversations() {
 
   const refetch = useCallback(async () => {
     try {
-      const res = await fetch("/api/messages/conversations", { credentials: "include" });
+      const res = await fetchWithTimeout("/api/messages/conversations", {
+        credentials: "include",
+      });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.error ?? `HTTP ${res.status}`);
@@ -22,7 +25,15 @@ export function useConversations() {
       setConversations((json.data ?? []) as ConversationSummary[]);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "fetch_failed");
+      const timedOut =
+        err instanceof DOMException && err.name === "TimeoutError";
+      setError(
+        timedOut
+          ? "Messages took too long to load. Try again."
+          : err instanceof Error
+            ? err.message
+            : "fetch_failed",
+      );
     } finally {
       setLoading(false);
     }
