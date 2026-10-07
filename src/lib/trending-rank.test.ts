@@ -175,28 +175,28 @@ describe("rankTrendingWorldwide", () => {
 });
 
 describe("rankTrendingToday", () => {
-  it("excludes spots below 15 kt today", () => {
+  it("excludes spots below 10 kt today", () => {
     const spots = [
       spot("calm", { name: "Calm" }),
       spot("windy", { name: "Windy" }),
     ];
     const forecasts = new Map<string, HourlyWind[]>([
-      ["calm", dayForecast("2026-09-25", 14)],
+      ["calm", dayForecast("2026-09-25", 9)],
       ["windy", dayForecast("2026-09-25", 22)],
     ]);
-    const cards = rankTrendingToday(spots, forecasts, 10, 15);
-    expect(cards.every((c) => c.avgWindSpeedKts >= 15)).toBe(true);
+    const cards = rankTrendingToday(spots, forecasts, 10, 10);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 10)).toBe(true);
     expect(cards.some((c) => c.spotId === "calm")).toBe(false);
     expect(cards.some((c) => c.spotId === "windy")).toBe(true);
   });
 
-  it("includes spots at 15–19 kt that the old 20 kt floor dropped", () => {
+  it("includes spots at 10–14 kt that the old 15 kt floor dropped", () => {
     const spots = [
       spot("mid", { name: "Mid" }),
       spot("strong", { name: "Strong" }),
     ];
     const forecasts = new Map<string, HourlyWind[]>([
-      ["mid", dayForecast("2026-09-25", 16)],
+      ["mid", dayForecast("2026-09-25", 12)],
       ["strong", dayForecast("2026-09-25", 22)],
     ]);
     const cards = rankTrendingToday(spots, forecasts);
@@ -204,14 +204,14 @@ describe("rankTrendingToday", () => {
     expect(cards.some((c) => c.spotId === "strong")).toBe(true);
   });
 
-  it("returns no cards when nothing worldwide is at 15 kt (no 12 kt / 3.2★ backfill)", () => {
+  it("returns no cards when nothing worldwide is at 10 kt (no sub-floor / 3.2★ backfill)", () => {
     const spots = Array.from({ length: 8 }, (_, i) =>
       spot(`s${i}`, { name: `S${i}`, destinationId: `dest-${i}` }),
     );
     const forecasts = new Map(
-      spots.map((s) => [s.id, dayForecast("2026-09-25", 12)] as const),
+      spots.map((s) => [s.id, dayForecast("2026-09-25", 8)] as const),
     );
-    const cards = rankTrendingToday(spots, forecasts, 10, 15);
+    const cards = rankTrendingToday(spots, forecasts, 10, 10);
     expect(cards).toEqual([]);
   });
 
@@ -308,7 +308,7 @@ describe("rankTrendingToday", () => {
     const forecasts = new Map(
       spots.map((s) => [s.id, dayForecast("2026-09-25", 22)] as const),
     );
-    const cards = rankTrendingToday(spots, forecasts, 16, 15);
+    const cards = rankTrendingToday(spots, forecasts, 16, 10);
     const cv = cards.filter((c) => c.country === "Cape Verde");
     expect(cv.length).toBeLessThanOrEqual(2);
     expect(cv.length).toBe(2);

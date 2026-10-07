@@ -6,7 +6,7 @@ import {
 import { TRENDING_ROW_MIN_HEIGHT_CLASS } from "@/components/home/trending-card-layout";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
 
-// SSR seed for the Trending row — same live 15 kt cards the page loaded so
+// SSR seed for the Trending row — same live 10 kt cards the page loaded so
 // first HTML already shows the row (no spinner / loading bar).
 export function TrendingSeedRow({ cards }: { cards: TrendingLiveCard[] }) {
   return (

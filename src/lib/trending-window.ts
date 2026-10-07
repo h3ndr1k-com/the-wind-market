@@ -1,6 +1,6 @@
 // src/lib/trending-window.ts
 // Trip window + climatology candidate pool shared by homepage Trending and
-// the nightly warm-prices cron. Homepage *display* ranking is live 15 kt
+// the nightly warm-prices cron. Homepage *display* ranking is live 10 kt
 // (loadHomepageTrendingCards); this file stays the priced-key contract.
 
 import { getBestSeasonLabel } from "@/lib/best-season";
@@ -14,18 +14,18 @@ import type { TrendingLiveCard } from "@/lib/trending-rank";
 // The row DISPLAYS at most this many destination clusters.
 export const TRENDING_COUNT = 16;
 
-// Minimum cards the homepage row should show when enough worldwide wind data
-// exists — sized so six cards span the desktop carousel width. Homepage
-// Trending no longer backfills to this count; it is honest-empty below 15 kt.
-export const TRENDING_MIN_DISPLAY = 6;
+// Target card count when enough worldwide ≥10 kt data exists. Short of this,
+// homepage Trending keeps cold-filling and uses a short incomplete memo TTL
+// (no sub-floor / climatology dummies — honest-empty only below 10 kt).
+export const TRENDING_MIN_DISPLAY = 10;
 
 // Relaxed Wind Value floor used only to backfill when fewer than
 // TRENDING_MIN_DISPLAY spots clear MIN_TRENDING_STARS (live /api/trending).
-// Homepage Trending does not use this — no 3.2★ / 12 kt dummies.
+// Homepage Trending does not use this — no 3.2★ / sub-floor dummies.
 export const TRENDING_BACKFILL_MIN_STARS = 3;
 
 // Homepage Trending: only show spots whose today live daytime mean is ≥ this.
-export const MIN_TRENDING_TODAY_KTS = 15;
+export const MIN_TRENDING_TODAY_KTS = 10;
 
 // Max destination clusters kept per month in the climatology snapshot
 // (scripts/build-trending-snapshot.mjs KEEP_PER_MONTH). Wider than
@@ -78,7 +78,7 @@ export function trendingEntriesToCards(
 
 /**
  * Climatology candidate pool for `today`'s UTC month (worldwide, ≥4★ at
- * snapshot build). Homepage display ranking is live 15 kt in
+ * snapshot build). Homepage display ranking is live 10 kt in
  * loadHomepageTrendingCards(); this helper is the cold Open-Meteo fill set
  * and the warm-price pool — sync, no forecast I/O.
  */

@@ -1,10 +1,11 @@
 // Server-only: homepage Trending cards from today's live wind.
-// Floor: ≥ 15 kt daytime mean. Stars: today's wind quality (not climatology).
-// Empty row if nothing worldwide clears the floor — no 12 kt / 3.2★ dummies.
+// Floor: ≥ 10 kt daytime mean. Stars: today's wind quality (not climatology).
+// Empty row if nothing worldwide clears the floor — no sub-floor / 3.2★ dummies.
 // Instant first paint: SSR HTML, no /api/trending, no progress bar.
 // Worldwide: L2 cache across fly-to spots first. Cold Open-Meteo is time-boxed
 // in chunks using the country-round-robin Tier-A poll order (priority +
 // climatology pool + rest) — never #109's wait-for-hundreds rank-on-miss.
+// Same list for every viewer — never filtered by home airport / geolocation.
 
 import {
   fetchAllWindForecasts,
@@ -18,15 +19,16 @@ import {
   rankTrendingToday,
   type TrendingLiveCard,
 } from "@/lib/trending-rank";
-import { TRENDING_COUNT } from "@/lib/trending-window";
+import { TRENDING_COUNT, TRENDING_MIN_DISPLAY } from "@/lib/trending-window";
 
 const LIVE_FILL_TIMEOUT_MS = 8000;
 const LIVE_FILL_CHUNK = 40;
-/** Full TTL when ranking found real cards. */
+/** Full TTL when ranking found a full-enough worldwide set. */
 const MEM_TTL_MS = 30 * 60 * 1000;
 /**
- * Incomplete / empty memo TTL. Avoids pinning `[]` for the full window when
- * fill timed out or nothing cleared 15 kt, while still rate-limiting Open-Meteo.
+ * Incomplete / empty memo TTL. Avoids pinning `[]` or a short row for the full
+ * window when fill timed out or fewer than TRENDING_MIN_DISPLAY cleared 10 kt,
+ * while still rate-limiting Open-Meteo.
  */
 const INCOMPLETE_MEM_TTL_MS = 60 * 1000;
 
@@ -43,7 +45,9 @@ function utcDayKey(d = new Date()): string {
 }
 
 function memoTtlMs(cards: TrendingLiveCard[]): number {
-  return cards.length === 0 ? INCOMPLETE_MEM_TTL_MS : MEM_TTL_MS;
+  return cards.length < TRENDING_MIN_DISPLAY
+    ? INCOMPLETE_MEM_TTL_MS
+    : MEM_TTL_MS;
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {

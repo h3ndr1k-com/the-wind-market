@@ -11,7 +11,7 @@ import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
 import { HomeClient, CLIMATOLOGY_SECTION_MIN_CLASS } from "./HomeClient";
 
-// Spot data is static. Trending cards are today's live ≥15 kt worldwide
+// Spot data is static. Trending cards are today's live ≥10 kt worldwide
 // spots (wind L1/L2), refreshed on the same 30-min cadence as spot pages.
 
 export const revalidate = 1800;

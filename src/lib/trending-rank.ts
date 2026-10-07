@@ -1,5 +1,5 @@
 // Pure ranking for Trending cards.
-// - rankTrendingToday: homepage row — today's daytime kts, 15 kt floor, no backfill.
+// - rankTrendingToday: homepage row — today's daytime kts, 10 kt floor, no backfill.
 // - rankTrendingWorldwide: GET /api/trending — 7-day Wind Value (≥4★, may backfill).
 
 import type { SportMode } from "@/components/providers/sport-mode-provider";
@@ -202,8 +202,8 @@ function scoreTodayFlyTo(
 
 /**
  * Homepage Trending: worldwide fly-to spots whose **today** daytime mean is
- * ≥ 15 kt. Stars come from that same day. If none qualify, returns [] —
- * never backfills with 12 kt / 3.2★ / climatology placeholders.
+ * ≥ 10 kt. Stars come from that same day. If none qualify, returns [] —
+ * never backfills with sub-floor / 3.2★ / climatology placeholders.
  */
 export function rankTrendingToday(
   spots: KiteSpot[],

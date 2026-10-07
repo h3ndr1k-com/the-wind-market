@@ -18,7 +18,7 @@ test("homepage trending is in the first HTML without a loading bar", async ({
   expect(html).not.toMatch(/Best:\s/);
 
   const hasCards = /Check spot/i.test(html);
-  const empty = html.includes("No spots at 15 knots or more today.");
+  const empty = html.includes("No spots at 10 knots or more today.");
   expect(hasCards || empty).toBeTruthy();
   if (hasCards) {
     expect(html).toMatch(/Check flights/i);
@@ -43,7 +43,7 @@ test("trending cards paint even if /api/trending never returns", async ({
   await expect(page.getByRole("progressbar")).toHaveCount(0);
 
   const cards = trending.locator("[data-trending-kts]");
-  const empty = trending.getByText("No spots at 15 knots or more today.");
+  const empty = trending.getByText("No spots at 10 knots or more today.");
   const cardCount = await cards.count();
   if (cardCount === 0) {
     await expect(empty).toBeVisible();
