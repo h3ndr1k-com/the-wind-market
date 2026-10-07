@@ -14,6 +14,12 @@ import {
   messageBubbleRowClass,
 } from "@/lib/conversation-viewer";
 import { respondErrorMessage, sendErrorMessage } from "@/lib/message-errors";
+import {
+  MESSAGE_REQUEST_EMAIL_NOTICE_KEY,
+  messageRequestEmailNotice,
+  storeMessageRequestEmailNotice,
+} from "@/lib/message-request-email-notice";
+import { useStartConversation } from "@/hooks/useStartConversation";
 
 function formatTime(timestamp: string): string {
   return new Date(timestamp).toLocaleTimeString("en-US", {
@@ -44,6 +50,8 @@ export function ConversationClient({ conversationId }: { conversationId: string 
   const [respondError, setRespondError] = useState<string | null>(null);
   const [responding, setResponding] = useState(false);
   const [emailNotice, setEmailNotice] = useState<string | null>(null);
+  const [resendingEmail, setResendingEmail] = useState(false);
+  const startConversation = useStartConversation();
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const status = conversation?.status;
@@ -67,15 +75,40 @@ export function ConversationClient({ conversationId }: { conversationId: string 
 
   useEffect(() => {
     try {
-      const notice = sessionStorage.getItem("messageRequestEmailNotice");
+      const notice = sessionStorage.getItem(MESSAGE_REQUEST_EMAIL_NOTICE_KEY);
       if (notice) {
         setEmailNotice(notice);
-        sessionStorage.removeItem("messageRequestEmailNotice");
+        sessionStorage.removeItem(MESSAGE_REQUEST_EMAIL_NOTICE_KEY);
       }
     } catch {
       // ignore
     }
   }, []);
+
+  async function onResendRequestEmail() {
+    const targetId = otherParticipant?.userId;
+    if (!targetId || resendingEmail) return;
+    setResendingEmail(true);
+    setEmailNotice(null);
+    try {
+      const result = await startConversation(targetId);
+      const notice = messageRequestEmailNotice({
+        emailSent: result.emailSent,
+        emailError: result.emailError,
+      });
+      storeMessageRequestEmailNotice(result);
+      setEmailNotice(notice);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "send_failed";
+      setEmailNotice(
+        msg === "rate_limited"
+          ? "Slow down a little — try again in a minute."
+          : "Couldn't send the reminder email. Try again.",
+      );
+    } finally {
+      setResendingEmail(false);
+    }
+  }
 
   // Clear the other side's unread state on open, on focus, and whenever a
   // new message arrives while the thread is visible.
@@ -200,6 +233,16 @@ export function ConversationClient({ conversationId }: { conversationId: string 
                       ? `Send a short hello to open the request. They'll need to accept before you can keep chatting.`
                       : `Your request is pending. Messaging stays locked until they Accept.`}
                   </p>
+                  {otherParticipant?.userId && (
+                    <button
+                      type="button"
+                      onClick={onResendRequestEmail}
+                      disabled={resendingEmail}
+                      className="mt-3 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                    >
+                      {resendingEmail ? "Sending reminder…" : "Resend request email"}
+                    </button>
+                  )}
                 </div>
               )}
 
