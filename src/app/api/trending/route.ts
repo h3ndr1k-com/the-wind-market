@@ -26,6 +26,8 @@ export const dynamic = "force-dynamic";
 
 // Matches /api/wind MAX_SPOT_IDS — cold-path Open-Meteo budget for one request.
 const COLD_LIVE_FETCH_CAP = 50;
+/** Cap cold Open-Meteo fill so /api/trending cannot hang soft-nav / clients. */
+const COLD_LIVE_TIMEOUT_MS = 8_000;
 
 const Query = z.object({
   sport: z.enum(["kite", "wing", "windsurf"]).optional(),
@@ -40,6 +42,7 @@ async function computeTrendingCards(sport: SportMode) {
 
   // Cold cache: live-fetch the month's typically windiest fly-to spots, then
   // re-rank by live Wind Value so Trending still works without L2.
+  // Bound the Open-Meteo fan-out so a cold miss cannot hang clients ~1 min.
   if (cards.length < TRENDING_COUNT) {
     const flyTo = filterFlyToDestinations(spots);
     const candidates = buildTrendingPollOrder(flyTo).slice(0, COLD_LIVE_FETCH_CAP);
@@ -48,16 +51,23 @@ async function computeTrendingCards(sport: SportMode) {
       return !h || h.length === 0;
     });
     if (needFetch.length > 0) {
-      const live = await fetchAllWindForecasts(needFetch);
-      const merged = new Map<string, HourlyWind[]>(forecasts);
-      for (const [id, hourly] of live) {
-        if (hourly.length > 0) merged.set(id, hourly);
+      const live = await Promise.race([
+        fetchAllWindForecasts(needFetch),
+        new Promise<null>((resolve) =>
+          setTimeout(() => resolve(null), COLD_LIVE_TIMEOUT_MS),
+        ),
+      ]);
+      if (live) {
+        const merged = new Map<string, HourlyWind[]>(forecasts);
+        for (const [id, hourly] of live) {
+          if (hourly.length > 0) merged.set(id, hourly);
+        }
+        for (const s of candidates) {
+          const h = forecasts.get(s.id);
+          if (h && h.length > 0) merged.set(s.id, h);
+        }
+        cards = rankTrendingWorldwide(spots, merged, sport);
       }
-      for (const s of candidates) {
-        const h = forecasts.get(s.id);
-        if (h && h.length > 0) merged.set(s.id, h);
-      }
-      cards = rankTrendingWorldwide(spots, merged, sport);
     }
   }
 

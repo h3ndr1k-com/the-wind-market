@@ -1,17 +1,15 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { KiteSpot } from "@/types";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { HomeHero, HomeHeroFallback } from "@/components/home/home-hero";
-import { TrendingSpots } from "@/components/home/trending-spots";
 import { PriceRegistryProvider } from "@/contexts/price-registry";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
-import type { TrendingLiveCard } from "@/lib/trending-rank";
 
 /** Countries-view footprint so the footer does not jump when the explorer mounts. */
 export const CLIMATOLOGY_SECTION_MIN_CLASS = "min-h-[640px]";
@@ -59,10 +57,11 @@ function LazyClimatologyExplorer({ spots }: { spots: KiteSpot[] }) {
 
 interface HomeClientProps {
   spots: KiteSpot[];
-  trendingCards: TrendingLiveCard[];
+  /** Server Suspense tree — streams Trending without blocking the home shell. */
+  trending: ReactNode;
 }
 
-export function HomeClient({ spots, trendingCards }: HomeClientProps) {
+export function HomeClient({ spots, trending }: HomeClientProps) {
   return (
     <PriceRegistryProvider>
       {/* Fixed atmospheric backdrop — covers the viewport so it stays as the
@@ -76,7 +75,7 @@ export function HomeClient({ spots, trendingCards }: HomeClientProps) {
           <HomeHero spots={spots} />
         </Suspense>
 
-        <TrendingSpots cards={trendingCards} />
+        {trending}
         <LazyClimatologyExplorer spots={spots} />
 
         {activeBanner && <AdBannerStrip banner={activeBanner} />}

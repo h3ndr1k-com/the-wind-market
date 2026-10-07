@@ -11,7 +11,7 @@ interface TopNavProps {
   activeTab?: "explore" | "favorites" | "community" | "blog" | "profile" | "messages";
 }
 
-export function TopNav({ activeTab = "explore" }: TopNavProps) {
+export function TopNav({ activeTab }: TopNavProps) {
   // `user` is used only for the alert-dot decoration on the profile icon —
   // NOT for the link target (that's always /profile; middleware gates it).
   const { profile, setProfile, mounted, user } = useProfile();
@@ -74,7 +74,7 @@ export function TopNav({ activeTab = "explore" }: TopNavProps) {
 
       <div className="hidden md:flex items-center gap-8">
         <Link
-          href="/"
+          href="/deals"
           prefetch={false}
           className={`font-medium transition-opacity hover:opacity-80 ${
             activeTab === "explore"
