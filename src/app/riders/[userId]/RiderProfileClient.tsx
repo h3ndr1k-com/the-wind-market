@@ -11,6 +11,7 @@ import { ReviewCard } from "@/components/community/review-card";
 import { useRider } from "@/hooks/useRider";
 import { useProfile } from "@/hooks/useProfile";
 import { useStartConversation } from "@/hooks/useStartConversation";
+import { storeMessageRequestEmailNotice } from "@/lib/message-request-email-notice";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import type { Trip } from "@/types";
 
@@ -97,19 +98,7 @@ export function RiderProfileClient({ userId }: { userId: string }) {
     setStartError(null);
     try {
       const { conversationId, emailSent, emailError } = await startConversation(userId);
-      if (emailSent === false && emailError !== "notify_rate_limited") {
-        try {
-          const notice =
-            emailError === "recipient_email_missing"
-              ? "Request sent — we couldn't find their email. Ask them to open Chat in the app."
-              : emailError === "RESEND_FROM_TEST_DOMAIN"
-                ? "Request sent — outgoing email is still on Resend's test sender, so only the account owner can receive it. Ask them to open Chat to accept."
-                : "Request sent — we couldn't email them. Ask them to open Chat to accept.";
-          sessionStorage.setItem("messageRequestEmailNotice", notice);
-        } catch {
-          // ignore quota / private mode
-        }
-      }
+      storeMessageRequestEmailNotice({ emailSent, emailError });
       router.push(`/messages/${conversationId}`);
     } catch (err) {
       setStartError(err instanceof Error ? err.message : "failed_to_start");
