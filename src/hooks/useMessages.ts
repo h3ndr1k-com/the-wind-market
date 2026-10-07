@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { conversationViewerId, messageSenderId } from "@/lib/conversation-viewer";
 import { patchConversationStatus } from "@/lib/patch-conversation";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { useProfile } from "@/hooks/useProfile";
 import type {
   Conversation,
@@ -59,8 +60,13 @@ export function useMessages(conversationId: string) {
   const refetch = useCallback(async () => {
     try {
       const [detailRes, messagesRes] = await Promise.all([
-        fetch(`/api/messages/conversations/${conversationId}`, { credentials: "include" }),
-        fetch(`/api/messages/conversations/${conversationId}/messages`, { credentials: "include" }),
+        fetchWithTimeout(`/api/messages/conversations/${conversationId}`, {
+          credentials: "include",
+        }),
+        fetchWithTimeout(
+          `/api/messages/conversations/${conversationId}/messages`,
+          { credentials: "include" },
+        ),
       ]);
       if (!detailRes.ok) {
         const body = await detailRes.json().catch(() => ({}));
@@ -84,7 +90,15 @@ export function useMessages(conversationId: string) {
       setMessages(list);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "fetch_failed");
+      const timedOut =
+        err instanceof DOMException && err.name === "TimeoutError";
+      setError(
+        timedOut
+          ? "This chat took too long to load. Try again."
+          : err instanceof Error
+            ? err.message
+            : "fetch_failed",
+      );
     } finally {
       setLoading(false);
     }

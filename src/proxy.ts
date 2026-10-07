@@ -114,9 +114,16 @@ export async function proxy(request: NextRequest) {
 
   // getUser() validates the JWT with Supabase — safe to use for auth decisions.
   // Don't use getSession() here: it reads from the cookie without re-validation.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Bound the round-trip: a hung Supabase Auth call previously left Favorites /
+  // Messages soft-nav stuck for ~a minute with no chrome. Fail open to the
+  // unauthenticated branch (login redirect for gated pages) after 4s.
+  const GET_USER_TIMEOUT_MS = 4_000;
+  const user = await Promise.race([
+    supabase.auth.getUser().then((r) => r.data.user),
+    new Promise<null>((resolve) =>
+      setTimeout(() => resolve(null), GET_USER_TIMEOUT_MS),
+    ),
+  ]);
 
   // Allow authenticated users everywhere — except the auth entry pages.
   // Letting them sit on /login or /welcome creates a confusing loop where

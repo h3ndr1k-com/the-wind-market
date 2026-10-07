@@ -2390,7 +2390,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
 
   return (
     <>
-      <TopNav />
+      <TopNav activeTab="explore" />
 
       <main className="pt-16 pb-16 min-h-screen relative">
         {/* Hero — sits on top of the page-wide wash. No own background,

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
@@ -10,8 +10,21 @@ import { useProfile } from "@/hooks/useProfile";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { getSpotImage } from "@/lib/spot-images";
 
+/** If profile hydration stalls past this, stop the infinite Favorites skeleton. */
+const FAVORITES_MOUNT_TIMEOUT_MS = 10_000;
+
 export function FavoritesClient() {
   const { profile, mounted } = useProfile();
+  const [mountTimedOut, setMountTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (mounted) {
+      setMountTimedOut(false);
+      return;
+    }
+    const t = setTimeout(() => setMountTimedOut(true), FAVORITES_MOUNT_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [mounted]);
 
   const journal = useMemo(() => {
     return [...profile.favoriteSpots].sort((a, b) => {
@@ -38,7 +51,32 @@ export function FavoritesClient() {
         </div>
 
         <div className="max-w-7xl mx-auto w-full">
-          {!mounted ? (
+          {!mounted && mountTimedOut ? (
+            <div className="max-w-xl glass-card rounded-2xl p-10 text-center mx-auto">
+              <h2 className="text-xl font-headline font-bold text-on-surface mb-2">
+                Favorites took too long to load
+              </h2>
+              <p className="text-sm text-on-surface-variant/70 mb-6">
+                Your profile session didn&apos;t finish loading. Refresh the page
+                or open Profile and try again.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-6 py-2.5 text-sm font-bold uppercase tracking-widest hover:bg-primary/90 transition-colors"
+                >
+                  Refresh
+                </button>
+                <Link
+                  href="/profile"
+                  className="inline-flex items-center gap-2 rounded-full border border-outline-variant/40 px-6 py-2.5 text-sm font-bold uppercase tracking-widest text-on-surface hover:bg-surface-container-high transition-colors"
+                >
+                  Go to Profile
+                </Link>
+              </div>
+            </div>
+          ) : !mounted ? (
             <div className="space-y-6 w-full">
               {Array.from({ length: 3 }).map((_, i) => (
                 <div
