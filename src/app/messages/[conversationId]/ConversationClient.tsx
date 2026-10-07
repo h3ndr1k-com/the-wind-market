@@ -259,30 +259,42 @@ export function ConversationClient({ conversationId }: { conversationId: string 
                     </p>
                   </div>
                 ) : (
-                  <div className="glass-card rounded-2xl p-2 flex items-end gap-2">
-                    <textarea
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
-                          e.preventDefault();
-                          onSend();
+                  <div>
+                    {status === "pending" && iAmRequester && (
+                      <p className="text-[11px] text-on-surface-variant/70 px-2 mb-2">
+                        You can send more while you wait — {otherName} can reply only after they
+                        Accept.
+                      </p>
+                    )}
+                    <div className="glass-card rounded-2xl p-2 flex items-end gap-2">
+                      <textarea
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            onSend();
+                          }
+                        }}
+                        placeholder={
+                          status === "pending" && iAmRequester
+                            ? `Message ${otherName} (waiting for Accept)…`
+                            : `Message ${otherName}…`
                         }
-                      }}
-                      placeholder={`Message ${otherName}…`}
-                      rows={1}
-                      disabled={composerDisabled}
-                      className="flex-1 resize-none bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/50 px-3 py-2.5 focus:outline-none max-h-32"
-                    />
-                    <button
-                      type="button"
-                      onClick={onSend}
-                      disabled={!draft.trim() || composerDisabled}
-                      aria-label="Send message"
-                      className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-40 shrink-0"
-                    >
-                      <span className="material-symbols-outlined text-[20px]">send</span>
-                    </button>
+                        rows={1}
+                        disabled={composerDisabled}
+                        className="flex-1 resize-none bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/50 px-3 py-2.5 focus:outline-none max-h-32"
+                      />
+                      <button
+                        type="button"
+                        onClick={onSend}
+                        disabled={!draft.trim() || composerDisabled}
+                        aria-label="Send message"
+                        className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-40 shrink-0"
+                      >
+                        <span className="material-symbols-outlined text-[20px]">send</span>
+                      </button>
+                    </div>
                   </div>
                 )}
                 {sendError && <p className="text-xs text-error mt-2 px-2">{sendError}</p>}
