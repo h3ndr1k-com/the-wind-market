@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { z } from "zod";
 import { reviewFromRow } from "@/lib/community-mappers";
+import {
+  authUnconfiguredResponse,
+  isSupabaseConfigured,
+} from "@/lib/supabase/configured";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +84,7 @@ const GetQuery = z
   );
 
 export async function GET(request: NextRequest) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const url = new URL(request.url);
   const parsed = GetQuery.safeParse({
     spotId: url.searchParams.get("spotId") ?? undefined,
@@ -132,6 +137,7 @@ const PostBody = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   let json: unknown;
   try {
     json = await request.json();

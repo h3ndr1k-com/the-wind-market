@@ -11,6 +11,10 @@ import {
   checkMessageRequestNotifyRateLimit,
 } from "@/lib/message-rate-limiter";
 import { notifyMessageRequest } from "@/lib/notify-message-request";
+import {
+  authUnconfiguredResponse,
+  isSupabaseConfigured,
+} from "@/lib/supabase/configured";
 import type { ConversationSummary, PublicProfile } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +40,7 @@ const CONVERSATION_SELECT =
   "id, user_a, user_b, initiated_by, status, last_message_at, last_message_preview, last_message_sender_id, created_at, updated_at";
 
 export async function GET(request: NextRequest) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const supabase = makeClient(request);
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
@@ -115,6 +120,7 @@ const PostBody = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   let json: unknown;
   try {
     json = await request.json();

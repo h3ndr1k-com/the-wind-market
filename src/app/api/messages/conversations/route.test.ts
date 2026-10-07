@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getUser = vi.fn();
 const maybeSingle = vi.fn();
@@ -53,6 +53,9 @@ function postReq(body: unknown) {
 }
 
 describe("POST /api/messages/conversations", () => {
+  const originalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const originalAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
   beforeEach(() => {
     getUser.mockReset();
     maybeSingle.mockReset();
@@ -63,6 +66,22 @@ describe("POST /api/messages/conversations", () => {
     checkMessageRequestNotifyRateLimit.mockReturnValue({ allowed: true });
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
+  });
+
+  afterEach(() => {
+    if (originalUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl;
+    if (originalAnon === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = originalAnon;
+  });
+
+  it("returns 503 auth_unconfigured when Supabase env is missing", async () => {
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const res = await POST(postReq({ targetUserId: targetId }));
+    expect(res.status).toBe(503);
+    await expect(res.json()).resolves.toEqual({ error: "auth_unconfigured" });
+    expect(getUser).not.toHaveBeenCalled();
   });
 
   it("emails the recipient only when a new pending request is created", async () => {

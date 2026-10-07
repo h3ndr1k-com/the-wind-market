@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import type { Rider, SkillLevel } from "@/types";
+import {
+  authUnconfiguredResponse,
+  isSupabaseConfigured,
+} from "@/lib/supabase/configured";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const fetchCache = "force-no-store";
 
 const RIDER_LIMIT = 60;
+const COMPACT_RIDER_LIMIT = 12;
 const ACTIVITY_SCAN_LIMIT = 500;
 const RECENT_SPOTS_PER_RIDER = 3;
 
@@ -35,7 +40,39 @@ interface ProfileRow {
 }
 
 export async function GET(request: NextRequest) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
+
+  const compact = request.nextUrl.searchParams.get("compact") === "1";
   const supabase = makeClient(request);
+  const riderLimit = compact ? COMPACT_RIDER_LIMIT : RIDER_LIMIT;
+
+  // Compact sidebar cards only need identity fields — skip the heavy
+  // review/trip fan-in that powers stats + recent spots on the full list.
+  if (compact) {
+    const profilesRes = await supabase
+      .from("public_profiles")
+      .select("user_id, display_name, avatar_url, skill_level, home_base, bio")
+      .limit(riderLimit);
+
+    if (profilesRes.error) {
+      return NextResponse.json({ error: profilesRes.error.message }, { status: 500 });
+    }
+
+    const riders: Rider[] = ((profilesRes.data ?? []) as ProfileRow[]).map((p) => ({
+      userId: p.user_id,
+      displayName: p.display_name,
+      avatarUrl: p.avatar_url,
+      skillLevel: (p.skill_level as SkillLevel | null) ?? null,
+      homeBase: p.home_base,
+      bio: p.bio,
+      reviewCount: 0,
+      upcomingTripCount: 0,
+      recentSpotIds: [],
+    }));
+
+    riders.sort((a, b) => (a.displayName ?? "").localeCompare(b.displayName ?? ""));
+    return NextResponse.json({ data: riders });
+  }
 
   // The view is already filtered to onboarded users (display_name +
   // completed_at set). Aggregation happens here rather than in SQL because the
@@ -44,7 +81,7 @@ export async function GET(request: NextRequest) {
     supabase
       .from("public_profiles")
       .select("user_id, display_name, avatar_url, skill_level, home_base, bio")
-      .limit(RIDER_LIMIT),
+      .limit(riderLimit),
     supabase
       .from("spot_reviews")
       .select("user_id, spot_id, created_at")

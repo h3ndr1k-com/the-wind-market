@@ -1,5 +1,7 @@
 import type { Conversation } from "@/types";
 
+export { respondErrorMessage } from "@/lib/message-errors";
+
 export async function patchConversationStatus(
   conversationId: string,
   action: "accept" | "decline",
@@ -21,12 +23,4 @@ export async function patchConversationStatus(
     throw new Error(`${err}${detail}`);
   }
   return json.data as Conversation;
-}
-
-export function respondErrorMessage(err: unknown): string {
-  const msg = err instanceof Error ? err.message : "";
-  if (!msg || msg === "failed") {
-    return "Couldn't update the request. Try again.";
-  }
-  return `Couldn't update the request (${msg}). Try again.`;
 }
