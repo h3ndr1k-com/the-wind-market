@@ -11,7 +11,7 @@ interface UserProfilesProps {
 
 export function UserProfiles({ compact = false }: UserProfilesProps) {
   const [filterSkill, setFilterSkill] = useState<SkillLevel | "all">("all");
-  const { riders, loading, error } = useRiders();
+  const { riders, loading, error } = useRiders({ compact });
 
   const filteredUsers =
     filterSkill === "all"

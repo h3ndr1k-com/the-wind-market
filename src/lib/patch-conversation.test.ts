@@ -9,9 +9,9 @@ describe("respondErrorMessage", () => {
     expect(respondErrorMessage("nope")).toBe("Couldn't update the request. Try again.");
   });
 
-  it("surfaces the server error code", () => {
+  it("maps not_allowed to clear recipient-only copy", () => {
     expect(respondErrorMessage(new Error("not_allowed: only_recipient_can_respond"))).toBe(
-      "Couldn't update the request (not_allowed: only_recipient_can_respond). Try again.",
+      "You can't respond to this request.",
     );
   });
 });

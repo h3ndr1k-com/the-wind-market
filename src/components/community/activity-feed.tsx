@@ -28,7 +28,10 @@ export function ActivityFeed() {
 
   const visible = merged.slice(0, visibleCount);
   const hasMore = visibleCount < merged.length;
-  const loading = tripsLoading || reviewsLoading;
+  // Paint as soon as either stream has rows — don't wait for both.
+  const bothLoading = tripsLoading && reviewsLoading;
+  const stillLoading = tripsLoading || reviewsLoading;
+  const bothSettled = !tripsLoading && !reviewsLoading;
   // Distinguish "fetch failed" from "genuinely no activity" — swallowing the
   // error rendered the friendly empty state over a broken feed.
   const error = tripsError || reviewsError;
@@ -57,19 +60,25 @@ export function ActivityFeed() {
         ))}
       </div>
 
-      {loading && merged.length === 0 && (
+      {bothLoading && merged.length === 0 && (
         <div className="text-center py-8 text-on-surface-variant/50 text-sm">
           Loading recent activity...
         </div>
       )}
 
-      {!loading && error && merged.length === 0 && (
+      {stillLoading && merged.length > 0 && (
+        <p className="text-center py-3 text-on-surface-variant/40 text-xs">
+          Loading more activity…
+        </p>
+      )}
+
+      {bothSettled && error && merged.length === 0 && (
         <div className="text-center py-8 text-error text-xs">
           Couldn&apos;t load the feed. Check your connection and try again.
         </div>
       )}
 
-      {!loading && !error && merged.length === 0 && (
+      {bothSettled && !error && merged.length === 0 && (
         <div className="text-center py-12 text-on-surface-variant/50 text-sm">
           No activity yet. Be the first to plan a trip or write a review.
         </div>

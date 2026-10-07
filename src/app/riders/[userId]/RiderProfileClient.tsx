@@ -214,7 +214,9 @@ export function RiderProfileClient({ userId }: { userId: string }) {
                       <p className="text-xs text-error mt-2">
                         {startError === "rate_limited"
                           ? "Slow down a little — try again in a minute."
-                          : "Couldn't start the conversation. Try again."}
+                          : startError === "auth_unconfigured"
+                            ? "Messaging isn't available right now (auth isn't configured)."
+                            : "Couldn't start the conversation. Try again."}
                       </p>
                     )}
                   </div>

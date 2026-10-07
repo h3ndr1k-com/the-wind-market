@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import {
+  authUnconfiguredResponse,
+  isSupabaseConfigured,
+} from "@/lib/supabase/configured";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -37,6 +41,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const { id } = await context.params;
   if (!id) return NextResponse.json({ error: "missing_id" }, { status: 400 });
 
@@ -71,6 +76,7 @@ export async function DELETE(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const { id } = await context.params;
   if (!id) return NextResponse.json({ error: "missing_id" }, { status: 400 });
 

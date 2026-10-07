@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { z } from "zod";
 import { pickProfile, reviewFromRow, tripFromRow } from "@/lib/community-mappers";
+import {
+  authUnconfiguredResponse,
+  isSupabaseConfigured,
+} from "@/lib/supabase/configured";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -38,6 +42,7 @@ export async function GET(
   request: NextRequest,
   ctx: { params: Promise<{ userId: string }> },
 ) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const { userId } = await ctx.params;
   const parsed = UserIdParam.safeParse(userId);
   if (!parsed.success) {

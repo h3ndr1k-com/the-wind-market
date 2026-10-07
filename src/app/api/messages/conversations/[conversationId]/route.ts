@@ -6,6 +6,10 @@ import {
   pickProfile,
   type ConversationRow,
 } from "@/lib/community-mappers";
+import {
+  authUnconfiguredResponse,
+  isSupabaseConfigured,
+} from "@/lib/supabase/configured";
 import { createServiceClient } from "@/lib/supabase/server";
 import type { PublicProfile } from "@/types";
 
@@ -54,6 +58,7 @@ export async function GET(
   request: NextRequest,
   ctx: { params: Promise<{ conversationId: string }> },
 ) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
   const { conversationId } = await ctx.params;
   if (!IdParam.safeParse(conversationId).success) {
@@ -117,6 +122,7 @@ export async function PATCH(
   request: NextRequest,
   ctx: { params: Promise<{ conversationId: string }> },
 ) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
   const { conversationId } = await ctx.params;
   if (!IdParam.safeParse(conversationId).success) {

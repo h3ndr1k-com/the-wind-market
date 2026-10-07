@@ -13,7 +13,7 @@ import {
   messageBubbleClass,
   messageBubbleRowClass,
 } from "@/lib/conversation-viewer";
-import { respondErrorMessage } from "@/lib/patch-conversation";
+import { respondErrorMessage, sendErrorMessage } from "@/lib/message-errors";
 
 function formatTime(timestamp: string): string {
   return new Date(timestamp).toLocaleTimeString("en-US", {
@@ -48,8 +48,14 @@ export function ConversationClient({ conversationId }: { conversationId: string 
 
   const status = conversation?.status;
   const otherName = otherParticipant?.displayName ?? "Rider";
+  const pendingRequester = status === "pending" && iAmRequester;
+  // Requester may send the opening message while pending; after that the
+  // composer stays disabled with an explicit waiting reason (not a silent box).
+  const canSendOpening = pendingRequester && messages.length === 0;
   const composerDisabled =
-    status === "declined" || (status === "pending" && !iAmRequester);
+    status === "declined" ||
+    (status === "pending" && !iAmRequester) ||
+    (pendingRequester && !canSendOpening);
   const mineId =
     viewerUserId ??
     user?.id ??
@@ -90,14 +96,7 @@ export function ConversationClient({ conversationId }: { conversationId: string 
       await sendMessage(body);
     } catch (err) {
       setDraft(body);
-      const msg = err instanceof Error ? err.message : "send_failed";
-      setSendError(
-        msg === "rate_limited"
-          ? "Slow down a little — try again in a minute."
-          : msg === "not_allowed"
-            ? "You can't send messages in this conversation."
-            : `Couldn't send (${msg}). Try again.`,
-      );
+      setSendError(sendErrorMessage(err));
     }
   }
 
@@ -114,6 +113,13 @@ export function ConversationClient({ conversationId }: { conversationId: string 
       setResponding(false);
     }
   }
+
+  const loadErrorCopy =
+    error === "auth_unconfigured"
+      ? "Messaging isn't available right now (auth isn't configured)."
+      : error === "not_authenticated" || (mounted && !user)
+        ? "Sign in to view this conversation."
+        : "Couldn't load this conversation.";
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -167,9 +173,7 @@ export function ConversationClient({ conversationId }: { conversationId: string 
           {!loading && (error || (mounted && !user)) && (
             <div className="flex-1 flex items-center justify-center">
               <div className="glass-card rounded-2xl p-8 text-center">
-                <p className="text-sm text-on-surface-variant">
-                  Couldn&apos;t load this conversation.
-                </p>
+                <p className="text-sm text-on-surface-variant">{loadErrorCopy}</p>
                 <Link
                   href="/messages"
                   className="inline-block mt-4 text-sm text-primary hover:underline"
@@ -182,13 +186,27 @@ export function ConversationClient({ conversationId }: { conversationId: string 
 
           {!loading && !error && conversation && (
             <>
-              {/* Request context banner */}
-              {status === "pending" && iAmRequester && (
-                <div className="rounded-xl border border-tertiary/30 bg-tertiary/10 px-4 py-3 mb-4">
-                  <p className="text-xs text-on-surface">
-                    Request sent — {otherName} needs to accept before they can reply.
+              {/* Request context banner — unmistakable pending vs accepted */}
+              {pendingRequester && (
+                <div
+                  role="status"
+                  className="rounded-xl border border-tertiary/40 bg-tertiary/15 px-4 py-3 mb-4"
+                >
+                  <p className="text-sm font-medium text-on-surface">
+                    Waiting for {otherName} to accept
+                  </p>
+                  <p className="text-xs text-on-surface-variant mt-1">
+                    {messages.length === 0
+                      ? `Send a short hello to open the request. They'll need to accept before you can keep chatting.`
+                      : `Your request is pending. Messaging stays locked until they Accept.`}
                   </p>
                 </div>
+              )}
+
+              {status === "accepted" && (
+                <p className="sr-only" role="status">
+                  Conversation accepted — you can message freely.
+                </p>
               )}
 
               {/* Bubbles */}
@@ -227,11 +245,16 @@ export function ConversationClient({ conversationId }: { conversationId: string 
               <div className="sticky bottom-24 md:bottom-4 mt-4">
                 {isRequest ? (
                   <div className="glass-card rounded-2xl p-4">
+                    <p className="text-sm font-medium text-on-surface mb-1">
+                      Message request
+                    </p>
                     <p className="text-xs text-on-surface-variant mb-3">
-                      {otherName} wants to message you. Accept to start chatting.
+                      {otherName} wants to message you. Accept to start chatting, or Decline to close the request.
                     </p>
                     {respondError && (
-                      <p className="text-xs text-error mb-3">{respondError}</p>
+                      <p className="text-xs text-error mb-3" role="alert">
+                        {respondError}
+                      </p>
                     )}
                     <div className="flex items-center gap-2">
                       <button
@@ -258,6 +281,15 @@ export function ConversationClient({ conversationId }: { conversationId: string 
                       This conversation is closed.
                     </p>
                   </div>
+                ) : pendingRequester && !canSendOpening ? (
+                  <div className="glass-card rounded-2xl p-4" role="status">
+                    <p className="text-sm text-on-surface">
+                      Waiting for {otherName} to accept
+                    </p>
+                    <p className="text-xs text-on-surface-variant mt-1">
+                      Composer is locked until they Accept your request.
+                    </p>
+                  </div>
                 ) : (
                   <div className="glass-card rounded-2xl p-2 flex items-end gap-2">
                     <textarea
@@ -269,10 +301,15 @@ export function ConversationClient({ conversationId }: { conversationId: string 
                           onSend();
                         }
                       }}
-                      placeholder={`Message ${otherName}…`}
+                      placeholder={
+                        canSendOpening
+                          ? `Say hi to ${otherName}…`
+                          : `Message ${otherName}…`
+                      }
                       rows={1}
                       disabled={composerDisabled}
-                      className="flex-1 resize-none bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/50 px-3 py-2.5 focus:outline-none max-h-32"
+                      aria-disabled={composerDisabled}
+                      className="flex-1 resize-none bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/50 px-3 py-2.5 focus:outline-none max-h-32 disabled:opacity-50"
                     />
                     <button
                       type="button"
@@ -285,7 +322,11 @@ export function ConversationClient({ conversationId }: { conversationId: string 
                     </button>
                   </div>
                 )}
-                {sendError && <p className="text-xs text-error mt-2 px-2">{sendError}</p>}
+                {sendError && (
+                  <p className="text-xs text-error mt-2 px-2" role="alert">
+                    {sendError}
+                  </p>
+                )}
               </div>
             </>
           )}

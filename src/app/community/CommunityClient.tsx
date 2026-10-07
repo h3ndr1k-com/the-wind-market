@@ -9,6 +9,7 @@ import { CommunityHero } from "@/components/community/community-hero";
 import { ActivityFeed } from "@/components/community/activity-feed";
 import { SpotReviews } from "@/components/community/spot-reviews";
 import { UserProfiles } from "@/components/community/user-profiles";
+import { useMinWidth } from "@/hooks/useMinWidth";
 import { useProfile } from "@/hooks/useProfile";
 import { useConversations } from "@/hooks/useConversations";
 
@@ -40,6 +41,9 @@ export function CommunityClient() {
   const { user, mounted } = useProfile();
   const { conversations, loading: convosLoading } = useConversations();
   const pendingRequests = conversations.filter((c) => c.isRequest);
+  // Avoid mounting mobile + desktop trees at once (CSS hide still mounts /
+  // fetches). null until hydrated → main column only.
+  const isDesktop = useMinWidth(768);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -70,35 +74,32 @@ export function CommunityClient() {
             the banner flashed at every signed-in visitor without `mounted`. */}
         <CommunityHero activeTab={activeTab} onTabChange={setActiveTab} />
 
-        {/* Mobile: show active tab only */}
-        <div className="md:hidden px-6">
-          {activeTab === "feed" && <ActivityFeed />}
-          {activeTab === "reviews" && <SpotReviews />}
-          {activeTab === "riders" && <UserProfiles />}
-        </div>
-
-        {/* Desktop: two-column layout */}
-        <div className="hidden md:grid md:grid-cols-5 gap-8 px-6 md:px-12">
-          <div className="col-span-3">
-            {activeTab === "feed" && <ActivityFeed />}
-            {activeTab === "reviews" && <SpotReviews />}
-            {activeTab === "riders" && <UserProfiles />}
-          </div>
-          <div className="col-span-2 space-y-8">
-            {activeTab !== "riders" && (
-              <div>
-                <h3 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-4">
-                  Top Riders
-                </h3>
-                <UserProfiles compact />
-              </div>
-            )}
-            {activeTab !== "feed" && (
-              <div>
-                <h3 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-4">
-                  Recent Activity
-                </h3>
-                <ActivityFeed />
+        {/* Single fetch path: one main column; sidebar only when desktop. */}
+        <div className="px-6 md:px-12">
+          <div className={isDesktop ? "grid grid-cols-5 gap-8" : undefined}>
+            <div className={isDesktop ? "col-span-3" : undefined}>
+              {activeTab === "feed" && <ActivityFeed />}
+              {activeTab === "reviews" && <SpotReviews />}
+              {activeTab === "riders" && <UserProfiles />}
+            </div>
+            {isDesktop && (
+              <div className="col-span-2 space-y-8">
+                {activeTab !== "riders" && (
+                  <div>
+                    <h3 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-4">
+                      Top Riders
+                    </h3>
+                    <UserProfiles compact />
+                  </div>
+                )}
+                {activeTab !== "feed" && (
+                  <div>
+                    <h3 className="text-xs uppercase tracking-[0.3em] text-tertiary font-bold mb-4">
+                      Recent Activity
+                    </h3>
+                    <ActivityFeed />
+                  </div>
+                )}
               </div>
             )}
           </div>

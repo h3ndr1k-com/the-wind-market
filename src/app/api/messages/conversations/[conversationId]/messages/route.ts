@@ -3,6 +3,10 @@ import { createServerClient } from "@supabase/ssr";
 import { z } from "zod";
 import { messageFromRow, type MessageRow } from "@/lib/community-mappers";
 import { checkMessageRateLimit } from "@/lib/message-rate-limiter";
+import {
+  authUnconfiguredResponse,
+  isSupabaseConfigured,
+} from "@/lib/supabase/configured";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -36,6 +40,7 @@ export async function GET(
   request: NextRequest,
   ctx: { params: Promise<{ conversationId: string }> },
 ) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const { conversationId } = await ctx.params;
   if (!IdParam.safeParse(conversationId).success) {
     return NextResponse.json({ error: "invalid_conversation_id" }, { status: 400 });
@@ -85,6 +90,7 @@ export async function POST(
   request: NextRequest,
   ctx: { params: Promise<{ conversationId: string }> },
 ) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const { conversationId } = await ctx.params;
   if (!IdParam.safeParse(conversationId).success) {
     return NextResponse.json({ error: "invalid_conversation_id" }, { status: 400 });
@@ -141,6 +147,7 @@ export async function PATCH(
   request: NextRequest,
   ctx: { params: Promise<{ conversationId: string }> },
 ) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const { conversationId } = await ctx.params;
   if (!IdParam.safeParse(conversationId).success) {
     return NextResponse.json({ error: "invalid_conversation_id" }, { status: 400 });
