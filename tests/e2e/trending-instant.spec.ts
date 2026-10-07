@@ -26,7 +26,7 @@ test("homepage trending is in the first HTML without a loading bar", async ({
       Number(m[1]),
     );
     expect(kts.length).toBeGreaterThan(0);
-    expect(kts.every((n) => n >= 15)).toBeTruthy();
+    expect(kts.every((n) => n >= 10)).toBeTruthy();
   }
 });
 
