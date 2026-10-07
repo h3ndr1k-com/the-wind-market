@@ -22,7 +22,13 @@ import { TRENDING_COUNT } from "@/lib/trending-window";
 
 const LIVE_FILL_TIMEOUT_MS = 8000;
 const LIVE_FILL_CHUNK = 40;
+/** Full TTL when ranking found real cards. */
 const MEM_TTL_MS = 30 * 60 * 1000;
+/**
+ * Incomplete / empty memo TTL. Avoids pinning `[]` for the full window when
+ * fill timed out or nothing cleared 15 kt, while still rate-limiting Open-Meteo.
+ */
+const INCOMPLETE_MEM_TTL_MS = 60 * 1000;
 
 interface Mem {
   day: string;
@@ -34,6 +40,10 @@ let mem: Mem | null = null;
 
 function utcDayKey(d = new Date()): string {
   return d.toISOString().slice(0, 10);
+}
+
+function memoTtlMs(cards: TrendingLiveCard[]): number {
+  return cards.length === 0 ? INCOMPLETE_MEM_TTL_MS : MEM_TTL_MS;
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
@@ -75,7 +85,7 @@ export async function loadHomepageTrendingCards(
   today: Date = new Date(),
 ): Promise<TrendingLiveCard[]> {
   const day = utcDayKey(today);
-  if (mem && mem.day === day && Date.now() - mem.at < MEM_TTL_MS) {
+  if (mem && mem.day === day && Date.now() - mem.at < memoTtlMs(mem.cards)) {
     return mem.cards;
   }
 

@@ -87,6 +87,37 @@ describe("loadHomepageTrendingCards", () => {
     expect(cards).toEqual([]);
   });
 
+  it("does not pin an empty memo for the full TTL — re-fetches after short incomplete TTL", async () => {
+    vi.useFakeTimers();
+    const today = new Date(Date.UTC(2026, 8, 24, 12, 0, 0));
+    vi.setSystemTime(today);
+
+    let fetchCalls = 0;
+    vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
+      fetchCalls += 1;
+      const out = new Map<string, HourlyWind[]>();
+      for (const s of spots) out.set(s.id, daytime("2026-09-24", 12));
+      return out;
+    });
+
+    const first = await loadHomepageTrendingCards(today);
+    expect(first).toEqual([]);
+    const callsAfterEmpty = fetchCalls;
+    expect(callsAfterEmpty).toBeGreaterThan(0);
+
+    // Still within incomplete TTL (~60s): empty memo is served, no re-fetch.
+    vi.setSystemTime(today.getTime() + 30_000);
+    const withinShortTtl = await loadHomepageTrendingCards(today);
+    expect(withinShortTtl).toEqual([]);
+    expect(fetchCalls).toBe(callsAfterEmpty);
+
+    // Past incomplete TTL but far under full 30m memo: must re-fetch.
+    vi.setSystemTime(today.getTime() + 61_000);
+    const afterShortTtl = await loadHomepageTrendingCards(today);
+    expect(afterShortTtl).toEqual([]);
+    expect(fetchCalls).toBeGreaterThan(callsAfterEmpty);
+  });
+
   it("returns no cards when live fill times out rather than showing snapshot 4.4★", async () => {
     vi.useFakeTimers();
     vi.mocked(fetchAllWindForecasts).mockImplementation(
