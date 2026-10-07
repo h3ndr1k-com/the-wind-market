@@ -15,13 +15,12 @@ const FAVORITES_MOUNT_TIMEOUT_MS = 10_000;
 
 export function FavoritesClient() {
   const { profile, mounted } = useProfile();
+  // Set only from the timeout callback (async) — never sync-reset in the
+  // effect. While `mounted` is true the UI ignores this flag anyway.
   const [mountTimedOut, setMountTimedOut] = useState(false);
 
   useEffect(() => {
-    if (mounted) {
-      setMountTimedOut(false);
-      return;
-    }
+    if (mounted) return;
     const t = setTimeout(() => setMountTimedOut(true), FAVORITES_MOUNT_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, [mounted]);
