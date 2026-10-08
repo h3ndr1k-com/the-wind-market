@@ -215,8 +215,8 @@ export function DestinationCard({
   // aren't degraded — only round at the rendering site.
   const ridePctDisplay = ridePct.toFixed(1);
 
-  // Wind-deal rating on the card. List order on /deals uses calculateBestValueScore
-  // (proximity + wind + fare); these stars stay the wind-quality + fare mix.
+  // Wind-deal rating on the card. Best Value list order ranks on this same
+  // displayStars value so #1 matches the highest Wind Value users see.
   const windDealScore = calculateWindDealScore({
     ridePct,
     flightCost: fare?.amount ?? null,

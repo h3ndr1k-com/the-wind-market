@@ -44,7 +44,6 @@ import {
   type PriceRoute,
 } from "@/hooks/useFlightPricesBatch";
 import {
-  calculateBestValueScore,
   compareDealMetrics,
   rankBestValueTwoStage,
   type DealSortMetrics,
@@ -1475,11 +1474,18 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             origin && airport
               ? estimateRouteFareUsd(origin, airport, { oneWay: !returnStr })
               : null;
+          const ridePct = ridePctOf(s);
+          // Match the card: same displayStars users see as Wind Value.
+          const windValueSort = calculateWindDealScore({
+            ridePct,
+            flightCost: price,
+            discountPct: 0,
+          }).displayStars;
           return {
             id: s.spot.id,
             name: s.spot.name,
-            ridePct: ridePctOf(s),
-            windValueSort: 0,
+            ridePct,
+            windValueSort,
             discountPct: 0,
             price,
             proximityScore: userLocation
@@ -1551,16 +1557,25 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         discountPct: v.discountPct ?? 0,
       };
     };
-    const valueOf = (o: SpotBestMonth): number => {
+    const metricsFor = (o: SpotBestMonth): DealSortMetrics => {
       const info = infoFor(o);
       const ridePct = Math.min(100, (o.hoursPerDay / 10) * 100);
-      return calculateBestValueScore({
+      const windValueSort = calculateWindDealScore({
         ridePct,
+        flightCost: info.amount,
+        discountPct: info.discountPct,
+      }).displayStars;
+      return {
+        id: `${singleSpotForFlex.id}:${o.departISO}`,
+        name: singleSpotForFlex.name,
+        ridePct,
+        windValueSort,
+        discountPct: info.discountPct,
         price: info.amount,
         proximityScore: userLocation
           ? scoreProximity(singleSpotForFlex, userLocation)
           : undefined,
-      });
+      };
     };
     const opts = [...singleSpotFlexOptions];
     switch (sortMode) {
@@ -1575,12 +1590,9 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         });
       case "windValue":
       default:
-        return opts.sort((a, b) => {
-          const va = valueOf(a);
-          const vb = valueOf(b);
-          if (va !== vb) return vb - va;
-          return b.hoursPerDay - a.hoursPerDay;
-        });
+        return opts.sort((a, b) =>
+          compareDealMetrics("windValue", metricsFor(a), metricsFor(b)),
+        );
     }
   }, [
     isSingleSpotFlex,
@@ -1663,11 +1675,12 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           oneWay: !w.returnDate,
         });
       }
+      // Same number the card renders as Wind Value (e.g. 5.0 / 5).
       const windValueSort = calculateWindDealScore({
         ridePct,
         flightCost: price,
         discountPct,
-      }).sortValue;
+      }).displayStars;
       return {
         id: r.destination.id,
         name: r.best.spot.name,

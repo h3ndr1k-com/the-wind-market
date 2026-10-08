@@ -4,15 +4,14 @@ export interface DealSortMetrics {
   id: string;
   name: string;
   ridePct: number;
-  // Wind Value sort score = wind quality (dominant) boosted when the fare beats
-  // this destination's OWN typical price — from calculateWindDealScore().sortValue.
-  // Kept for card-star compatibility and as a Best Value tie-break.
+  // Displayed Wind Value on the card — calculateWindDealScore().displayStars.
+  // Best Value ranks on this descending so list order matches the number users see.
   windValueSort: number;
   // Discount off this route's own 90-day typical fare, in percent. 0 when the
   // typical is unknown or the current fare isn't below it. Deal badges only.
   discountPct: number;
   // Absolute current fare (live, cached, mock, or distance estimate). Best
-  // Deals ranks on this ascending. Best Value uses it as the cheap-fare term.
+  // Deals ranks on this ascending. Best Value uses it only as a tie-break.
   price: number | null;
   // Origin-distance score (higher = closer). 0–100 from scoreProximity.
   proximityScore?: number;
@@ -22,21 +21,21 @@ export interface DealSortMetrics {
 export const NEARBY_WIND_PROXIMITY_WEIGHT = 0.55;
 export const NEARBY_WIND_WIND_WEIGHT = 0.45;
 
-/** Stage 2 within a wind tier: wind first, then cheap fare, then proximity. */
+/** Legacy blend weights — retained for calculateBestValueScore helpers/tests. */
 export const BEST_VALUE_WIND_WEIGHT = 0.5;
 export const BEST_VALUE_FARE_WEIGHT = 0.3;
 export const BEST_VALUE_PROXIMITY_WEIGHT = 0.2;
 
 /**
  * Headline ride %. 60% is the 4★ anchor on the 30%→1★ / 70%→5★ scale.
- * Spots at or above this always rank above the 30–60% fill tier.
+ * Kept for scoring/docs; Best Value no longer gates on this tier.
  */
 export const HEADLINE_RIDE_PCT = 60;
 
 /**
  * Predicted rideable daylight hours per 100 currency units — retained for the
  * /api/destinations response (`valueHoursPer100`). No longer a /deals ranking
- * key: the deals list ranks on wind-value + deal, not wind ÷ absolute price.
+ * key: Best Value ranks on displayed Wind Value.
  */
 export function rideableHoursPer100({
   ridePct,
@@ -131,15 +130,10 @@ export function rankBestValueTwoStage<T>(
     .map((item) => item.row);
 }
 
-function headlineTier(ridePct: number): number {
-  return ridePct >= HEADLINE_RIDE_PCT ? 1 : 0;
-}
-
 /**
- * Best Value inside a wind tier: 50% wind + 30% cheap fare + 20% proximity.
- * Missing terms drop out and the rest renormalizes so an incomplete row is
- * not treated as wind-only with a fake 5★ fare. Proximity is a tie-break,
- * not a veto on a far windy bargain.
+ * Legacy blend: 50% wind + 30% cheap fare + 20% proximity.
+ * Best Value list order no longer uses this — it ranks on displayed Wind Value.
+ * Kept for helpers/tests that still exercise the blend math.
  */
 export function calculateBestValueScore(input: {
   ridePct: number;
@@ -183,6 +177,25 @@ function deterministicTie(a: DealSortMetrics, b: DealSortMetrics): number {
   return byName !== 0 ? byName : a.id.localeCompare(b.id);
 }
 
+/**
+ * Best Value tie-breaks when displayed Wind Value is equal:
+ * ridePct DESC → cheaper fare → closer proximity → name/id.
+ */
+function windValueTieBreak(a: DealSortMetrics, b: DealSortMetrics): number {
+  if (a.ridePct !== b.ridePct) return b.ridePct - a.ridePct;
+  const aHasPrice = hasUsablePrice(a);
+  const bHasPrice = hasUsablePrice(b);
+  if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1;
+  if (aHasPrice && bHasPrice && a.price !== b.price) {
+    return (a.price as number) - (b.price as number);
+  }
+  const proxA = a.proximityScore ?? 0;
+  const proxB = b.proximityScore ?? 0;
+  if (proxA !== proxB) return proxB - proxA;
+  const byName = a.name.localeCompare(b.name);
+  return byName !== 0 ? byName : a.id.localeCompare(b.id);
+}
+
 export function compareDealMetrics(
   mode: DealSortMode,
   a: DealSortMetrics,
@@ -190,32 +203,22 @@ export function compareDealMetrics(
 ): number {
   if (mode === "windOnly") return deterministicTie(a, b);
 
-  // Headline wind outranks the fill tier before fare presence, so a ripping
-  // far spot is not buried under a closer 52% trip that already has a quote.
-  if (mode === "windValue") {
-    const tierA = headlineTier(a.ridePct);
-    const tierB = headlineTier(b.ridePct);
-    if (tierA !== tierB) return tierB - tierA;
-  }
-
-  // Price-dependent modes must compare like with like. Unresolved routes
-  // sink below quoted/estimated ones so a missing fare cannot beat a real trip.
-  const aHasPrice = hasUsablePrice(a);
-  const bHasPrice = hasUsablePrice(b);
-  if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1;
-
   if (mode === "bestPrice") {
-    // "Best Deals": cheapest flights first. Same-price ties fall back to wind
-    // then proximity so the list stays deterministic.
+    // "Best Deals": cheapest flights first. Missing fares sink below quoted
+    // ones. Same-price ties fall back to wind then proximity.
+    const aHasPrice = hasUsablePrice(a);
+    const bHasPrice = hasUsablePrice(b);
+    if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1;
     if (aHasPrice && bHasPrice && a.price !== b.price) {
       return (a.price as number) - (b.price as number);
     }
     return deterministicTie(a, b);
   }
 
-  // "Best Value" inside the tier: wind + cheap fare + proximity.
-  const valueA = calculateBestValueScore(a);
-  const valueB = calculateBestValueScore(b);
-  if (valueA !== valueB) return valueB - valueA;
-  return deterministicTie(a, b);
+  // "Best Value": primary key = displayed Wind Value (card stars) DESC.
+  // Proximity / fare / ride% only break ties when Wind Value is equal.
+  if (a.windValueSort !== b.windValueSort) {
+    return b.windValueSort - a.windValueSort;
+  }
+  return windValueTieBreak(a, b);
 }
