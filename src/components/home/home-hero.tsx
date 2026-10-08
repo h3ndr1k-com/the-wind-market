@@ -19,6 +19,7 @@ export function HomeHero({ spots }: { spots: KiteSpot[] }) {
       onOriginFieldFocus={() => {
         if (!origin && !location) requestLocation();
       }}
+      suppressPageHeading
     />
   );
 }
@@ -29,7 +30,6 @@ export function HomeHeroFallback({ spots }: { spots: KiteSpot[] }) {
       spots={spots}
       origin=""
       onOriginChange={() => {}}
-      suppressPageHeading
     />
   );
 }
