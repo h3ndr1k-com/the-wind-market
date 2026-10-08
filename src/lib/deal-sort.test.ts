@@ -9,7 +9,7 @@ import {
   type DealSortMetrics,
 } from "./deal-sort";
 import { getOriginRef } from "./origin-coords";
-import { scoreProximity } from "./scoring";
+import { calculateWindDealScore, scoreProximity } from "./scoring";
 import type { KiteSpot } from "@/types";
 
 const row = (over: Partial<DealSortMetrics> = {}): DealSortMetrics => ({
@@ -44,6 +44,31 @@ function spot(
 
 const nyc = { lat: 40.6413, lon: -73.7781 };
 const london = { lat: 51.47, lon: -0.4543 };
+const montreal = { lat: 45.4706, lon: -73.7408 };
+
+function metricsFromDeal(input: {
+  id: string;
+  name: string;
+  ridePct: number;
+  price: number | null;
+  discountPct?: number;
+  proximityScore?: number;
+}): DealSortMetrics {
+  const score = calculateWindDealScore({
+    ridePct: input.ridePct,
+    flightCost: input.price,
+    discountPct: input.discountPct ?? 0,
+  });
+  return {
+    id: input.id,
+    name: input.name,
+    ridePct: input.ridePct,
+    windValueSort: score.displayStars,
+    discountPct: input.discountPct ?? 0,
+    price: input.price,
+    proximityScore: input.proximityScore,
+  };
+}
 
 describe("rideableHoursPer100 (API-only helper)", () => {
   it("returns a literal rideable-hours-per-100 value", () => {
@@ -64,7 +89,7 @@ describe("fareAffordability01", () => {
   });
 });
 
-describe("calculateBestValueScore", () => {
+describe("calculateBestValueScore (legacy blend helper)", () => {
   it("mixes proximity, wind, and cheap fare from NYC so Vietnam does not beat nearer spots", () => {
     const vietnam = calculateBestValueScore({
       ridePct: 92,
@@ -116,6 +141,152 @@ describe("calculateBestValueScore", () => {
   });
 });
 
+describe("Best Value ranks by displayed Wind Value", () => {
+  it("ranks Aruba 5.0 above Cap-aux-Meules 4.7 above Longmen 3.8 (YUL bug)", () => {
+    // Hendrik YUL → Best Value: Cap (closer) was #01 above Aruba 5.0 — wrong.
+    const aruba = row({
+      id: "aua",
+      name: "Aruba",
+      ridePct: 85,
+      windValueSort: 5.0,
+      price: 900,
+      proximityScore: scoreProximity(
+        spot("aruba", 12.5, -70.0, "Aruba"),
+        montreal,
+      ),
+    });
+    const capAuxMeules = row({
+      id: "yzd",
+      name: "Cap-aux-Meules",
+      ridePct: 62,
+      windValueSort: 4.7,
+      price: 400,
+      proximityScore: scoreProximity(
+        spot("cap-aux-meules", 47.38, -61.86, "Canada"),
+        montreal,
+      ),
+    });
+    const longmen = row({
+      id: "szx",
+      name: "Longmen",
+      ridePct: 48,
+      windValueSort: 3.8,
+      price: 1400,
+      proximityScore: scoreProximity(
+        spot("longmen", 22.7, 114.6, "China"),
+        montreal,
+      ),
+    });
+
+    expect(capAuxMeules.proximityScore!).toBeGreaterThan(aruba.proximityScore!);
+    expect(compareDealMetrics("windValue", aruba, capAuxMeules)).toBeLessThan(0);
+    expect(compareDealMetrics("windValue", capAuxMeules, longmen)).toBeLessThan(0);
+
+    const ranked = rankBestValueTwoStage(
+      [capAuxMeules, longmen, aruba],
+      (r) => r,
+    ).map((r) => r.id);
+    expect(ranked).toEqual(["aua", "yzd", "szx"]);
+  });
+
+  it("uses displayStars from calculateWindDealScore as the sort key", () => {
+    // Same fare band so wind quality drives displayStars (Aruba > Cap).
+    const aruba = metricsFromDeal({
+      id: "aua",
+      name: "Aruba",
+      ridePct: 90,
+      price: 500,
+      proximityScore: 25,
+    });
+    const cap = metricsFromDeal({
+      id: "yzd",
+      name: "Cap-aux-Meules",
+      ridePct: 65,
+      price: 500,
+      proximityScore: 55,
+    });
+    expect(aruba.windValueSort).toBeGreaterThan(cap.windValueSort);
+    expect(compareDealMetrics("windValue", aruba, cap)).toBeLessThan(0);
+  });
+
+  it("breaks equal Wind Value ties by ridePct, then cheaper fare, then proximity", () => {
+    const equalStars = 4.5;
+    const windier = row({
+      id: "a",
+      name: "A",
+      ridePct: 80,
+      windValueSort: equalStars,
+      price: 600,
+      proximityScore: 10,
+    });
+    const calmer = row({
+      id: "b",
+      name: "B",
+      ridePct: 70,
+      windValueSort: equalStars,
+      price: 300,
+      proximityScore: 90,
+    });
+    expect(compareDealMetrics("windValue", windier, calmer)).toBeLessThan(0);
+
+    const cheaper = row({
+      id: "cheap",
+      name: "Cheap",
+      ridePct: 70,
+      windValueSort: equalStars,
+      price: 400,
+      proximityScore: 10,
+    });
+    const pricey = row({
+      id: "pricey",
+      name: "Pricey",
+      ridePct: 70,
+      windValueSort: equalStars,
+      price: 900,
+      proximityScore: 90,
+    });
+    expect(compareDealMetrics("windValue", cheaper, pricey)).toBeLessThan(0);
+
+    const closer = row({
+      id: "near",
+      name: "Near",
+      ridePct: 70,
+      windValueSort: equalStars,
+      price: 500,
+      proximityScore: 80,
+    });
+    const farther = row({
+      id: "far",
+      name: "Far",
+      ridePct: 70,
+      windValueSort: equalStars,
+      price: 500,
+      proximityScore: 20,
+    });
+    expect(compareDealMetrics("windValue", closer, farther)).toBeLessThan(0);
+  });
+
+  it("does not let proximity bury a higher Wind Value card", () => {
+    const highStarsFar = row({
+      id: "far",
+      name: "Far 5.0",
+      ridePct: 88,
+      windValueSort: 5.0,
+      price: 1200,
+      proximityScore: 5,
+    });
+    const lowerStarsNear = row({
+      id: "near",
+      name: "Near 4.2",
+      ridePct: 70,
+      windValueSort: 4.2,
+      price: 350,
+      proximityScore: 95,
+    });
+    expect(compareDealMetrics("windValue", highStarsFar, lowerStarsNear)).toBeLessThan(0);
+  });
+});
+
 describe("worldwide Best Value order", () => {
   const italySpot = spot("porto-pollo", 41.18, 9.32, "Italy");
   const tarifaSpot = spot("tarifa", 36.01, -5.6, "Spain");
@@ -125,42 +296,42 @@ describe("worldwide Best Value order", () => {
   const virginiaSpot = spot("virginia-beach", 36.85, -75.98, "United States");
 
   const catalog = (origin: { lat: number; lon: number }): DealSortMetrics[] => [
-    row({
+    metricsFromDeal({
       id: "olb",
       name: "Italy",
       ridePct: 68,
       price: 180,
       proximityScore: scoreProximity(italySpot, origin),
     }),
-    row({
+    metricsFromDeal({
       id: "tar",
       name: "Tarifa",
       ridePct: 80,
       price: 220,
       proximityScore: scoreProximity(tarifaSpot, origin),
     }),
-    row({
+    metricsFromDeal({
       id: "sgn",
       name: "Vietnam",
       ridePct: 92,
       price: 1650,
       proximityScore: scoreProximity(vietnamSpot, origin),
     }),
-    row({
+    metricsFromDeal({
       id: "scl",
       name: "Chile",
       ridePct: 90,
       price: 1100,
       proximityScore: scoreProximity(chileSpot, origin),
     }),
-    row({
+    metricsFromDeal({
       id: "sjd",
       name: "Mexico",
       ridePct: 72,
       price: 520,
       proximityScore: scoreProximity(mexicoSpot, origin),
     }),
-    row({
+    metricsFromDeal({
       id: "orf",
       name: "Virginia Beach",
       ridePct: 70,
@@ -169,28 +340,39 @@ describe("worldwide Best Value order", () => {
     }),
   ];
 
-  it("orders LHR and JFK differently without dropping far spots", () => {
-    const lhrIds = rankBestValueTwoStage(catalog(london), (r) => r).map((r) => r.id);
-    const jfkIds = rankBestValueTwoStage(catalog(nyc), (r) => r).map((r) => r.id);
-    expect(lhrIds).not.toEqual(jfkIds);
-    expect(lhrIds).toEqual(expect.arrayContaining(["olb", "tar", "sgn", "scl", "sjd", "orf"]));
-    expect(jfkIds).toEqual(expect.arrayContaining(["olb", "tar", "sgn", "scl", "sjd", "orf"]));
-    expect(jfkIds[0]).not.toBe("olb");
+  it("orders by Wind Value DESC and keeps the full set", () => {
+    const ranked = rankBestValueTwoStage(catalog(london), (r) => r);
+    const ids = ranked.map((r) => r.id);
+    expect(ids).toEqual(expect.arrayContaining(["olb", "tar", "sgn", "scl", "sjd", "orf"]));
+    for (let i = 1; i < ranked.length; i++) {
+      expect(ranked[i - 1]!.windValueSort).toBeGreaterThanOrEqual(
+        ranked[i]!.windValueSort,
+      );
+    }
   });
 
-  it("does not lead LHR Best Value with Vietnam when Italy is closer and cheaper", () => {
-    const ranked = rankBestValueTwoStage(catalog(london), (r) => r).map((r) => r.id);
-    expect(["olb", "tar"]).toContain(ranked[0]);
-    expect(ranked[0]).not.toBe("sgn");
-    expect(ranked.indexOf("olb")).toBeLessThan(ranked.indexOf("sgn"));
-    expect(ranked.indexOf("tar")).toBeLessThan(ranked.indexOf("sgn"));
-  });
-
-  it("keeps closer European wind ahead of Chile from LHR inside the same set", () => {
-    const ranked = rankBestValueTwoStage(catalog(london), (r) => r).map((r) => r.id);
-    expect(ranked.indexOf("olb")).toBeLessThan(ranked.indexOf("scl"));
-    expect(ranked.indexOf("tar")).toBeLessThan(ranked.indexOf("scl"));
-    expect(ranked).toContain("scl");
+  it("ranks by card Wind Value even when a cheaper closer spot has lower stars", () => {
+    const highStarsFar = row({
+      id: "aua",
+      name: "Aruba",
+      ridePct: 85,
+      windValueSort: 5.0,
+      price: 900,
+      proximityScore: 12,
+    });
+    const lowerStarsNear = row({
+      id: "olb",
+      name: "Italy",
+      ridePct: 68,
+      windValueSort: 4.5,
+      price: 180,
+      proximityScore: 70,
+    });
+    const ranked = rankBestValueTwoStage(
+      [lowerStarsNear, highStarsFar],
+      (r) => r,
+    ).map((r) => r.id);
+    expect(ranked).toEqual(["aua", "olb"]);
   });
 
   it("keeps Vietnam in the set when climatology listed it first", () => {
@@ -198,25 +380,24 @@ describe("worldwide Best Value order", () => {
     expect(windFirst[0]?.id).toBe("sgn");
     const ranked = rankBestValueTwoStage(windFirst, (r) => r).map((r) => r.id);
     expect(ranked).toContain("sgn");
-    expect(["olb", "tar"]).toContain(ranked[0]);
   });
 
   it("ranks a 52% nearby spot below headline Caribbean and Cape Verde wind", () => {
-    const madeleine = row({
+    const madeleine = metricsFromDeal({
       id: "yzd",
       name: "Iles de la Madeleine",
       ridePct: 52,
       price: 400,
       proximityScore: 40,
     });
-    const belize = row({
+    const belize = metricsFromDeal({
       id: "bze",
       name: "Belize",
       ridePct: 68,
       price: 900,
       proximityScore: 12,
     });
-    const capeVerde = row({
+    const capeVerde = metricsFromDeal({
       id: "sid",
       name: "Cape Verde",
       ridePct: 80,
@@ -232,28 +413,44 @@ describe("worldwide Best Value order", () => {
     expect(ranked[ranked.length - 1]).toBe("yzd");
   });
 
-  it("never lets 58% outrank 62% on proximity alone", () => {
+  it("never lets lower Wind Value outrank higher on proximity alone", () => {
     expect(HEADLINE_RIDE_PCT).toBe(60);
-    const near = row({ id: "near", ridePct: 58, price: 300, proximityScore: 95 });
-    const far = row({ id: "far", ridePct: 62, price: 1400, proximityScore: 8 });
+    // Explicit card stars (same fare band) — proximity must not invert 4.8 vs 3.5.
+    const near = row({
+      id: "near",
+      name: "Near",
+      ridePct: 58,
+      windValueSort: 3.5,
+      price: 300,
+      proximityScore: 95,
+    });
+    const far = row({
+      id: "far",
+      name: "Far",
+      ridePct: 62,
+      windValueSort: 4.8,
+      price: 1400,
+      proximityScore: 8,
+    });
     expect(compareDealMetrics("windValue", far, near)).toBeLessThan(0);
   });
 
   it("ranks a far cheap windy Sri Lanka trip above nearby 52% Canada", () => {
-    const canada = row({
+    const canada = metricsFromDeal({
       id: "yzd",
       name: "Iles de la Madeleine",
       ridePct: 52,
       price: 350,
       proximityScore: 45,
     });
-    const sriLanka = row({
+    const sriLanka = metricsFromDeal({
       id: "cmb",
       name: "Kalpitiya",
       ridePct: 85,
       price: 450,
       proximityScore: 5,
     });
+    expect(sriLanka.windValueSort).toBeGreaterThan(canada.windValueSort);
     expect(compareDealMetrics("windValue", sriLanka, canada)).toBeLessThan(0);
   });
 });
@@ -276,16 +473,26 @@ describe("compareDealMetrics", () => {
     expect(compareDealMetrics("bestPrice", cheap, priceyDeal)).toBeLessThan(0);
   });
 
-  it("puts real fares before unavailable routes in price-dependent modes", () => {
-    const unavailablePerfectWind = row({ id: "missing", ridePct: 100, windValueSort: 5, price: null });
-    const quotedWindy = row({ id: "quoted", ridePct: 80, windValueSort: 3.8, price: 900 });
-    expect(compareDealMetrics("windValue", unavailablePerfectWind, quotedWindy)).toBeGreaterThan(0);
+  it("Best Value follows Wind Value even when fare is missing; Best Deals still sinks missing fares", () => {
+    const unavailablePerfectWind = row({
+      id: "missing",
+      ridePct: 100,
+      windValueSort: 5,
+      price: null,
+    });
+    const quotedWindy = row({
+      id: "quoted",
+      ridePct: 80,
+      windValueSort: 3.8,
+      price: 900,
+    });
+    // Best Value: 5.0 beats 3.8 regardless of quote presence.
+    expect(compareDealMetrics("windValue", unavailablePerfectWind, quotedWindy)).toBeLessThan(0);
     expect(compareDealMetrics("bestPrice", unavailablePerfectWind, quotedWindy)).toBeGreaterThan(0);
-    // Most Wind remains literal and price-independent.
     expect(compareDealMetrics("windOnly", unavailablePerfectWind, quotedWindy)).toBeLessThan(0);
   });
 
-  it("ranks Best Value from NYC with Mexico/Ecuador above Vietnam despite Vietnam's wind", () => {
+  it("ranks Best Value by Wind Value so Vietnam 5.0 beats Mexico 4.2", () => {
     const vietnam: DealSortMetrics = {
       id: "sgn",
       name: "Vietnam",
@@ -313,8 +520,8 @@ describe("compareDealMetrics", () => {
       price: 780,
       proximityScore: scoreProximity(spot("ecuador", -2.2, -80.97, "Ecuador"), nyc),
     };
-    expect(compareDealMetrics("windValue", mexico, vietnam)).toBeLessThan(0);
-    expect(compareDealMetrics("windValue", ecuador, vietnam)).toBeLessThan(0);
+    expect(compareDealMetrics("windValue", vietnam, mexico)).toBeLessThan(0);
+    expect(compareDealMetrics("windValue", ecuador, mexico)).toBeLessThan(0);
     expect(compareDealMetrics("windOnly", vietnam, mexico)).toBeLessThan(0);
     expect(compareDealMetrics("bestPrice", mexico, ecuador)).toBeLessThan(0);
     expect(compareDealMetrics("bestPrice", ecuador, vietnam)).toBeLessThan(0);

@@ -1481,13 +1481,12 @@ export interface WindDealScore {
  * (no price penalty), so cards don't stall waiting on a price fetch.
  *
  * `displayStars` is the rating shown on the card — it folds in the deal boost
- * (clamped to 5★) so the visible star matches list order. `sortValue` is the
- * same value left unclamped so a windy bargain can still rank above an
- * equally-windy non-bargain when both display 5★; the comparator sorts on
- * `sortValue`, the card renders `displayStars`.
+ * (clamped to 5★). Best Value list order ranks on `displayStars` so #1 matches
+ * the Wind Value users see. `sortValue` is the same value left unclamped for
+ * callers that need the pre-clamp bargain boost.
  *
  * Inputs are coerced to finite values up front: a NaN from an upstream parse
- * would otherwise propagate into the comparator (which subtracts sortValue /
+ * would otherwise propagate into the comparator (which subtracts windValueSort /
  * ridePct) and corrupt the sort order.
  */
 export function calculateWindDealScore(input: WindDealInput): WindDealScore {
