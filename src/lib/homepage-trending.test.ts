@@ -53,13 +53,13 @@ describe("loadHomepageTrendingCards", () => {
     vi.useRealTimers();
   });
 
-  it("keeps only live spots at ≥15 kt today and does not backfill 12 kt cards", async () => {
+  it("keeps only live spots at ≥10 kt today and does not backfill 8 kt cards", async () => {
     let calls = 0;
     vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
       calls += 1;
       const out = new Map<string, HourlyWind[]>();
       spots.forEach((s, i) => {
-        out.set(s.id, daytime("2026-09-24", i === 0 && calls === 1 ? 26 : 12));
+        out.set(s.id, daytime("2026-09-24", i === 0 && calls === 1 ? 26 : 8));
       });
       return out;
     });
@@ -70,14 +70,14 @@ describe("loadHomepageTrendingCards", () => {
     expect(fetchCachedWindForecasts).toHaveBeenCalled();
     expect(cards.length).toBeGreaterThanOrEqual(1);
     expect(cards.length).toBeLessThanOrEqual(TRENDING_COUNT);
-    expect(cards.every((c) => c.avgWindSpeedKts >= 15)).toBe(true);
-    expect(cards.some((c) => c.avgWindSpeedKts === 12)).toBe(false);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 10)).toBe(true);
+    expect(cards.some((c) => c.avgWindSpeedKts === 8)).toBe(false);
   });
 
-  it("returns no cards when nothing live is at 15 kt (no climatology dummy)", async () => {
+  it("returns no cards when nothing live is at 10 kt (no climatology dummy)", async () => {
     vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
       const out = new Map<string, HourlyWind[]>();
-      for (const s of spots) out.set(s.id, daytime("2026-09-24", 12));
+      for (const s of spots) out.set(s.id, daytime("2026-09-24", 8));
       return out;
     });
 
@@ -96,7 +96,7 @@ describe("loadHomepageTrendingCards", () => {
     vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
       fetchCalls += 1;
       const out = new Map<string, HourlyWind[]>();
-      for (const s of spots) out.set(s.id, daytime("2026-09-24", 12));
+      for (const s of spots) out.set(s.id, daytime("2026-09-24", 8));
       return out;
     });
 
@@ -116,6 +116,37 @@ describe("loadHomepageTrendingCards", () => {
     const afterShortTtl = await loadHomepageTrendingCards(today);
     expect(afterShortTtl).toEqual([]);
     expect(fetchCalls).toBeGreaterThan(callsAfterEmpty);
+  });
+
+  it("does not pin a short (<10) row for the full TTL — re-fetches after incomplete TTL", async () => {
+    vi.useFakeTimers();
+    const today = new Date(Date.UTC(2026, 8, 24, 12, 0, 0));
+    vi.setSystemTime(today);
+
+    let fetchCalls = 0;
+    vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
+      fetchCalls += 1;
+      const out = new Map<string, HourlyWind[]>();
+      // Only Tarifa clears the floor worldwide → short incomplete row.
+      for (const s of spots) {
+        out.set(s.id, daytime("2026-09-24", s.id === "tarifa" ? 22 : 8));
+      }
+      return out;
+    });
+
+    const first = await loadHomepageTrendingCards(today);
+    expect(first.some((c) => c.spotId === "tarifa")).toBe(true);
+    expect(first.length).toBeGreaterThanOrEqual(1);
+    expect(first.length).toBeLessThan(10);
+    const callsAfterShort = fetchCalls;
+
+    vi.setSystemTime(today.getTime() + 30_000);
+    expect((await loadHomepageTrendingCards(today)).length).toBe(first.length);
+    expect(fetchCalls).toBe(callsAfterShort);
+
+    vi.setSystemTime(today.getTime() + 61_000);
+    await loadHomepageTrendingCards(today);
+    expect(fetchCalls).toBeGreaterThan(callsAfterShort);
   });
 
   it("returns no cards when live fill times out rather than showing snapshot 4.4★", async () => {
@@ -165,17 +196,17 @@ describe("loadHomepageTrendingCards", () => {
       new Date(Date.UTC(2026, 8, 24)),
     );
     expect(cards.length).toBeGreaterThan(1);
-    expect(cards.every((c) => c.avgWindSpeedKts >= 15)).toBe(true);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 10)).toBe(true);
     const stars = cards.map((c) => c.windValueStars);
     expect(new Set(stars).size).toBeGreaterThan(1);
     expect(stars.every((s) => s === 4.4)).toBe(false);
   });
 
-  it("keeps scanning the Tier-A poll order when early spots are under 15 kt", async () => {
+  it("keeps scanning the Tier-A poll order when early spots are under 10 kt", async () => {
     vi.mocked(fetchAllWindForecasts).mockImplementation(async (spots) => {
       const out = new Map<string, HourlyWind[]>();
       for (const s of spots) {
-        const speed = s.id === "cape-verde-boa-vista" ? 22 : 11;
+        const speed = s.id === "cape-verde-boa-vista" ? 22 : 8;
         out.set(s.id, daytime("2026-09-24", speed));
       }
       return out;
@@ -185,6 +216,6 @@ describe("loadHomepageTrendingCards", () => {
       new Date(Date.UTC(2026, 8, 24)),
     );
     expect(cards.some((c) => c.spotId === "cape-verde-boa-vista")).toBe(true);
-    expect(cards.every((c) => c.avgWindSpeedKts >= 15)).toBe(true);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 10)).toBe(true);
   });
 });

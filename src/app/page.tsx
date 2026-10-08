@@ -6,7 +6,7 @@ import { TrendingSpots } from "@/components/home/trending-spots";
 import { loadHomepageTrendingCards } from "@/lib/homepage-trending";
 import { HomeClient } from "./HomeClient";
 
-// Spot data is static. Trending cards are today's live ≥15 kt worldwide
+// Spot data is static. Trending cards are today's live ≥10 kt worldwide
 // spots (wind L1/L2), streamed in a Suspense child so soft-nav to `/`
 // never waits on Open-Meteo cold fill.
 
