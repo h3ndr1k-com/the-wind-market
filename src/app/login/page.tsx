@@ -1,8 +1,10 @@
+import type { Metadata } from "next";
 import { LoginClient } from "./LoginClient";
 import { safeInternalPath } from "@/lib/safe-redirect";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Sign in",
+  robots: { index: false, follow: true },
 };
 
 export default async function LoginPage({
