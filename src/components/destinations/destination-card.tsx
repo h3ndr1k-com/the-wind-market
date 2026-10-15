@@ -42,6 +42,10 @@ interface DestinationCardProps {
   // against outboundDurationMin/returnDurationMin — duration isn't a Duffel
   // search param, so this is a pure display-side filter, not a fetch cap.
   ridePctOverride?: number | null;
+  // Wind Value computed in the parent's sort pass. When provided, the card
+  // renders this exact value instead of recomputing — guarantees monotonic
+  // top-to-bottom Wind Values even as fares refresh out of band.
+  windValueOverride?: number;
   riderThreshold?: RiderThreshold;
   // Parent-injected price (batch). undefined = card fetches; null = parent
   // confirms unavailable; FlightPrice = use this.
@@ -142,6 +146,7 @@ export function DestinationCard({
   sortMode,
   maxStops = null,
   ridePctOverride,
+  windValueOverride,
   riderThreshold,
   injectedPrice,
   inBatch = false,
@@ -228,7 +233,10 @@ export function DestinationCard({
     flightCost: fare?.amount ?? null,
     discountPct: fare?.kind === "live" ? (price?.discountPct ?? 0) : 0,
   });
-  const windValueStars = windDealScore.displayStars;
+  const windValueStars =
+    windValueOverride != null && Number.isFinite(windValueOverride)
+      ? windValueOverride
+      : windDealScore.displayStars;
   const isEpic = ridePct >= 80;
 
   const dateRange = formatDateRange(depart, returnDate);

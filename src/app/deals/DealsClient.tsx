@@ -1622,7 +1622,12 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // distance-model estimates). Estimates are available immediately, so Best
   // Value / Best Deals do not wait on Duffel and do not freeze a wind-only
   // first page.
-  const rankedDestinations = useMemo(() => {
+  // Monotonicity contract: the Wind Value a card renders MUST equal the one
+  // used to sort it, or neighbors read as 5.0, 4.9, 4.8, 5.0 as fares refresh
+  // out of band. We memoize the per-destination windValueSort alongside the
+  // sorted list so cards can display the exact sort-pass value.
+  const { sorted: rankedDestinations, windValueByDestId } = useMemo(() => {
+    const metrics = new Map<string, number>();
     const metricFor = (r: (typeof dedupedDestinations)[number]): DealSortMetrics => {
       const ridePct = ridePctOf(r.best);
       let price: number | null = null;
@@ -1658,6 +1663,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         flightCost: price,
         discountPct,
       }).displayStars;
+      metrics.set(r.destination.id, windValueSort);
       return {
         id: r.destination.id,
         name: r.best.spot.name,
@@ -1670,12 +1676,12 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           : undefined,
       };
     };
-    if (sortMode === "windValue") {
-      return rankBestValueTwoStage(dedupedDestinations, metricFor);
-    }
-    return [...dedupedDestinations].sort((a, b) =>
-      compareDealMetrics(sortMode, metricFor(a), metricFor(b)),
-    );
+    const sorted = sortMode === "windValue"
+      ? rankBestValueTwoStage(dedupedDestinations, metricFor)
+      : [...dedupedDestinations].sort((a, b) =>
+          compareDealMetrics(sortMode, metricFor(a), metricFor(b)),
+        );
+    return { sorted, windValueByDestId: metrics };
   }, [
     dedupedDestinations,
     sortMode,
@@ -3018,6 +3024,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     inBatch={!!origin}
                     riderThreshold={riderThreshold}
                     ridePctOverride={ridePctOf(ranked.best)}
+                    windValueOverride={windValueByDestId.get(ranked.destination.id)}
                   />
                 );
                 });
