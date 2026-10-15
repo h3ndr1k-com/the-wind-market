@@ -471,6 +471,16 @@ describe("summarizeSpotPageWind", () => {
     );
   }
 
+  it("applies the rider threshold to both riding hours and days", () => {
+    const hourly = dayForecast("2026-09-01", 13);
+    const personalized = summarizeSpotPageWind(hourly, "kite", 12);
+    const standard = summarizeSpotPageWind(hourly, "kite", 15);
+    expect(personalized.rideableHoursPct).toBe(100);
+    expect(personalized.kiteableDays).toBe(1);
+    expect(standard.rideableHoursPct).toBe(0);
+    expect(standard.kiteableDays).toBe(0);
+  });
+
   it("uses the 7-day daily average for avgWindSpeedKts", () => {
     const hourly = [
       ...dayForecast("2026-09-01", 20),

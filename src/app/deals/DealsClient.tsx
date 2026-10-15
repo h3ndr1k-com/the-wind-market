@@ -88,6 +88,7 @@ import { useMinDuration } from "@/hooks/useMinDuration";
 import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
 import { WindExhaustedCard } from "@/components/deals/wind-exhausted-card";
 import { useProfile } from "@/hooks/useProfile";
+import { resolveRiderThreshold } from "@/lib/rider-threshold";
 import { pageSearchParam } from "@/lib/url-search-params";
 import {
   PriceRegistryProvider,
@@ -170,16 +171,6 @@ const REGIONS: Region[] = [
   "Oceania",
 ];
 
-// Comfortable (not just flyable) minimum wind per kite size.
-// Used to personalise rideableThreshold when the user has saved gear.
-// Values are the lower bound of the sweet spot — not the absolute
-// threshold where the kite barely gets airborne.
-const KITE_MIN_WIND_KTS: Record<string, number> = {
-  "5m": 28, "6m": 26, "7m": 24, "8m": 22, "9m": 20,
-  "10m": 18, "11m": 16, "12m": 15, "13m": 14, "14m": 13,
-  "15m": 12, "16m": 11, "17m": 10, "18m": 9,
-};
-
 function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const searchParams = useMemo(
     () => ({
@@ -194,7 +185,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const { sportMode } = useSportMode();
   const { origin: profileOrigin, setOrigin, clearOrigin } = useOriginAirport();
   const { currency } = useCurrency();
-  const { profile } = useProfile();
+  const { profile, user } = useProfile();
 
   const seoRankedSpots = useMemo(
     () =>
@@ -395,25 +386,11 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     });
   }, []);
 
-  // Rideable threshold = the "what wind can I actually kite in?" floor used
-  // by the kiteable-hours % math. Derived from the user's quiver (lowest-wind
-  // kite they own) with a 15-kt fallback.
-  //
-  // NOTE: this used to also fall back through `minWind` (the URL param from
-  // the "Min Wind Speed" search filter), but that silently coupled two UI
-  // controls that look independent: Min Wind 20 + Min Riding 60% then meant
-  // "60% of hours at ≥20 kts" instead of "60% at typical rideable wind",
-  // making the combined filter unintentionally strict (Caribbean spots in
-  // June failed even though they're clearly kiteable). minWind is now used
-  // ONLY as a hard peak-wind floor in matchesFilters — kept separate from
-  // the riding-time threshold so each filter does exactly what its label says.
-  const quiverMinWind = useMemo(() => {
-    const kites = profile.gear.filter((g) => g.type === "kite");
-    if (kites.length === 0) return null;
-    const mins = kites.map((g) => KITE_MIN_WIND_KTS[g.size] ?? 15);
-    return Math.min(...mins);
-  }, [profile.gear]);
-  const rideableThreshold = quiverMinWind ?? 15;
+  const riderThreshold = useMemo(
+    () => resolveRiderThreshold(sportMode, user ? profile : null),
+    [sportMode, user, profile],
+  );
+  const rideableThreshold = riderThreshold.minWindKts;
 
   // Display city for the page heading. Prefer the explicit ?city= param,
   // otherwise derive from the IATA code (YUL → "Montreal") so the hero
@@ -2880,11 +2857,11 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
 
         {/* Quiver-tuned threshold indicator — shows when gear drives the
             rideableThreshold (not a manual min_wind filter override). */}
-        {quiverMinWind != null && minWind == null && (
+        {riderThreshold.personalized && (
           <div className="max-w-6xl mx-auto px-6 md:px-12 mb-2">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary/70">
               <span className="material-symbols-outlined text-[12px] leading-none">air</span>
-              Tuned for your quiver · {quiverMinWind}+ kts
+              Tuned for your quiver · {rideableThreshold}+ kts
             </span>
           </div>
         )}

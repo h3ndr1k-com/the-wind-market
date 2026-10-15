@@ -61,6 +61,7 @@ import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useProfile } from "@/hooks/useProfile";
+import { resolveRiderThreshold } from "@/lib/rider-threshold";
 import { useWindData } from "@/hooks/useWindData";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
@@ -377,15 +378,14 @@ function FlightsUI({ spot, kiteableHours }: FlightsUIProps) {
 }
 
 // ---- WindValueForSpot -------------------------------------------------------
-// Reads min_wind from the URL (so the spot page's rating reflects the threshold
-// the user searched for on /deals) and computes kiteableDaysPct over the full
-// 14-day forecast. Wrapped in Suspense because useSearchParams requires it
-// when the parent page uses generateStaticParams.
+// Uses the same rider threshold as /deals; URL parameters carry flight price
+// and the selected deal rating through the Suspense boundary.
 interface WindValueForSpotProps {
   spot: KiteSpot;
   days: DayForecast[];
   avgWindKts: number;
   rideableHoursPct: number;
+  minWindKts: number;
 }
 
 function WindValueForSpotContent({
@@ -393,11 +393,9 @@ function WindValueForSpotContent({
   days,
   avgWindKts,
   rideableHoursPct,
+  minWindKts,
 }: WindValueForSpotProps) {
   const searchParams = useSearchParams();
-  const minWindKts = searchParams.get("min_wind")
-    ? Math.max(1, Number(searchParams.get("min_wind")))
-    : 15;
   // `price` is forwarded from /deals so this tile blends wind quality with
   // flight value (same formula the deal card uses) — without it the score
   // would be wind-quality-only and the two pages would disagree.
@@ -1052,10 +1050,14 @@ export function SpotDetail({
   );
 
   const { sportMode } = useSportMode();
-  const { profile, setProfile, mounted: profileMounted } = useProfile();
+  const { profile, setProfile, mounted: profileMounted, user } = useProfile();
+  const { minWindKts: rideableThreshold } = useMemo(
+    () => resolveRiderThreshold(sportMode, user ? profile : null),
+    [sportMode, user, profile],
+  );
   const days = useMemo(
-    () => groupForecastByDay(hourly, sportMode, spot.id),
-    [hourly, sportMode, spot.id],
+    () => groupForecastByDay(hourly, sportMode, spot.id, rideableThreshold),
+    [hourly, sportMode, spot.id, rideableThreshold],
   );
 
   const related = useMemo(() => relatedSpots(spot), [spot]);
@@ -1093,8 +1095,8 @@ export function SpotDetail({
   };
 
   const spotWind = useMemo(
-    () => summarizeSpotPageWind(hourly, sportMode, 15, spot.id),
-    [hourly, sportMode, spot.id],
+    () => summarizeSpotPageWind(hourly, sportMode, rideableThreshold, spot.id),
+    [hourly, sportMode, spot.id, rideableThreshold],
   );
   const meanSpeed = spotWind.avgWindSpeedKts;
   const ridingPct = spotWind.rideableHoursPct;
@@ -1105,8 +1107,7 @@ export function SpotDetail({
   const maxSpeed = speeds.length > 0 ? Math.round(Math.max(...speeds)) : 0;
   const kiteableHours = recentDays.reduce((sum, d) => sum + d.kiteableHours, 0);
 
-  // Wind Value is computed inside <WindValueForSpot> so it can read `min_wind`
-  // from the URL (searched-from-deals flow) via useSearchParams + Suspense.
+  // Wind Value preserves the clicked deal rating and flight price from the URL.
 
   // Direction data drives the "data unverified" footnote shown below the
   // 14-day table when curation is low-confidence.
@@ -1242,13 +1243,13 @@ export function SpotDetail({
             </div>
             
             <div className="order-1 md:order-none md:col-span-1 [&>div]:h-full flex flex-col">
-              {/* Wind Value — adjusted rating, uses kiteable-days curve when
-                  min_wind is in the URL (searched-from-deals flow). */}
+              {/* Wind Value uses the rider threshold for kiteable days. */}
               <WindValueForSpot
                 spot={spot}
                 days={days}
                 avgWindKts={meanSpeed}
                 rideableHoursPct={ridingPct}
+                minWindKts={rideableThreshold}
               />
             </div>
           </section>

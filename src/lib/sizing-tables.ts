@@ -45,6 +45,7 @@ export const WEIGHT_BUCKETS_KG = [55, 65, 75, 85, 95, 105] as const;
 export type WeightBucket = (typeof WEIGHT_BUCKETS_KG)[number];
 
 type WindCol = 12 | 16 | 20 | 25 | 30;
+export const SIZING_WIND_COLUMNS: readonly WindCol[] = [12, 16, 20, 25, 30];
 
 // ─── KITESURFING ───────────────────────────────────────────────────────
 // Formula reference: kite_m² ≈ rider_kg × 2.2 / wind_kt. Tables are
@@ -99,6 +100,19 @@ const WINDSURF_SAIL_M2: Record<WeightBucket, Record<WindCol, number>> = {
 };
 
 // ─── Helpers ───────────────────────────────────────────────────────────
+
+export function recommendedSizeRange(
+  discipline: Discipline,
+  weightKg: number,
+  windKt: WindCol,
+): readonly [number, number] {
+  const weight = snapWeight(weightKg);
+  if (discipline === "kite") return KITE_SIZES_M2[weight][windKt];
+  const size = discipline === "wing"
+    ? WING_SIZES_M2[weight][windKt]
+    : WINDSURF_SAIL_M2[weight][windKt];
+  return [size, size];
+}
 
 /** Snap an arbitrary weight (kg) to the nearest bucket. Ties resolve to
  *  the LARGER bucket — over-powered is safer than under-powered (you can

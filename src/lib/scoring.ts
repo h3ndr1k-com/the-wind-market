@@ -156,6 +156,7 @@ export function groupForecastByDay(
   hourly: HourlyWind[],
   sportMode: SportMode = "kite",
   spotId?: string,
+  minWindKts: number = SPORT_CONFIG[sportMode].minKts,
 ): DayForecast[] {
   const dayMap = new Map<string, HourlyWind[]>();
 
@@ -174,9 +175,8 @@ export function groupForecastByDay(
       });
       const source = daytime.length > 0 ? daytime : all;
       const wind = scoreWind(source, sportMode);
-      const minKts = SPORT_CONFIG[sportMode].minKts;
       const kiteableHours = daytime.filter((h) =>
-        isHourKiteableAt(h, minKts, spotId),
+        isHourKiteableAt(h, minWindKts, spotId),
       ).length;
       return { date, daytime, all, kiteableHours, ...wind };
     });
@@ -198,7 +198,7 @@ export function summarizeSpotPageWind(
   kiteableDaysPct: number;
   windValueStars: number;
 } {
-  const days = groupForecastByDay(hourly, sportMode, spotId);
+  const days = groupForecastByDay(hourly, sportMode, spotId, minWindKts);
   const recentDays = days.slice(0, 7);
   const speeds = recentDays.map((d) => d.avgSpeedKts);
   const meanSpeed =
