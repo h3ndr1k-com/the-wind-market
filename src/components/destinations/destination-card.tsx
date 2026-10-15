@@ -23,6 +23,7 @@ import { formatCurrencyAmount } from "@/lib/currencies";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { resolveCardFare } from "@/lib/destination-card-fare";
 import { StarRating } from "@/components/ui/star-rating";
+import { riderSessionLabel, type RiderThreshold } from "@/lib/rider-threshold";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
 
@@ -41,6 +42,7 @@ interface DestinationCardProps {
   // against outboundDurationMin/returnDurationMin — duration isn't a Duffel
   // search param, so this is a pure display-side filter, not a fetch cap.
   ridePctOverride?: number | null;
+  riderThreshold?: RiderThreshold;
   // Parent-injected price (batch). undefined = card fetches; null = parent
   // confirms unavailable; FlightPrice = use this.
   injectedPrice?: FlightPrice | null;
@@ -140,6 +142,7 @@ export function DestinationCard({
   sortMode,
   maxStops = null,
   ridePctOverride,
+  riderThreshold,
   injectedPrice,
   inBatch = false,
 }: DestinationCardProps) {
@@ -148,6 +151,9 @@ export function DestinationCard({
   const commercialAirport = representativeAirport(destination);
   const flag = countryToFlag(destination.country);
   const windDir = degreesToCardinal(best.dominantDirection);
+  const sessionLabel = riderThreshold
+    ? riderSessionLabel(riderThreshold, best.forecast.length > 0 ? best.avgWindSpeedKts : null)
+    : null;
 
   // Same injected-price short-circuit as SpotDealCard. Extended with `inBatch`:
   // when the parent batch already covers this route, short-circuit the per-card
@@ -411,6 +417,11 @@ export function DestinationCard({
                 ? `${ridePctDisplay}% ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
                 : `${ridePctDisplay}%`}
             </span>
+            {sessionLabel && (
+              <span className="text-[10px] font-semibold text-primary block mt-1" title="Estimated from your gear and rider weight; local conditions also matter.">
+                {sessionLabel}
+              </span>
+            )}
             <div className="flex items-baseline justify-end mt-1 sm:mt-0">
               <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
                 Go to spot

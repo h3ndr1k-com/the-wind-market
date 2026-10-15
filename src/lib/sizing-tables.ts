@@ -99,6 +99,37 @@ const WINDSURF_SAIL_M2: Record<WeightBucket, Record<WindCol, number>> = {
   105: { 12: 9.0, 16: 8.0, 20: 7.0, 25: 6.2, 30: 5.5 },
 };
 
+
+export type LightWindRanges = Record<WeightBucket, Partial<Record<number, number>>>;
+
+// Derived: lowest official weight-specific finder band, floored at product range min.
+// Duotone Evo 2026 (Twintip): https://www.duotonesports.com/en/products/duotone-evo-2026-44260-3003
+// Duotone Unit 2026 (both height choices agree): https://www.duotonesports.com/en/products/duotone-unit-2026-42260-3519
+// Verified 2026-10-15. Missing size/weight cells fall back to comfort; no interpolation.
+export const KITE_LIGHT_WIND_RANGE: LightWindRanges = {
+  55: { 5: 28, 6: 22, 8: 17, 10: 13, 11: 12 },
+  65: { 5: 34, 6: 28, 7: 22, 9: 17, 11: 12, 12: 11 },
+  75: { 6: 34, 7: 28, 8: 22, 10: 17, 12: 11, 13: 10 },
+  85: { 7: 34, 8: 28, 9: 22, 11: 17, 13: 10 },
+  95: { 8: 34, 9: 28, 10: 22, 12: 17, 13: 11 },
+  105: { 10: 34, 11: 28, 12: 22, 13: 17 },
+};
+
+export const WING_LIGHT_WIND_RANGE: LightWindRanges = {
+  55: { 2: 28, 3: 22, 3.5: 17, 4.5: 12, 5: 10 },
+  65: { 2: 34, 2.5: 28, 3: 22, 4: 17, 5: 11, 5.5: 9 },
+  75: { 2.5: 34, 3: 28, 3.5: 22, 4.5: 17, 5.5: 11, 6: 8 },
+  85: { 2.5: 34, 3: 28, 4: 22, 5: 17, 6: 11 },
+  95: { 3: 34, 3.5: 28, 4.5: 22, 5.5: 17 },
+  105: { 3.5: 34, 4: 28, 5: 22, 6: 17 },
+};
+
+// Fallback: no verified complete freeride size × weight wind-range chart.
+// https://www.duotonesports.com/en/windsurfing/stories/building-the-ultimate-freeride-quiver
+export const WINDSURF_LIGHT_WIND_RANGE: LightWindRanges = {
+  55: {}, 65: {}, 75: {}, 85: {}, 95: {}, 105: {},
+};
+
 // ─── Helpers ───────────────────────────────────────────────────────────
 
 export function recommendedSizeRange(

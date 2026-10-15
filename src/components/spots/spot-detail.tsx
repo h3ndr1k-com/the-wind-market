@@ -61,7 +61,7 @@ import { WindValueBlock } from "@/components/ui/wind-value-block";
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useProfile } from "@/hooks/useProfile";
-import { resolveRiderThreshold } from "@/lib/rider-threshold";
+import { resolveRiderThreshold, riderSessionLabel } from "@/lib/rider-threshold";
 import { useWindData } from "@/hooks/useWindData";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
@@ -1051,10 +1051,11 @@ export function SpotDetail({
 
   const { sportMode } = useSportMode();
   const { profile, setProfile, mounted: profileMounted, user } = useProfile();
-  const { minWindKts: rideableThreshold } = useMemo(
+  const riderThreshold = useMemo(
     () => resolveRiderThreshold(sportMode, user ? profile : null),
     [sportMode, user, profile],
   );
+  const rideableThreshold = riderThreshold.lightWindMinKts;
   const days = useMemo(
     () => groupForecastByDay(hourly, sportMode, spot.id, rideableThreshold),
     [hourly, sportMode, spot.id, rideableThreshold],
@@ -1099,6 +1100,7 @@ export function SpotDetail({
     [hourly, sportMode, spot.id, rideableThreshold],
   );
   const meanSpeed = spotWind.avgWindSpeedKts;
+  const sessionLabel = riderSessionLabel(riderThreshold, hourly.length > 0 ? meanSpeed : null);
   const ridingPct = spotWind.rideableHoursPct;
 
   const recentDays = days.slice(0, 7);
@@ -1200,6 +1202,11 @@ export function SpotDetail({
         <div className="px-4 sm:px-6 -mt-8 relative z-10 flex flex-col gap-6 sm:gap-8">
           {/* Spot Overview & Wind Value combined into a cohesive 2-card block.
               This replaces the 4 separate info cards to make it easier on the eyes. */}
+          {sessionLabel && (
+            <p className="text-xs font-semibold text-primary" title="Estimated from your gear and rider weight; local conditions also matter.">
+              {sessionLabel}
+            </p>
+          )}
           <section className="grid md:grid-cols-3 gap-3 md:gap-4">
             <div className="order-2 md:order-none md:col-span-2 bg-surface-container px-4 py-3 md:px-5 border-2 border-white/20 shadow-sm flex flex-col justify-center rounded-xl">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">

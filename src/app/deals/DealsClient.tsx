@@ -390,7 +390,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     () => resolveRiderThreshold(sportMode, user ? profile : null),
     [sportMode, user, profile],
   );
-  const rideableThreshold = riderThreshold.minWindKts;
+  const rideableThreshold = riderThreshold.lightWindMinKts;
 
   // Display city for the page heading. Prefer the explicit ?city= param,
   // otherwise derive from the IATA code (YUL → "Montreal") so the hero
@@ -2861,7 +2861,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           <div className="max-w-6xl mx-auto px-6 md:px-12 mb-2">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary/70">
               <span className="material-symbols-outlined text-[12px] leading-none">air</span>
-              Tuned for your quiver · {rideableThreshold}+ kts
+              Estimated light-wind minimum · {rideableThreshold}+ kts
             </span>
           </div>
         )}
@@ -3016,6 +3016,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     maxStops={maxStops}
                     injectedPrice={injected}
                     inBatch={!!origin}
+                    riderThreshold={riderThreshold}
                     ridePctOverride={ridePctOf(ranked.best)}
                   />
                 );
