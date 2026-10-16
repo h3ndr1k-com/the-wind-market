@@ -2915,13 +2915,16 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             user has any kite gear or has dismissed. See kite-size-nudge.tsx. */}
         <KiteSizeNudge />
 
-        {/* Quiver-tuned threshold indicator — shows when gear drives the
-            rideableThreshold (not a manual min_wind filter override). */}
-        {riderThreshold.personalized && (
+        {/* Quiver-tuned threshold indicator — weight-personalized (#137) or
+            gear-table floor (#136). Hidden when URL min_wind is set so the
+            peak-wind filter stays visually separate from riding-time %. */}
+        {(riderThreshold.personalized || (quiverMinWind != null && minWind == null)) && (
           <div className="max-w-6xl mx-auto px-6 md:px-12 mb-2">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary/70">
               <span className="material-symbols-outlined text-[12px] leading-none">air</span>
-              Estimated light-wind minimum · {rideableThreshold}+ kts
+              {riderThreshold.personalized
+                ? `Estimated light-wind minimum · ${rideableThreshold}+ kts`
+                : `Tuned for your quiver · ${quiverMinWind}+ kts`}
             </span>
           </div>
         )}
