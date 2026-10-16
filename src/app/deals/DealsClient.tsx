@@ -1683,19 +1683,23 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             -haversineDistance(originRef.lat, originRef.lon, spotLat, spotLon) / DISTANCE_DECAY_KM,
           )
         : 1;
-      // Same number the card renders as Wind Value (e.g. 5.0 / 5).
-      const windValueSort = calculateWindDealScore({
+      // Sort on the UNCLAMPED sortValue so a destination with ridePct 95% + a
+      // cheap flight actually outranks one that only wins on a deal-vs-typical
+      // boost pushing both into the 5.0 clamp. Cards still render the clamped
+      // displayStars (max 5.0) via windValueByDestId — a non-increasing
+      // sortValue sequence maps to a non-increasing clamped display.
+      const score = calculateWindDealScore({
         ridePct,
         flightCost: price,
         discountPct,
         distanceMult,
-      }).displayStars;
-      metrics.set(r.destination.id, windValueSort);
+      });
+      metrics.set(r.destination.id, score.displayStars);
       return {
         id: r.destination.id,
         name: r.best.spot.name,
         ridePct,
-        windValueSort,
+        windValueSort: score.sortValue,
         discountPct,
         price,
         proximityScore: userLocation

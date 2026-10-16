@@ -428,7 +428,7 @@ export function rankSpotsForWindow(
     // 5000 km away (tripScore 37) beats a 20% local one (tripScore 20).
     const distanceMult = userLocation
       ? Math.exp(
-          -haversineDistance(userLocation.lat, userLocation.lon, spot.lat, spot.lon) / 5000,
+          -haversineDistance(userLocation.lat, userLocation.lon, spot.lat, spot.lon) / DISTANCE_DECAY_KM,
         )
       : 1;
     const tripScore = kiteableDaysPct * distanceMult;
@@ -1590,8 +1590,13 @@ const CRUISE_KMH = 800;
 const FIXED_TRAVEL_OVERHEAD_H = 2;
 export const MAX_TRAVEL_HOURS = 12;
 // Same decay radius as rankSpotsForWindow's tripScore so "value" mode here and
-// the leaderboard agree on how hard distance is penalized.
-export const DISTANCE_DECAY_KM = 5000;
+// the leaderboard agree on how hard distance is penalized. Tightened from
+// 5000 to 3000: at 5000, LHR → Montreal (≈5500 km) decayed to 0.33, enough
+// that a 95%-ridePct windy North American spot could still outrank a
+// moderately windy spot 20% that far away. 3000 pushes the balance so a
+// close moderate deal beats a far great one at the ridePct differences
+// Hendrik actually sees.
+export const DISTANCE_DECAY_KM = 3000;
 // >1 connection is excluded once a real itinerary is known (Layer 2/3). In
 // Layer 1 numConnections is unknown, so the gate is a no-op there.
 // NOTE: same "unset preference silently becomes ≤1 stop" bug that was fixed
