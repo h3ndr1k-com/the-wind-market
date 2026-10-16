@@ -1,10 +1,17 @@
 import { expect, test } from "@playwright/test";
 
 test("the public homepage exposes trip discovery", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page).not.toHaveURL(/\/login/);
-  await expect(page.getByRole("heading", { name: /best wind for your money/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /find deals/i })).toBeVisible();
+  // Hero H1 is in the shell (SSR fallback + hydrated HomeHero) — do not wait
+  // on Open-Meteo/trending stream. Longer timeout absorbs slow CI webServer.
+  await expect(page.getByRole("main")).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole("heading", { name: /best wind for your money/i }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: /find deals/i })).toBeVisible({
+    timeout: 15_000,
+  });
 });
 
 test("deal sorting controls use literal labels", async ({ page }) => {

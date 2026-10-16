@@ -6,7 +6,9 @@ import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { HeroSection } from "@/components/home/hero-section";
 
 // Isolated so useOriginAirport (useSearchParams) only suspends this island.
-// Trending is a sibling and keeps painting from the climatology snapshot.
+// The document H1 is a sibling outside Suspense (see HomeClient) so SSR and
+// hydrated DOM both expose getByRole('heading', /best wind…/) without waiting
+// on Open-Meteo or duplicating the heading.
 export function HomeHero({ spots }: { spots: KiteSpot[] }) {
   const { location, requestLocation } = useGeolocation();
   const { origin, setOrigin } = useOriginAirport();
@@ -19,7 +21,6 @@ export function HomeHero({ spots }: { spots: KiteSpot[] }) {
       onOriginFieldFocus={() => {
         if (!origin && !location) requestLocation();
       }}
-      suppressPageHeading
     />
   );
 }
