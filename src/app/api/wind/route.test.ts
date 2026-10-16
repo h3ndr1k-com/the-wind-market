@@ -24,6 +24,17 @@ describe("GET /api/wind", () => {
     fetchAllWindForecasts.mockReset();
   });
 
+  it("preserves daylight flags including night through the compact response", async () => {
+    consumeRateLimit.mockResolvedValue({ allowed: true });
+    fetchAllWindForecasts.mockResolvedValue(new Map([["tarifa", [
+      { time: "2026-10-17T06:00", windSpeedKts: 20, windDirectionDeg: 90, gustSpeedKts: 22, isDay: false },
+      { time: "2026-10-17T12:00", windSpeedKts: 20, windDirectionDeg: 90, gustSpeedKts: 22, isDay: true },
+    ]]]));
+    const response = await GET(new NextRequest("http://localhost/api/wind?spotIds=tarifa"));
+    const body = await response.json();
+    expect(body.forecasts.tarifa.map((hour: { isDay: boolean }) => hour.isDay)).toEqual([false, true]);
+  });
+
   it("rate-limits before any forecast fan-out", async () => {
     consumeRateLimit.mockResolvedValue({
       allowed: false,

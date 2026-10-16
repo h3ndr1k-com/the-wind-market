@@ -105,6 +105,7 @@ export async function getRollingMedian(
       .select("amount")
       .eq("origin", origin.toUpperCase())
       .eq("destination", destination.toUpperCase())
+      .eq("currency", "USD")
       .gte("fetched_at", since)
       .neq("source", "mock")
       .order("fetched_at", { ascending: false });

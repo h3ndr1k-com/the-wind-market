@@ -9,6 +9,7 @@ import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { getSpotImage } from "@/lib/spot-images";
 import { getSpotAboutTeaser } from "@/lib/spot-content";
 import { ymdLocal } from "@/lib/utils";
+import { historicalRidingSummary, selectPeriodHourly } from "@/lib/trip-wind-period";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
@@ -386,6 +387,7 @@ interface WindValueForSpotProps {
   avgWindKts: number;
   rideableHoursPct: number;
   minWindKts: number;
+  historicalMonthIdx?: number | null;
 }
 
 function WindValueForSpotContent({
@@ -394,6 +396,7 @@ function WindValueForSpotContent({
   avgWindKts,
   rideableHoursPct,
   minWindKts,
+  historicalMonthIdx,
 }: WindValueForSpotProps) {
   const searchParams = useSearchParams();
   // `price` is forwarded from /deals so this tile blends wind quality with
@@ -448,17 +451,18 @@ function WindValueForSpotContent({
   const lastForecastDate = days.length ? days[days.length - 1].date : null;
   const beyondForecast =
     !!departStr && !!lastForecastDate && departStr > lastForecastDate;
-  const climMonthIdx =
+  const climMonthIdx = historicalMonthIdx ?? (
     beyondForecast && departStr
       ? new Date(departStr + "T12:00:00").getMonth()
-      : null;
+      : null
+  );
   if (
     climMonthIdx != null &&
     spot.kiteableHoursByMonth &&
     spot.kiteableHoursByMonth.length === 12
   ) {
     const hoursPerDay = spot.kiteableHoursByMonth[climMonthIdx];
-    const climRidePct = Math.min(100, (hoursPerDay / 10) * 100);
+    const climRidePct = Math.min(100, (hoursPerDay / 8) * 100);
     const climScore = calculateWindValueScore({
       avgWindKts: spot.meanWindKtsByMonth?.[climMonthIdx] ?? avgWindKts,
       rideableHoursPct: climRidePct,
@@ -539,7 +543,7 @@ function QuiverForPeriodContent({ hourly, spot }: { hourly: HourlyWind[]; spot: 
   const departStr = searchParams.get("depart");
   const returnStr = searchParams.get("return");
 
-  const { periodHourly, periodLabel } = useMemo(
+  const { periodHourly, periodLabel, historicalMonthIdx: climMonthIdx } = useMemo(
     () => selectPeriodHourly(hourly, departStr, returnStr),
     [hourly, departStr, returnStr],
   );
@@ -548,16 +552,14 @@ function QuiverForPeriodContent({ hourly, spot }: { hourly: HourlyWind[]; spot: 
   // wind distribution would read zero for a spot that's actually reliably windy
   // that month. Feed a synthesized climatology day for the target month instead
   // so both reflect the typical conditions the spot was ranked on.
-  const climMonthIdx =
-    departStr && tripBeyondForecast(hourly, departStr, returnStr)
-      ? new Date(departStr + "T12:00:00").getMonth()
-      : null;
   const climHourly =
     climMonthIdx != null ? synthClimatologyDaytime(spot, climMonthIdx) : null;
   if (climHourly && climMonthIdx != null) {
     return (
       <QuiverRecommendation
         hourly={hourly}
+        spotId={spot.id}
+        historicalHoursPerDay={spot.kiteableHoursByMonth?.[climMonthIdx]}
         periodHourly={climHourly}
         periodLabel={`${MONTH_NAMES_FULL[climMonthIdx]} · typical`}
         hoursNoun="typical"
@@ -568,6 +570,7 @@ function QuiverForPeriodContent({ hourly, spot }: { hourly: HourlyWind[]; spot: 
   return (
     <QuiverRecommendation
       hourly={hourly}
+      spotId={spot.id}
       periodHourly={periodHourly}
       periodLabel={periodLabel}
     />
@@ -576,88 +579,18 @@ function QuiverForPeriodContent({ hourly, spot }: { hourly: HourlyWind[]; spot: 
 
 function QuiverForPeriod({ hourly, spot }: { hourly: HourlyWind[]; spot: KiteSpot }) {
   return (
-    <Suspense fallback={<QuiverRecommendation hourly={hourly} />}>
+    <Suspense fallback={<QuiverRecommendation hourly={hourly} spotId={spot.id} />}>
       <QuiverForPeriodContent hourly={hourly} spot={spot} />
     </Suspense>
   );
 }
 
-// Pick which slice of the 14-day hourly forecast drives the Wind Distribution
-// bar, plus the human-readable label that names the period.
-//
-// Inputs:
-//   - hourly: full Open-Meteo hourly forecast for this spot (~14 days)
-//   - departStr / returnStr: ISO date strings from the URL ("2026-05-08"),
-//     or null if the user is browsing without dates
-//
-// TODO (you): decide the policy. Considerations:
-//   - depart + return both set → return only the hourly entries whose date
-//     falls in [depart, return] inclusive; label = "May 8 – May 12"
-//   - depart only → some kind of single-day or short window?
-//   - dates outside the forecast window (e.g. depart 30 days out) → fall
-//     back to the full forecast and label "Next 14 Days"? warn?
-//   - neither set → return undefined slice + label "Next 14 Days"
-//
-// Goal: the % per bracket the rider sees should match the days they're
-// actually planning to be on the water.
-function selectPeriodHourly(
-  hourly: HourlyWind[],
-  departStr: string | null,
-  returnStr: string | null,
-): { periodHourly?: HourlyWind[]; periodLabel?: string } {
-  if (!departStr) return { periodHourly: undefined, periodLabel: undefined };
-
-  // Both dates → filter to [depart, return]. Single depart → just that day.
-  const startKey = departStr;
-  const endKey = returnStr ?? departStr;
-  const filtered = hourly.filter((h) => {
-    const day = h.time.split("T")[0];
-    return day >= startKey && day <= endKey;
-  });
-
-  // Booking window outside the 14-day forecast (e.g. depart 30 days out)
-  // → no overlap. Show the full forecast and a label that names the gap,
-  // so the user isn't staring at "0 hours" without explanation.
-  if (filtered.length === 0) {
-    return {
-      periodHourly: undefined,
-      periodLabel: "Next 14 Days",
-    };
-  }
-
-  const fmt = (iso: string) => {
-    const d = new Date(iso + "T12:00:00");
-    return Number.isNaN(d.getTime())
-      ? iso
-      : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  };
-  const label =
-    returnStr && returnStr !== departStr
-      ? `${fmt(departStr)} – ${fmt(returnStr)}`
-      : fmt(departStr);
-
-  return { periodHourly: filtered, periodLabel: label };
-}
-
-// True when the user has trip dates set and NONE of the trip falls inside
-// the live forecast horizon — i.e. every forecast widget below is showing
-// the next 14 days, which is NOT the trip. Used to gate the heads-up banner
-// so a quiet near-term forecast for a far-off trip doesn't read as "this
-// spot is dead" (the spot was ranked on its climatology for the trip month).
-// Guards against past dates: only future-of-forecast trips trigger it.
 function tripBeyondForecast(
   hourly: HourlyWind[],
   departStr: string | null,
   returnStr: string | null,
 ): boolean {
-  if (!departStr || hourly.length === 0) return false;
-  const startKey = departStr;
-  const endKey = returnStr ?? departStr;
-  const dates = hourly.map((h) => h.time.split("T")[0]);
-  const overlaps = dates.some((d) => d >= startKey && d <= endKey);
-  if (overlaps) return false;
-  const lastForecast = dates.reduce((a, b) => (b > a ? b : a), dates[0]);
-  return departStr > lastForecast;
+  return selectPeriodHourly(hourly, departStr, returnStr).historicalMonthIdx != null;
 }
 
 // ---- Beyond-forecast climatology estimate -----------------------------------
@@ -1095,13 +1028,30 @@ export function SpotDetail({
     }
   };
 
-  const spotWind = useMemo(
-    () => summarizeSpotPageWind(hourly, sportMode, rideableThreshold, spot.id),
-    [hourly, sportMode, spot.id, rideableThreshold],
+  const summarySearchParams = useSearchParams();
+  const summaryDepart = summarySearchParams.get("depart");
+  const summaryReturn = summarySearchParams.get("return");
+  const tripPeriod = useMemo(
+    () => selectPeriodHourly(hourly, summaryDepart, summaryReturn),
+    [hourly, summaryDepart, summaryReturn],
   );
-  const meanSpeed = spotWind.avgWindSpeedKts;
-  const sessionLabel = riderSessionLabel(riderThreshold, hourly.length > 0 ? meanSpeed : null);
-  const ridingPct = spotWind.rideableHoursPct;
+  const summaryPeriod = tripPeriod.periodHourly ?? hourly;
+  const historicalSummary = tripPeriod.historicalMonthIdx == null
+    ? null
+    : historicalRidingSummary(spot, tripPeriod.historicalMonthIdx);
+  const spotWind = useMemo(
+    () => summarizeSpotPageWind(summaryPeriod, sportMode, rideableThreshold, spot.id),
+    [summaryPeriod, sportMode, spot.id, rideableThreshold],
+  );
+  const meanSpeed = historicalSummary
+    ? historicalSummary.avgWindKts ?? 0
+    : spotWind.avgWindSpeedKts;
+  const sessionLabel = historicalSummary ? null : riderSessionLabel(
+    riderThreshold, summaryPeriod.length > 0 ? meanSpeed : null,
+  );
+  const ridingPct = historicalSummary
+    ? historicalSummary.rideableHoursPct ?? 0
+    : spotWind.rideableHoursPct;
 
   const recentDays = days.slice(0, 7);
   const speeds = recentDays.map((d) => d.avgSpeedKts);
@@ -1202,6 +1152,14 @@ export function SpotDetail({
         <div className="px-4 sm:px-6 -mt-8 relative z-10 flex flex-col gap-6 sm:gap-8">
           {/* Spot Overview & Wind Value combined into a cohesive 2-card block.
               This replaces the 4 separate info cards to make it easier on the eyes. */}
+          {historicalSummary && tripPeriod.historicalMonthIdx != null && (
+            <p className="text-xs text-on-surface-variant">
+              Typical {MONTH_NAMES_FULL[tripPeriod.historicalMonthIdx]} · historical estimate
+              {historicalSummary.rideableHoursPct != null && ` · ${historicalSummary.rideableHoursPct}% of an 8-hour riding day`}
+              {historicalSummary.avgWindKts != null && ` · ${Math.round(historicalSummary.avgWindKts)} kts average`}
+              . Live charts retain their own forecast date labels.
+            </p>
+          )}
           {sessionLabel && (
             <p className="text-xs font-semibold text-primary" title="Estimated from your gear and rider weight; local conditions also matter.">
               {sessionLabel}
@@ -1253,9 +1211,10 @@ export function SpotDetail({
               {/* Wind Value uses the rider threshold for kiteable days. */}
               <WindValueForSpot
                 spot={spot}
-                days={days}
+                days={groupForecastByDay(summaryPeriod, sportMode, spot.id, rideableThreshold)}
                 avgWindKts={meanSpeed}
                 rideableHoursPct={ridingPct}
+                historicalMonthIdx={tripPeriod.historicalMonthIdx}
                 minWindKts={rideableThreshold}
               />
             </div>

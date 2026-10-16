@@ -5,7 +5,6 @@ import { useMemo } from "react";
 import type { FlightPrice, KiteSpot } from "@/types";
 import {
   calculateWindDealScore,
-  flightValueStars,
   kiteableHoursPct,
 } from "@/lib/scoring";
 import { degreesToCardinal } from "@/lib/utils";
@@ -21,7 +20,8 @@ import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
-import { resolveCardFare } from "@/lib/destination-card-fare";
+import { resolveCardFare, quotedFareUsd } from "@/lib/destination-card-fare";
+import { routePriceComparison } from "@/lib/route-price-comparison";
 import { StarRating } from "@/components/ui/star-rating";
 import { riderSessionLabel, type RiderThreshold } from "@/lib/rider-threshold";
 
@@ -202,18 +202,14 @@ export function DestinationCard({
     : undefined;
   useRegisterPrice(destination.id, registeredPrice);
 
-  // Flight-value rating for the $-icons: more filled = better value vs the
-  // route's typical (90-day median) price, with an absolute-band fallback when
-  // the route has no trusted median yet. Uses the visible fare so estimates
-  // fill the meter instead of leaving empty `$ $ $`.
-  const flightValue =
-    fare != null
-      ? flightValueStars(
-          fare.amount,
-          fare.kind === "live" ? (price?.median90d ?? null) : null,
-          fare.kind === "live" ? (price?.sampleCount ?? 0) : 0,
-        )
-      : null;
+  const priceComparison = fare?.kind === "live" && price
+    ? routePriceComparison({
+        amount: fare.amount,
+        median90d: price.median90d,
+        sampleCount: price.sampleCount,
+        isMock: price.isMock,
+      })
+    : null;
 
   const computedRidePct = useMemo(
     () => kiteableHoursPct(best.forecast, 12, best.spot.id),
@@ -230,7 +226,7 @@ export function DestinationCard({
   // displayStars value so #1 matches the highest Wind Value users see.
   const windDealScore = calculateWindDealScore({
     ridePct,
-    flightCost: fare?.amount ?? null,
+    flightCost: quotedFareUsd(price) ?? estimateUsd,
     discountPct: fare?.kind === "live" ? (price?.discountPct ?? 0) : 0,
   });
   const windValueStars =
@@ -421,9 +417,7 @@ export function DestinationCard({
               <span className="text-xs text-on-surface-variant">/ 5</span>
             </div>
             <span className="text-xs text-on-surface-variant block mt-0.5">
-              {priceAmount != null
-                ? `${ridePctDisplay}% ÷ ${formatCurrencyAmount(priceAmount, priceCurrency)}`
-                : `${ridePctDisplay}%`}
+              {priceAmount != null ? "Wind and flight value" : "Wind value · fare pending"}
             </span>
             {sessionLabel && (
               <span className="text-[10px] font-semibold text-primary block mt-1" title="Estimated from your gear and rider weight; local conditions also matter.">
@@ -463,7 +457,7 @@ export function DestinationCard({
                   {ridePctDisplay}%
                 </span>
                 <span className="hidden sm:inline text-[10px] text-on-surface-variant">
-                  riding time
+                  of an 8h day
                 </span>
               </div>
             </div>
@@ -498,16 +492,16 @@ export function DestinationCard({
                 <span className="text-lg sm:text-xs text-on-surface sm:text-on-surface-variant font-headline font-bold sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
                   Flight
                 </span>
-                <div className="sm:mb-1">
-                  <PriceValueIcons stars={flightValue} />
-                </div>
               </div>
               {origin && (
                 <div className="flex items-baseline gap-1 shrink-0 sm:hidden">
                   {priceAmount != null ? (
-                    <span className="text-lg font-headline font-bold tabular-nums">
-                      {formatCurrencyAmount(priceAmount, priceCurrency)}
-                    </span>
+                    <div className="text-right">
+                      <span className="block text-[10px] text-on-surface-variant">{price?.isMock ? "Sample price" : "Current price"} · {priceCurrency}</span>
+                      <span className="text-lg font-headline font-bold tabular-nums">
+                        {formatCurrencyAmount(priceAmount, priceCurrency)}
+                      </span>
+                    </div>
                   ) : showEstimate && fare ? (
                     <EstimatedFare
                       usd={fare.amount}
@@ -538,9 +532,12 @@ export function DestinationCard({
                 <div className="hidden sm:flex items-baseline justify-between gap-2">
                   <div className="flex items-baseline gap-1">
                     {priceAmount != null ? (
-                      <span className="text-xl font-headline font-bold">
-                        {formatCurrencyAmount(priceAmount, priceCurrency)}
-                      </span>
+                      <div>
+                        <span className="block text-[10px] text-on-surface-variant">{price?.isMock ? "Sample price" : "Current price"} · {priceCurrency}</span>
+                        <span className="text-xl font-headline font-bold">
+                          {formatCurrencyAmount(priceAmount, priceCurrency)}
+                        </span>
+                      </div>
                     ) : showEstimate && fare ? (
                       <EstimatedFare
                         usd={fare.amount}
@@ -567,6 +564,17 @@ export function DestinationCard({
                   <span className="text-lg font-headline font-bold text-on-surface leading-none truncate min-w-0">
                     {getAirportByIata(origin)?.city ?? origin} → {destination.country}
                   </span>
+                </div>
+                <div
+                  className="text-[10px] text-on-surface-variant mt-1"
+                  title="90-day median of observed route prices; dates and trip lengths vary"
+                >
+                  {priceComparison ? (
+                    <>
+                      <span className="block">Typical observed route price ({priceCurrency}): {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}</span>
+                      <span className="block font-semibold">{priceComparison.label}</span>
+                    </>
+                  ) : "Typical price unavailable"}
                 </div>
                 <div className="text-on-surface-variant leading-tight tabular-nums text-[10px] sm:text-[9px] mt-1 sm:mt-0 sm:text-right flex items-center gap-1.5 sm:justify-end flex-wrap">
                   <span>
@@ -674,51 +682,6 @@ function RidingTimeIcons({ pct }: { pct: number }) {
           air
         </span>
       ))}
-    </div>
-  );
-}
-
-// $-icons as a flight-VALUE meter: more filled = better value for money.
-// Fill = flightValueStars (cheap-vs-typical), supporting half-$ like the wind
-// StarRating. Replaces the old inverted deal-tier glyphs (1=best) that read as
-// a broken quality score and only lit up on L2-cache-miss cards.
-function PriceValueIcons({ stars }: { stars: number | null }) {
-  const base =
-    "flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none";
-  if (stars == null) {
-    return (
-      <div className={base} aria-label="Flight value unknown">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <span key={i} className="text-on-surface-variant/35">$</span>
-        ))}
-      </div>
-    );
-  }
-  const clamped = Math.max(0, Math.min(5, stars));
-  const rounded = Math.round(clamped * 2) / 2; // nearest 0.5
-  const full = Math.floor(rounded);
-  const hasHalf = rounded - full >= 0.5;
-  return (
-    <div className={base} aria-label={`Flight value ${clamped.toFixed(1)} of 5`}>
-      {Array.from({ length: 5 }).map((_, i) => {
-        if (i < full) {
-          return <span key={i} className="text-primary">$</span>;
-        }
-        if (i === full && hasHalf) {
-          return (
-            <span
-              key={i}
-              className="relative inline-block text-on-surface-variant/35"
-            >
-              $
-              <span className="absolute inset-0 w-1/2 overflow-hidden text-primary">
-                $
-              </span>
-            </span>
-          );
-        }
-        return <span key={i} className="text-on-surface-variant/35">$</span>;
-      })}
     </div>
   );
 }

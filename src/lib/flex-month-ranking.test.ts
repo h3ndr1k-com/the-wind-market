@@ -93,11 +93,11 @@ describe("flex-month proximity ranking", () => {
 
 describe("live-forecast rideable floor", () => {
   it("drops sub-30% live windows below KITEABLE_MIN_PCT", () => {
-    const calm: HourlyWind[] = Array.from({ length: 10 }, (_, i) =>
-      hour(`2026-08-2${i}T10:00`, 8),
+    const calm: HourlyWind[] = Array.from({ length: 8 }, (_, i) =>
+      hour("2026-08-20T" + String(9 + i).padStart(2, "0") + ":00", 8),
     );
-    const windy: HourlyWind[] = Array.from({ length: 10 }, (_, i) =>
-      hour(`2026-08-2${i}T10:00`, 18),
+    const windy: HourlyWind[] = Array.from({ length: 8 }, (_, i) =>
+      hour("2026-08-20T" + String(9 + i).padStart(2, "0") + ":00", 18),
     );
     expect(kiteableHoursPct(calm, 12)).toBeLessThan(KITEABLE_MIN_PCT);
     expect(kiteableHoursPct(windy, 12)).toBeGreaterThanOrEqual(KITEABLE_MIN_PCT);

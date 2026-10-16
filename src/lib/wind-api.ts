@@ -85,9 +85,10 @@ function isFreshPayload(wind: HourlyWind[]): boolean {
 }
 
 function parseResponse(response: OpenMeteoResponse): HourlyWind[] {
-  const { time, wind_speed_10m, wind_direction_10m, wind_gusts_10m, temperature_2m, precipitation } = response.hourly;
+  const { time, wind_speed_10m, wind_direction_10m, wind_gusts_10m, temperature_2m, precipitation, is_day } = response.hourly;
   return time.map((t, i) => ({
     time: t,
+    isDay: is_day?.[i] === 1 ? true : is_day?.[i] === 0 ? false : undefined,
     windSpeedKts: Math.round(wind_speed_10m[i] * 10) / 10,
     windDirectionDeg: wind_direction_10m[i],
     gustSpeedKts: Math.round(wind_gusts_10m[i] * 10) / 10,
@@ -100,7 +101,7 @@ function buildForecastUrl(lat: number, lon: number, model: string | null): strin
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.searchParams.set("latitude", lat.toString());
   url.searchParams.set("longitude", lon.toString());
-  url.searchParams.set("hourly", "wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation");
+  url.searchParams.set("hourly", "wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation,is_day");
   url.searchParams.set("wind_speed_unit", "kn");
   url.searchParams.set("forecast_days", "14");
   // Spot-local times: `h.time` is "YYYY-MM-DDTHH:mm" in the spot's local zone.

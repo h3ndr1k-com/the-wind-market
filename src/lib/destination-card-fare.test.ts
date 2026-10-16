@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
-import { resolveCardFare, shouldPulseFareChip } from "./destination-card-fare";
+import { resolveCardFare, shouldPulseFareChip, quotedFareUsd } from "./destination-card-fare";
 
 describe("destination card fare while batch pending", () => {
   it("shows estimate during inBatch when modeled fare exists", () => {
@@ -26,5 +26,20 @@ describe("destination card fare while batch pending", () => {
   it("resolves JFK and LGA origin estimates for catalog destinations", () => {
     expect(estimateRouteFareUsd("JFK", "CUN")).not.toBeNull();
     expect(estimateRouteFareUsd("LGA", "AUA")).not.toBeNull();
+  });
+});
+
+describe("canonical fare for scoring", () => {
+  const base = { isRoundTrip: true, deepLinkUrl: "", flightOfferId: "", lastTicketingDate: null };
+  it("rates the same economic fare identically in USD and CAD", () => {
+    const usd = { ...base, amount: "400", currency: "USD", amountUsd: 400 };
+    const cad = { ...base, amount: "560", currency: "CAD", amountUsd: 400 };
+    expect(quotedFareUsd(usd)).toBe(quotedFareUsd(cad));
+  });
+  it("does not mistake unconverted foreign prices for USD", () => {
+    expect(quotedFareUsd({ ...base, amount: "900", currency: "CAD" })).toBeNull();
+    expect(quotedFareUsd({ ...base, amount: "400", currency: "USD" })).toBe(400);
+    expect(quotedFareUsd({ ...base, amount: "400", currency: "USD", amountUsd: NaN })).toBe(400);
+    expect(quotedFareUsd(null)).toBeNull();
   });
 });

@@ -1,3 +1,16 @@
+import type { FlightPrice } from "@/types";
+
+export function quotedFareUsd(price: FlightPrice | null | undefined): number | null {
+  if (!price) return null;
+  if (price.amountUsd != null && Number.isFinite(price.amountUsd) && price.amountUsd > 0) {
+    return price.amountUsd;
+  }
+  const amount = Number(price.amount);
+  return price.currency.toUpperCase() === "USD" && Number.isFinite(amount) && amount > 0
+    ? amount
+    : null;
+}
+
 /**
  * Visible fare on a deals card. Live/cached/mock quotes win; otherwise the
  * distance-model estimate fills the chip so `$ $ $` never sits empty.

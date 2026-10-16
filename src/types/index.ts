@@ -81,6 +81,7 @@ export interface KiteSpot {
 
 export interface HourlyWind {
   time: string;
+  isDay?: boolean;
   windSpeedKts: number;
   windDirectionDeg: number;
   gustSpeedKts: number;
@@ -129,6 +130,7 @@ export interface OpenMeteoResponse {
     wind_speed_10m: number[];
     wind_direction_10m: number[];
     wind_gusts_10m: number[];
+    is_day?: (number | null)[];
     temperature_2m?: number[];
     precipitation?: number[];
   };
