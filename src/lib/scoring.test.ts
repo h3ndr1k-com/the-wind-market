@@ -292,6 +292,26 @@ describe("calculateWindDealScore", () => {
     // Discounts beyond DEAL_DISCOUNT_CAP (40%) clamp to the same multiplier.
     expect(capped.sortValue).toBe(atCap.sortValue);
   });
+
+  it("applies origin-distance decay so a close moderate spot beats a far great one", () => {
+    const near = calculateWindDealScore({ ridePct: 60, flightCost: 400, distanceMult: 0.92 });
+    const far = calculateWindDealScore({ ridePct: 84, flightCost: 700, distanceMult: 0.33 });
+    expect(near.sortValue).toBeGreaterThan(far.sortValue);
+    // Omitted or undefined distanceMult → no decay (back-compat).
+    const noDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400 });
+    const sameNoDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400, distanceMult: 1 });
+    expect(noDecay.sortValue).toBe(sameNoDecay.sortValue);
+  });
+
+  it("coerces NaN or out-of-range distanceMult to safe values", () => {
+    const nanDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400, distanceMult: NaN });
+    const noDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400 });
+    expect(nanDecay.sortValue).toBe(noDecay.sortValue);
+    const overDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400, distanceMult: 5 });
+    expect(overDecay.sortValue).toBe(noDecay.sortValue);
+    const negDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400, distanceMult: -1 });
+    expect(negDecay.sortValue).toBe(0);
+  });
 });
 
 describe("flightValueStars", () => {
@@ -470,6 +490,16 @@ describe("summarizeSpotPageWind", () => {
       hour(`${date}T${String(8 + i).padStart(2, "0")}:00`, speed),
     );
   }
+
+  it("applies the rider threshold to both riding hours and days", () => {
+    const hourly = dayForecast("2026-09-01", 13);
+    const personalized = summarizeSpotPageWind(hourly, "kite", 12);
+    const standard = summarizeSpotPageWind(hourly, "kite", 15);
+    expect(personalized.rideableHoursPct).toBe(100);
+    expect(personalized.kiteableDays).toBe(1);
+    expect(standard.rideableHoursPct).toBe(0);
+    expect(standard.kiteableDays).toBe(0);
+  });
 
   it("uses the 7-day daily average for avgWindSpeedKts", () => {
     const hourly = [

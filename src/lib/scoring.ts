@@ -156,6 +156,7 @@ export function groupForecastByDay(
   hourly: HourlyWind[],
   sportMode: SportMode = "kite",
   spotId?: string,
+  minWindKts: number = SPORT_CONFIG[sportMode].minKts,
 ): DayForecast[] {
   const dayMap = new Map<string, HourlyWind[]>();
 
@@ -174,9 +175,8 @@ export function groupForecastByDay(
       });
       const source = daytime.length > 0 ? daytime : all;
       const wind = scoreWind(source, sportMode);
-      const minKts = SPORT_CONFIG[sportMode].minKts;
       const kiteableHours = daytime.filter((h) =>
-        isHourKiteableAt(h, minKts, spotId),
+        isHourKiteableAt(h, minWindKts, spotId),
       ).length;
       return { date, daytime, all, kiteableHours, ...wind };
     });
@@ -198,7 +198,7 @@ export function summarizeSpotPageWind(
   kiteableDaysPct: number;
   windValueStars: number;
 } {
-  const days = groupForecastByDay(hourly, sportMode, spotId);
+  const days = groupForecastByDay(hourly, sportMode, spotId, minWindKts);
   const recentDays = days.slice(0, 7);
   const speeds = recentDays.map((d) => d.avgSpeedKts);
   const meanSpeed =
@@ -1466,6 +1466,11 @@ export interface WindDealInput {
   ridePct: number;             // 0–100, % daytime hours at/over the rideable threshold
   flightCost: number | null;   // round-trip in user-visible currency; null = unknown
   discountPct?: number | null; // 0–100, % below the route's typical price; 0 / null = no deal
+  // Origin → destination great-circle decay in [0,1]. 1 = origin unknown or
+  // collocated; exp(-km/5000) when the origin airport is known. Mirrors
+  // rankSpotsForWindow's tripScore decay so client /deals ranking agrees with
+  // the server-side ranker that users won't see "LHR → Canada before Tarifa".
+  distanceMult?: number;
 }
 
 export interface WindDealScore {
@@ -1506,7 +1511,9 @@ export function calculateWindDealScore(input: WindDealInput): WindDealScore {
 
   const rawDiscount = Number.isFinite(input.discountPct ?? 0) ? (input.discountPct ?? 0) : 0;
   const discount = clamp(rawDiscount / 100, 0, DEAL_DISCOUNT_CAP);
-  const boosted = base * (1 + DEAL_GAIN * discount);
+  const rawDecay = input.distanceMult ?? 1;
+  const decay = Number.isFinite(rawDecay) ? clamp(rawDecay, 0, 1) : 1;
+  const boosted = base * (1 + DEAL_GAIN * discount) * decay;
 
   return {
     displayStars: Math.round(clamp(boosted, 0, 5) * 10) / 10,

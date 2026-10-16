@@ -10,6 +10,7 @@ import {
   scoreWind,
   scoreProximity,
   calculateWindDealScore,
+  DISTANCE_DECAY_KM,
   kiteableHoursPct,
   findSpotsBestMonths,
   enumerateMonthOptionsForSpot,
@@ -79,7 +80,7 @@ import {
 } from "@/lib/destinations";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { addMonths, format, startOfMonth } from "date-fns";
-import { monthAbbrevToIdx, monthIdxToAbbrev, findNearestAirport, ymdLocal } from "@/lib/utils";
+import { monthAbbrevToIdx, monthIdxToAbbrev, findNearestAirport, haversineDistance, ymdLocal } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
@@ -88,6 +89,7 @@ import { useMinDuration } from "@/hooks/useMinDuration";
 import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
 import { WindExhaustedCard } from "@/components/deals/wind-exhausted-card";
 import { useProfile } from "@/hooks/useProfile";
+import { resolveRiderThreshold } from "@/lib/rider-threshold";
 import { pageSearchParam } from "@/lib/url-search-params";
 import {
   PriceRegistryProvider,
@@ -170,16 +172,6 @@ const REGIONS: Region[] = [
   "Oceania",
 ];
 
-// Comfortable (not just flyable) minimum wind per kite size.
-// Used to personalise rideableThreshold when the user has saved gear.
-// Values are the lower bound of the sweet spot — not the absolute
-// threshold where the kite barely gets airborne.
-const KITE_MIN_WIND_KTS: Record<string, number> = {
-  "5m": 28, "6m": 26, "7m": 24, "8m": 22, "9m": 20,
-  "10m": 18, "11m": 16, "12m": 15, "13m": 14, "14m": 13,
-  "15m": 12, "16m": 11, "17m": 10, "18m": 9,
-};
-
 function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const searchParams = useMemo(
     () => ({
@@ -194,7 +186,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const { sportMode } = useSportMode();
   const { origin: profileOrigin, setOrigin, clearOrigin } = useOriginAirport();
   const { currency } = useCurrency();
-  const { profile } = useProfile();
+  const { profile, user } = useProfile();
 
   const seoRankedSpots = useMemo(
     () =>
@@ -395,25 +387,11 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     });
   }, []);
 
-  // Rideable threshold = the "what wind can I actually kite in?" floor used
-  // by the kiteable-hours % math. Derived from the user's quiver (lowest-wind
-  // kite they own) with a 15-kt fallback.
-  //
-  // NOTE: this used to also fall back through `minWind` (the URL param from
-  // the "Min Wind Speed" search filter), but that silently coupled two UI
-  // controls that look independent: Min Wind 20 + Min Riding 60% then meant
-  // "60% of hours at ≥20 kts" instead of "60% at typical rideable wind",
-  // making the combined filter unintentionally strict (Caribbean spots in
-  // June failed even though they're clearly kiteable). minWind is now used
-  // ONLY as a hard peak-wind floor in matchesFilters — kept separate from
-  // the riding-time threshold so each filter does exactly what its label says.
-  const quiverMinWind = useMemo(() => {
-    const kites = profile.gear.filter((g) => g.type === "kite");
-    if (kites.length === 0) return null;
-    const mins = kites.map((g) => KITE_MIN_WIND_KTS[g.size] ?? 15);
-    return Math.min(...mins);
-  }, [profile.gear]);
-  const rideableThreshold = quiverMinWind ?? 15;
+  const riderThreshold = useMemo(
+    () => resolveRiderThreshold(sportMode, user ? profile : null),
+    [sportMode, user, profile],
+  );
+  const rideableThreshold = riderThreshold.lightWindMinKts;
 
   // Display city for the page heading. Prefer the explicit ?city= param,
   // otherwise derive from the IATA code (YUL → "Montreal") so the hero
@@ -1645,7 +1623,13 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // distance-model estimates). Estimates are available immediately, so Best
   // Value / Best Deals do not wait on Duffel and do not freeze a wind-only
   // first page.
-  const rankedDestinations = useMemo(() => {
+  // Monotonicity contract: the Wind Value a card renders MUST equal the one
+  // used to sort it, or neighbors read as 5.0, 4.9, 4.8, 5.0 as fares refresh
+  // out of band. We memoize the per-destination windValueSort alongside the
+  // sorted list so cards can display the exact sort-pass value.
+  const { sorted: rankedDestinations, windValueByDestId } = useMemo(() => {
+    const originRef = origin ? getOriginRef(origin) : null;
+    const metrics = new Map<string, number>();
     const metricFor = (r: (typeof dedupedDestinations)[number]): DealSortMetrics => {
       const ridePct = ridePctOf(r.best);
       let price: number | null = null;
@@ -1675,12 +1659,23 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           oneWay: !w.returnDate,
         });
       }
+      // Origin → best-spot great-circle decay. Matches rankSpotsForWindow so
+      // "LHR → France" outranks "LHR → Canada" when wind is comparable.
+      const spotLat = r.best.spot.lat;
+      const spotLon = r.best.spot.lon;
+      const distanceMult = originRef && Number.isFinite(spotLat) && Number.isFinite(spotLon)
+        ? Math.exp(
+            -haversineDistance(originRef.lat, originRef.lon, spotLat, spotLon) / DISTANCE_DECAY_KM,
+          )
+        : 1;
       // Same number the card renders as Wind Value (e.g. 5.0 / 5).
       const windValueSort = calculateWindDealScore({
         ridePct,
         flightCost: price,
         discountPct,
+        distanceMult,
       }).displayStars;
+      metrics.set(r.destination.id, windValueSort);
       return {
         id: r.destination.id,
         name: r.best.spot.name,
@@ -1693,12 +1688,12 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           : undefined,
       };
     };
-    if (sortMode === "windValue") {
-      return rankBestValueTwoStage(dedupedDestinations, metricFor);
-    }
-    return [...dedupedDestinations].sort((a, b) =>
-      compareDealMetrics(sortMode, metricFor(a), metricFor(b)),
-    );
+    const sorted = sortMode === "windValue"
+      ? rankBestValueTwoStage(dedupedDestinations, metricFor)
+      : [...dedupedDestinations].sort((a, b) =>
+          compareDealMetrics(sortMode, metricFor(a), metricFor(b)),
+        );
+    return { sorted, windValueByDestId: metrics };
   }, [
     dedupedDestinations,
     sortMode,
@@ -2880,11 +2875,11 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
 
         {/* Quiver-tuned threshold indicator — shows when gear drives the
             rideableThreshold (not a manual min_wind filter override). */}
-        {quiverMinWind != null && minWind == null && (
+        {riderThreshold.personalized && (
           <div className="max-w-6xl mx-auto px-6 md:px-12 mb-2">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary/70">
               <span className="material-symbols-outlined text-[12px] leading-none">air</span>
-              Tuned for your quiver · {quiverMinWind}+ kts
+              Estimated light-wind minimum · {rideableThreshold}+ kts
             </span>
           </div>
         )}
@@ -3039,7 +3034,9 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     maxStops={maxStops}
                     injectedPrice={injected}
                     inBatch={!!origin}
+                    riderThreshold={riderThreshold}
                     ridePctOverride={ridePctOf(ranked.best)}
+                    windValueOverride={windValueByDestId.get(ranked.destination.id)}
                   />
                 );
                 });
