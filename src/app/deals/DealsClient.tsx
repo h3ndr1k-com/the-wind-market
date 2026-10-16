@@ -94,6 +94,7 @@ import { WindExhaustedCard } from "@/components/deals/wind-exhausted-card";
 import { useProfile } from "@/hooks/useProfile";
 import { resolveRiderThreshold } from "@/lib/rider-threshold";
 import { pageSearchParam } from "@/lib/url-search-params";
+import { rideableThresholdFor } from "@/lib/rideable-threshold";
 import {
   PriceRegistryProvider,
 } from "@/contexts/price-registry";
@@ -392,11 +393,34 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     });
   }, []);
 
+  // Weight-aware quiver floors (#137) for cards / session labels.
   const riderThreshold = useMemo(
     () => resolveRiderThreshold(sportMode, user ? profile : null),
     [sportMode, user, profile],
   );
-  const rideableThreshold = riderThreshold.lightWindMinKts;
+
+  // Rideable threshold = the "what wind can I actually ride in?" floor used
+  // by the kiteable-hours % math. Sport-aware baseline (kite 15 / wing &
+  // windsurf 12) when no relevant gear; otherwise the lowest-wind piece of
+  // the active sport's quiver (kite / wing / windsurf_sail). See
+  // rideableThresholdFor(). Works without weightKg — fills the gap when
+  // resolveRiderThreshold falls back to sport baseline only.
+  //
+  // NOTE: this used to also fall back through `minWind` (the URL param from
+  // the "Min Wind Speed" search filter), but that silently coupled two UI
+  // controls that look independent: Min Wind 20 + Min Riding 60% then meant
+  // "60% of hours at ≥20 kts" instead of "60% at typical rideable wind",
+  // making the combined filter unintentionally strict (Caribbean spots in
+  // June failed even though they're clearly kiteable). minWind is now used
+  // ONLY as a hard peak-wind floor in matchesFilters — kept separate from
+  // the riding-time threshold so each filter does exactly what its label says.
+  const { quiverMinWind, threshold: gearRideableThreshold } = useMemo(
+    () => rideableThresholdFor(sportMode, profile.gear),
+    [sportMode, profile.gear],
+  );
+  const rideableThreshold = riderThreshold.personalized
+    ? riderThreshold.lightWindMinKts
+    : gearRideableThreshold;
 
   // Display city for the page heading. Prefer the explicit ?city= param,
   // otherwise derive from the IATA code (YUL → "Montreal") so the hero
@@ -2891,13 +2915,16 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             user has any kite gear or has dismissed. See kite-size-nudge.tsx. */}
         <KiteSizeNudge />
 
-        {/* Quiver-tuned threshold indicator — shows when gear drives the
-            rideableThreshold (not a manual min_wind filter override). */}
-        {riderThreshold.personalized && (
+        {/* Quiver-tuned threshold indicator — weight-personalized (#137) or
+            gear-table floor (#136). Hidden when URL min_wind is set so the
+            peak-wind filter stays visually separate from riding-time %. */}
+        {(riderThreshold.personalized || (quiverMinWind != null && minWind == null)) && (
           <div className="max-w-6xl mx-auto px-6 md:px-12 mb-2">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary/70">
               <span className="material-symbols-outlined text-[12px] leading-none">air</span>
-              Estimated light-wind minimum · {rideableThreshold}+ kts
+              {riderThreshold.personalized
+                ? `Estimated light-wind minimum · ${rideableThreshold}+ kts`
+                : `Tuned for your quiver · ${quiverMinWind}+ kts`}
             </span>
           </div>
         )}
