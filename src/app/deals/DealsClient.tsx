@@ -77,6 +77,7 @@ import { DealCardSkeleton } from "@/components/destinations/deal-card-skeleton";
 import {
   aggregateSpotsByDestination,
   representativeAirport,
+  destinationDisplayName,
 } from "@/lib/destinations";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { addMonths, format, startOfMonth } from "date-fns";
@@ -121,10 +122,13 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: string }[] = [
   { value: "bestPrice", label: "Best Deals",           icon: "local_offer" },
 ];
 
-// WIND_POOL_LIMIT is the live-forecast pool for every sort mode. Open-Meteo
-// is free + cached. Origin proximity ranks this worldwide set; it does not
-// choose which spots get a forecast.
+// WIND_POOL_LIMIT is the live-forecast pool floor for every sort mode.
+// Open-Meteo is free + cached. Origin proximity ranks this worldwide set; it
+// does not choose which spots get a forecast. The pool expands past this
+// floor whenever Load More pushes visibleCount beyond it, up to
+// WIND_POOL_MAX, so users who keep scrolling keep getting live wind.
 const WIND_POOL_LIMIT = 200;
+const WIND_POOL_MAX = 400;
 // Batch/cache-check a broad wind-ranked cohort so cached fares can backfill
 // provider misses without allowing mediocre previously-cached destinations to
 // define the page. The server schema caps one batch at 100 routes.
@@ -855,7 +859,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     const filtered = filteredSpots;
     // Every sort mode forecasts the worldwide climatology prefix. Origin
     // proximity ranks that pool afterwards; it does not decide who is fetched.
-    const poolSize = Math.max(visibleCount, WIND_POOL_LIMIT);
+    const poolSize = Math.min(WIND_POOL_MAX, Math.max(visibleCount, WIND_POOL_LIMIT));
 
     if (flexSpotMonths) {
       return flexSpotMonths.map((e) => e.spot).slice(0, poolSize);
@@ -937,7 +941,11 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       ) {
         return [];
       }
-      return candidateIds.slice(0, WIND_POOL_LIMIT);
+      // candidateIds is already capped at liveCandidates' poolSize (which
+      // tracks visibleCount up to WIND_POOL_MAX). No second cap here — a stale
+      // 200 slice stranded users whose Load More demand had grown the pool,
+      // leaving later cards without live wind and reading as "no more wind".
+      return candidateIds;
     },
     [isFlexMode, candidateIds, inHorizonSpotIds, beyondHorizonInfo],
   );
@@ -1611,10 +1619,17 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // Bonaire's spots route via AUA, so Bonaire + Aruba are literally the same
     // YUL→AUA flight). Keep the higher-ranked (wind-first) one.
     const seenHub = new Set<string>();
+    const seenDisplay = new Set<string>();
     return aggregated.filter((d) => {
       const hub = representativeAirport(d.destination);
       if (seenHub.has(hub)) return false;
+      // Second tier: two different hubs can still resolve to the same user-
+      // facing title + country (e.g. multiple destinationIds for one city
+      // cluster). The card shows one of them twice — collapse here.
+      const displayKey = `${destinationDisplayName(d.destination).toLowerCase()}|${d.destination.country.toLowerCase()}`;
+      if (seenDisplay.has(displayKey)) return false;
       seenHub.add(hub);
+      seenDisplay.add(displayKey);
       return true;
     });
   }, [sortedSpots]);
@@ -3066,15 +3081,16 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             const unitLabel = isSingleSpotFlex
               ? shown === 1 ? "date" : "dates"
               : shown === 1 ? "destination" : "destinations";
-            // Fixed dates forecast the climatology top WIND_POOL_LIMIT up
-            // front. Load more only walks that ranked set. Do not keep the
-            // button alive just because the catalog is larger — spots past
-            // the cap are not fetched, so the click would add no wind.
+            // Fixed dates forecast the climatology top pool up front; the pool
+            // expands past WIND_POOL_LIMIT (floor) toward WIND_POOL_MAX
+            // (ceiling) as Load More raises visibleCount. The button stays
+            // alive while there is both more filtered catalog AND room in the
+            // pool to fetch it.
             const hasUnfetchedCandidates =
               !isSingleSpotFlex &&
               !isFlexMode &&
               liveCandidates.length < filteredSpots.length &&
-              visibleIds.length < Math.min(candidateIds.length, WIND_POOL_LIMIT);
+              visibleIds.length < WIND_POOL_MAX;
             const hasMore = isSingleSpotFlex
               ? sortedSingleSpotOptions.length > visibleCount
               : filteredDestinations.length > pageLimit || hasUnfetchedCandidates;
