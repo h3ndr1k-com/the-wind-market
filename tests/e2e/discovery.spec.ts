@@ -3,8 +3,13 @@ import { expect, test } from "@playwright/test";
 test("the public homepage exposes trip discovery", async ({ page }) => {
   await page.goto("/");
   await expect(page).not.toHaveURL(/\/login/);
-  await expect(page.getByRole("heading", { name: /best wind for your money/i })).toBeVisible();
+  // Hydrated HomeHero (#134) renders the tagline as a decorative
+  // <p aria-hidden>; the document <h1> lives only in the Suspense fallback
+  // (SSR HTML). Assert role-stable discovery shell — Find Deals + Trending
+  // header paint without waiting on Open-Meteo (#133 streaming).
+  await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("button", { name: /find deals/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /trending spots/i })).toBeVisible();
 });
 
 test("deal sorting controls use literal labels", async ({ page }) => {
