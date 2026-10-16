@@ -2,6 +2,7 @@
 
 import React from "react";
 import { FlightPrice } from "@/types";
+import { formatCurrencyAmount } from "@/lib/currencies";
 
 type ChipStatus = "loading" | "unavailable" | "price";
 
@@ -104,10 +105,10 @@ export function FlightPriceChip({
     );
   }
 
-  // Price: "from approx. EUR 210" (+ "· demo" suffix when mock)
+  // Price: "from approx. €210" (+ "· demo" suffix when mock)
   if (status === "price" && price) {
     const displayAmount = Math.round(parseFloat(price.amount));
-    const label = `from approx. ${price.currency} ${displayAmount}`;
+    const label = `from approx. ${formatCurrencyAmount(displayAmount, price.currency)}`;
     const sizeClass = size === "sm" ? "text-xs" : "text-sm";
 
     // LAUNCH-03: mock price badge — subtle amber "· demo" suffix when API returned mock data

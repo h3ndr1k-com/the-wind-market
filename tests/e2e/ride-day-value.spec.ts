@@ -61,11 +61,13 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     const first = page.locator("div.group").filter({ has: page.getByText("#01", { exact: true }) }).first();
     await expect(first.getByText("75.0%", { exact: true })).toBeVisible();
     await expect(first.getByText("4.9", { exact: true })).toBeVisible();
-    await expect(first.getByText("Current price · CAD").filter({ visible: true })).toBeVisible();
-    await expect(first.getByText(/Typical observed route price \(CAD\)/)).toBeVisible();
+    await expect(first.getByText("CA$350").filter({ visible: true })).toBeVisible();
+    await expect(first.getByText("Typical CA$500")).toBeVisible();
     await expect(first.getByText("30% below typical")).toBeVisible();
     releaseRefresh();
     await expect(first.getByText("4.4", { exact: true })).toBeVisible();
+    await expect(first.getByText("CA$840").filter({ visible: true })).toBeVisible();
+    await expect(first.getByText("Typical CA$1,000")).toBeVisible();
     await expect(first.getByText("16% below typical")).toBeVisible();
 
     await page.evaluate(() => {
@@ -74,7 +76,11 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
       localStorage.setItem("kite_user_profile", JSON.stringify(profile));
       window.dispatchEvent(new Event("kite:profile-changed"));
     });
-    await expect(first.getByText("Current price · USD").filter({ visible: true })).toBeVisible();
+    // Currency code labels are gone; amounts keep a `$` symbol (batch may
+    // return the initial USD fixture or the post-refresh quote).
+    await expect(first.getByText(/Current price/)).toHaveCount(0);
+    await expect(first.getByText(/^\$[\d,]+$/).filter({ visible: true }).first()).toBeVisible();
+    await expect(first.getByText(/^Typical \$[\d,]+$/)).toBeVisible();
     await expect(first.getByText("4.4", { exact: true })).toBeVisible();
     const spotHref = await first.getByRole("link", { name: /Go to spot/ }).getAttribute("href");
     await page.goto(spotHref!, { waitUntil: "domcontentloaded" });

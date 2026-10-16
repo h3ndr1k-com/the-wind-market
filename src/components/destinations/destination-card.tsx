@@ -497,7 +497,9 @@ export function DestinationCard({
                 <div className="flex items-baseline gap-1 shrink-0 sm:hidden">
                   {priceAmount != null ? (
                     <div className="text-right">
-                      <span className="block text-[10px] text-on-surface-variant">{price?.isMock ? "Sample price" : "Current price"} · {priceCurrency}</span>
+                      {price?.isMock && (
+                        <span className="block text-[10px] text-on-surface-variant">Sample price</span>
+                      )}
                       <span className="text-lg font-headline font-bold tabular-nums">
                         {formatCurrencyAmount(priceAmount, priceCurrency)}
                       </span>
@@ -533,7 +535,9 @@ export function DestinationCard({
                   <div className="flex items-baseline gap-1">
                     {priceAmount != null ? (
                       <div>
-                        <span className="block text-[10px] text-on-surface-variant">{price?.isMock ? "Sample price" : "Current price"} · {priceCurrency}</span>
+                        {price?.isMock && (
+                          <span className="block text-[10px] text-on-surface-variant">Sample price</span>
+                        )}
                         <span className="text-xl font-headline font-bold">
                           {formatCurrencyAmount(priceAmount, priceCurrency)}
                         </span>
@@ -571,7 +575,7 @@ export function DestinationCard({
                 >
                   {priceComparison ? (
                     <>
-                      <span className="block">Typical observed route price ({priceCurrency}): {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}</span>
+                      <span className="block">Typical {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}</span>
                       <span className="block font-semibold">{priceComparison.label}</span>
                     </>
                   ) : "Typical price unavailable"}
