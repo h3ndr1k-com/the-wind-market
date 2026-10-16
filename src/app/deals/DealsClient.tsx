@@ -10,6 +10,7 @@ import {
   scoreWind,
   scoreProximity,
   calculateWindDealScore,
+  DISTANCE_DECAY_KM,
   kiteableHoursPct,
   findSpotsBestMonths,
   enumerateMonthOptionsForSpot,
@@ -79,7 +80,7 @@ import {
 } from "@/lib/destinations";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { addMonths, format, startOfMonth } from "date-fns";
-import { monthAbbrevToIdx, monthIdxToAbbrev, findNearestAirport, ymdLocal } from "@/lib/utils";
+import { monthAbbrevToIdx, monthIdxToAbbrev, findNearestAirport, haversineDistance, ymdLocal } from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
@@ -1627,6 +1628,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // out of band. We memoize the per-destination windValueSort alongside the
   // sorted list so cards can display the exact sort-pass value.
   const { sorted: rankedDestinations, windValueByDestId } = useMemo(() => {
+    const originRef = origin ? getOriginRef(origin) : null;
     const metrics = new Map<string, number>();
     const metricFor = (r: (typeof dedupedDestinations)[number]): DealSortMetrics => {
       const ridePct = ridePctOf(r.best);
@@ -1657,11 +1659,21 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           oneWay: !w.returnDate,
         });
       }
+      // Origin → best-spot great-circle decay. Matches rankSpotsForWindow so
+      // "LHR → France" outranks "LHR → Canada" when wind is comparable.
+      const spotLat = r.best.spot.lat;
+      const spotLon = r.best.spot.lon;
+      const distanceMult = originRef && Number.isFinite(spotLat) && Number.isFinite(spotLon)
+        ? Math.exp(
+            -haversineDistance(originRef.lat, originRef.lon, spotLat, spotLon) / DISTANCE_DECAY_KM,
+          )
+        : 1;
       // Same number the card renders as Wind Value (e.g. 5.0 / 5).
       const windValueSort = calculateWindDealScore({
         ridePct,
         flightCost: price,
         discountPct,
+        distanceMult,
       }).displayStars;
       metrics.set(r.destination.id, windValueSort);
       return {
