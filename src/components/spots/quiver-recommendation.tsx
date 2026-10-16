@@ -8,7 +8,8 @@ import { useMemo } from "react";
 import { bracketForKiteSizeM, bracketForWind, distributeByBracket } from "@/lib/wind-color";
 import { KiteIcon, WingIcon, WindsurfIcon } from "@/components/ui/icons";
 import { recommend, type Skill } from "@/lib/sizing-tables";
-import { hourFromTime } from "@/lib/utils";
+import { isDaylightHour, summarizeRidingTime } from "@/lib/scoring";
+import { resolveRiderThreshold } from "@/lib/rider-threshold";
 
 function GearIconForSport({ sport, className }: { sport: SportMode; className?: string }) {
   if (sport === "wing") return <WingIcon className={className} />;
@@ -18,6 +19,8 @@ function GearIconForSport({ sport, className }: { sport: SportMode; className?: 
 
 interface QuiverRecommendationProps {
   hourly: HourlyWind[];
+  spotId?: string;
+  historicalHoursPerDay?: number;
   // Subset of `hourly` filtered to the user's chosen booking window
   // (depart..return). Drives the Wind Distribution bar so the % per
   // bracket matches the dates the user is actually planning. Falls
@@ -166,10 +169,7 @@ function buildKiteCoverage(
   sport: SportMode,
   kites: KiteWithSize[],
 ): { coverage: KiteCoverage[]; daytimeHours: number; rideableHours: number } {
-  const daytime = hourly.filter((h) => {
-    const hour = hourFromTime(h.time);
-    return hour >= 8 && hour <= 18;
-  });
+  const daytime = hourly.filter(isDaylightHour);
 
   const stats = new Map<string, { hours: number; minKts: number; maxKts: number }>();
   for (const k of kites) {
@@ -270,12 +270,14 @@ const DEFAULT_WEIGHT_KG = 75;
 
 export function QuiverRecommendation({
   hourly,
+  spotId,
+  historicalHoursPerDay,
   periodHourly,
   periodLabel,
   hoursNoun = "forecast",
 }: QuiverRecommendationProps) {
   const { sportMode } = useSportMode();
-  const { profile, mounted } = useProfile();
+  const { profile, mounted, user } = useProfile();
   const weightKg = profile.weightKg ?? DEFAULT_WEIGHT_KG;
   const usingDefaultWeight = profile.weightKg == null;
   const skill: Skill =
@@ -289,6 +291,11 @@ export function QuiverRecommendation({
   // bracket also reads 32%.
   const distributionHourly = periodHourly ?? hourly;
   const distributionLabel = periodLabel ?? "Next 14 Days";
+  const threshold = resolveRiderThreshold(sportMode, user ? profile : null);
+  const ridingTime = summarizeRidingTime(distributionHourly, threshold.lightWindMinKts, spotId);
+  const overallRidingPct = historicalHoursPerDay == null
+    ? ridingTime.rideableHoursPct
+    : Math.round(Math.min(100, (historicalHoursPerDay / 8) * 100));
 
   const kites = useMemo(() => userKites(gear, sportMode), [gear, sportMode]);
 
@@ -324,10 +331,7 @@ export function QuiverRecommendation({
   // for the chosen period. Drives the stacked summary bar at the top of
   // the section.
   const distribution = useMemo(() => {
-    const daytime = distributionHourly.filter((h) => {
-      const hour = hourFromTime(h.time);
-      return hour >= 8 && hour <= 18;
-    });
+    const daytime = distributionHourly.filter(isDaylightHour);
     return distributeByBracket(daytime.map((h) => h.windSpeedKts));
   }, [distributionHourly]);
 
@@ -355,9 +359,16 @@ export function QuiverRecommendation({
           profile hydrates. */}
       <div className="rounded-xl border-2 border-white/20 p-4">
         <h3 className="font-headline text-sm font-bold uppercase tracking-[0.2em] text-on-surface mb-4">
-          Riding Time · Your Quiver
+          Riding Time · 8-hour day
         </h3>
 
+        {mounted && (
+          <p className="text-sm text-on-surface mb-4">
+            <strong>{overallRidingPct}%</strong> of an 8-hour riding day
+            {hoursNoun === "typical" ? " · historical estimate" : ridingTime.estimatedDaylight ? " · estimated daylight" : " · daylight only"}
+          </p>
+        )}
+        <p className="text-xs text-on-surface-variant mb-3">Gear coverage · share of daylight forecast by wind bracket</p>
         {!mounted ? (
           <div className="space-y-3">
             <div className="h-10 bg-surface-container/40 animate-pulse rounded" />
@@ -384,8 +395,8 @@ export function QuiverRecommendation({
                     ? Math.round(suggestion.sizeM)
                     : suggestion.sizeM.toFixed(1)}m {gearWordForSport(sportMode)}
                 </span>{" "}
-                would give you{" "}
-                <span className="font-bold text-on-surface">{suggestion.pct}%</span> riding time
+                would cover{" "}
+                <span className="font-bold text-on-surface">{suggestion.pct}%</span> of daylight wind brackets
               </p>
             )}
           </>
@@ -395,7 +406,7 @@ export function QuiverRecommendation({
           <p className="text-sm text-on-surface mt-5 font-medium">
             Based on {weightKg}kg rider
             {usingDefaultWeight ? " (default)" : ""}
-            {result ? ` · ${result.rideableHours} of ${result.daytimeHours} ${hoursNoun} hours rideable` : ""}
+            {result ? ` · ${result.daytimeHours} ${hoursNoun} daylight hours sampled` : ""}
           </p>
         )}
       </div>
@@ -519,10 +530,7 @@ function NoKitesFallback({
   sport: SportMode;
   skill: Skill;
 }) {
-  const daytime = hourly.filter((h) => {
-    const hour = hourFromTime(h.time);
-    return hour >= 8 && hour <= 18;
-  });
+  const daytime = hourly.filter(isDaylightHour);
   const rideable = daytime.filter(
     (h) => h.windSpeedKts >= RIDEABLE_FLOOR_KTS && h.windSpeedKts <= RIDEABLE_CEILING_KTS,
   );
@@ -560,15 +568,15 @@ function NoKitesFallback({
             Suggested {gearWord} · {band.label} wind
           </div>
           <div className="text-sm text-on-surface font-medium">
-            <span className="font-bold">{ridingPct}%</span> riding
-            time · {weightKg}kg {skill} rider
+            <span className="font-bold">{ridingPct}%</span> wind-
+            bracket coverage · {weightKg}kg {skill} rider
           </div>
         </div>
       </div>
 
       <div className="rounded-xl border-2 border-white/20 bg-surface-container/60 p-4">
         <p className="text-xs text-on-surface-variant mb-2">
-          Add your {gearWord}s in your profile to see riding time for each one.
+          Add your {gearWord}s in your profile to see wind-bracket coverage for each one.
         </p>
         <Link
           href="/profile"

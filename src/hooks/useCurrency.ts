@@ -14,8 +14,13 @@ import { currencyForCountryName } from "@/lib/airports";
 //                                       beats any browser-locale guess.
 //                                       Critical in incognito where locale
 //                                       defaults to en-US regardless of geo.
-//   3. browser locale → currency      — implicit signal when no home declared
-//   4. origin airport → currency      — per-trip override (defaults to home)
+//   3. origin airport → currency      — per-trip explicit country signal; a
+//                                       user who selected YUL told us they
+//                                       are in Canada more clearly than
+//                                       navigator.language ever can (en-US
+//                                       default on many Canadian browsers
+//                                       would otherwise force USD).
+//   4. browser locale → currency      — implicit signal when no origin / home
 //   5. FALLBACK_CURRENCY ("EUR")      — final safety net
 //
 // `source` is exposed so the UI can label the chip ("Auto · CAD (locale)" vs
@@ -89,19 +94,9 @@ export function useCurrency(): UseCurrencyResult {
     };
   }
 
-  // Tier 3: browser locale. Implicit signal when no home is declared.
-  const locale = readNavigatorLocale();
-  const localeCurrency = currencyForLocale(locale);
-  if (localeCurrency) {
-    return {
-      currency: localeCurrency,
-      source: "locale",
-      isAuto: true,
-      signalLabel: `from your locale (${locale})`,
-    };
-  }
-
-  // Tier 4: origin airport (per-trip override layer).
+  // Tier 3: origin airport. Explicit country signal from the current search
+  // (user picked YUL → Canada). Beats browser locale, which on many Canadian
+  // browsers defaults to en-US and otherwise forces USD on CAD-country users.
   if (origin) {
     const derived = currencyForAirport(origin);
     if (derived !== FALLBACK_CURRENCY) {
@@ -112,6 +107,18 @@ export function useCurrency(): UseCurrencyResult {
         signalLabel: `from origin ${origin}`,
       };
     }
+  }
+
+  // Tier 4: browser locale. Implicit signal when no origin / home is declared.
+  const locale = readNavigatorLocale();
+  const localeCurrency = currencyForLocale(locale);
+  if (localeCurrency) {
+    return {
+      currency: localeCurrency,
+      source: "locale",
+      isAuto: true,
+      signalLabel: `from your locale (${locale})`,
+    };
   }
 
   return {

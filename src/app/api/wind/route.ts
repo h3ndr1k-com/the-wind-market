@@ -135,8 +135,9 @@ export async function GET(request: Request) {
     // Saves ~35% of the JSON payload (removes 2 of 6 fields per hourly entry).
     const data: Record<string, unknown> = {};
     forecasts.forEach((hourly, spotId) => {
-      data[spotId] = hourly.map(({ time, windSpeedKts, windDirectionDeg, gustSpeedKts }) => ({
+      data[spotId] = hourly.map(({ time, windSpeedKts, windDirectionDeg, gustSpeedKts, isDay }) => ({
         time,
+        isDay,
         windSpeedKts,
         windDirectionDeg,
         gustSpeedKts,

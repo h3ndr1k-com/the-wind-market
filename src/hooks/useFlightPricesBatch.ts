@@ -25,6 +25,7 @@ export function routeKey(r: RouteKeyParts): string {
 
 const spaPriceCache = new Map<string, FlightPrice | null>();
 const refreshedSearches = new Set<string>();
+const EMPTY_REFRESH_UPDATES = new Map<string, FlightPrice>();
 
 function spaCacheKey(r: PriceRoute, currency: string, maxStops?: number | null): string {
   return clientRouteKey({ ...r, currency: r.currency ?? currency, maxStops });
@@ -205,6 +206,7 @@ export function useFlightPricesRefresh(
   const [updates, setUpdates] = useState<Map<string, FlightPrice>>(new Map());
   const [settledSig, setSettledSig] = useState<string | null>(null);
   const updatesRef = useRef(updates);
+  const [updatesSig, setUpdatesSig] = useState<string | null>(null);
   const sig = useMemo(
     () =>
       `${maxStops ?? ""}#` +
@@ -232,6 +234,7 @@ export function useFlightPricesRefresh(
       };
     }
 
+    setUpdatesSig(sig);
     updatesRef.current = new Map();
     setUpdates(new Map());
 
@@ -319,7 +322,7 @@ export function useFlightPricesRefresh(
   }, [sig]);
 
   return {
-    updates,
+    updates: updatesSig === sig ? updates : EMPTY_REFRESH_UPDATES,
     settled: settledSig === sig,
   };
 }

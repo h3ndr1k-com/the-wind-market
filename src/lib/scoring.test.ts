@@ -293,25 +293,19 @@ describe("calculateWindDealScore", () => {
     expect(capped.sortValue).toBe(atCap.sortValue);
   });
 
-  it("applies origin-distance decay so a close moderate spot beats a far great one", () => {
-    const near = calculateWindDealScore({ ridePct: 60, flightCost: 400, distanceMult: 0.92 });
-    const far = calculateWindDealScore({ ridePct: 84, flightCost: 700, distanceMult: 0.33 });
-    expect(near.sortValue).toBeGreaterThan(far.sortValue);
-    // Omitted or undefined distanceMult → no decay (back-compat).
-    const noDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400 });
-    const sameNoDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400, distanceMult: 1 });
-    expect(noDecay.sortValue).toBe(sameNoDecay.sortValue);
+  it("rates a strong affordable riding day highly without a geography penalty", () => {
+    expect(calculateWindDealScore({ ridePct: 83, flightCost: 250 }).displayStars).toBe(4.9);
+    expect(calculateWindDealScore({ ridePct: 62, flightCost: 950 }).displayStars).toBeGreaterThan(3);
+    expect(calculateWindDealScore({ ridePct: 91, flightCost: 1300 }).displayStars).toBeGreaterThan(3.5);
   });
 
-  it("coerces NaN or out-of-range distanceMult to safe values", () => {
-    const nanDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400, distanceMult: NaN });
-    const noDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400 });
-    expect(nanDecay.sortValue).toBe(noDecay.sortValue);
-    const overDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400, distanceMult: 5 });
-    expect(overDecay.sortValue).toBe(noDecay.sortValue);
-    const negDecay = calculateWindDealScore({ ridePct: 60, flightCost: 400, distanceMult: -1 });
-    expect(negDecay.sortValue).toBe(0);
+  it("distinguishes expensive fares continuously rather than flattening them", () => {
+    const value = (flightCost: number) => calculateWindDealScore({ ridePct: 85, flightCost }).sortValue;
+    expect(value(800) - value(801)).toBeLessThan(0.01);
+    expect(value(900)).toBeGreaterThan(value(1800));
+    expect(value(1800)).toBeGreaterThan(value(9000));
   });
+
 });
 
 describe("flightValueStars", () => {
@@ -338,9 +332,9 @@ describe("flightValueStars", () => {
 
   it("falls back to absolute price bands without a trusted median", () => {
     expect(flightValueStars(150, null, 0)).toBe(5);   // cheap absolute
-    expect(flightValueStars(1000, null, 0)).toBe(1);  // expensive absolute
+    expect(flightValueStars(1000, null, 0)).toBeCloseTo(2 - 200 / 1700 * 1.9);  // expensive absolute
     // Below the sample floor the median is ignored → absolute fallback.
-    expect(flightValueStars(1000, 1000, 2)).toBe(1);
+    expect(flightValueStars(1000, 1000, 2)).toBeCloseTo(2 - 200 / 1700 * 1.9);
   });
 
   it("returns 0 for a missing/invalid price", () => {
@@ -479,8 +473,8 @@ describe("direction-aware kiteable hours", () => {
       hour("2026-04-19T10:00", 20, 22, 90),
       hour("2026-04-19T11:00", 20, 22, 270),
     ];
-    expect(kiteableHoursPct(hourly, 15)).toBe(100);
-    expect(kiteableHoursPct(hourly, 15, bird)).toBe(50);
+    expect(kiteableHoursPct(hourly, 15)).toBe(25);
+    expect(kiteableHoursPct(hourly, 15, bird)).toBe(13);
   });
 });
 

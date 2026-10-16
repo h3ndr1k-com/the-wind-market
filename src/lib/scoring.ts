@@ -9,7 +9,7 @@ import { hourFromTime, haversineDistance, clamp, degreesToCardinal, ymdLocal } f
 
 export interface DayForecast {
   date: string; // "YYYY-MM-DD"
-  daytime: HourlyWind[]; // hours 8–18
+  daytime: HourlyWind[]; // daylight; legacy forecasts approximate local hours 8–18
   all: HourlyWind[];
   score: number;
   avgSpeedKts: number;
@@ -130,26 +130,60 @@ function filterDaytimeHours(hourly: HourlyWind[], targetDate: Date | null): Hour
     const now = new Date();
     const horizonMs = 16 * 24 * 60 * 60 * 1000;
     if (targetDate.getTime() - now.getTime() > horizonMs) {
-      return hourly.filter((h) => {
-        const hour = hourFromTime(h.time);
-        return hour >= 8 && hour <= 18;
-      });
+      return hourly.filter(isDaylightHour);
     }
 
     const dateStr = targetDate.toISOString().split("T")[0];
     return hourly.filter((h) => {
-      const hour = hourFromTime(h.time);
-      return h.time.startsWith(dateStr) && hour >= 8 && hour <= 18;
+      return h.time.startsWith(dateStr) && isDaylightHour(h);
     });
   }
   // "Right now" mode: today + next two days at the spot's local time,
   // daytime hours only. `h.time` is spot-local (timezone=auto in wind-api.ts),
   // so we slice by position (Open-Meteo returns today 00:00 onward) and filter
   // by the local hour parsed from the string.
-  return hourly.slice(0, 72).filter((h) => {
-    const hour = hourFromTime(h.time);
-    return hour >= 8 && hour <= 18;
-  });
+  return hourly.slice(0, 72).filter(isDaylightHour);
+}
+
+export const RIDING_DAY_HOURS = 8;
+
+export function isDaylightHour(hour: HourlyWind): boolean {
+  if (hour.isDay != null) return hour.isDay;
+  const localHour = hourFromTime(hour.time);
+  return localHour >= 8 && localHour <= 18;
+}
+
+export function summarizeRidingTime(
+  forecast: HourlyWind[],
+  minWindKts: number = 12,
+  spotId?: string,
+): {
+  rideableHours: number;
+  dayCount: number;
+  rideableHoursPct: number;
+  estimatedDaylight: boolean;
+} {
+  const perDay = new Map<string, number>();
+  for (const hour of forecast) {
+    const date = hour.time.split("T")[0];
+    if (!perDay.has(date)) perDay.set(date, 0);
+    if (isDaylightHour(hour) && isHourKiteableAt(hour, minWindKts, spotId)) {
+      perDay.set(date, perDay.get(date)! + 1);
+    }
+  }
+  const rideableHours = [...perDay.values()].reduce(
+    (sum, hours) => sum + Math.min(RIDING_DAY_HOURS, hours),
+    0,
+  );
+  const dayCount = perDay.size;
+  return {
+    rideableHours,
+    dayCount,
+    rideableHoursPct: dayCount > 0
+      ? Math.round((rideableHours / (RIDING_DAY_HOURS * dayCount)) * 100)
+      : 0,
+    estimatedDaylight: forecast.some((hour) => hour.isDay == null),
+  };
 }
 
 export function groupForecastByDay(
@@ -169,10 +203,7 @@ export function groupForecastByDay(
   return Array.from(dayMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, all]) => {
-      const daytime = all.filter((h) => {
-        const hour = hourFromTime(h.time);
-        return hour >= 8 && hour <= 18;
-      });
+      const daytime = all.filter(isDaylightHour);
       const source = daytime.length > 0 ? daytime : all;
       const wind = scoreWind(source, sportMode);
       const kiteableHours = daytime.filter((h) =>
@@ -210,18 +241,7 @@ export function summarizeSpotPageWind(
   );
   const wind = scoreWind(recentHourly, sportMode);
 
-  const totalDaytimeHours = recentDays.reduce(
-    (sum, d) => sum + (d.daytime.length > 0 ? d.daytime.length : d.all.length),
-    0,
-  );
-  const kiteableHoursCount = recentDays.reduce(
-    (sum, d) => sum + d.kiteableHours,
-    0,
-  );
-  const ridingPct =
-    totalDaytimeHours > 0
-      ? Math.round((kiteableHoursCount / totalDaytimeHours) * 100)
-      : 0;
+  const ridingPct = summarizeRidingTime(hourly, minWindKts, spotId).rideableHoursPct;
 
   const kiteableDays = days.filter((d) =>
     spotId
@@ -428,7 +448,7 @@ export function rankSpotsForWindow(
     // 5000 km away (tripScore 37) beats a 20% local one (tripScore 20).
     const distanceMult = userLocation
       ? Math.exp(
-          -haversineDistance(userLocation.lat, userLocation.lon, spot.lat, spot.lon) / 5000,
+          -haversineDistance(userLocation.lat, userLocation.lon, spot.lat, spot.lon) / DISTANCE_DECAY_KM,
         )
       : 1;
     const tripScore = kiteableDaysPct * distanceMult;
@@ -1278,24 +1298,13 @@ export function findBestWindow(
 export const MAX_GUST_RATIO = 1.8;
 
 // --- Kiteable hours % ---
-// Returns the percentage of daytime forecast hours (8-18) where wind speed
-// meets or exceeds the threshold AND gusts are not excessively above sustained
-// wind (gust ratio ≤ MAX_GUST_RATIO). Used by the /deals "min kite time %" filter.
+// Coverage of an eight-hour riding day, counting daylight hours only.
 export function kiteableHoursPct(
   forecast: HourlyWind[],
   minWindKts: number = 12,
   spotId?: string,
 ): number {
-  if (forecast.length === 0) return 0;
-  const daytime = forecast.filter((h) => {
-    const hour = hourFromTime(h.time);
-    return hour >= 8 && hour <= 18;
-  });
-  if (daytime.length === 0) return 0;
-  const rideable = daytime.filter((h) =>
-    isHourKiteableAt(h, minWindKts, spotId),
-  ).length;
-  return Math.round((rideable / daytime.length) * 100);
+  return summarizeRidingTime(forecast, minWindKts, spotId).rideableHoursPct;
 }
 
 // --- Wind Value Score ---
@@ -1341,12 +1350,12 @@ function windSpeedToStars(avgKts: number): number {
 // < 200  → 5★ (rare steal)
 // 200–400 → 5★ → 4★
 // 400–800 → 4★ → 2★
-// > 800  → 1★
+// 800–2500 → 2★ → 0.1★, then floor
 function priceToFlightValueStars(cost: number): number {
   if (cost < 200) return 5;
   if (cost <= 400) return 5 - ((cost - 200) / 200) * 1;   // 5 → 4
   if (cost <= 800) return 4 - ((cost - 400) / 400) * 2;   // 4 → 2
-  return 1;
+  return Math.max(0.1, 2 - ((cost - 800) / 1700) * 1.9);
 }
 
 // Mirrors MIN_SAMPLES_FOR_DEAL in flight-price-history.ts. Duplicated, not
@@ -1463,14 +1472,9 @@ export const DEAL_GAIN = 1.0;
 export const DEAL_DISCOUNT_CAP = 0.4;
 
 export interface WindDealInput {
-  ridePct: number;             // 0–100, % daytime hours at/over the rideable threshold
-  flightCost: number | null;   // round-trip in user-visible currency; null = unknown
+  ridePct: number;             // 0–100, coverage of an eight-hour daylight riding target
+  flightCost: number | null;   // canonical USD; null = unknown
   discountPct?: number | null; // 0–100, % below the route's typical price; 0 / null = no deal
-  // Origin → destination great-circle decay in [0,1]. 1 = origin unknown or
-  // collocated; exp(-km/5000) when the origin airport is known. Mirrors
-  // rankSpotsForWindow's tripScore decay so client /deals ranking agrees with
-  // the server-side ranker that users won't see "LHR → Canada before Tarifa".
-  distanceMult?: number;
 }
 
 export interface WindDealScore {
@@ -1511,9 +1515,7 @@ export function calculateWindDealScore(input: WindDealInput): WindDealScore {
 
   const rawDiscount = Number.isFinite(input.discountPct ?? 0) ? (input.discountPct ?? 0) : 0;
   const discount = clamp(rawDiscount / 100, 0, DEAL_DISCOUNT_CAP);
-  const rawDecay = input.distanceMult ?? 1;
-  const decay = Number.isFinite(rawDecay) ? clamp(rawDecay, 0, 1) : 1;
-  const boosted = base * (1 + DEAL_GAIN * discount) * decay;
+  const boosted = base * (1 + DEAL_GAIN * discount);
 
   return {
     displayStars: Math.round(clamp(boosted, 0, 5) * 10) / 10,
@@ -1590,8 +1592,13 @@ const CRUISE_KMH = 800;
 const FIXED_TRAVEL_OVERHEAD_H = 2;
 export const MAX_TRAVEL_HOURS = 12;
 // Same decay radius as rankSpotsForWindow's tripScore so "value" mode here and
-// the leaderboard agree on how hard distance is penalized.
-export const DISTANCE_DECAY_KM = 5000;
+// the leaderboard agree on how hard distance is penalized. Tightened from
+// 5000 to 3000: at 5000, LHR → Montreal (≈5500 km) decayed to 0.33, enough
+// that a 95%-ridePct windy North American spot could still outrank a
+// moderately windy spot 20% that far away. 3000 pushes the balance so a
+// close moderate deal beats a far great one at the ridePct differences
+// Hendrik actually sees.
+export const DISTANCE_DECAY_KM = 3000;
 // >1 connection is excluded once a real itinerary is known (Layer 2/3). In
 // Layer 1 numConnections is unknown, so the gate is a no-op there.
 // NOTE: same "unset preference silently becomes ≤1 stop" bug that was fixed
