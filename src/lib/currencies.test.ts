@@ -20,10 +20,12 @@ describe("usesAmbiguousDollarSymbol", () => {
 });
 
 describe("formatCurrencyAmount", () => {
-  it("prefixes ambiguous dollar currencies as CODE $amount", () => {
-    expect(formatCurrencyAmount(350, "CAD")).toBe("CAD $350");
-    expect(formatCurrencyAmount(430.4, "AUD")).toBe("AUD $430");
-    expect(formatCurrencyAmount(1200, "NZD")).toMatch(/^NZD \$1[,.]?200$/);
+  it("prefixes ambiguous dollar currencies as CODE $amount (nbsp, no wrap)", () => {
+    expect(formatCurrencyAmount(350, "CAD")).toBe("CAD\u00A0$350");
+    expect(formatCurrencyAmount(430.4, "AUD")).toBe("AUD\u00A0$430");
+    expect(formatCurrencyAmount(1200, "NZD")).toMatch(/^NZD\u00A0\$1[,.]?200$/);
+    // Ordinary space would allow "CAD" / "$N" to split across lines in the card.
+    expect(formatCurrencyAmount(663, "CAD")).not.toMatch(/CAD \$/);
   });
 
   it("keeps EUR and USD on Intl (no forced CODE prefix)", () => {

@@ -17,7 +17,7 @@ describe("estimate display currency", () => {
     const estimateUsd = 350;
     const rate = rateFromFxTable("USD", "CAD", table)!;
     const label = formatCurrencyAmount(estimateUsd * rate, "CAD");
-    expect(label).toMatch(/^CAD \$/);
+    expect(label).toMatch(/^CAD\u00A0\$/);
     expect(label).not.toMatch(/US\$/);
     expect(label).not.toBe("$350");
   });

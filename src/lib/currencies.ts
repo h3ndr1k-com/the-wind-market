@@ -99,19 +99,23 @@ export function usesAmbiguousDollarSymbol(code: string): boolean {
   return AMBIGUOUS_DOLLAR_CODES.has(code.toUpperCase());
 }
 
+/** Narrow no-break space between CODE and $ so "CAD $632" never wraps mid-label. */
+const CODE_DOLLAR_GAP = "\u00A0";
+
 export function formatCurrencyAmount(amount: number, code: string): string {
   const upper = code.toUpperCase();
   const rounded = Math.round(amount);
 
   // Montreal / Sydney / Auckland etc.: "CAD $350", never bare "$350".
+  // NBSP keeps the prefix glued to $N when the flight row is squeezed.
   if (usesAmbiguousDollarSymbol(upper)) {
     try {
       const grouped = new Intl.NumberFormat(undefined, {
         maximumFractionDigits: 0,
       }).format(rounded);
-      return `${upper} $${grouped}`;
+      return `${upper}${CODE_DOLLAR_GAP}$${grouped}`;
     } catch {
-      return `${upper} $${rounded}`;
+      return `${upper}${CODE_DOLLAR_GAP}$${rounded}`;
     }
   }
 

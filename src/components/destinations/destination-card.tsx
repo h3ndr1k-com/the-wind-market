@@ -561,7 +561,7 @@ export function DestinationCard({
                       {price?.isMock && (
                         <span className="block text-[10px] text-on-surface-variant">Sample price</span>
                       )}
-                      <span className="text-lg font-headline font-bold tabular-nums">
+                      <span className="text-lg font-headline font-bold tabular-nums whitespace-nowrap">
                         {formatCurrencyAmount(priceAmount, priceCurrency)}
                       </span>
                     </div>
@@ -570,7 +570,7 @@ export function DestinationCard({
                       amount={estimateAmount}
                       currency={estimateCurrency}
                       pendingLive={estimateAwaitingLive}
-                      className="text-lg font-headline font-bold tabular-nums text-on-surface-variant"
+                      className="text-lg font-headline font-bold tabular-nums whitespace-nowrap text-on-surface-variant"
                     />
                   ) : loading ? (
                     <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
@@ -595,13 +595,13 @@ export function DestinationCard({
             {origin ? (
               <>
                 <div className="hidden sm:flex items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-1">
+                  <div className="flex items-baseline gap-1 shrink-0">
                     {priceAmount != null ? (
-                      <div>
+                      <div className="shrink-0">
                         {price?.isMock && (
                           <span className="block text-[10px] text-on-surface-variant">Sample price</span>
                         )}
-                        <span className="text-xl font-headline font-bold">
+                        <span className="text-xl font-headline font-bold tabular-nums whitespace-nowrap">
                           {formatCurrencyAmount(priceAmount, priceCurrency)}
                         </span>
                       </div>
@@ -610,7 +610,7 @@ export function DestinationCard({
                         amount={estimateAmount}
                         currency={estimateCurrency}
                         pendingLive={estimateAwaitingLive}
-                        className="text-xl font-headline font-bold text-on-surface-variant"
+                        className="text-xl font-headline font-bold tabular-nums whitespace-nowrap text-on-surface-variant"
                       />
                     ) : loading ? (
                       <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
@@ -640,7 +640,7 @@ export function DestinationCard({
                 >
                   {priceComparison ? (
                     <>
-                      <span className="block">Typical {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}</span>
+                      <span className="block whitespace-nowrap">Typical {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}</span>
                       <span className="block font-semibold">{priceComparison.label}</span>
                     </>
                   ) : typicalUnavailableLabel ? (
