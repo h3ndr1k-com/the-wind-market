@@ -60,8 +60,10 @@ export function FlightPriceChip({
       ALLOWED_DOMAINS.some((d) => unavailableDeepLink.startsWith(d));
 
     // Modeled fallback fare. It is a planning signal, not a live quote.
+    // Amounts are USD from the estimate model; label keeps an explicit US$
+    // so CAD/AUD viewers don't read a bare "$" as their local currency.
     if (estimateUsd != null) {
-      const label = `estimated from $${Math.round(estimateUsd)}`;
+      const label = `estimated from ${formatCurrencyAmount(Math.round(estimateUsd), "USD")}`;
       if (isSafeUrl && !noLink) {
         return (
           <a
