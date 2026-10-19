@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import type { FlightPrice, KiteSpot } from "@/types";
 import {
   calculateWindDealScore,
+  flightValueStars,
   kiteableHoursPct,
 } from "@/lib/scoring";
 import { degreesToCardinal } from "@/lib/utils";
@@ -21,7 +22,10 @@ import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { resolveCardFare, quotedFareUsd } from "@/lib/destination-card-fare";
-import { routePriceComparison } from "@/lib/route-price-comparison";
+import {
+  routePriceComparison,
+  typicalPriceUnavailableReason,
+} from "@/lib/route-price-comparison";
 import { StarRating } from "@/components/ui/star-rating";
 import { riderSessionLabel, type RiderThreshold } from "@/lib/rider-threshold";
 
@@ -202,6 +206,18 @@ export function DestinationCard({
     : undefined;
   useRegisterPrice(destination.id, registeredPrice);
 
+  // Flight-value $-icons: more filled = better value vs typical (or absolute
+  // bands when the route has no trusted median yet). Restored after #138
+  // removed them while introducing the Typical comparison line.
+  const flightValue =
+    fare != null
+      ? flightValueStars(
+          fare.amount,
+          fare.kind === "live" ? (price?.median90d ?? null) : null,
+          fare.kind === "live" ? (price?.sampleCount ?? 0) : 0,
+        )
+      : null;
+
   const priceComparison = fare?.kind === "live" && price
     ? routePriceComparison({
         amount: fare.amount,
@@ -210,6 +226,14 @@ export function DestinationCard({
         isMock: price.isMock,
       })
     : null;
+  const typicalUnavailableLabel =
+    fare?.kind === "live" && price && !priceComparison
+      ? typicalPriceUnavailableReason({
+          isMock: price.isMock,
+          median90d: price.median90d,
+          sampleCount: price.sampleCount,
+        })
+      : null;
 
   const computedRidePct = useMemo(
     () => kiteableHoursPct(best.forecast, 12, best.spot.id),
@@ -492,6 +516,9 @@ export function DestinationCard({
                 <span className="text-lg sm:text-xs text-on-surface sm:text-on-surface-variant font-headline font-bold sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
                   Flight
                 </span>
+                <div className="sm:mb-1">
+                  <PriceValueIcons stars={flightValue} />
+                </div>
               </div>
               {origin && (
                 <div className="flex items-baseline gap-1 shrink-0 sm:hidden">
@@ -578,7 +605,9 @@ export function DestinationCard({
                       <span className="block">Typical {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}</span>
                       <span className="block font-semibold">{priceComparison.label}</span>
                     </>
-                  ) : "Typical price unavailable"}
+                  ) : typicalUnavailableLabel ? (
+                    typicalUnavailableLabel
+                  ) : null}
                 </div>
                 <div className="text-on-surface-variant leading-tight tabular-nums text-[10px] sm:text-[9px] mt-1 sm:mt-0 sm:text-right flex items-center gap-1.5 sm:justify-end flex-wrap">
                   <span>
@@ -686,6 +715,50 @@ function RidingTimeIcons({ pct }: { pct: number }) {
           air
         </span>
       ))}
+    </div>
+  );
+}
+
+// $-icons as a flight-VALUE meter: more filled = better value for money.
+// Fill = flightValueStars (cheap-vs-typical), supporting half-$ like the wind
+// StarRating. Absolute-band fallback fills icons even when typical is missing.
+function PriceValueIcons({ stars }: { stars: number | null }) {
+  const base =
+    "flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none";
+  if (stars == null) {
+    return (
+      <div className={base} aria-label="Flight value unknown">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <span key={i} className="text-on-surface-variant/35">$</span>
+        ))}
+      </div>
+    );
+  }
+  const clamped = Math.max(0, Math.min(5, stars));
+  const rounded = Math.round(clamped * 2) / 2; // nearest 0.5
+  const full = Math.floor(rounded);
+  const hasHalf = rounded - full >= 0.5;
+  return (
+    <div className={base} aria-label={`Flight value ${clamped.toFixed(1)} of 5`}>
+      {Array.from({ length: 5 }).map((_, i) => {
+        if (i < full) {
+          return <span key={i} className="text-primary">$</span>;
+        }
+        if (i === full && hasHalf) {
+          return (
+            <span
+              key={i}
+              className="relative inline-block text-on-surface-variant/35"
+            >
+              $
+              <span className="absolute inset-0 w-1/2 overflow-hidden text-primary">
+                $
+              </span>
+            </span>
+          );
+        }
+        return <span key={i} className="text-on-surface-variant/35">$</span>;
+      })}
     </div>
   );
 }

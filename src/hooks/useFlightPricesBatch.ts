@@ -81,7 +81,9 @@ export function useFlightPricesBatch(
   // Kept for caller compatibility while cache reads and live refreshes are
   // separated. Passing zero makes that intent explicit at the Deals call site.
   void maxLiveFallbacks;
-  const { currency: resolvedCurrency } = useCurrency();
+  // Align Auto currency with the trip being batched (shared origin on deals).
+  const tripOrigin = routes[0]?.origin ?? null;
+  const { currency: resolvedCurrency } = useCurrency(tripOrigin);
   const [prices, setPrices] = useState<Map<string, FlightPrice | null>>(() => new Map());
   const [loading, setLoading] = useState(false);
   const [settledSig, setSettledSig] = useState<string | null>(null);
@@ -202,7 +204,8 @@ export function useFlightPricesRefresh(
   routes: PriceRoute[],
   maxStops?: number | null,
 ): UseFlightPricesRefreshResult {
-  const { currency: resolvedCurrency } = useCurrency();
+  const tripOrigin = routes[0]?.origin ?? null;
+  const { currency: resolvedCurrency } = useCurrency(tripOrigin);
   const [updates, setUpdates] = useState<Map<string, FlightPrice>>(new Map());
   const [settledSig, setSettledSig] = useState<string | null>(null);
   const updatesRef = useRef(updates);

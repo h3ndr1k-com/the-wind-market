@@ -97,10 +97,21 @@ export const FALLBACK_CURRENCY = "EUR";
 // Step 2 is what gives MZG (Magong, Taiwan) → TWD without anyone manually
 // adding TWD here — the spots-data lists Taiwan, the synthesized entry
 // derives TWD from the country, and we read it back here.
-export function currencyForAirport(iata: string | null | undefined): string {
-  if (!iata) return FALLBACK_CURRENCY;
+/**
+ * Resolve a known currency for an IATA, or `null` when the airport is
+ * unknown. Prefer this over `currencyForAirport` when callers need to
+ * distinguish "BER → EUR" from "ZZZ → fell back to EUR".
+ */
+export function currencyForAirportOrNull(
+  iata: string | null | undefined,
+): string | null {
+  if (!iata) return null;
   const upper = iata.toUpperCase();
   const curated = AIRPORT_TO_CURRENCY[upper];
   if (curated) return curated;
-  return getAirportByIata(upper)?.currency ?? FALLBACK_CURRENCY;
+  return getAirportByIata(upper)?.currency ?? null;
+}
+
+export function currencyForAirport(iata: string | null | undefined): string {
+  return currencyForAirportOrNull(iata) ?? FALLBACK_CURRENCY;
 }

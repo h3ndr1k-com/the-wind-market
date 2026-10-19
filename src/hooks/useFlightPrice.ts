@@ -48,7 +48,9 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
   const [error, setError] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [unavailableDeepLink, setUnavailableDeepLink] = useState<string | null>(null);
-  const { currency: resolvedCurrency } = useCurrency();
+  // Prefer the trip origin on this fetch so Auto currency follows the route
+  // being priced (BER→EUR) rather than a stale localStorage airport.
+  const { currency: resolvedCurrency } = useCurrency(opts.origin);
   const effectiveCurrency = opts.currency ?? resolvedCurrency;
 
   useEffect(() => {

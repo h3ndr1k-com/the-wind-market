@@ -1,14 +1,11 @@
 // Browser locale → ISO 4217 currency code.
-// Used as a higher-priority signal than origin airport when auto-detecting
-// the user's preferred display currency in useCurrency.
-//
-// Why locale beats origin: the typical real scenario is a user whose card +
-// bank are tied to their home country (locale), but whose origin airport
-// changes per trip. Locale captures "where do I think in money," origin
-// captures "where am I flying from this trip." Locale wins for display.
+// Used by useCurrency as a lower-priority signal than origin airport /
+// home base (origin beats locale — a user who picked BER or YUL told us
+// their money context more clearly than navigator.language, which often
+// defaults to en-US).
 //
 // Resolution order: full locale (en-CA) → language-only (en) → null.
-// Callers fall through to origin-airport mapping when this returns null.
+// Callers fall through to FALLBACK_CURRENCY when this returns null.
 
 const FULL_LOCALE_MAP: Record<string, string> = {
   // English

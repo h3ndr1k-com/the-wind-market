@@ -2,7 +2,10 @@
 
 import { useProfile } from "@/hooks/useProfile";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
-import { currencyForAirport, FALLBACK_CURRENCY } from "@/lib/airport-currencies";
+import {
+  currencyForAirportOrNull,
+  FALLBACK_CURRENCY,
+} from "@/lib/airport-currencies";
 import { currencyForLocale } from "@/lib/locale-currencies";
 import { currencyForCountryName } from "@/lib/airports";
 
@@ -44,9 +47,15 @@ function readNavigatorLocale(): string | null {
   return navigator.language ?? null;
 }
 
-export function useCurrency(): UseCurrencyResult {
+/**
+ * @param originOverride — when set (e.g. DealsClient's `?from=`-resolved
+ *   trip origin), beats the airport stored in useOriginAirport. Keeps
+ *   display currency aligned with the route being priced.
+ */
+export function useCurrency(originOverride?: string | null): UseCurrencyResult {
   const { profile, mounted } = useProfile();
-  const { origin } = useOriginAirport();
+  const { origin: storedOrigin } = useOriginAirport();
+  const origin = (originOverride?.trim() || storedOrigin || "").toUpperCase() || "";
 
   // Before mount we'd render the fallback briefly. That would cause a flash on
   // pages that show prices early. Components calling useCurrency should pair
@@ -72,8 +81,11 @@ export function useCurrency(): UseCurrencyResult {
   // freely without picking an autocomplete suggestion.
   const homeAirport = profile.homeAirport?.toUpperCase();
   if (homeAirport) {
-    const fromAirport = currencyForAirport(homeAirport);
-    if (fromAirport !== FALLBACK_CURRENCY) {
+    // Use OrNull so EUR hubs (BER, CDG, …) are not mistaken for the
+    // unknown-airport fallback and skipped — that bug let en-US locale
+    // force USD for Berlin origins.
+    const fromAirport = currencyForAirportOrNull(homeAirport);
+    if (fromAirport) {
       return {
         currency: fromAirport,
         source: "home",
@@ -95,11 +107,14 @@ export function useCurrency(): UseCurrencyResult {
   }
 
   // Tier 3: origin airport. Explicit country signal from the current search
-  // (user picked YUL → Canada). Beats browser locale, which on many Canadian
-  // browsers defaults to en-US and otherwise forces USD on CAD-country users.
+  // (user picked YUL → Canada, BER → EUR). Beats browser locale, which on
+  // many browsers defaults to en-US and otherwise forces USD even for
+  // European origins. Must use OrNull: currencyForAirport returns EUR for
+  // both BER and unknown codes, and skipping EUR-equals-fallback was the
+  // Berlin-shows-dollars bug.
   if (origin) {
-    const derived = currencyForAirport(origin);
-    if (derived !== FALLBACK_CURRENCY) {
+    const derived = currencyForAirportOrNull(origin);
+    if (derived) {
       return {
         currency: derived,
         source: "origin",
