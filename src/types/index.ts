@@ -1,3 +1,5 @@
+import type { TypicalSource } from "@/lib/route-typical-source";
+
 export type WaterCondition = "flat" | "wave" | "chop";
 export type SkillLevel = "beginner" | "intermediate" | "advanced";
 
@@ -198,6 +200,8 @@ export interface SearchFilters {
   maxPriceUsd: number | null;
   preferredAirlines: string[];
   maxTripLength: number | null;
+  /** ISO 4217 display currency override from search/deals filters; null = auto from origin */
+  displayCurrency: string | null;
 }
 
 
@@ -350,6 +354,7 @@ export interface FlightPrice {
   sampleCount?: number;               // # observations in 90-day window
   isDeal?: boolean;                   // price <= 70% of median AND samples >= 3
   discountPct?: number;               // (median - amount) / median * 100; 0 unless samples >= 3 and below median
+  typicalSource?: TypicalSource;
   // When this provider quote was actually checked. Discovery cards surface
   // this explicitly and may keep an older real fare while a quiet refresh
   // fails; it must never be replaced with "now" merely because the cache was

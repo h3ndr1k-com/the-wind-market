@@ -5,8 +5,10 @@ import { useMemo } from "react";
 import type { FlightPrice, KiteSpot } from "@/types";
 import {
   calculateWindDealScore,
+  flightValueStars,
   kiteableHoursPct,
 } from "@/lib/scoring";
+import { useUsdConversion } from "@/hooks/useUsdConversion";
 import { degreesToCardinal } from "@/lib/utils";
 import { countryToFlag } from "@/lib/country-flag";
 import { getAirportByIata } from "@/lib/airports";
@@ -56,6 +58,8 @@ interface DestinationCardProps {
   // priceRoutes effect in DealsClient — this is what flipped the page from
   // "7 priced, 3 stuck on Skyscanner fallback" to "all 10 resolve".
   inBatch?: boolean;
+  /** Display currency for live quotes (ISO 4217). Defaults via useFlightPrice. */
+  currency?: string;
 }
 
 function formatDateRange(
@@ -121,17 +125,26 @@ function destinationLabel(ranked: RankedDestination): string {
 
 function EstimatedFare({
   usd,
+  currency,
   className,
 }: {
   usd: number;
+  currency: string;
   className: string;
 }) {
+  const { amount, loading } = useUsdConversion(usd, currency);
+  const displayAmount = amount ?? usd;
+  const displayCurrency = amount != null ? currency : "USD";
   return (
     <span className={className} title="Estimated fare, not a live quote">
       <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mr-1">
         est.
       </span>
-      {formatCurrencyAmount(Math.round(usd), "USD")}
+      {loading ? (
+        <span className="inline-block h-4 w-16 rounded bg-surface-container animate-pulse align-middle" />
+      ) : (
+        formatCurrencyAmount(Math.round(displayAmount), displayCurrency)
+      )}
     </span>
   );
 }
@@ -150,6 +163,7 @@ export function DestinationCard({
   riderThreshold,
   injectedPrice,
   inBatch = false,
+  currency: displayCurrency,
 }: DestinationCardProps) {
 
   const { destination, best, spots, hasTransfer, spotCount } = ranked;
@@ -181,6 +195,7 @@ export function DestinationCard({
     depart,
     returnDate,
     maxStops,
+    currency: displayCurrency,
     spotId: hasInjected || inBatch ? undefined : destination.id,
   });
   const price = hasInjected ? injectedPrice : live.price;
@@ -202,12 +217,23 @@ export function DestinationCard({
     : undefined;
   useRegisterPrice(destination.id, registeredPrice);
 
+  const flightValue =
+    fare != null
+      ? flightValueStars(
+          fare.amount,
+          fare.kind === "live" ? (price?.median90d ?? null) : null,
+          fare.kind === "live" ? (price?.sampleCount ?? 0) : 0,
+          price?.typicalSource ?? null,
+        )
+      : null;
+
   const priceComparison = fare?.kind === "live" && price
     ? routePriceComparison({
         amount: fare.amount,
         median90d: price.median90d,
         sampleCount: price.sampleCount,
         isMock: price.isMock,
+        typicalSource: price.typicalSource,
       })
     : null;
 
@@ -236,7 +262,7 @@ export function DestinationCard({
   const isEpic = ridePct >= 80;
 
   const dateRange = formatDateRange(depart, returnDate);
-  const priceCurrency = price?.currency ?? "USD";
+  const priceCurrency = price?.currency ?? displayCurrency ?? "USD";
   const priceAmount = fare?.kind === "live" ? Math.round(fare.amount) : null;
   const showEstimate = fare?.kind === "estimate";
 
@@ -492,6 +518,9 @@ export function DestinationCard({
                 <span className="text-lg sm:text-xs text-on-surface sm:text-on-surface-variant font-headline font-bold sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
                   Flight
                 </span>
+                <div className="sm:mb-1">
+                  <PriceValueIcons stars={flightValue} />
+                </div>
               </div>
               {origin && (
                 <div className="flex items-baseline gap-1 shrink-0 sm:hidden">
@@ -505,6 +534,7 @@ export function DestinationCard({
                   ) : showEstimate && fare ? (
                     <EstimatedFare
                       usd={fare.amount}
+                      currency={priceCurrency}
                       className="text-lg font-headline font-bold tabular-nums text-on-surface-variant"
                     />
                   ) : loading ? (
@@ -541,6 +571,7 @@ export function DestinationCard({
                     ) : showEstimate && fare ? (
                       <EstimatedFare
                         usd={fare.amount}
+                        currency={priceCurrency}
                         className="text-xl font-headline font-bold text-on-surface-variant"
                       />
                     ) : loading ? (
@@ -571,10 +602,14 @@ export function DestinationCard({
                 >
                   {priceComparison ? (
                     <>
-                      <span className="block">Typical observed route price ({priceCurrency}): {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}</span>
+                      <span className="block">
+                        {priceComparison.prefix}: {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}
+                      </span>
                       <span className="block font-semibold">{priceComparison.label}</span>
                     </>
-                  ) : "Typical price unavailable"}
+                  ) : (
+                    "Typical price unavailable — we need a few more price checks on this route"
+                  )}
                 </div>
                 <div className="text-on-surface-variant leading-tight tabular-nums text-[10px] sm:text-[9px] mt-1 sm:mt-0 sm:text-right flex items-center gap-1.5 sm:justify-end flex-wrap">
                   <span>
@@ -662,6 +697,57 @@ export function DestinationCard({
 }
 
 // ── Visual primitives (card-local, mirror SpotDealCard) ────────────────
+
+function PriceValueIcons({ stars }: { stars: number | null }) {
+  const base =
+    "flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none";
+  if (stars == null) {
+    return (
+      <div className={base} aria-label="Flight value unknown">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <span key={i} className="text-on-surface-variant/35">
+            $
+          </span>
+        ))}
+      </div>
+    );
+  }
+  const clamped = Math.max(0, Math.min(5, stars));
+  const rounded = Math.round(clamped * 2) / 2;
+  const full = Math.floor(rounded);
+  const hasHalf = rounded - full >= 0.5;
+  return (
+    <div className={base} aria-label={`Flight value ${clamped.toFixed(1)} of 5`}>
+      {Array.from({ length: 5 }).map((_, i) => {
+        if (i < full) {
+          return (
+            <span key={i} className="text-primary">
+              $
+            </span>
+          );
+        }
+        if (i === full && hasHalf) {
+          return (
+            <span
+              key={i}
+              className="relative inline-block text-on-surface-variant/35"
+            >
+              $
+              <span className="absolute inset-0 w-1/2 overflow-hidden text-primary">
+                $
+              </span>
+            </span>
+          );
+        }
+        return (
+          <span key={i} className="text-on-surface-variant/35">
+            $
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 function RidingTimeIcons({ pct }: { pct: number }) {
   const filled = Math.max(0, Math.min(5, Math.round(pct / 20)));

@@ -99,14 +99,12 @@ export function useCurrency(): UseCurrencyResult {
   // browsers defaults to en-US and otherwise forces USD on CAD-country users.
   if (origin) {
     const derived = currencyForAirport(origin);
-    if (derived !== FALLBACK_CURRENCY) {
-      return {
-        currency: derived,
-        source: "origin",
-        isAuto: true,
-        signalLabel: `from origin ${origin}`,
-      };
-    }
+    return {
+      currency: derived,
+      source: "origin",
+      isAuto: true,
+      signalLabel: `from origin ${origin}`,
+    };
   }
 
   // Tier 4: browser locale. Implicit signal when no origin / home is declared.
