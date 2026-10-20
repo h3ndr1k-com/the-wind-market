@@ -80,14 +80,9 @@ export async function GET(request: Request): Promise<NextResponse> {
   const bypassRateLimitedCache = parsed.data.retry === "1";
   const forceLive = parsed.data.live === "1";
 
-  // 3. Rate limit check — must run before ANY external API call (RATE-02, RATE-03)
-  const budgetError = await guardProviderRequest(request, "flights");
-  if (budgetError) return budgetError;
-
-  // 4. Fetch price. Order: L1 in-memory (inside fetchCheapestPrice) →
-  //    L2 Supabase persistent → Duffel live. The L2 layer survives Vercel
-  //    cold starts so /deals shows prices instantly after the first
-  //    user-of-day-per-route.
+  // Serve warm L2 cache BEFORE the paid-provider budget gate. Cached Duffel
+  // quotes are not an outbound spend; gating them (#144) left deals cards on
+  // "est." forever whenever the durable limiter was unavailable.
   try {
     // Canonical cache key — no currency segment (rows are USD; convert below).
     // maxStops only carves a separate row for the nonstop tier (see routeKey).
@@ -147,6 +142,10 @@ export async function GET(request: Request): Promise<NextResponse> {
         { status: 200 }
       );
     }
+
+    // Rate limit / durable budget — only before Travelpayouts or Duffel spend.
+    const budgetError = await guardProviderRequest(request, "flights");
+    if (budgetError) return budgetError;
 
     // Travelpayouts cached fares before live Duffel — especially helpful for
     // far-month /deals searches where L2 is cold but TP's corpus has a price.
