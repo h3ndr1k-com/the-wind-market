@@ -3,7 +3,8 @@ import { KiteSpot, HourlyWind, OpenMeteoResponse, OpenMeteoMarineResponse } from
 import {
   getCachedWindForecasts,
   getStaleWindForecasts,
-  setCachedWindForecast,
+  readWindForecastsForServe,
+  upsertWindForecastsBatch,
 } from "@/lib/wind-cache";
 import { createLimiter, inflightDedupe } from "@/lib/concurrency";
 
@@ -11,7 +12,7 @@ import { createLimiter, inflightDedupe } from "@/lib/concurrency";
 // 1. In-memory Map below: free same-instance reuse (back-to-back requests
 //    on a warm Vercel function). Lost on cold start.
 // 2. Supabase L2 cache (wind-cache.ts): survives cold starts; warmed by
-//    the warm-wind cron (GitHub Actions, every 25 min). Per-spot granularity.
+//    the warm-wind cron (GitHub Actions + /api/cron/warm-wind). Per-spot granularity.
 //
 // Deliberately NOT using the Next.js data cache (`next: { revalidate }`) on
 // the Open-Meteo fetches: it silently served multi-day-old responses (a
@@ -26,6 +27,10 @@ const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
 const INCOMPLETE_CACHE_TTL = 2 * 60 * 1000;
 const OPEN_METEO_LIMIT = createLimiter(8);
 const IN_FLIGHT = new Map<string, Promise<Map<string, HourlyWind[]>>>();
+const SPOT_REFRESH_IN_FLIGHT = new Map<string, Promise<HourlyWind[]>>();
+/** Cap concurrent per-spot refreshes (Open-Meteo + L2 write) per instance. */
+export const SPOT_REFRESH_CONCURRENCY = 3;
+const SPOT_REFRESH_LIMIT = createLimiter(SPOT_REFRESH_CONCURRENCY);
 
 // Upstream latency guards. Open-Meteo normally answers in <1s; when it's
 // degraded, an unbounded await turned /api/wind into a 20s+ hang. Better to
@@ -197,21 +202,45 @@ async function fetchSpotForecastUncapped(spot: KiteSpot): Promise<HourlyWind[]> 
   return wind;
 }
 
+export async function refreshOneSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
+  return inflightDedupe(SPOT_REFRESH_IN_FLIGHT, spot.id, () =>
+    SPOT_REFRESH_LIMIT(async () => {
+      try {
+        const forecast = await fetchSpotForecast(spot);
+        if (!isFreshPayload(forecast)) {
+          throw new Error(`stale payload (starts ${forecast[0]?.time ?? "empty"})`);
+        }
+        await upsertWindForecastsBatch([{ spotId: spot.id, hourly: forecast }]);
+        return forecast;
+      } catch (err) {
+        console.error(
+          `Failed to fetch forecast for ${spot.name}:`,
+          err instanceof Error ? err.message : "Unknown error",
+        );
+        return [];
+      }
+    }),
+  );
+}
+
+/** Fire-and-forget: at most one in-flight refresh per spot per instance. */
+export function scheduleBackgroundWindRefresh(spots: KiteSpot[]): void {
+  const seen = new Set<string>();
+  for (const spot of spots) {
+    if (seen.has(spot.id)) continue;
+    seen.add(spot.id);
+    void refreshOneSpotForecast(spot);
+  }
+}
+
 async function fetchBatch(spots: KiteSpot[]): Promise<Map<string, HourlyWind[]>> {
   const results = new Map<string, HourlyWind[]>();
-  const promises = spots.map(async (spot) => {
-    try {
-      const forecast = await fetchSpotForecast(spot);
-      if (!isFreshPayload(forecast)) {
-        throw new Error(`stale payload (starts ${forecast[0]?.time ?? "empty"})`);
-      }
-      results.set(spot.id, forecast);
-    } catch (err) {
-      console.error(`Failed to fetch forecast for ${spot.name}:`, err instanceof Error ? err.message : "Unknown error");
-      results.set(spot.id, []);
-    }
+  const refreshed = await Promise.all(
+    spots.map((spot) => refreshOneSpotForecast(spot)),
+  );
+  spots.forEach((spot, i) => {
+    results.set(spot.id, refreshed[i] ?? []);
   });
-  await Promise.all(promises);
   return results;
 }
 
@@ -226,13 +255,16 @@ export function getForecastCacheAgeMin(spots: KiteSpot[]): number | null {
 }
 
 // Cache-only read: L1 (in-memory) then L2 (Supabase wind_forecast_cache).
-// NEVER fans out to Open-Meteo. Misses are simply absent from the returned
-// map. Used during SSG/ISR render where a live fan-out across hundreds of
-// spots would hammer Open-Meteo into 429s; the warm-wind cron keeps L2 hot,
-// and the client `useWindData` hook fills any cold gap after hydration.
+// NEVER fans out to Open-Meteo on the await path. Serves stale L2 rows when
+// fresh TTL expired. Optionally schedules deduped background refresh per spot.
 export async function fetchCachedWindForecasts(
-  spots: KiteSpot[]
+  spots: KiteSpot[],
+  options?: { backgroundRefresh?: boolean; maxBackgroundRefreshes?: number },
 ): Promise<Map<string, HourlyWind[]>> {
+  const backgroundRefresh = options?.backgroundRefresh ?? true;
+  const maxBackgroundRefreshes =
+    options?.maxBackgroundRefreshes ??
+    (spots.length <= 8 ? spots.length : 0);
   const cacheKey = spots.map((s) => s.id).sort().join(",");
   const cached = CACHE.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < cacheTtlFor(cached)) {
@@ -241,9 +273,17 @@ export async function fetchCachedWindForecasts(
 
   const results = new Map<string, HourlyWind[]>();
   try {
-    const l2Hits = await getCachedWindForecasts(spots.map((s) => s.id));
-    for (const [spotId, hourly] of l2Hits) {
+    const served = await readWindForecastsForServe(spots.map((s) => s.id));
+    for (const [spotId, hourly] of served.forecasts) {
       results.set(spotId, hourly);
+    }
+    if (backgroundRefresh && maxBackgroundRefreshes > 0 && served.needsRefresh.length > 0) {
+      const byId = new Map(spots.map((s) => [s.id, s]));
+      const toRefresh = served.needsRefresh
+        .slice(0, maxBackgroundRefreshes)
+        .map((id) => byId.get(id))
+        .filter((s): s is KiteSpot => !!s);
+      scheduleBackgroundWindRefresh(toRefresh);
     }
   } catch {
     // wind-cache already logs; treat as full miss (empty map).
@@ -252,12 +292,18 @@ export async function fetchCachedWindForecasts(
   // Cache-only misses must not suppress the following client live fetch.
   if (isComplete(results, spots)) {
     CACHE.set(cacheKey, { data: results, timestamp: Date.now(), complete: true });
+  } else if (results.size > 0) {
+    CACHE.set(cacheKey, {
+      data: results,
+      timestamp: Date.now(),
+      complete: false,
+    });
   }
   return results;
 }
 
 export async function fetchAllWindForecasts(
-  spots: KiteSpot[]
+  spots: KiteSpot[],
 ): Promise<Map<string, HourlyWind[]>> {
   const cacheKey = spots.map((s) => s.id).sort().join(",");
   return inflightDedupe(IN_FLIGHT, cacheKey, () => fetchAllWindForecastsWork(spots, cacheKey));
@@ -289,23 +335,18 @@ async function fetchAllWindForecastsWork(
 
   // Only fan out to Open-Meteo for spots not already populated from L2.
   const missingSpots = spots.filter((s) => !allResults.has(s.id));
-  const batchSize = 5;
-  for (let i = 0; i < missingSpots.length; i += batchSize) {
-    const batch = missingSpots.slice(i, i + batchSize);
-    const batchResults = await fetchBatch(batch);
-    batchResults.forEach((value, key) => {
-      allResults.set(key, value);
-      // Fire-and-forget write-through to L2 so the next cold start hits cache.
-      if (value.length > 0) {
-        setCachedWindForecast(key, value).catch(() => {
-          // swallow — already logged inside wind-cache
-        });
-      }
-    });
+  if (missingSpots.length > 0) {
+    const batchSize = 5;
+    for (let i = 0; i < missingSpots.length; i += batchSize) {
+      const batch = missingSpots.slice(i, i + batchSize);
+      const batchResults = await fetchBatch(batch);
+      batchResults.forEach((value, key) => {
+        allResults.set(key, value);
+      });
 
-    // Small delay between batches to be respectful
-    if (i + batchSize < missingSpots.length) {
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      if (i + batchSize < missingSpots.length) {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
     }
   }
 
@@ -334,4 +375,13 @@ async function fetchAllWindForecastsWork(
     complete: isComplete(allResults, spots),
   });
   return allResults;
+}
+
+/** Test hook: clear per-spot refresh dedupe state. */
+export function resetWindRefreshStateForTests(): void {
+  SPOT_REFRESH_IN_FLIGHT.clear();
+}
+
+export function countSpotRefreshesInFlightForTests(): number {
+  return SPOT_REFRESH_IN_FLIGHT.size;
 }

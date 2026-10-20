@@ -16,7 +16,7 @@ import {
   calculateWindValueScore,
   kiteableHoursPct,
 } from "@/lib/scoring";
-import { fetchAllWindForecasts } from "@/lib/wind-api";
+import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { getCachedPrice } from "@/lib/flight-cache";
 import {
   getRollingMedian,
@@ -105,13 +105,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const destinations = buildDestinations();
   const allSpots = destinations.flatMap((d) => d.spots);
-  let forecasts: Awaited<ReturnType<typeof fetchAllWindForecasts>>;
-  try {
-    forecasts = await fetchAllWindForecasts(allSpots);
-  } catch (err) {
-    console.warn(`[api/destinations] wind_fetch_failed msg=${err instanceof Error ? err.message : "unknown"}`);
-    return NextResponse.json({ error: "wind_unavailable" }, { status: 503 });
-  }
+  const forecasts = await fetchCachedWindForecasts(allSpots, {
+    backgroundRefresh: false,
+  });
 
   const rankedAll = rankDestinations(
     destinations,
