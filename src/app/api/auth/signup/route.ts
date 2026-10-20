@@ -32,8 +32,8 @@ export async function POST(request: NextRequest) {
   const rate = await checkAuthRateLimit(identity.key, email);
   if (!rate.allowed) {
     return NextResponse.json(
-      { error: rate.unavailable ? "auth_unavailable" : "rate_limited" },
-      { status: rate.unavailable ? 503 : 429, headers: { "Retry-After": String(rate.retryAfter ?? 900) } },
+      { error: "rate_limited" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfter ?? 900) } },
     );
   }
 
