@@ -52,10 +52,7 @@ const FlightQuerySchema = z.object({
 });
 
 export async function GET(request: Request): Promise<NextResponse> {
-  // 1. Extract client IP for rate limiting
-
-
-  // 2. Validate query params
+  // Validate query params
   const url = new URL(request.url);
   const rawParams = Object.fromEntries(url.searchParams.entries());
   const parsed = FlightQuerySchema.safeParse(rawParams);

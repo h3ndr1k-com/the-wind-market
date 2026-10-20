@@ -61,3 +61,9 @@ These are fixed-window ceilings backed by migration 018, not monetary guarantees
 - Real Open-Meteo fetch: blocked by network-policy 403. No live weather correctness claim.
 - Desktop/mobile browser suite: **18 passed**, one worker, system Chromium. This run used the development server with fallback fonts; it is not a production-build check.
 - No staging credentials were present. Signed-in live flows, real migrations on Supabase, provider integration and scheduled-job delivery remain deployment acceptance gates.
+
+## GitHub delivery
+
+Repairs are published on branch `fix/review-and-repair` in `h3ndr1k-com/the-wind-market`. Latest main (4346e66) was merged without conflicts. Combined code: 589 unit tests passed; lint and type checking passed. GitHub API access returned Forbidden, so automatic pull-request creation and inspection of failed Actions logs were blocked. A draft pull request can be opened at https://github.com/h3ndr1k-com/the-wind-market/pull/new/fix/review-and-repair . Keep it unmerged until the database/deployment checks above are complete.
+
+The existing `warm-wind` workflow runs every two hours. Repeated entries are scheduled executions, not newly created repositories or these repair changes. Its actual failure cause requires the failed-step logs.
