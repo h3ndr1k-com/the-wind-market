@@ -31,15 +31,54 @@ describe("routePriceComparison", () => {
     ).toBe("Typical route price (estimated)");
   });
 
-  it("requires enough real history and a valid current quote", () => {
+  it("still shows Typical for mock fares with observed history", () => {
+    expect(
+      routePriceComparison({
+        amount: 350,
+        median90d: 500,
+        sampleCount: 5,
+        isMock: true,
+        typicalSource: "history",
+      }),
+    ).toEqual({
+      typicalAmount: 500,
+      label: "30% below typical",
+      prefix: "Typical observed route price",
+    });
+  });
+
+  it("shows Limited price history when median exists but samples are thin", () => {
+    expect(
+      routePriceComparison({
+        amount: 150,
+        median90d: 200,
+        sampleCount: 2,
+        typicalSource: "history",
+      }),
+    ).toEqual({
+      typicalAmount: 200,
+      label: "Limited price history",
+      prefix: "Typical observed route price",
+    });
+  });
+
+  it("infers history from sampleCount when typicalSource is omitted", () => {
+    expect(
+      routePriceComparison({ amount: 150, median90d: 200, sampleCount: 2 })?.label,
+    ).toBe("Limited price history");
+  });
+
+  it("rejects invalid quotes and missing medians", () => {
     for (const overrides of [
-      { isMock: true }, { sampleCount: 2 }, { sampleCount: NaN },
       { median90d: null }, { median90d: 0 }, { median90d: Infinity },
       { amount: 0 }, { amount: NaN },
     ]) {
       expect(routePriceComparison({ amount: 150, median90d: 200, sampleCount: 3, ...overrides })).toBeNull();
     }
     expect(routePriceComparison({ amount: 150 })).toBeNull();
+    expect(
+      routePriceComparison({ amount: 150, median90d: 200, isMock: true }),
+    ).toBeNull();
   });
 
   it("does not describe a small difference as zero percent", () => {

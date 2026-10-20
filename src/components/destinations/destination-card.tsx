@@ -22,7 +22,11 @@ import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
-import { resolveCardFare, quotedFareUsd } from "@/lib/destination-card-fare";
+import {
+  resolveCardFare,
+  quotedFareUsd,
+  shouldShowEstimateLabel,
+} from "@/lib/destination-card-fare";
 import {
   routePriceComparison,
   typicalPriceUnavailableReason,
@@ -220,7 +224,12 @@ export function DestinationCard({
     price != null && Number.isFinite(parseFloat(price.amount))
       ? parseFloat(price.amount)
       : null;
-  const fare = resolveCardFare({ liveAmount, estimateUsd });
+  const fare = resolveCardFare({
+    liveAmount,
+    estimateUsd,
+    hasQuote: price != null,
+    isMock: price?.isMock,
+  });
   // Pulse only when there is no quote AND no estimate. Live/batch fetches
   // must not hide a modeled fare behind a skeleton.
   const loading =
@@ -289,7 +298,12 @@ export function DestinationCard({
   const dateRange = formatDateRange(depart, returnDate);
   const priceCurrency = price?.currency ?? displayCurrency ?? "USD";
   const priceAmount = fare?.kind === "live" ? Math.round(fare.amount) : null;
-  const showEstimate = fare?.kind === "estimate";
+  // Live Duffel / sample fares must never wear the "est." chip — only the
+  // distance-model placeholder (and only while a live quote may still land).
+  const showEstimate = shouldShowEstimateLabel({
+    fare,
+    isMock: price?.isMock,
+  });
   const estimateAwaitingLive =
     liveFarePending && showEstimate && (injectedPrice === null || injectedPrice === undefined);
 

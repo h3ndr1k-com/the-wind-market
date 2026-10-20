@@ -51,9 +51,20 @@ describe("resolveRouteTypical", () => {
     expect(r.discountPct).toBe(30);
   });
 
-  it("falls back to Travelpayouts baseline when history is thin", async () => {
+  it("keeps thin observed history instead of replacing it with a baseline", async () => {
     rolling.sampleCount = 1;
     rolling.median = 900;
+    tpBaseline.value = 1200;
+    const r = await resolveRouteTypical("BER", "LHR", 800, {
+      departDate: "2026-06-01",
+    });
+    expect(r.typicalSource).toBe("history");
+    expect(r.median90d).toBe(900);
+    expect(r.isDeal).toBe(false);
+    expect(r.discountPct).toBe(0);
+  });
+
+  it("falls back to Travelpayouts baseline when there is no history median", async () => {
     tpBaseline.value = 1200;
     const r = await resolveRouteTypical("BER", "LHR", 800, {
       departDate: "2026-06-01",
@@ -70,3 +81,4 @@ describe("resolveRouteTypical", () => {
     expect(r.median90d).toBe(880);
   });
 });
+
