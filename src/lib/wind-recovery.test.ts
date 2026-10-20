@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { KiteSpot } from "@/types";
 vi.mock("@/lib/wind-cache", () => ({
-  getCachedWindForecasts: async () => new Map(), getStaleWindForecasts: async () => new Map(), setCachedWindForecast: async () => {},
+  getCachedWindForecasts: async () => new Map(),
+  getStaleWindForecasts: async () => new Map(),
+  readWindForecastsForServe: async () => ({ forecasts: new Map(), needsRefresh: ["recovery-test"] }),
+  upsertWindForecastsBatch: async () => {},
 }));
 describe("wind recovery after a cache-only miss", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });

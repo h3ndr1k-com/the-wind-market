@@ -5,7 +5,7 @@ const cacheWrite = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/lib/wind-cache", () => ({
   getCachedWindForecasts: vi.fn(async () => new Map()),
   getStaleWindForecasts: vi.fn(async () => new Map()),
-  setCachedWindForecast: cacheWrite,
+  upsertWindForecastsBatch: cacheWrite,
 }));
 
 import { fetchAllWindForecasts } from "@/lib/wind-api";
@@ -39,6 +39,8 @@ describe("wind daylight ingestion", () => {
     const spot = { id: "daylight-ingestion", name: "Daylight", lat: 36, lon: -5 } as KiteSpot;
     const result = await fetchAllWindForecasts([spot]);
     expect(result.get(spot.id)?.map((hour) => hour.isDay)).toEqual([false, true, undefined]);
-    expect(cacheWrite).toHaveBeenCalledWith(spot.id, result.get(spot.id));
+    expect(cacheWrite).toHaveBeenCalledWith([
+      { spotId: spot.id, hourly: result.get(spot.id) },
+    ]);
   });
 });

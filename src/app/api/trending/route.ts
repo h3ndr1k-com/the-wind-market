@@ -1,33 +1,20 @@
 // GET /api/trending — worldwide windiest fly-to spots right now (≥4★).
 // Ranked cards are cached in-memory for ~24h per sport (see trending-cache.ts).
-// Wind reads prefer L2 cache (warm-wind cron); cold path live-fetches a capped
-// climatology candidate set only on a trending cache miss.
+// Wind reads are cache-only (fresh + stale L2). Bulk refresh is warm-wind cron.
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAllSpots } from "@/lib/spots-db";
-import {
-  fetchAllWindForecasts,
-  fetchCachedWindForecasts,
-} from "@/lib/wind-api";
-import { filterFlyToDestinations } from "@/lib/fly-to-spots";
-import { buildTrendingPollOrder } from "@/lib/trending-poll-pool";
+import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { rankTrendingWorldwide } from "@/lib/trending-rank";
 import {
   getCachedTrendingCards,
   setCachedTrendingCards,
   TRENDING_CACHE_TTL_MS,
 } from "@/lib/trending-cache";
-import { TRENDING_COUNT } from "@/lib/trending-window";
 import type { SportMode } from "@/components/providers/sport-mode-provider";
-import type { HourlyWind } from "@/types";
 
 export const dynamic = "force-dynamic";
-
-// Matches /api/wind MAX_SPOT_IDS — cold-path Open-Meteo budget for one request.
-const COLD_LIVE_FETCH_CAP = 50;
-/** Cap cold Open-Meteo fill so /api/trending cannot hang soft-nav / clients. */
-const COLD_LIVE_TIMEOUT_MS = 8_000;
 
 const Query = z.object({
   sport: z.enum(["kite", "wing", "windsurf"]).optional(),
@@ -37,41 +24,10 @@ const CACHE_MAX_AGE_SEC = Math.floor(TRENDING_CACHE_TTL_MS / 1000);
 
 async function computeTrendingCards(sport: SportMode) {
   const spots = await getAllSpots();
-  const forecasts = await fetchCachedWindForecasts(spots);
-  let cards = rankTrendingWorldwide(spots, forecasts, sport);
-
-  // Cold cache: live-fetch the month's typically windiest fly-to spots, then
-  // re-rank by live Wind Value so Trending still works without L2.
-  // Bound the Open-Meteo fan-out so a cold miss cannot hang clients ~1 min.
-  if (cards.length < TRENDING_COUNT) {
-    const flyTo = filterFlyToDestinations(spots);
-    const candidates = buildTrendingPollOrder(flyTo).slice(0, COLD_LIVE_FETCH_CAP);
-    const needFetch = candidates.filter((s) => {
-      const h = forecasts.get(s.id);
-      return !h || h.length === 0;
-    });
-    if (needFetch.length > 0) {
-      const live = await Promise.race([
-        fetchAllWindForecasts(needFetch),
-        new Promise<null>((resolve) =>
-          setTimeout(() => resolve(null), COLD_LIVE_TIMEOUT_MS),
-        ),
-      ]);
-      if (live) {
-        const merged = new Map<string, HourlyWind[]>(forecasts);
-        for (const [id, hourly] of live) {
-          if (hourly.length > 0) merged.set(id, hourly);
-        }
-        for (const s of candidates) {
-          const h = forecasts.get(s.id);
-          if (h && h.length > 0) merged.set(s.id, h);
-        }
-        cards = rankTrendingWorldwide(spots, merged, sport);
-      }
-    }
-  }
-
-  return cards;
+  const forecasts = await fetchCachedWindForecasts(spots, {
+    backgroundRefresh: false,
+  });
+  return rankTrendingWorldwide(spots, forecasts, sport);
 }
 
 export async function GET(request: Request) {
