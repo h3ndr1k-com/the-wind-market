@@ -2,6 +2,7 @@
 
 import React from "react";
 import { FlightPrice } from "@/types";
+import { formatCurrencyAmount } from "@/lib/currencies";
 
 type ChipStatus = "loading" | "unavailable" | "price";
 
@@ -59,8 +60,10 @@ export function FlightPriceChip({
       ALLOWED_DOMAINS.some((d) => unavailableDeepLink.startsWith(d));
 
     // Modeled fallback fare. It is a planning signal, not a live quote.
+    // Amounts are USD from the estimate model; label keeps an explicit US$
+    // so CAD/AUD viewers don't read a bare "$" as their local currency.
     if (estimateUsd != null) {
-      const label = `estimated from $${Math.round(estimateUsd)}`;
+      const label = `estimated from ${formatCurrencyAmount(Math.round(estimateUsd), "USD")}`;
       if (isSafeUrl && !noLink) {
         return (
           <a
@@ -104,10 +107,10 @@ export function FlightPriceChip({
     );
   }
 
-  // Price: "from approx. EUR 210" (+ "· demo" suffix when mock)
+  // Price: "from approx. €210" (+ "· demo" suffix when mock)
   if (status === "price" && price) {
     const displayAmount = Math.round(parseFloat(price.amount));
-    const label = `from approx. ${price.currency} ${displayAmount}`;
+    const label = `from approx. ${formatCurrencyAmount(displayAmount, price.currency)}`;
     const sizeClass = size === "sm" ? "text-xs" : "text-sm";
 
     // LAUNCH-03: mock price badge — subtle amber "· demo" suffix when API returned mock data

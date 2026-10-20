@@ -59,6 +59,22 @@ export function splitLiveFallbacks<T extends { livePriority?: number }>(
   };
 }
 
+/**
+ * Quiet refresh order: cache misses (still EST. on the card) before routes
+ * that already show a discovery fare. Tie-break by livePriority. Does not
+ * raise Duffel concurrency — only reorders the existing worker queue.
+ */
+export function prioritizeCacheMissesForRefresh<
+  T extends { livePriority?: number },
+>(routes: T[], hasCachedFare: (route: T) => boolean): T[] {
+  return [...routes].sort((a, b) => {
+    const aHit = hasCachedFare(a) ? 1 : 0;
+    const bHit = hasCachedFare(b) ? 1 : 0;
+    if (aHit !== bHit) return aHit - bHit;
+    return (a.livePriority ?? 0) - (b.livePriority ?? 0);
+  });
+}
+
 interface UseFlightPricesBatchResult {
   prices: Map<string, FlightPrice | null>;
   deepLinks: Map<string, string | null>;
@@ -82,7 +98,10 @@ export function useFlightPricesBatch(
   // Kept for caller compatibility while cache reads and live refreshes are
   // separated. Passing zero makes that intent explicit at the Deals call site.
   void maxLiveFallbacks;
-  const { currency: resolvedCurrency } = useCurrency();
+  // Prefer an explicit deals override; else Auto follows the trip origin
+  // (BER→EUR) rather than a stale home/locale default.
+  const tripOrigin = routes[0]?.origin ?? null;
+  const { currency: resolvedCurrency } = useCurrency(tripOrigin);
   const effectiveCurrency = displayCurrency ?? resolvedCurrency;
   const [prices, setPrices] = useState<Map<string, FlightPrice | null>>(() => new Map());
   const [loading, setLoading] = useState(false);
@@ -205,7 +224,8 @@ export function useFlightPricesRefresh(
   maxStops?: number | null,
   displayCurrency?: string,
 ): UseFlightPricesRefreshResult {
-  const { currency: resolvedCurrency } = useCurrency();
+  const tripOrigin = routes[0]?.origin ?? null;
+  const { currency: resolvedCurrency } = useCurrency(tripOrigin);
   const effectiveCurrency = displayCurrency ?? resolvedCurrency;
   const [updates, setUpdates] = useState<Map<string, FlightPrice>>(new Map());
   const [settledSig, setSettledSig] = useState<string | null>(null);
@@ -251,10 +271,16 @@ export function useFlightPricesRefresh(
 
     setSettledSig(null);
     const searchId = `refresh-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    // Fairness without raising Duffel concurrency: hydrate cache-miss cards
+    // (still showing EST.) before reconfirming routes that already have a
+    // discovery fare. Keeps concurrency at 2.
+    const refreshOrder = prioritizeCacheMissesForRefresh(routes, (r) =>
+      spaPriceCache.get(spaCacheKey(r, effectiveCurrency, maxStops)) != null,
+    );
     let cursor = 0;
     const worker = async () => {
-      while (active && cursor < routes.length) {
-        const r = routes[cursor++];
+      while (active && cursor < refreshOrder.length) {
+        const r = refreshOrder[cursor++];
         const startedAt = performance.now();
         const key = routeKey({ ...r, maxStops });
         try {
@@ -309,7 +335,7 @@ export function useFlightPricesRefresh(
       }
     };
     void Promise.all(
-      Array.from({ length: Math.min(2, routes.length) }, worker),
+      Array.from({ length: Math.min(2, refreshOrder.length) }, worker),
     ).then(() => {
       if (!active) return;
       // Only mark the SPA "already refreshed" set after a COMPLETE pass.

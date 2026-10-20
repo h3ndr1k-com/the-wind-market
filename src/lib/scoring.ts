@@ -1384,7 +1384,7 @@ export function flightValueStars(
     typicalSource === "baseline" || typicalSource === "estimate"
       ? median != null && median > 0
       : median != null && median > 0 && sampleCount >= MIN_SAMPLES_FOR_VALUE;
-  if (!trusted) return clamp(priceToFlightValueStars(amount), 0, 5);
+  if (!trusted || median == null) return clamp(priceToFlightValueStars(amount), 0, 5);
   const ratio = amount / median;
   let stars: number;
   if (ratio <= 0.5) stars = 5;

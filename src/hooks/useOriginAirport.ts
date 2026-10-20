@@ -80,8 +80,17 @@ export function useOriginAirport(): {
   // would resurrect old values mid-keystroke (the user backspaces to "D",
   // the URL param fails the IATA regex, the effect falls back to profile,
   // input snaps back to the original airport).
+  //
+  // Accept both `?origin=` (legacy / useOriginAirport) and `?from=` (deals /
+  // search-window). DealsClient prices off `from`; useCurrency reads this
+  // hook — if we only honored `origin`, a shared `/deals?from=BER` link kept
+  // a stale LHR/YUL in localStorage and showed the wrong currency.
   useEffect(() => {
-    const urlParam = searchParams.get(PARAM_KEY)?.toUpperCase() ?? "";
+    const urlParam = (
+      searchParams.get(PARAM_KEY) ||
+      searchParams.get("from") ||
+      ""
+    ).toUpperCase();
 
     if (urlParam && IATA_RE.test(urlParam)) {
       setOriginState(urlParam);

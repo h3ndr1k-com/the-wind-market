@@ -3089,6 +3089,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     maxStops={maxStops}
                     injectedPrice={injected}
                     inBatch={!!origin}
+                    liveFarePending={!!origin && !refreshSettled}
                     ridePctOverride={pct}
                     currency={currency}
                   />
@@ -3133,6 +3134,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     maxStops={maxStops}
                     injectedPrice={injected}
                     inBatch={!!origin}
+                    liveFarePending={!!origin && !refreshSettled}
                     riderThreshold={riderThreshold}
                     ridePctOverride={ridePctOf(ranked.best)}
                     windValueOverride={windValueByDestId.get(ranked.destination.id)}

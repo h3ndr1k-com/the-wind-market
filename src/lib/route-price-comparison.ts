@@ -41,3 +41,16 @@ export function routePriceComparison(input: {
     prefix,
   };
 }
+
+/** User-facing fallback when there is no median to compare against. */
+export function typicalPriceUnavailableReason(input: {
+  isMock?: boolean;
+  median90d?: number | null;
+  sampleCount?: number;
+}): string {
+  if (input.isMock) return "Sample fare · no typical baseline";
+  if (input.median90d == null || !Number.isFinite(input.median90d) || input.median90d <= 0) {
+    return "No typical price yet for this route";
+  }
+  return "Typical price unavailable";
+}

@@ -1,7 +1,11 @@
 "use client";
 
 import { useProfile } from "@/hooks/useProfile";
-import { currencyForAirport, FALLBACK_CURRENCY } from "@/lib/airport-currencies";
+import {
+  currencyForAirport,
+  currencyForAirportOrNull,
+  FALLBACK_CURRENCY,
+} from "@/lib/airport-currencies";
 import { currencyForLocale } from "@/lib/locale-currencies";
 import { currencyForCountryName } from "@/lib/airports";
 import type { UseCurrencyResult } from "@/hooks/useCurrency";
@@ -62,8 +66,9 @@ export function resolveDealsCurrency(
 
   const homeAirport = profile.homeAirport?.toUpperCase();
   if (homeAirport) {
-    const fromAirport = currencyForAirport(homeAirport);
-    if (fromAirport !== FALLBACK_CURRENCY) {
+    // OrNull: EUR hubs (CDG, BER, …) are real homes, not the unknown fallback.
+    const fromAirport = currencyForAirportOrNull(homeAirport);
+    if (fromAirport) {
       return {
         currency: fromAirport,
         source: "home",

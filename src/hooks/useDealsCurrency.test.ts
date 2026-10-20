@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { resolveDealsCurrency } from "./useDealsCurrency";
 
 const profile = {
-  preferences: {},
+  preferences: { currency: null as string | null, windSpeedUnit: "knots" as const },
   homeAirport: "YUL",
   homeBase: "Montreal, Canada",
 };

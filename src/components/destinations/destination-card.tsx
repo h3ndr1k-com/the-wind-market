@@ -23,7 +23,10 @@ import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { resolveCardFare, quotedFareUsd } from "@/lib/destination-card-fare";
-import { routePriceComparison } from "@/lib/route-price-comparison";
+import {
+  routePriceComparison,
+  typicalPriceUnavailableReason,
+} from "@/lib/route-price-comparison";
 import { StarRating } from "@/components/ui/star-rating";
 import { riderSessionLabel, type RiderThreshold } from "@/lib/rider-threshold";
 
@@ -60,6 +63,10 @@ interface DestinationCardProps {
   inBatch?: boolean;
   /** Display currency for live quotes (ISO 4217). Defaults via useFlightPrice. */
   currency?: string;
+  // Quiet live refresh still running for this card's cohort. Estimate chips
+  // stay visible in the trip currency; this flag softens "fare pending" copy
+  // so users know a Duffel quote may still land without clicking through.
+  liveFarePending?: boolean;
 }
 
 function formatDateRange(
@@ -127,16 +134,25 @@ function EstimatedFare({
   usd,
   currency,
   className,
+  pendingLive,
 }: {
   usd: number;
   currency: string;
   className: string;
+  pendingLive?: boolean;
 }) {
   const { amount, loading } = useUsdConversion(usd, currency);
   const displayAmount = amount ?? usd;
   const displayCurrency = amount != null ? currency : "USD";
   return (
-    <span className={className} title="Estimated fare, not a live quote">
+    <span
+      className={className}
+      title={
+        pendingLive
+          ? "Estimated fare — checking live quote"
+          : "Estimated fare, not a live quote"
+      }
+    >
       <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mr-1">
         est.
       </span>
@@ -164,6 +180,7 @@ export function DestinationCard({
   injectedPrice,
   inBatch = false,
   currency: displayCurrency,
+  liveFarePending = false,
 }: DestinationCardProps) {
 
   const { destination, best, spots, hasTransfer, spotCount } = ranked;
@@ -236,6 +253,14 @@ export function DestinationCard({
         typicalSource: price.typicalSource,
       })
     : null;
+  const typicalUnavailableLabel =
+    fare?.kind === "live" && price && !priceComparison
+      ? typicalPriceUnavailableReason({
+          isMock: price.isMock,
+          median90d: price.median90d,
+          sampleCount: price.sampleCount,
+        })
+      : null;
 
   const computedRidePct = useMemo(
     () => kiteableHoursPct(best.forecast, 12, best.spot.id),
@@ -265,6 +290,8 @@ export function DestinationCard({
   const priceCurrency = price?.currency ?? displayCurrency ?? "USD";
   const priceAmount = fare?.kind === "live" ? Math.round(fare.amount) : null;
   const showEstimate = fare?.kind === "estimate";
+  const estimateAwaitingLive =
+    liveFarePending && showEstimate && (injectedPrice === null || injectedPrice === undefined);
 
   const checkedLabel = priceAgeLabel(price?.priceCheckedAt);
 
@@ -443,7 +470,13 @@ export function DestinationCard({
               <span className="text-xs text-on-surface-variant">/ 5</span>
             </div>
             <span className="text-xs text-on-surface-variant block mt-0.5">
-              {priceAmount != null ? "Wind and flight value" : "Wind value · fare pending"}
+              {priceAmount != null
+                ? "Wind and flight value"
+                : estimateAwaitingLive
+                  ? "Wind value · checking fare"
+                  : showEstimate
+                    ? "Wind value · estimated fare"
+                    : "Wind value · fare pending"}
             </span>
             {sessionLabel && (
               <span className="text-[10px] font-semibold text-primary block mt-1" title="Estimated from your gear and rider weight; local conditions also matter.">
@@ -526,8 +559,10 @@ export function DestinationCard({
                 <div className="flex items-baseline gap-1 shrink-0 sm:hidden">
                   {priceAmount != null ? (
                     <div className="text-right">
-                      <span className="block text-[10px] text-on-surface-variant">{price?.isMock ? "Sample price" : "Current price"} · {priceCurrency}</span>
-                      <span className="text-lg font-headline font-bold tabular-nums">
+                      {price?.isMock && (
+                        <span className="block text-[10px] text-on-surface-variant">Sample price</span>
+                      )}
+                      <span className="text-lg font-headline font-bold tabular-nums whitespace-nowrap">
                         {formatCurrencyAmount(priceAmount, priceCurrency)}
                       </span>
                     </div>
@@ -535,7 +570,8 @@ export function DestinationCard({
                     <EstimatedFare
                       usd={fare.amount}
                       currency={priceCurrency}
-                      className="text-lg font-headline font-bold tabular-nums text-on-surface-variant"
+                      pendingLive={estimateAwaitingLive}
+                      className="text-lg font-headline font-bold tabular-nums whitespace-nowrap text-on-surface-variant"
                     />
                   ) : loading ? (
                     <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
@@ -560,11 +596,13 @@ export function DestinationCard({
             {origin ? (
               <>
                 <div className="hidden sm:flex items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-1">
+                  <div className="flex items-baseline gap-1 shrink-0">
                     {priceAmount != null ? (
-                      <div>
-                        <span className="block text-[10px] text-on-surface-variant">{price?.isMock ? "Sample price" : "Current price"} · {priceCurrency}</span>
-                        <span className="text-xl font-headline font-bold">
+                      <div className="shrink-0">
+                        {price?.isMock && (
+                          <span className="block text-[10px] text-on-surface-variant">Sample price</span>
+                        )}
+                        <span className="text-xl font-headline font-bold tabular-nums whitespace-nowrap">
                           {formatCurrencyAmount(priceAmount, priceCurrency)}
                         </span>
                       </div>
@@ -572,7 +610,8 @@ export function DestinationCard({
                       <EstimatedFare
                         usd={fare.amount}
                         currency={priceCurrency}
-                        className="text-xl font-headline font-bold text-on-surface-variant"
+                        pendingLive={estimateAwaitingLive}
+                        className="text-xl font-headline font-bold tabular-nums whitespace-nowrap text-on-surface-variant"
                       />
                     ) : loading ? (
                       <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
@@ -602,14 +641,16 @@ export function DestinationCard({
                 >
                   {priceComparison ? (
                     <>
-                      <span className="block">
-                        {priceComparison.prefix}: {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}
+                      <span className="block whitespace-nowrap">
+                        {priceComparison.prefix === "Typical observed route price"
+                          ? `Typical ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`
+                          : `${priceComparison.prefix}: ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`}
                       </span>
                       <span className="block font-semibold">{priceComparison.label}</span>
                     </>
-                  ) : (
-                    "Typical price unavailable — we need a few more price checks on this route"
-                  )}
+                  ) : typicalUnavailableLabel ? (
+                    typicalUnavailableLabel
+                  ) : null}
                 </div>
                 <div className="text-on-surface-variant leading-tight tabular-nums text-[10px] sm:text-[9px] mt-1 sm:mt-0 sm:text-right flex items-center gap-1.5 sm:justify-end flex-wrap">
                   <span>
