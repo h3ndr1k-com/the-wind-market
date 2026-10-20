@@ -73,17 +73,62 @@ export function lookupCurrency(code: string): Currency | undefined {
   return BY_CODE.get(code.toUpperCase());
 }
 
+// Dollar-sign currencies that are easy to misread as USD when Intl collapses
+// them to a bare "$" (common for CAD under en-CA) or a short "CA$" prefix.
+// Force an unambiguous "{CODE} $N" label. USD stays locale "$N" / "US$N".
+const AMBIGUOUS_DOLLAR_CODES = new Set([
+  "CAD",
+  "AUD",
+  "NZD",
+  "HKD",
+  "SGD",
+  "TWD",
+  "MXN",
+  "ARS",
+  "CLP",
+  "COP",
+  "UYU",
+  "DOP",
+  "CVE",
+  "XCD",
+  "BBD",
+  "BRL",
+]);
+
+export function usesAmbiguousDollarSymbol(code: string): boolean {
+  return AMBIGUOUS_DOLLAR_CODES.has(code.toUpperCase());
+}
+
+/** Narrow no-break space between CODE and $ so "CAD $632" never wraps mid-label. */
+const CODE_DOLLAR_GAP = "\u00A0";
+
 export function formatCurrencyAmount(amount: number, code: string): string {
+  const upper = code.toUpperCase();
+  const rounded = Math.round(amount);
+
+  // Montreal / Sydney / Auckland etc.: "CAD $350", never bare "$350".
+  // NBSP keeps the prefix glued to $N when the flight row is squeezed.
+  if (usesAmbiguousDollarSymbol(upper)) {
+    try {
+      const grouped = new Intl.NumberFormat(undefined, {
+        maximumFractionDigits: 0,
+      }).format(rounded);
+      return `${upper}${CODE_DOLLAR_GAP}$${grouped}`;
+    } catch {
+      return `${upper}${CODE_DOLLAR_GAP}$${rounded}`;
+    }
+  }
+
   // Defer to Intl for locale-correct grouping/decimals; falls back to plain
   // "{symbol}{amount}" if Intl rejects the code.
   try {
     return new Intl.NumberFormat(undefined, {
       style: "currency",
-      currency: code,
+      currency: upper,
       maximumFractionDigits: 0,
-    }).format(amount);
+    }).format(rounded);
   } catch {
-    const c = lookupCurrency(code);
-    return `${c?.symbol ?? code} ${Math.round(amount)}`;
+    const c = lookupCurrency(upper);
+    return `${c?.symbol ?? upper} ${rounded}`;
   }
 }

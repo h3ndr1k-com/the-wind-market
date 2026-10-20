@@ -3,6 +3,7 @@ import {
   routeKey,
   shouldPersistSpaPrice,
   splitLiveFallbacks,
+  prioritizeCacheMissesForRefresh,
 } from "./useFlightPricesBatch";
 import type { FlightPrice } from "@/types";
 
@@ -72,5 +73,26 @@ describe("splitLiveFallbacks", () => {
     const routes = [{ livePriority: 2 }, { livePriority: 1 }];
     splitLiveFallbacks(routes, 1);
     expect(routes.map((r) => r.livePriority)).toEqual([2, 1]);
+  });
+});
+
+describe("prioritizeCacheMissesForRefresh", () => {
+  it("queues cache misses ahead of hits, then by livePriority", () => {
+    const routes = [
+      { id: "hit-early", livePriority: 0 },
+      { id: "miss-late", livePriority: 2 },
+      { id: "miss-early", livePriority: 1 },
+      { id: "hit-late", livePriority: 3 },
+    ];
+    const cached = new Set(["hit-early", "hit-late"]);
+    const ordered = prioritizeCacheMissesForRefresh(routes, (r) =>
+      cached.has(r.id),
+    );
+    expect(ordered.map((r) => r.id)).toEqual([
+      "miss-early",
+      "miss-late",
+      "hit-early",
+      "hit-late",
+    ]);
   });
 });

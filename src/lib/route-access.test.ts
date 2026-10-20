@@ -42,6 +42,7 @@ describe("shouldLoginRedirect", () => {
     expect(shouldLoginRedirect("/api/wind")).toBe(false);
     expect(shouldLoginRedirect("/api/trending")).toBe(false);
     expect(shouldLoginRedirect("/api/search")).toBe(false);
+    expect(shouldLoginRedirect("/api/fx")).toBe(false);
     expect(shouldLoginRedirect("/api/auth/me")).toBe(false);
   });
 
@@ -57,6 +58,7 @@ describe("skipAuthLookup", () => {
     expect(skipAuthLookup("/spots")).toBe(true);
     expect(skipAuthLookup("/about")).toBe(true);
     expect(skipAuthLookup("/guides")).toBe(true);
+    expect(skipAuthLookup("/api/fx")).toBe(true);
   });
 
   it("still looks up the user on login, welcome, and gated pages", () => {

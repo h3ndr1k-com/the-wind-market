@@ -19,6 +19,9 @@
 // a rate.
 
 import type { FlightPrice } from "@/types";
+import { rateFromFxTable } from "@/lib/fx-math";
+
+export { rateFromFxTable } from "@/lib/fx-math";
 
 let cache: {
   rates: Record<string, number>; // amount of CURRENCY per 1 unit of base
@@ -62,6 +65,16 @@ async function ensureFresh(): Promise<void> {
   return inflight;
 }
 
+/** Snapshot of the in-memory Frankfurter table (for /api/fx + tests). */
+export async function getFxTable(): Promise<{
+  base: string;
+  rates: Record<string, number>;
+} | null> {
+  await ensureFresh();
+  if (!cache) return null;
+  return { base: cache.base, rates: { ...cache.rates } };
+}
+
 // Returns the multiplier so that `amountInTo = amountInFrom * rate`. Null when
 // either currency is outside Frankfurter's coverage or the fetch failed and
 // no cache is warm yet.
@@ -69,15 +82,9 @@ export async function getFxRate(from: string, to: string): Promise<number | null
   const f = from.toUpperCase();
   const t = to.toUpperCase();
   if (f === t) return 1;
-  await ensureFresh();
-  if (!cache) return null;
-  const base = cache.base.toUpperCase();
-  // Rates are expressed as "1 base = N CURRENCY". To cross-rate, divide:
-  // amount in T per 1 unit of F = rate(F→base) * rate(base→T) = (1/rate[F]) * rate[T]
-  const fromPerBase = f === base ? 1 : cache.rates[f];
-  const toPerBase = t === base ? 1 : cache.rates[t];
-  if (!fromPerBase || !toPerBase) return null;
-  return toPerBase / fromPerBase;
+  const table = await getFxTable();
+  if (!table) return null;
+  return rateFromFxTable(f, t, table);
 }
 
 // Convenience: convert an amount. Returns null when rate unavailable so the

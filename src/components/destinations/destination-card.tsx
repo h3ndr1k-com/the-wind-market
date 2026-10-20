@@ -18,6 +18,8 @@ import {
   type RankedDestination,
 } from "@/lib/destinations";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { useCurrency } from "@/hooks/useCurrency";
+import { useConvertUsd } from "@/hooks/useConvertUsd";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
@@ -60,6 +62,10 @@ interface DestinationCardProps {
   // priceRoutes effect in DealsClient — this is what flipped the page from
   // "7 priced, 3 stuck on Skyscanner fallback" to "all 10 resolve".
   inBatch?: boolean;
+  // Quiet live refresh still running for this card's cohort. Estimate chips
+  // stay visible in the trip currency; this flag softens "fare pending" copy
+  // so users know a Duffel quote may still land without clicking through.
+  liveFarePending?: boolean;
 }
 
 function formatDateRange(
@@ -124,18 +130,29 @@ function destinationLabel(ranked: RankedDestination): string {
 }
 
 function EstimatedFare({
-  usd,
+  amount,
+  currency,
   className,
+  pendingLive,
 }: {
-  usd: number;
+  amount: number;
+  currency: string;
   className: string;
+  pendingLive?: boolean;
 }) {
   return (
-    <span className={className} title="Estimated fare, not a live quote">
+    <span
+      className={className}
+      title={
+        pendingLive
+          ? "Estimated fare — checking live quote"
+          : "Estimated fare, not a live quote"
+      }
+    >
       <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mr-1">
         est.
       </span>
-      {formatCurrencyAmount(Math.round(usd), "USD")}
+      {formatCurrencyAmount(Math.round(amount), currency)}
     </span>
   );
 }
@@ -154,6 +171,7 @@ export function DestinationCard({
   riderThreshold,
   injectedPrice,
   inBatch = false,
+  liveFarePending = false,
 }: DestinationCardProps) {
 
   const { destination, best, spots, hasTransfer, spotCount } = ranked;
@@ -163,6 +181,10 @@ export function DestinationCard({
   const sessionLabel = riderThreshold
     ? riderSessionLabel(riderThreshold, best.forecast.length > 0 ? best.avgWindSpeedKts : null)
     : null;
+
+  // Trip Auto/locked currency — estimates must match live quotes (CAD for YUL,
+  // EUR for BER), not hardcoded USD.
+  const { currency: tripCurrency } = useCurrency(origin);
 
   // Same injected-price short-circuit as SpotDealCard. Extended with `inBatch`:
   // when the parent batch already covers this route, short-circuit the per-card
@@ -179,6 +201,7 @@ export function DestinationCard({
         : null,
     [origin, commercialAirport, returnDate],
   );
+  const estimateDisplay = useConvertUsd(estimateUsd, tripCurrency);
   const live = useFlightPrice({
     origin: hasInjected || inBatch ? null : origin || null,
     destination: commercialAirport,
@@ -260,9 +283,14 @@ export function DestinationCard({
   const isEpic = ridePct >= 80;
 
   const dateRange = formatDateRange(depart, returnDate);
-  const priceCurrency = price?.currency ?? "USD";
+  const priceCurrency = price?.currency ?? tripCurrency;
   const priceAmount = fare?.kind === "live" ? Math.round(fare.amount) : null;
   const showEstimate = fare?.kind === "estimate";
+  const estimateAmount = estimateDisplay.amount;
+  const estimateCurrency = estimateDisplay.currency;
+  // Live refresh still running for a cache miss — estimate is a stand-in.
+  const estimateAwaitingLive =
+    liveFarePending && showEstimate && (injectedPrice === null || injectedPrice === undefined);
 
   const checkedLabel = priceAgeLabel(price?.priceCheckedAt);
 
@@ -441,7 +469,13 @@ export function DestinationCard({
               <span className="text-xs text-on-surface-variant">/ 5</span>
             </div>
             <span className="text-xs text-on-surface-variant block mt-0.5">
-              {priceAmount != null ? "Wind and flight value" : "Wind value · fare pending"}
+              {priceAmount != null
+                ? "Wind and flight value"
+                : estimateAwaitingLive
+                  ? "Wind value · checking fare"
+                  : showEstimate
+                    ? "Wind value · estimated fare"
+                    : "Wind value · fare pending"}
             </span>
             {sessionLabel && (
               <span className="text-[10px] font-semibold text-primary block mt-1" title="Estimated from your gear and rider weight; local conditions also matter.">
@@ -527,14 +561,16 @@ export function DestinationCard({
                       {price?.isMock && (
                         <span className="block text-[10px] text-on-surface-variant">Sample price</span>
                       )}
-                      <span className="text-lg font-headline font-bold tabular-nums">
+                      <span className="text-lg font-headline font-bold tabular-nums whitespace-nowrap">
                         {formatCurrencyAmount(priceAmount, priceCurrency)}
                       </span>
                     </div>
-                  ) : showEstimate && fare ? (
+                  ) : showEstimate && estimateAmount != null ? (
                     <EstimatedFare
-                      usd={fare.amount}
-                      className="text-lg font-headline font-bold tabular-nums text-on-surface-variant"
+                      amount={estimateAmount}
+                      currency={estimateCurrency}
+                      pendingLive={estimateAwaitingLive}
+                      className="text-lg font-headline font-bold tabular-nums whitespace-nowrap text-on-surface-variant"
                     />
                   ) : loading ? (
                     <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
@@ -559,20 +595,22 @@ export function DestinationCard({
             {origin ? (
               <>
                 <div className="hidden sm:flex items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-1">
+                  <div className="flex items-baseline gap-1 shrink-0">
                     {priceAmount != null ? (
-                      <div>
+                      <div className="shrink-0">
                         {price?.isMock && (
                           <span className="block text-[10px] text-on-surface-variant">Sample price</span>
                         )}
-                        <span className="text-xl font-headline font-bold">
+                        <span className="text-xl font-headline font-bold tabular-nums whitespace-nowrap">
                           {formatCurrencyAmount(priceAmount, priceCurrency)}
                         </span>
                       </div>
-                    ) : showEstimate && fare ? (
+                    ) : showEstimate && estimateAmount != null ? (
                       <EstimatedFare
-                        usd={fare.amount}
-                        className="text-xl font-headline font-bold text-on-surface-variant"
+                        amount={estimateAmount}
+                        currency={estimateCurrency}
+                        pendingLive={estimateAwaitingLive}
+                        className="text-xl font-headline font-bold tabular-nums whitespace-nowrap text-on-surface-variant"
                       />
                     ) : loading ? (
                       <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
@@ -602,7 +640,7 @@ export function DestinationCard({
                 >
                   {priceComparison ? (
                     <>
-                      <span className="block">Typical {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}</span>
+                      <span className="block whitespace-nowrap">Typical {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}</span>
                       <span className="block font-semibold">{priceComparison.label}</span>
                     </>
                   ) : typicalUnavailableLabel ? (
