@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
-import { resolveCardFare, shouldPulseFareChip, quotedFareUsd } from "./destination-card-fare";
+import {
+  resolveCardFare,
+  shouldPulseFareChip,
+  shouldShowEstimateLabel,
+  quotedFareUsd,
+} from "./destination-card-fare";
 
 describe("destination card fare while batch pending", () => {
   it("shows estimate during inBatch when modeled fare exists", () => {
@@ -9,11 +14,34 @@ describe("destination card fare while batch pending", () => {
     const fare = resolveCardFare({ liveAmount: null, estimateUsd: estimate });
     expect(fare).toEqual({ amount: estimate, kind: "estimate" });
     expect(shouldPulseFareChip({ fare, awaitingBatch: true })).toBe(false);
+    expect(shouldShowEstimateLabel({ fare })).toBe(true);
   });
 
   it("prefers a live quote over the estimate", () => {
     const fare = resolveCardFare({ liveAmount: 412, estimateUsd: 810 });
     expect(fare).toEqual({ amount: 412, kind: "live" });
+    expect(shouldShowEstimateLabel({ fare })).toBe(false);
+  });
+
+  it("never labels sample/mock fares as estimates", () => {
+    const fare = resolveCardFare({
+      liveAmount: 350,
+      estimateUsd: 810,
+      isMock: true,
+      hasQuote: true,
+    });
+    expect(fare).toEqual({ amount: 350, kind: "live" });
+    expect(shouldShowEstimateLabel({ fare, isMock: true })).toBe(false);
+  });
+
+  it("does not fall back to est. when a quote object exists without a parseable amount", () => {
+    const fare = resolveCardFare({
+      liveAmount: null,
+      estimateUsd: 810,
+      hasQuote: true,
+    });
+    expect(fare).toBeNull();
+    expect(shouldShowEstimateLabel({ fare })).toBe(false);
   });
 
   it("pulses only when batch pending and estimate is unavailable", () => {

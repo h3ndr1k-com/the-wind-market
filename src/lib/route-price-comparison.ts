@@ -1,5 +1,10 @@
 import type { TypicalSource } from "@/lib/route-typical-source";
 
+// Minimum observations before we trust a %-vs-typical label. Below this we
+// still surface the median amount when it exists (so cards aren't blank), but
+// we soften the copy — a 1–2 sample median is a guess, not a deal signal.
+export const MIN_SAMPLES_FOR_TYPICAL_LABEL = 3;
+
 export function routePriceComparison(input: {
   amount: number;
   median90d?: number | null;
@@ -9,29 +14,48 @@ export function routePriceComparison(input: {
 }): { typicalAmount: number; label: string; prefix: string } | null {
   const { amount, median90d, sampleCount = 0, isMock, typicalSource = null } = input;
   if (
-    !Number.isFinite(amount) || amount <= 0 ||
-    median90d == null || !Number.isFinite(median90d) || median90d <= 0
-  ) return null;
-  if (isMock && typicalSource !== "baseline" && typicalSource !== "estimate") {
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    median90d == null ||
+    !Number.isFinite(median90d) ||
+    median90d <= 0
+  ) {
     return null;
   }
 
+  // Infer source when the API omitted typicalSource (older fixtures / SPA cache).
+  // Any positive sampleCount with a median is observed history — including the
+  // 1–2 sample "Limited price history" path restored after #142 hid it.
   const source: TypicalSource =
     typicalSource ??
-    (Number.isFinite(sampleCount) && sampleCount >= 3 ? "history" : null);
-  if (source == null) return null;
+    (Number.isFinite(sampleCount) && sampleCount >= 1 ? "history" : null);
+
+  // Mock/sample fares may still compare against a modeled or market typical.
+  // Do not blank history-backed typicals on mocks (#142 regression).
+  if (isMock && source == null) {
+    return null;
+  }
+
+  // Median without an explicit source still renders — prefer history copy.
+  const effective: NonNullable<TypicalSource> = source ?? "history";
+
+  const trustedPct =
+    effective === "baseline" || effective === "estimate"
+      ? true
+      : Number.isFinite(sampleCount) && sampleCount >= MIN_SAMPLES_FOR_TYPICAL_LABEL;
 
   const differencePct = ((amount - median90d) / median90d) * 100;
   const roundedPct = Math.round(Math.abs(differencePct));
-  const compareLabel =
-    differencePct === 0
+  const compareLabel = !trustedPct
+    ? "Limited price history"
+    : differencePct === 0
       ? "At typical price"
       : `${roundedPct === 0 ? "<1" : roundedPct}% ${differencePct < 0 ? "below" : "above"} typical`;
 
   const prefix =
-    source === "history"
+    effective === "history"
       ? "Typical observed route price"
-      : source === "baseline"
+      : effective === "baseline"
         ? "Typical route price (market data)"
         : "Typical route price (estimated)";
 

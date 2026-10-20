@@ -12,16 +12,27 @@ export function quotedFareUsd(price: FlightPrice | null | undefined): number | n
 }
 
 /**
- * Visible fare on a deals card. Live/cached/mock quotes win; otherwise the
- * distance-model estimate fills the chip so `$ $ $` never sits empty.
+ * Visible fare on a deals card.
+ *
+ * - Live Duffel / cache hits and sample (mock) fares are `live` — never show
+ *   the "est." chip for those.
+ * - Distance-model placeholders are `estimate` only when there is no quote.
  */
 export function resolveCardFare(input: {
   liveAmount: number | null;
   estimateUsd: number | null;
+  /** When true, a FlightPrice exists (live or sample) even if amount parse failed. */
+  hasQuote?: boolean;
+  isMock?: boolean;
 }): { amount: number; kind: "live" | "estimate" } | null {
   const live = input.liveAmount;
   if (live != null && Number.isFinite(live) && live > 0) {
     return { amount: live, kind: "live" };
+  }
+  // Sample / live quote object present but amount unusable — still not an
+  // estimate chip (caller shows skeleton / Skyscanner instead of "est.").
+  if (input.hasQuote || input.isMock) {
+    return null;
   }
   const estimate = input.estimateUsd;
   if (estimate != null && Number.isFinite(estimate) && estimate > 0) {
@@ -36,4 +47,13 @@ export function shouldPulseFareChip(input: {
   awaitingBatch: boolean;
 }): boolean {
   return input.fare == null && input.awaitingBatch;
+}
+
+/** True only for distance-model / pending placeholders — not live or sample. */
+export function shouldShowEstimateLabel(input: {
+  fare: ReturnType<typeof resolveCardFare>;
+  isMock?: boolean;
+}): boolean {
+  if (input.isMock) return false;
+  return input.fare?.kind === "estimate";
 }

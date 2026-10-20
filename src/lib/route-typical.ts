@@ -1,5 +1,5 @@
 // SERVER-ONLY. Resolves a route's "typical" fare for deal UI: observed 90-day
-// median when enough history exists, else Travelpayouts month baseline, else a
+// median when history exists, else Travelpayouts month baseline, else a
 // distance-calibrated estimate.
 
 import {
@@ -35,6 +35,11 @@ function monthFromDepart(departDate?: string): string {
 /**
  * Typical price + deal flags for one route at a USD-denominated current fare.
  * Never throws — callers are on the hot price path.
+ *
+ * Observed history wins whenever a median exists (even with 1–2 samples) so
+ * deal cards can show "Typical €X". Deal badges / %-discount still require
+ * MIN_SAMPLES_FOR_DEAL. Baseline and distance-estimate are last resorts when
+ * there is no history median at all.
  */
 export async function resolveRouteTypical(
   origin: string,
@@ -46,15 +51,13 @@ export async function resolveRouteTypical(
 
   try {
     const { median, sampleCount } = await getRollingMedian(origin, destination, 90);
-    const trusted =
-      median != null && median > 0 && sampleCount >= MIN_SAMPLES_FOR_DEAL;
-    if (trusted) {
-      const flagged = isDeal(amountUsd, median, sampleCount);
+    if (median != null && median > 0 && sampleCount >= 1) {
+      const trusted = sampleCount >= MIN_SAMPLES_FOR_DEAL;
       return {
         median90d: median,
         sampleCount,
-        isDeal: flagged,
-        discountPct: discountFromTypical(amountUsd, median),
+        isDeal: trusted ? isDeal(amountUsd, median, sampleCount) : false,
+        discountPct: trusted ? discountFromTypical(amountUsd, median) : 0,
         typicalSource: "history",
       };
     }
@@ -87,7 +90,7 @@ export async function resolveRouteTypical(
     }
 
     return {
-      median90d: median,
+      median90d: null,
       sampleCount,
       isDeal: false,
       discountPct: 0,
