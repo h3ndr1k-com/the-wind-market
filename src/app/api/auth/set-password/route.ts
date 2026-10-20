@@ -1,3 +1,4 @@
+import { isSupabaseConfigured, authUnconfiguredResponse } from "@/lib/supabase/configured";
 import { NextRequest, NextResponse } from "next/server";
 import { createSessionClient, createServiceClient } from "@/lib/supabase/server";
 
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   }
-  const password = body.password;
+  const password = body?.password;
   if (!password || typeof password !== "string") {
     return NextResponse.json({ error: "missing_password" }, { status: 400 });
   }
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest) {
   // Resolve the authed user from the request's session cookie. getUser()
   // hits Supabase's auth endpoint to validate the JWT — don't use getSession
   // which reads the cookie without re-validation.
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const supabase = await createSessionClient();
   const {
     data: { user },

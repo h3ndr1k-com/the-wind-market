@@ -1,3 +1,4 @@
+import { guardProviderRequest } from "@/lib/provider-budget";
 // GET /api/flights/month-windows?origin=DUB&dest=GOI&month=2026-08&tripLen=7[&maxStops=1]
 //
 // Month-flex price source: the ≤3 cheapest bookable trip windows in the chosen
@@ -41,6 +42,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "month_in_past" }, { status: 400 });
   }
 
+  const budgetError = await guardProviderRequest(request, "flights");
+  if (budgetError) return budgetError;
   try {
     const windows = await getMonthWindows(origin, dest, month, tripLen, maxStops ?? null);
     return NextResponse.json(

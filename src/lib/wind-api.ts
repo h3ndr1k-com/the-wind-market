@@ -1,3 +1,4 @@
+import { parseWindResponse } from "@/lib/wind-validation";
 import { KiteSpot, HourlyWind, OpenMeteoResponse, OpenMeteoMarineResponse } from "@/types";
 import {
   getCachedWindForecasts,
@@ -84,19 +85,6 @@ function isFreshPayload(wind: HourlyWind[]): boolean {
   return Date.now() - start < 48 * 60 * 60 * 1000;
 }
 
-function parseResponse(response: OpenMeteoResponse): HourlyWind[] {
-  const { time, wind_speed_10m, wind_direction_10m, wind_gusts_10m, temperature_2m, precipitation, is_day } = response.hourly;
-  return time.map((t, i) => ({
-    time: t,
-    isDay: is_day?.[i] === 1 ? true : is_day?.[i] === 0 ? false : undefined,
-    windSpeedKts: Math.round(wind_speed_10m[i] * 10) / 10,
-    windDirectionDeg: wind_direction_10m[i],
-    gustSpeedKts: Math.round(wind_gusts_10m[i] * 10) / 10,
-    temperatureC: temperature_2m ? Math.round(temperature_2m[i]) : undefined,
-    precipitationMm: precipitation ? Math.round(precipitation[i] * 10) / 10 : undefined,
-  }));
-}
-
 function buildForecastUrl(lat: number, lon: number, model: string | null): string {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.searchParams.set("latitude", lat.toString());
@@ -177,7 +165,7 @@ async function fetchSpotForecastUncapped(spot: KiteSpot): Promise<HourlyWind[]> 
       // Some models return arrays with all-null values for out-of-grid points —
       // treat that as a soft failure and fall back.
       if (data.hourly?.wind_speed_10m?.some((v) => v !== null && v !== undefined)) {
-        wind = parseResponse(data);
+        wind = parseWindResponse(data);
       }
     }
   } catch {
@@ -193,7 +181,7 @@ async function fetchSpotForecastUncapped(spot: KiteSpot): Promise<HourlyWind[]> 
       throw new Error(`Open-Meteo request failed for ${spot.name}: ${res.status}`);
     }
     const data: OpenMeteoResponse = await res.json();
-    wind = parseResponse(data);
+    wind = parseWindResponse(data);
   }
 
   const marine = await marinePromise;
@@ -261,14 +249,10 @@ export async function fetchCachedWindForecasts(
     // wind-cache already logs; treat as full miss (empty map).
   }
 
-  // Seed L1 so repeat renders on the same warm instance skip the L2 round-trip.
-  // Marked incomplete when spots are missing so fetchAllWindForecasts (same
-  // key space) doesn't treat a partial SSG read as a fresh full result.
-  CACHE.set(cacheKey, {
-    data: results,
-    timestamp: Date.now(),
-    complete: isComplete(results, spots),
-  });
+  // Cache-only misses must not suppress the following client live fetch.
+  if (isComplete(results, spots)) {
+    CACHE.set(cacheKey, { data: results, timestamp: Date.now(), complete: true });
+  }
   return results;
 }
 

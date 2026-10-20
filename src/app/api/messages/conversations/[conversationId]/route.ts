@@ -211,6 +211,7 @@ export async function PATCH(
     .from("conversations")
     .update({ status: nextStatus })
     .eq("id", conversationId)
+    .eq("status", "pending")
     .select(CONVERSATION_SELECT)
     .maybeSingle();
   if (error) {
@@ -235,6 +236,9 @@ export async function PATCH(
     if (reread && (reread as ConversationRow).status === nextStatus) {
       console.warn("PATCH conversation empty RETURNING; reread succeeded", logBase);
       return jsonWithCookies(pendingCookies, { data: conversationFromRow(reread as ConversationRow) });
+    }
+    if (reread && (reread as ConversationRow).status !== "pending") {
+      return jsonWithCookies(pendingCookies, { error: "conversation_changed" }, 409);
     }
     console.error("PATCH conversation empty update", logBase);
     return jsonWithCookies(

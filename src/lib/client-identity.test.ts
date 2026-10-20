@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { trustedClientIdentity } from "./client-identity";
 
 function req(headers: Record<string, string>): Request {
@@ -6,6 +6,11 @@ function req(headers: Record<string, string>): Request {
 }
 
 describe("trustedClientIdentity", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("does not trust proxy headers outside Vercel", () => {
+    vi.stubEnv("VERCEL", "");
+    expect(trustedClientIdentity(req({ "x-real-ip": "1.2.3.4", "x-vercel-forwarded-for": "5.6.7.8" })).trusted).toBe(false);
+  });
   it("prefers an authenticated user id over network headers", () => {
     const id = trustedClientIdentity(
       req({
@@ -19,6 +24,7 @@ describe("trustedClientIdentity", () => {
   });
 
   it("uses Vercel platform IP headers, not spoofable X-Forwarded-For", () => {
+    vi.stubEnv("VERCEL", "1");
     const spoofed = trustedClientIdentity(
       req({ "x-forwarded-for": "9.9.9.9" }),
     );

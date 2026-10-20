@@ -449,16 +449,16 @@ export interface UserProfile {
 // Deal alert: user wants a ping when a spot's price drops below a threshold
 // OR its Wind Value climbs above a threshold (OR either — at least one must
 // be set, enforced by DB constraint `at_least_one_trigger`).
-// Persisted in Supabase table `user_alerts`. Email is the identity key until
-// real auth lands in v4.
+// Persisted in Supabase user_alerts, owned by a verified account.
 export interface UserAlert {
   id: string;
+  userId: string;
   email: string;
   spotId: string;
   origin: string;         // IATA
   destination: string;    // IATA
-  departEarliest: string; // YYYY-MM-DD
-  departLatest: string;   // YYYY-MM-DD
+  departDate: string; // YYYY-MM-DD
+  returnDate: string;   // YYYY-MM-DD
   priceThresholdUsd: number | null;
   minWindValueStars: number | null;
   active: boolean;
@@ -470,12 +470,11 @@ export interface UserAlert {
 // Shape accepted by POST /api/alerts (fields the client sends).
 // The server fills id/active/snoozed/createdAt/lastTriggeredAt.
 export interface CreateUserAlertInput {
-  email: string;
   spotId: string;
   origin: string;
   destination: string;
-  departEarliest: string;
-  departLatest: string;
+  departDate: string;
+  returnDate: string;
   priceThresholdUsd: number | null;
   minWindValueStars: number | null;
 }

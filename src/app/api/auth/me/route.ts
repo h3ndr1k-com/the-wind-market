@@ -1,3 +1,4 @@
+import { isSupabaseConfigured } from "@/lib/supabase/configured";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
@@ -16,6 +17,10 @@ export const fetchCache = "force-no-store";
 // Mirroring the middleware approach gives us the exact same code path
 // that we KNOW works for the middleware's getUser() validation.
 export async function GET(request: NextRequest) {
+  if (!isSupabaseConfigured()) return NextResponse.json(
+    { user: null, access_token: null, refresh_token: null },
+    { headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } },
+  );
   const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
   try {
     const supabase = createServerClient(

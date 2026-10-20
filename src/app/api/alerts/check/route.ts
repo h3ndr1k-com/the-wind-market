@@ -77,10 +77,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           const result = await fetchCheapestPrice(
             alert.origin,
             alert.destination,
-            alert.departEarliest,
-            alert.departLatest === alert.departEarliest
+            alert.departDate,
+            alert.returnDate === alert.departDate
               ? undefined
-              : alert.departLatest,
+              : alert.returnDate,
             1,
             "USD"
           );
@@ -90,7 +90,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         // Wind Value check (only when user set a wind threshold)
         let currentWindValueStars: number | null = null;
         if (alert.minWindValueStars != null) {
-          const hourly = forecasts.get(spot.id) ?? [];
+          const hourly = (forecasts.get(spot.id) ?? []).filter(h => {
+            const day = h.time.slice(0, 10);
+            return day >= alert.departDate && (alert.returnDate === alert.departDate
+              ? day === alert.departDate : day < alert.returnDate);
+          });
           if (hourly.length > 0) {
             const days = groupForecastByDay(hourly, "kite", spot.id);
             const minWindKts = 15; // baseline kite floor — alerts use default

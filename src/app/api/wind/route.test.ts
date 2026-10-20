@@ -13,7 +13,7 @@ vi.mock("@/lib/wind-api", () => ({
 }));
 
 vi.mock("@/lib/spots-db", () => ({
-  getSpotsByIds: vi.fn(() => []),
+  getSpotsByIds: vi.fn((ids: string[]) => ids.filter(id => id === "tarifa").map(id => ({ id }))),
 }));
 
 import { GET } from "@/app/api/wind/route";
@@ -52,4 +52,15 @@ describe("GET /api/wind", () => {
     expect(res.status).toBe(429);
     expect(fetchAllWindForecasts).not.toHaveBeenCalled();
   });
+  it("rejects unknown spots without fetching and deduplicates requested IDs", async () => {
+    consumeRateLimit.mockResolvedValue({ allowed: true });
+    const res = await GET(new NextRequest("http://localhost/api/wind?spotIds=unknown"));
+    expect(res.status).toBe(400);
+    expect(fetchAllWindForecasts).not.toHaveBeenCalled();
+    fetchAllWindForecasts.mockResolvedValue(new Map([["tarifa", [{ time: "2026-10-20T12:00", windSpeedKts: 20, gustSpeedKts: 22, windDirectionDeg: 90 }]]]));
+    const deduped = await GET(new NextRequest("http://localhost/api/wind?spotIds=tarifa,tarifa"));
+    expect(deduped.status).toBe(200);
+    expect(fetchAllWindForecasts.mock.calls[0][0]).toHaveLength(1);
+  });
+
 });

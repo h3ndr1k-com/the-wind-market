@@ -9,6 +9,7 @@ import type { CreateUserAlertInput, UserAlert } from "@/types";
 // DB row (snake_case) → domain type (camelCase).
 interface UserAlertRow {
   id: string;
+  user_id: string;
   email: string;
   spot_id: string;
   origin: string;
@@ -26,12 +27,13 @@ interface UserAlertRow {
 function rowToAlert(row: UserAlertRow): UserAlert {
   return {
     id: row.id,
+    userId: row.user_id,
     email: row.email,
     spotId: row.spot_id,
     origin: row.origin,
     destination: row.destination,
-    departEarliest: row.depart_earliest,
-    departLatest: row.depart_latest,
+    departDate: row.depart_earliest,
+    returnDate: row.depart_latest,
     priceThresholdUsd:
       row.price_threshold_usd == null ? null : Number(row.price_threshold_usd),
     minWindValueStars:
@@ -43,7 +45,7 @@ function rowToAlert(row: UserAlertRow): UserAlert {
   };
 }
 
-export async function createAlert(input: CreateUserAlertInput): Promise<UserAlert> {
+export async function createAlert(input: CreateUserAlertInput, owner: { id: string; email: string }): Promise<UserAlert> {
   if (input.priceThresholdUsd == null && input.minWindValueStars == null) {
     throw new Error(
       "At least one of priceThresholdUsd or minWindValueStars must be set"
@@ -54,12 +56,13 @@ export async function createAlert(input: CreateUserAlertInput): Promise<UserAler
   const { data, error } = await client
     .from("user_alerts")
     .insert({
-      email: input.email.trim().toLowerCase(),
+      user_id: owner.id,
+      email: owner.email.trim().toLowerCase(),
       spot_id: input.spotId,
       origin: input.origin.toUpperCase(),
       destination: input.destination.toUpperCase(),
-      depart_earliest: input.departEarliest,
-      depart_latest: input.departLatest,
+      depart_earliest: input.departDate,
+      depart_latest: input.returnDate,
       price_threshold_usd: input.priceThresholdUsd,
       min_wind_value_stars: input.minWindValueStars,
     })
@@ -70,12 +73,12 @@ export async function createAlert(input: CreateUserAlertInput): Promise<UserAler
   return rowToAlert(data as UserAlertRow);
 }
 
-export async function listAlertsForEmail(email: string): Promise<UserAlert[]> {
+export async function listAlertsForUser(userId: string): Promise<UserAlert[]> {
   const client = createServiceClient();
   const { data, error } = await client
     .from("user_alerts")
     .select("*")
-    .eq("email", email.trim().toLowerCase())
+    .eq("user_id", userId)
     .eq("active", true)
     .order("created_at", { ascending: false });
 
@@ -85,17 +88,17 @@ export async function listAlertsForEmail(email: string): Promise<UserAlert[]> {
 
 export async function deactivateAlert(
   id: string,
-  email: string
+  userId: string
 ): Promise<void> {
   const client = createServiceClient();
   // Soft-delete: flip `active` to false. Keeps the audit trail for debugging
-  // a "why did I get this email?" report. Also email-match protects against
+  // a "why did I get this email?" report. Also user ownership protects against
   // one user's ID being used to delete another user's alert.
   const { error } = await client
     .from("user_alerts")
     .update({ active: false })
     .eq("id", id)
-    .eq("email", email.trim().toLowerCase());
+    .eq("user_id", userId);
 
   if (error) throw error;
 }
@@ -109,6 +112,7 @@ export async function listAlertsDue(): Promise<UserAlert[]> {
   const { data, error } = await client
     .from("user_alerts_due")
     .select("*")
+    .not("user_id", "is", null)
     .order("created_at", { ascending: true });
 
   if (error) throw error;

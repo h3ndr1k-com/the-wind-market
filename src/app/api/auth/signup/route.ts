@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { isSupabaseConfigured, authUnconfiguredResponse } from "@/lib/supabase/configured";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { checkAuthRateLimit } from "@/lib/auth-rate-limiter";
@@ -13,10 +15,9 @@ import { evaluateSignupResponse, SIGNUP_MIN_PASSWORD } from "@/lib/signup";
 // (type=invite) and set a password on /auth/setup.
 
 export async function POST(request: NextRequest) {
-  const { email, password } = (await request.json()) as {
-    email?: string;
-    password?: string;
-  };
+  const parsed = z.object({ email: z.string().trim().email().max(320), password: z.string().min(1).max(1024) }).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "invalid_params" }, { status: 400 });
+  const { email, password } = parsed.data;
   if (!email || !password) {
     return NextResponse.json({ error: "missing_params" }, { status: 400 });
   }
@@ -28,13 +29,15 @@ export async function POST(request: NextRequest) {
   }
 
   const identity = trustedClientIdentity(request);
-  const rate = checkAuthRateLimit(identity.key, email);
+  const rate = await checkAuthRateLimit(identity.key, email);
   if (!rate.allowed) {
     return NextResponse.json(
-      { error: "rate_limited" },
-      { status: 429, headers: { "Retry-After": String(rate.retryAfter ?? 900) } },
+      { error: rate.unavailable ? "auth_unavailable" : "rate_limited" },
+      { status: rate.unavailable ? 503 : 429, headers: { "Retry-After": String(rate.retryAfter ?? 900) } },
     );
   }
+
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

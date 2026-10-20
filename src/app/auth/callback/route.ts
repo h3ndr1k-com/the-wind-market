@@ -1,3 +1,4 @@
+import { isSupabaseConfigured, authUnconfiguredResponse } from "@/lib/supabase/configured";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { canonicalizeSiteUrl } from "@/lib/site-url";
@@ -13,6 +14,7 @@ import { canonicalizeSiteUrl } from "@/lib/site-url";
 // final redirect response. We can't create the response before the exchange
 // because the destination depends on the user type.
 export async function GET(request: NextRequest) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const { searchParams, origin: requestOrigin } = new URL(request.url);
   const origin = process.env.NEXT_PUBLIC_SITE_URL
     ? canonicalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL)

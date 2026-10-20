@@ -25,6 +25,8 @@ export function trustedClientIdentity(
     return { key: `user:${userId.trim()}`, trusted: true };
   }
 
+  if (process.env.VERCEL !== "1") return { key: "untrusted", trusted: false };
+
   const vercelFwd = firstHop(request.headers.get("x-vercel-forwarded-for"));
   if (vercelFwd) return { key: `ip:${vercelFwd}`, trusted: true };
 

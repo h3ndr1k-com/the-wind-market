@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import Link from "next/link";
 import { useState } from "react";
 import { Review } from "@/types";
@@ -36,6 +38,7 @@ interface ReviewCardProps {
 export function ReviewCard({ review, showSpotName = true }: ReviewCardProps) {
   const spot = KITE_SPOTS.find((s) => s.id === review.spotId);
   const { user, mounted } = useProfile();
+  const router = useRouter();
   const voteReview = useVoteReview();
   const [voting, setVoting] = useState(false);
   const [voteError, setVoteError] = useState<string | null>(null);
@@ -49,7 +52,7 @@ export function ReviewCard({ review, showSpotName = true }: ReviewCardProps) {
     // signed-in user to /login for tapping too early.
     if (!mounted) return;
     if (!user) {
-      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+      router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
     setVoting(true);

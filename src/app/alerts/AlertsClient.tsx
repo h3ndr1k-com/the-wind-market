@@ -8,15 +8,11 @@ import { Footer } from "@/components/layout/footer";
 import type { UserAlert } from "@/types";
 
 export function AlertsClient() {
-  const { profile, mounted } = useProfile();
+  const { user, mounted } = useProfile();
   const [alerts, setAlerts] = useState<UserAlert[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // True when we have an email but no manage-token in this browser — listing
-  // requires the per-email token minted at alert-creation time (IDOR fix).
-  const [noToken, setNoToken] = useState(false);
-
-  const email = profile?.email?.trim().toLowerCase() ?? "";
+  const email = user?.email?.trim().toLowerCase() ?? "";
 
   useEffect(() => {
     if (!mounted) return;
@@ -24,22 +20,13 @@ export function AlertsClient() {
       setAlerts([]);
       return;
     }
-    const token = localStorage.getItem(`alertToken:${email}`);
-    if (!token) {
-      // No token on this device → can't authorize a list. Common when the
-      // user set their email but created alerts elsewhere.
-      setNoToken(true);
-      setAlerts([]);
-      return;
-    }
-    setNoToken(false);
     let cancelled = false;
     setLoading(true);
     setError(null);
     (async () => {
       try {
         const res = await fetch(
-          `/api/alerts?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`
+          "/api/alerts"
         );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = (await res.json()) as { alerts: UserAlert[] };
@@ -58,19 +45,18 @@ export function AlertsClient() {
 
   async function deleteAlert(id: string) {
     if (!email) return;
-    const token = localStorage.getItem(`alertToken:${email}`);
-    if (!token) return;
     try {
       const res = await fetch(
-        `/api/alerts/${id}?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`,
+        `/api/alerts/${id}`,
         { method: "DELETE" }
       );
+      if (!res.ok) throw new Error(`Delete failed (${res.status})`);
       if (res.ok) {
         setAlerts((prev) => (prev ? prev.filter((a) => a.id !== id) : prev));
       }
     } catch (err) {
       // Stale state will show until next reload — still log so repeated failures surface.
-      console.warn("[alerts] delete failed", err);
+      setError(err instanceof Error ? err.message : "Delete failed. Please retry.");
     }
   }
 
@@ -104,36 +90,19 @@ export function AlertsClient() {
           {!email && (
             <div className="rounded-2xl bg-surface-container p-8 border border-outline-variant/20 max-w-xl">
               <p className="text-on-surface mb-4">
-                Set your email in Profile first — that&rsquo;s where we send
-                alerts.
+                Sign in with a verified email to manage your alerts.
               </p>
               <Link
-                href="/profile"
+                href="/login?from=/alerts"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-bold text-[11px] uppercase tracking-widest"
               >
                 <span className="material-symbols-outlined text-sm">mail</span>
-                Open Profile
+                Sign in
               </Link>
             </div>
           )}
 
-          {email && noToken && (
-            <div className="rounded-2xl bg-surface-container p-8 border border-outline-variant/20 max-w-xl">
-              <p className="text-on-surface mb-1 font-semibold">
-                Manage your alerts from the device you created them on.
-              </p>
-              <p className="text-sm text-on-surface-variant">
-                For your privacy, alerts are tied to a key stored in your
-                browser. Create an alert from any{" "}
-                <Link href="/deals" className="text-primary underline">
-                  spot
-                </Link>{" "}
-                on this device and it&rsquo;ll appear here.
-              </p>
-            </div>
-          )}
-
-          {email && !noToken && loading && (
+          {email && loading && (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
                 <div
@@ -150,7 +119,7 @@ export function AlertsClient() {
             </div>
           )}
 
-          {email && !noToken && !loading && alerts && alerts.length === 0 && (
+          {email && !loading && alerts && alerts.length === 0 && (
             <div className="rounded-2xl bg-surface-container p-8 border border-outline-variant/20 max-w-xl">
               <p className="text-on-surface mb-1 font-semibold">
                 No active alerts yet.
@@ -183,9 +152,9 @@ export function AlertsClient() {
                     </Link>
                     <div className="text-xs text-on-surface-variant mt-1">
                       {alert.origin} → {alert.destination} ·{" "}
-                      {alert.departEarliest}
-                      {alert.departLatest !== alert.departEarliest &&
-                        ` – ${alert.departLatest}`}
+                      {alert.departDate}
+                      {alert.returnDate !== alert.departDate &&
+                        ` – ${alert.returnDate}`}
                     </div>
                     <div className="flex flex-wrap gap-2 mt-3">
                       {alert.priceThresholdUsd != null && (

@@ -1,3 +1,6 @@
+import { trustedClientIdentity } from "@/lib/client-identity";
+import { z } from "zod";
+import { isSupabaseConfigured, authUnconfiguredResponse } from "@/lib/supabase/configured";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { checkAuthRateLimit } from "@/lib/auth-rate-limiter";
@@ -6,22 +9,23 @@ import { checkAuthRateLimit } from "@/lib/auth-rate-limiter";
 // emails have accounts. Triggers Supabase's password-reset email which sends
 // a magic link back to /auth/update-password with the session in the URL hash.
 export async function POST(request: NextRequest) {
-  const { email } = (await request.json()) as { email?: string };
+  const parsed = z.object({ email: z.string().trim().email().max(320) }).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "invalid_params" }, { status: 400 });
+  const { email } = parsed.data;
   if (!email) return NextResponse.json({ error: "missing_params" }, { status: 400 });
 
   // Throttle reset-email spam per IP and per target email. A 429 here leaks
   // nothing about account existence (it reflects the submitter's own rate).
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
-  const rate = checkAuthRateLimit(ip, email);
+  const ip = trustedClientIdentity(request).key;
+  const rate = await checkAuthRateLimit(ip, email);
   if (!rate.allowed) {
     return NextResponse.json(
-      { error: "rate_limited" },
-      { status: 429, headers: { "Retry-After": String(rate.retryAfter ?? 900) } },
+      { error: rate.unavailable ? "auth_unavailable" : "rate_limited" },
+      { status: rate.unavailable ? 503 : 429, headers: { "Retry-After": String(rate.retryAfter ?? 900) } },
     );
   }
+
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
 
   const origin = new URL(request.url).origin;
 

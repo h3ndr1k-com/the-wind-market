@@ -91,7 +91,7 @@ export function RiderProfileClient({ userId }: { userId: string }) {
     // `user` is transiently null while auth resolves — same guard as ReviewCard.
     if (!mounted) return;
     if (!user) {
-      window.location.href = `/login?next=${encodeURIComponent(`/riders/${userId}`)}`;
+      router.push(`/login?next=${encodeURIComponent(`/riders/${userId}`)}`);
       return;
     }
     setStarting(true);

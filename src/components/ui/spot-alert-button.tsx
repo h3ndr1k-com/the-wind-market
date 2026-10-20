@@ -8,30 +8,29 @@ interface SpotAlertButtonProps {
   spotId: string;
   origin: string;        // IATA, e.g. "YUL"
   destination: string;   // IATA, e.g. "CUN"
-  departEarliest: string; // YYYY-MM-DD
-  departLatest: string;  // YYYY-MM-DD
+  departDate: string; // YYYY-MM-DD
+  returnDate: string;  // YYYY-MM-DD
   defaultPriceUsd?: number | null; // live price to pre-fill as a floor
   size?: "sm" | "md";
 }
 
-type State = "idle" | "form" | "saving" | "saved" | "error" | "needs-email";
+type State = "idle" | "form" | "saving" | "saved" | "error" | "needs-account";
 
 /**
  * Per-spot alert button. Captures price ceiling and/or wind-value threshold,
- * POSTs to /api/alerts, shows success. Email comes from the user's profile
- * (stored in localStorage via useProfile). If the user hasn't set an email,
- * we redirect them to /profile instead of silently failing.
+ * POSTs to /api/alerts, shows success. Ownership and delivery email come from
+ * the verified Supabase session; signed-out users are directed to sign in.
  */
 export function SpotAlertButton({
   spotId,
   origin,
   destination,
-  departEarliest,
-  departLatest,
+  departDate,
+  returnDate,
   defaultPriceUsd,
   size = "sm",
 }: SpotAlertButtonProps) {
-  const { profile, mounted } = useProfile();
+  const { user, mounted } = useProfile();
   const [state, setState] = useState<State>("idle");
 
   // Form inputs. Pre-fill price with the live price so the user can just
@@ -42,8 +41,8 @@ export function SpotAlertButton({
   const [windStarsInput, setWindStarsInput] = useState<string>("");
 
   async function submit() {
-    if (!profile?.email) {
-      setState("needs-email");
+    if (!user?.email || !user.email_confirmed_at) {
+      setState("needs-account");
       return;
     }
     const priceThresholdUsd = priceInput ? Number(priceInput) : null;
@@ -55,12 +54,11 @@ export function SpotAlertButton({
     }
 
     const payload: CreateUserAlertInput = {
-      email: profile.email,
       spotId,
       origin,
       destination,
-      departEarliest,
-      departLatest,
+      departDate,
+      returnDate,
       priceThresholdUsd,
       minWindValueStars,
     };
@@ -73,12 +71,6 @@ export function SpotAlertButton({
         body: JSON.stringify(payload),
       });
       if (res.ok) {
-        // Stash the per-email token so the /alerts page can list & delete
-        // this email's alerts without exposing them to anyone (IDOR fix).
-        const json = (await res.json().catch(() => null)) as { token?: string } | null;
-        if (json?.token) {
-          localStorage.setItem(`alertToken:${profile.email.trim().toLowerCase()}`, json.token);
-        }
         setState("saved");
       } else {
         setState("error");
@@ -134,7 +126,7 @@ export function SpotAlertButton({
           />
         </label>
         <span className="text-[10px] text-outline">
-          Email: {profile.email || "none — set in Profile first"}
+          Email: {user?.email || "sign in first"}
         </span>
         <div className="flex gap-2 mt-1">
           <button
@@ -166,15 +158,15 @@ export function SpotAlertButton({
     );
   }
 
-  if (state === "needs-email") {
+  if (state === "needs-account") {
     return (
       <a
-        href="/profile"
+        href="/login"
         onClick={(e) => e.stopPropagation()}
         className={`inline-flex items-center gap-1.5 ${pad} rounded-lg ${fontSize} font-bold tracking-widest uppercase border border-primary/30 text-primary hover:bg-primary/10`}
       >
         <span className="material-symbols-outlined text-sm">mail</span>
-        Set email in Profile
+        Sign in to create alerts
       </a>
     );
   }
@@ -184,7 +176,7 @@ export function SpotAlertButton({
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        setState(profile?.email ? "form" : "needs-email");
+        setState(user?.email ? "form" : "needs-account");
       }}
       className={`inline-flex items-center gap-1.5 ${pad} rounded-lg ${fontSize} font-bold tracking-widest uppercase border-2 border-white/20 text-on-surface-variant hover:text-primary hover:border-primary/60 transition-colors`}
     >

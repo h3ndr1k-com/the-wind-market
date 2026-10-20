@@ -1,3 +1,4 @@
+import { isSupabaseConfigured } from "@/lib/supabase/configured";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
@@ -70,6 +71,15 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
+  if (!isSupabaseConfigured()) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "auth_unconfigured" }, { status: 503 });
+    }
+    return new NextResponse('<!doctype html><html lang="en"><head><title>Account features unavailable</title></head><body><main><h1>Account features are temporarily unavailable</h1><p>Please try again later. You can still explore spots and plan a trip.</p><a href="/">Explore destinations</a></main></body></html>', {
+      status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
+
   // Recently-validated session → skip the Supabase round-trip entirely.
   const cookieSig = authCookieSig(request);
   if (cookieSig && recentlyValidated(cookieSig)) {
@@ -119,7 +129,7 @@ export async function proxy(request: NextRequest) {
   // unauthenticated branch (login redirect for gated pages) after 4s.
   const GET_USER_TIMEOUT_MS = 4_000;
   const user = await Promise.race([
-    supabase.auth.getUser().then((r) => r.data.user),
+    supabase.auth.getUser().then((r) => r.data.user).catch(() => null),
     new Promise<null>((resolve) =>
       setTimeout(() => resolve(null), GET_USER_TIMEOUT_MS),
     ),
@@ -138,7 +148,9 @@ export async function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/";
       url.search = "";
-      return NextResponse.redirect(url);
+      const redirect = NextResponse.redirect(url);
+      response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
+      return redirect;
     }
     return response;
   }
@@ -152,6 +164,11 @@ export async function proxy(request: NextRequest) {
   }
 
   if (shouldLoginRedirect(pathname)) {
+    if (pathname.startsWith("/api/")) {
+      const denied = NextResponse.json({ error: "not_authenticated" }, { status: 401 });
+      response.cookies.getAll().forEach(cookie => denied.cookies.set(cookie));
+      return denied;
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?from=${encodeURIComponent(pathname + request.nextUrl.search)}`;

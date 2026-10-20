@@ -3,6 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getUser = vi.fn();
 const maybeSingle = vi.fn();
 const updateMaybeSingle = vi.fn();
+const updateFilters = new Map<string, unknown>();
+function updateQuery() {
+  return {
+    eq(key: string, value: unknown) { updateFilters.set(key, value); return this; },
+    select: () => ({ maybeSingle: updateMaybeSingle }),
+  };
+}
 
 vi.mock("@supabase/ssr", () => ({
   createServerClient: vi.fn(() => ({
@@ -11,11 +18,7 @@ vi.mock("@supabase/ssr", () => ({
       select: () => ({
         eq: () => ({ maybeSingle }),
       }),
-      update: () => ({
-        eq: () => ({
-          select: () => ({ maybeSingle: updateMaybeSingle }),
-        }),
-      }),
+      update: updateQuery,
     }),
   })),
 }));
@@ -26,11 +29,7 @@ vi.mock("@/lib/supabase/server", () => ({
       select: () => ({
         eq: () => ({ maybeSingle }),
       }),
-      update: () => ({
-        eq: () => ({
-          select: () => ({ maybeSingle: updateMaybeSingle }),
-        }),
-      }),
+      update: updateQuery,
     }),
   }),
 }));
@@ -65,12 +64,25 @@ function patchReq(action: string) {
 
 describe("PATCH /api/messages/conversations/[conversationId]", () => {
   beforeEach(() => {
+    updateFilters.clear();
     getUser.mockReset();
     maybeSingle.mockReset();
     updateMaybeSingle.mockReset();
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
     getUser.mockResolvedValue({ data: { user: { id: recipientId } }, error: null });
+  });
+
+  it("does not overwrite a competing response after reading pending", async () => {
+    maybeSingle.mockResolvedValueOnce({ data: pendingRow, error: null })
+      .mockResolvedValueOnce({ data: { ...pendingRow, status: "declined" }, error: null });
+    // A second request declined between this request's read and update.
+    updateMaybeSingle.mockImplementation(async () => ({
+      data: updateFilters.get("status") === "pending" ? null : { ...pendingRow, status: "accepted" },
+      error: null,
+    }));
+    const res = await PATCH(patchReq("accept"), { params: Promise.resolve({ conversationId: convoId }) });
+    expect(res.status).toBe(409);
   });
 
   it("accepts a pending request for the recipient", async () => {

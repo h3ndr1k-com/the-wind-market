@@ -1,3 +1,4 @@
+import { isSupabaseConfigured, authUnconfiguredResponse } from "@/lib/supabase/configured";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -14,6 +15,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 // code_verifier on the user's device — token_hash + verifyOtp is the
 // canonical pattern.
 export async function GET(request: NextRequest) {
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
   const { searchParams, origin } = new URL(request.url);
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as

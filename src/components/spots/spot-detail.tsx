@@ -331,9 +331,9 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
             spotId={spot.id}
             origin={origin}
             destination={spot.nearestAirport}
-            departEarliest={alertDepart}
-            departLatest={alertReturn}
-            defaultPriceUsd={hasPrice ? parseFloat(livePrice!.amount) : null}
+            departDate={alertDepart}
+            returnDate={alertReturn}
+            defaultPriceUsd={hasPrice ? livePrice!.amountUsd ?? (livePrice!.currency === "USD" ? parseFloat(livePrice!.amount) : null) : null}
             size="sm"
           />
         </div>
