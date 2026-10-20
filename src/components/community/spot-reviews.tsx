@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSpotReviews, useCreateReview } from "@/hooks/useReviews";
@@ -27,6 +29,7 @@ export function SpotReviews({
   const [sortBy, setSortBy] = useState<SortOption>("recent");
   const [composing, setComposing] = useState(false);
   const { user, mounted } = useProfile();
+  const router = useRouter();
 
   const { reviews, loading, error, refetch } = useSpotReviews(activeSpotId);
 
@@ -35,7 +38,7 @@ export function SpotReviews({
   function onWriteClick() {
     if (!mounted) return;
     if (!user) {
-      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+      router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
     setComposing(true);
@@ -190,6 +193,7 @@ interface ReviewComposerProps {
 
 function ReviewComposer({ spotId, onClose, onSuccess }: ReviewComposerProps) {
   const { user } = useProfile();
+  const router = useRouter();
   const createReview = useCreateReview();
 
   const [rating, setRating] = useState(5);
@@ -210,7 +214,7 @@ function ReviewComposer({ spotId, onClose, onSuccess }: ReviewComposerProps) {
 
   async function onSubmit() {
     if (!user) {
-      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+      router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
     if (title.length < 5 || title.length > 100) {

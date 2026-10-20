@@ -83,7 +83,7 @@ export async function consumeRateLimit(
       p_key: key,
       p_limit: limit,
       p_window_ms: windowMs,
-    });
+    }).abortSignal(AbortSignal.timeout(3000));
     if (error || data == null) {
       if (requireDurable) {
         return { allowed: false, count: 0, retryAfterSec: 60, backend: "unavailable" };

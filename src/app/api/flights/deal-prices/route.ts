@@ -9,7 +9,7 @@
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkRateLimit } from "@/lib/flight-rate-limiter";
+import { guardProviderRequest } from "@/lib/provider-budget";
 import { priceRoutes, type RoutePrice } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
@@ -30,10 +30,7 @@ const Body = z.object({
 });
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
+
 
   let json: unknown;
   try {
@@ -51,13 +48,8 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // Rate limit before any external call. Only cache-miss dests reach Duffel,
   // but guard anyway so a hostile caller can't fan out the live legs.
-  const rate = checkRateLimit(ip);
-  if (!rate.allowed) {
-    return NextResponse.json(
-      { error: "rate_limited", retryAfter: rate.retryAfter },
-      { status: 429, headers: { "Retry-After": String(rate.retryAfter ?? 60) } },
-    );
-  }
+  const budgetError = await guardProviderRequest(request, "flights");
+  if (budgetError) return budgetError;
 
   const { origin, depart, return: ret, dests, cacheDays } = parsed.data;
   const priced = await priceRoutes(origin, dests, depart, ret, {

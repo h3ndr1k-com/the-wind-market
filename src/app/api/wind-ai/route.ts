@@ -9,7 +9,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { checkAiRateLimit } from "@/lib/ai-rate-limiter";
+import { guardProviderRequest, consumeProviderCall } from "@/lib/provider-budget";
 import { getSpotBySlug, getAllSpots } from "@/lib/spots-db";
 import { fetchAllWindForecasts, getForecastCacheAgeMin } from "@/lib/wind-api";
 import { buildSpotContext } from "@/lib/wind-ai-context";
@@ -38,23 +38,8 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "ai_unconfigured" }, { status: 503 });
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
-
-  const rate = checkAiRateLimit(ip);
-  if (!rate.allowed) {
-    return Response.json(
-      {
-        error: "rate_limited",
-        reason: rate.reason,
-        retryAfter: rate.retryAfter,
-        limit: rate.limit,
-      },
-      { status: 429, headers: { "Retry-After": String(rate.retryAfter ?? 60) } }
-    );
-  }
+  const budgetError = await guardProviderRequest(request, "ai");
+  if (budgetError) return budgetError;
 
   let body: unknown;
   try {
@@ -91,7 +76,10 @@ export async function POST(request: Request): Promise<Response> {
     systemPrompt = buildGeneralSystemPrompt(allSpots);
   }
 
-  const client = new Anthropic({ apiKey });
+  if (!await consumeProviderCall("ai")) {
+    return Response.json({ error: "provider_budget_unavailable" }, { status: 503 });
+  }
+  const client = new Anthropic({ apiKey, maxRetries: 0 });
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({

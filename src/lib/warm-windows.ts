@@ -2,7 +2,7 @@
 // SHARED, SERVER-SAFE. Single source of truth for the (destination IATA,
 // depart, return) windows the /deals FLEX default view reads on FIRST PAINT —
 // before the live cheapest-day scan refines them. The L2 warm jobs (the
-// nightly warm-prices cron and the on-demand warm-origin endpoint) MUST warm
+// scheduled warm-prices job) MUST warm
 // exactly these windows; otherwise the page's batch read keys drift from the
 // warmed keys and every card cascades into a live Duffel fetch, surfacing
 // "Find on Skyscanner" everywhere instead of a cached price.

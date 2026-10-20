@@ -6,7 +6,7 @@
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkRateLimit } from "@/lib/flight-rate-limiter";
+import { guardProviderRequest } from "@/lib/provider-budget";
 import { fetchCheapestPrice, buildSkyscannerUrl } from "@/lib/flight-api";
 import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
 import { convertFlightPrice } from "@/lib/fx-rates";
@@ -53,10 +53,7 @@ const FlightQuerySchema = z.object({
 
 export async function GET(request: Request): Promise<NextResponse> {
   // 1. Extract client IP for rate limiting
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
+
 
   // 2. Validate query params
   const url = new URL(request.url);
@@ -87,16 +84,8 @@ export async function GET(request: Request): Promise<NextResponse> {
   const forceLive = parsed.data.live === "1";
 
   // 3. Rate limit check — must run before ANY external API call (RATE-02, RATE-03)
-  const rateCheck = checkRateLimit(ip);
-  if (!rateCheck.allowed) {
-    return NextResponse.json(
-      { error: "rate_limited", reason: "rate_limited", retryAfter: rateCheck.retryAfter },
-      {
-        status: 429,
-        headers: { "Retry-After": String(rateCheck.retryAfter ?? 60) },
-      }
-    );
-  }
+  const budgetError = await guardProviderRequest(request, "flights");
+  if (budgetError) return budgetError;
 
   // 4. Fetch price. Order: L1 in-memory (inside fetchCheapestPrice) →
   //    L2 Supabase persistent → Duffel live. The L2 layer survives Vercel

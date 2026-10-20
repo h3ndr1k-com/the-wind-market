@@ -89,6 +89,12 @@ export async function GET(request: Request) {
     const cached = getCachedTrendingCards(sport);
     const cards = cached?.cards ?? (await computeTrendingCards(sport));
 
+    if (cards.length === 0) {
+      return NextResponse.json({ cards: [], computedAt: Date.now() }, {
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+
     if (!cached) {
       setCachedTrendingCards(sport, cards);
     }

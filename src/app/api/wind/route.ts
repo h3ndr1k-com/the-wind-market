@@ -27,7 +27,7 @@ const WindQuerySchema = z.object({
   spotIds: z
     .string()
     .min(1)
-    .transform((s) => s.split(",").map((id) => id.trim()).filter(Boolean))
+    .transform((s) => [...new Set(s.split(",").map((id) => id.trim()).filter(Boolean))])
     .pipe(z.array(z.string().min(1)).min(1).max(MAX_SPOT_IDS)),
   summary: z.literal("1").optional(),
   sport: z.enum(["kite", "wing", "windsurf"]).optional(),
@@ -68,6 +68,9 @@ export async function GET(request: Request) {
     // O(N) lookups via the module-level Map in spots-db. Skips the
     // 339-spot linear scan the previous getAllSpots+filter shape forced.
     const spots = getSpotsByIds(parsed.data.spotIds);
+    if (spots.length !== parsed.data.spotIds.length) {
+      return NextResponse.json({ error: "unknown_spot_id" }, { status: 400 });
+    }
     const forecasts = await fetchAllWindForecasts(spots);
 
     // Shared degraded-payload accounting for both response shapes. Empty

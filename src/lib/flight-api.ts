@@ -1,3 +1,4 @@
+import { consumeProviderCall } from "@/lib/provider-budget";
 // src/lib/flight-api.ts
 // SERVER-ONLY: Never import this file from a client component or hook.
 // DUFFEL_ACCESS_TOKEN is consumed here. It never leaves this module.
@@ -314,10 +315,12 @@ async function duffelSearch(
   await acquireDuffelSlot();
   try {
     for (let attempt = 1; ; attempt++) {
+      if (!await consumeProviderCall("duffel")) throw new Error("provider_budget_unavailable");
       const res = await fetch(
         `${DUFFEL_BASE_URL}/air/offer_requests?return_offers=true`,
         {
           method: "POST",
+          signal: AbortSignal.timeout(10000),
           headers: {
             "Content-Type": "application/json",
             Accept: "application/json",

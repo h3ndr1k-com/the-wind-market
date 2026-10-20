@@ -1,3 +1,4 @@
+import { validWindForecast } from "@/lib/wind-validation";
 // src/lib/wind-cache.ts
 // SERVER-ONLY. L2 persistent cache for Open-Meteo wind forecasts, backed by
 // Supabase. The in-memory CACHE in wind-api.ts is L1 (per-instance, fast but
@@ -39,7 +40,7 @@ export async function getCachedWindForecast(
     if (!data) return null;
     const expiresAt = new Date(data.expires_at as string).getTime();
     if (Number.isNaN(expiresAt) || expiresAt <= Date.now()) return null;
-    return data.payload as HourlyWind[];
+    return validWindForecast(data.payload) ? data.payload : null;
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
     console.warn(`[wind-cache] read_exception spot=${spotId} msg=${msg}`);
@@ -70,7 +71,7 @@ export async function getCachedWindForecasts(
       const r = row as { spot_id: string; payload: HourlyWind[]; expires_at: string };
       const expiresAt = new Date(r.expires_at).getTime();
       if (Number.isNaN(expiresAt) || expiresAt <= now) continue;
-      out.set(r.spot_id, r.payload);
+      if (validWindForecast(r.payload)) out.set(r.spot_id, r.payload);
     }
     return out;
   } catch (err) {
@@ -109,7 +110,7 @@ export async function getStaleWindForecasts(
       const r = row as { spot_id: string; payload: HourlyWind[]; fetched_at: string };
       const fetchedAt = new Date(r.fetched_at).getTime();
       if (Number.isNaN(fetchedAt) || fetchedAt < cutoff) continue;
-      if (Array.isArray(r.payload) && r.payload.length > 0) out.set(r.spot_id, r.payload);
+      if (validWindForecast(r.payload)) out.set(r.spot_id, r.payload);
     }
     return out;
   } catch (err) {
@@ -123,6 +124,7 @@ export async function setCachedWindForecast(
   spotId: string,
   hourly: HourlyWind[],
 ): Promise<void> {
+  if (!validWindForecast(hourly)) return;
   try {
     const supabase = createServiceClient();
     const now = Date.now();

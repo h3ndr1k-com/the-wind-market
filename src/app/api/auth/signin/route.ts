@@ -1,3 +1,6 @@
+import { trustedClientIdentity } from "@/lib/client-identity";
+import { z } from "zod";
+import { isSupabaseConfigured, authUnconfiguredResponse } from "@/lib/supabase/configured";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { checkAuthRateLimit } from "@/lib/auth-rate-limiter";
@@ -8,25 +11,23 @@ import { checkAuthRateLimit } from "@/lib/auth-rate-limiter";
 // and signup: the response carries both HTTP auth cookies (for middleware)
 // and the access/refresh tokens (for the browser client's setSession call).
 export async function POST(request: NextRequest) {
-  const { email, password } = (await request.json()) as {
-    email?: string;
-    password?: string;
-  };
+  const parsed = z.object({ email: z.string().trim().email().max(320), password: z.string().min(1).max(1024) }).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "invalid_params" }, { status: 400 });
+  const { email, password } = parsed.data;
   if (!email || !password) {
     return NextResponse.json({ error: "missing_params" }, { status: 400 });
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
-  const rate = checkAuthRateLimit(ip, email);
+  const ip = trustedClientIdentity(request).key;
+  const rate = await checkAuthRateLimit(ip, email);
   if (!rate.allowed) {
     return NextResponse.json(
-      { error: "rate_limited" },
-      { status: 429, headers: { "Retry-After": String(rate.retryAfter ?? 900) } },
+      { error: rate.unavailable ? "auth_unavailable" : "rate_limited" },
+      { status: rate.unavailable ? 503 : 429, headers: { "Retry-After": String(rate.retryAfter ?? 900) } },
     );
   }
+
+  if (!isSupabaseConfigured()) return authUnconfiguredResponse();
 
   const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
   const supabase = createServerClient(

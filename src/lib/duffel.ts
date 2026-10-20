@@ -1,3 +1,4 @@
+import { consumeProviderCall } from "@/lib/provider-budget";
 // src/lib/duffel.ts
 // SERVER-ONLY: consumes DUFFEL_ACCESS_TOKEN. Never import from a client module.
 //
@@ -31,7 +32,7 @@ export const DUFFEL_CONFIGURED = DUFFEL_IS_LIVE;
 // Per-supplier patience inside Duffel's aggregation; the overall HTTP client
 // timeout must comfortably exceed it (Duffel async requests can run long).
 const SUPPLIER_TIMEOUT_MS = 8000;
-const HTTP_TIMEOUT_MS = 130_000;
+const HTTP_TIMEOUT_MS = 10_000;
 // NOTE: hardcoded, no caller-supplied override — same "unset=capped" bug
 // fixed in flight-api.ts's effectiveCap (getLiveOffer has no maxStops param
 // at all today). Fix alongside scoring.ts's MAX_CONNECTIONS_GATE and
@@ -84,7 +85,7 @@ export async function getLiveOffer(
   departDate: string,
   returnDate?: string,
 ): Promise<LiveOffer | null> {
-  if (!DUFFEL_IS_LIVE) return null;
+  if (!DUFFEL_IS_LIVE || !await consumeProviderCall("duffel")) return null;
 
   const slices = [{ origin: origin.toUpperCase(), destination: dest.toUpperCase(), departure_date: departDate }];
   if (returnDate) {
@@ -126,6 +127,7 @@ export async function getLiveOffer(
     offersUrl.searchParams.set("max_connections", String(MAX_CONNECTIONS));
     offersUrl.searchParams.set("limit", "1");
 
+    if (!await consumeProviderCall("duffel")) return null;
     const offersRes = await fetch(offersUrl.toString(), { headers, signal: controller.signal });
     if (!offersRes.ok) {
       console.warn(`[duffel] offers ${offersRes.status} ${origin}->${dest}`);

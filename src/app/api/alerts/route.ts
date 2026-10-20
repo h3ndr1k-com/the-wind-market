@@ -1,105 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createAlert, listAlertsForEmail } from "@/lib/alerts";
-import { checkAlertRateLimit } from "@/lib/alerts-rate-limiter";
-import { createAlertToken, verifyAlertToken } from "@/lib/alert-token";
+import { createAlert, listAlertsForUser } from "@/lib/alerts";
+import { requireAlertOwner } from "@/lib/alert-owner";
+import { consumeRateLimit } from "@/lib/durable-rate-limit";
+import { getSpotBySlug } from "@/lib/spots-db";
 
-// POST /api/alerts  → create an alert
-// GET  /api/alerts?email=foo@bar.com → list active alerts for that email
+export const dynamic = "force-dynamic";
+const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
+const DateSchema = z.iso.date();
+const CreateAlertSchema = z.object({
+  spotId: z.string().min(1).max(100),
+  origin: z.string().regex(/^[A-Z]{3}$/),
+  destination: z.string().regex(/^[A-Z]{3}$/),
+  departDate: DateSchema,
+  returnDate: DateSchema,
+  priceThresholdUsd: z.number().positive().nullable(),
+  minWindValueStars: z.number().min(0).max(5).nullable(),
+}).strict().refine(d => d.priceThresholdUsd != null || d.minWindValueStars != null,
+  "At least one trigger must be set").refine(d => d.returnDate >= d.departDate,
+  "Return date must be on or after departure");
 
-const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const IataSchema = z.string().regex(/^[A-Z]{2,3}$/i);
-
-const CreateAlertSchema = z
-  .object({
-    email: z.string().email().max(320),
-    spotId: z.string().min(1).max(100),
-    origin: IataSchema,
-    destination: IataSchema,
-    departEarliest: DateSchema,
-    departLatest: DateSchema,
-    priceThresholdUsd: z.number().positive().nullable(),
-    minWindValueStars: z.number().min(0).max(5).nullable(),
-  })
-  .refine(
-    (d) => d.priceThresholdUsd != null || d.minWindValueStars != null,
-    { message: "At least one trigger (price or wind stars) must be set" }
-  )
-  .refine((d) => d.departLatest >= d.departEarliest, {
-    message: "departLatest must be on or after departEarliest",
+export async function POST(request: NextRequest) {
+  const auth = await requireAlertOwner();
+  if (auth.response) return auth.response;
+  const parsed = CreateAlertSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success || !await getSpotBySlug(parsed.data.spotId)) {
+    return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
+  }
+  const rate = await consumeRateLimit(`alerts:user:${auth.owner.id}`, 10, 86400000,
+    { requireDurable: true });
+  if (!rate.allowed) return NextResponse.json({ error: "rate_limited" }, {
+    status: rate.backend === "unavailable" ? 503 : 429,
+    headers: { "Retry-After": String(rate.retryAfterSec) },
   });
-
-export async function POST(request: NextRequest): Promise<NextResponse> {
-  let raw: unknown;
   try {
-    raw = await request.json();
+    const alert = await createAlert(parsed.data, auth.owner);
+    return NextResponse.json({ alert }, { status: 201, headers });
   } catch {
-    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
-  }
-
-  const parsed = CreateAlertSchema.safeParse(raw);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "invalid_payload", issues: parsed.error.issues },
-      { status: 400 }
-    );
-  }
-
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown";
-  const rate = checkAlertRateLimit(ip, parsed.data.email);
-  if (!rate.allowed) {
-    return NextResponse.json(
-      { error: "rate_limited", reason: rate.reason },
-      { status: 429, headers: { "Retry-After": "86400" } }
-    );
-  }
-
-  try {
-    const alert = await createAlert(parsed.data);
-    // Per-email bearer token so the client can later list/delete its own
-    // alerts without exposing every email's alerts to anyone (IDOR fix).
-    const token = createAlertToken(parsed.data.email);
-    return NextResponse.json({ alert, token }, { status: 201 });
-  } catch (err) {
-    console.error("Create alert failed:", err instanceof Error ? err.message : err);
-    return NextResponse.json(
-      { error: "create_failed" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "create_failed" }, { status: 503, headers });
   }
 }
 
-const ListQuerySchema = z.object({
-  email: z.string().email().max(320),
-  token: z.string().min(1).max(128),
-});
-
-export async function GET(request: NextRequest): Promise<NextResponse> {
-  const url = new URL(request.url);
-  const parsed = ListQuerySchema.safeParse(
-    Object.fromEntries(url.searchParams.entries())
-  );
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "invalid_query", issues: parsed.error.issues },
-      { status: 400 }
-    );
-  }
-
-  // Ownership: the token must be the HMAC of this email. Without it, anyone
-  // could list any email's alerts (private travel intent + thresholds).
-  if (!verifyAlertToken(parsed.data.email, parsed.data.token)) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  }
-
+export async function GET() {
+  const auth = await requireAlertOwner();
+  if (auth.response) return auth.response;
   try {
-    const alerts = await listAlertsForEmail(parsed.data.email);
-    return NextResponse.json({ alerts });
-  } catch (err) {
-    console.error("List alerts failed:", err instanceof Error ? err.message : err);
-    return NextResponse.json({ error: "list_failed" }, { status: 500 });
+    return NextResponse.json({ alerts: await listAlertsForUser(auth.owner.id) }, { headers });
+  } catch {
+    return NextResponse.json({ error: "list_failed" }, { status: 503, headers });
   }
 }

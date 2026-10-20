@@ -1,3 +1,4 @@
+import { consumeProviderCall } from "@/lib/provider-budget";
 // src/lib/travelpayouts.ts
 // SERVER-ONLY: consumes TRAVELPAYOUTS_TOKEN. Never import from a client module.
 //
@@ -61,10 +62,12 @@ async function tpPricesForDates(
   url.searchParams.set("sorting", "price");
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
 
+  if (!await consumeProviderCall("travelpayouts")) return null;
   let res: Response;
   try {
     res = await fetch(url.toString(), {
       headers: { "X-Access-Token": TOKEN, Accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
       // Cached/static data — let Next cache the upstream response. Month-level
       // sweeps pass a week; per-date reads keep the 1h default.
       next: { revalidate: revalidateSeconds },

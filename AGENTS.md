@@ -22,10 +22,10 @@ The app boots and serves all **public/discovery** pages with **no env vars** —
 
 Auth/login, `/profile`, favorites, community **writes** (reviews/riders/trips), messaging, and alerts require **Supabase**, which is **not configured** in this environment. Expected consequences when Supabase env vars are absent — these are NOT environment breakage:
 
-- Gated routes (e.g. `/profile`, `/api/destinations`) return **500** instead of redirecting (`src/proxy.ts` constructs the Supabase client before any auth check).
-- The top-nav auth check (`/api/auth/me`) and the "Spot Reviews" fetch on destination pages log dev-only errors / flash a Next.js error overlay. Harmless; dismiss with the overlay's X or Escape.
+- Gated routes return a clear **503 unavailable** response. Public discovery remains usable.
+- `/api/auth/me` returns a null session without constructing an unconfigured client.
 
-To enable these features, set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` and apply `supabase/migrations/*.sql` to that project. `BYPASS_AUTH=true` skips the proxy auth decision but still requires valid Supabase env (the client is built before the bypass check). Magic-link sign-up additionally needs `RESEND_API_KEY`. All env vars are documented in `.env.example`; put them in `.env.local` (gitignored).
+To enable these features, set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` and apply `supabase/migrations/*.sql` to that project. `BYPASS_AUTH=true` skips the proxy auth decision only when Supabase is configured. Magic-link sign-up additionally needs `RESEND_API_KEY`. All env vars are documented in `.env.example`; put them in `.env.local` (gitignored).
 
 ### Trending cache (homepage)
 
