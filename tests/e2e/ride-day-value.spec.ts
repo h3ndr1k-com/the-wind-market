@@ -61,13 +61,14 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     const first = page.locator("div.group").filter({ has: page.getByText("#01", { exact: true }) }).first();
     await expect(first.getByText("75.0%", { exact: true })).toBeVisible();
     await expect(first.getByText("4.9", { exact: true })).toBeVisible();
-    await expect(first.getByText("CA$350").filter({ visible: true })).toBeVisible();
-    await expect(first.getByText("Typical CA$500")).toBeVisible();
+    // Ambiguous-$ currencies use "CAD $N" (not Intl's "CA$N").
+    await expect(first.getByText("CAD $350").filter({ visible: true })).toBeVisible();
+    await expect(first.getByText("Typical CAD $500")).toBeVisible();
     await expect(first.getByText("30% below typical")).toBeVisible();
     releaseRefresh();
     await expect(first.getByText("4.4", { exact: true })).toBeVisible();
-    await expect(first.getByText("CA$840").filter({ visible: true })).toBeVisible();
-    await expect(first.getByText("Typical CA$1,000")).toBeVisible();
+    await expect(first.getByText("CAD $840").filter({ visible: true })).toBeVisible();
+    await expect(first.getByText("Typical CAD $1,000")).toBeVisible();
     await expect(first.getByText("16% below typical")).toBeVisible();
 
     await page.evaluate(() => {

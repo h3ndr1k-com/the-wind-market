@@ -32,6 +32,8 @@ async function loadFxTable(): Promise<FxTable | null> {
  * Convert a USD modeled estimate into the trip display currency.
  * Shared module cache — every DestinationCard reuses one /api/fx fetch.
  * Falls back to the USD amount when FX is unavailable (rare cold miss).
+ *
+ * `converting` is derived (no sync setState in effects) so lint stays clean.
  */
 export function useConvertUsd(
   amountUsd: number | null | undefined,
@@ -39,35 +41,23 @@ export function useConvertUsd(
 ): { amount: number | null; currency: string; converting: boolean } {
   const target = (targetCurrency || "USD").toUpperCase();
   const [table, setTable] = useState<FxTable | null>(cachedTable);
-  const [converting, setConverting] = useState(
-    () => target !== "USD" && !cachedTable && amountUsd != null,
-  );
+  const needsFx =
+    amountUsd != null && Number.isFinite(amountUsd) && target !== "USD";
+  const converting = needsFx && table == null;
 
   useEffect(() => {
-    if (amountUsd == null || !Number.isFinite(amountUsd)) {
-      setConverting(false);
-      return;
-    }
-    if (target === "USD") {
-      setConverting(false);
-      return;
-    }
-    if (cachedTable) {
-      setTable(cachedTable);
-      setConverting(false);
-      return;
-    }
+    if (!needsFx) return;
     let active = true;
-    setConverting(true);
+    // Always go through loadFxTable — hits module cache or one shared fetch.
+    // setState only in the promise callback (not sync in the effect body).
     void loadFxTable().then((t) => {
       if (!active) return;
       setTable(t);
-      setConverting(false);
     });
     return () => {
       active = false;
     };
-  }, [amountUsd, target]);
+  }, [needsFx, target]);
 
   if (amountUsd == null || !Number.isFinite(amountUsd)) {
     return { amount: null, currency: target, converting: false };
