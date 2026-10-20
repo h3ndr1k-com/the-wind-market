@@ -173,9 +173,6 @@ export async function dealInfoFor(
   try {
     const { median, sampleCount } = await getRollingMedian(origin, destination, 90);
     const flagged = isDeal(amount, median, sampleCount);
-    // Only emit a discount once the route has enough history to trust its
-    // median. Below the floor the median is a 1–2-point guess, so a "discount"
-    // is noise. Clamped to >= 0 so a price at/above typical reads as 0.
     const hasTrustedMedian =
       median != null && median > 0 && sampleCount >= MIN_SAMPLES_FOR_DEAL;
     const discountPct =

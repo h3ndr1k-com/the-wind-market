@@ -34,6 +34,7 @@ export interface PriceApiJson {
   sampleCount?: number;
   isDeal?: boolean;
   discountPct?: number;
+  typicalSource?: import("@/lib/route-typical-source").TypicalSource;
 }
 
 export function mapPriceResponse(
@@ -65,5 +66,6 @@ export function mapPriceResponse(
     sampleCount: json.sampleCount ?? 0,
     isDeal: !!json.isDeal,
     discountPct: json.discountPct ?? 0,
+    typicalSource: json.typicalSource ?? null,
   };
 }

@@ -8,6 +8,7 @@ import {
   flightValueStars,
   kiteableHoursPct,
 } from "@/lib/scoring";
+import { useUsdConversion } from "@/hooks/useUsdConversion";
 import { degreesToCardinal } from "@/lib/utils";
 import { countryToFlag } from "@/lib/country-flag";
 import { getAirportByIata } from "@/lib/airports";
@@ -60,6 +61,12 @@ interface DestinationCardProps {
   // priceRoutes effect in DealsClient — this is what flipped the page from
   // "7 priced, 3 stuck on Skyscanner fallback" to "all 10 resolve".
   inBatch?: boolean;
+  /** Display currency for live quotes (ISO 4217). Defaults via useFlightPrice. */
+  currency?: string;
+  // Quiet live refresh still running for this card's cohort. Estimate chips
+  // stay visible in the trip currency; this flag softens "fare pending" copy
+  // so users know a Duffel quote may still land without clicking through.
+  liveFarePending?: boolean;
 }
 
 function formatDateRange(
@@ -125,17 +132,35 @@ function destinationLabel(ranked: RankedDestination): string {
 
 function EstimatedFare({
   usd,
+  currency,
   className,
+  pendingLive,
 }: {
   usd: number;
+  currency: string;
   className: string;
+  pendingLive?: boolean;
 }) {
+  const { amount, loading } = useUsdConversion(usd, currency);
+  const displayAmount = amount ?? usd;
+  const displayCurrency = amount != null ? currency : "USD";
   return (
-    <span className={className} title="Estimated fare, not a live quote">
+    <span
+      className={className}
+      title={
+        pendingLive
+          ? "Estimated fare — checking live quote"
+          : "Estimated fare, not a live quote"
+      }
+    >
       <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mr-1">
         est.
       </span>
-      {formatCurrencyAmount(Math.round(usd), "USD")}
+      {loading ? (
+        <span className="inline-block h-4 w-16 rounded bg-surface-container animate-pulse align-middle" />
+      ) : (
+        formatCurrencyAmount(Math.round(displayAmount), displayCurrency)
+      )}
     </span>
   );
 }
@@ -154,6 +179,8 @@ export function DestinationCard({
   riderThreshold,
   injectedPrice,
   inBatch = false,
+  currency: displayCurrency,
+  liveFarePending = false,
 }: DestinationCardProps) {
 
   const { destination, best, spots, hasTransfer, spotCount } = ranked;
@@ -185,6 +212,7 @@ export function DestinationCard({
     depart,
     returnDate,
     maxStops,
+    currency: displayCurrency,
     spotId: hasInjected || inBatch ? undefined : destination.id,
   });
   const price = hasInjected ? injectedPrice : live.price;
@@ -206,15 +234,13 @@ export function DestinationCard({
     : undefined;
   useRegisterPrice(destination.id, registeredPrice);
 
-  // Flight-value $-icons: more filled = better value vs typical (or absolute
-  // bands when the route has no trusted median yet). Restored after #138
-  // removed them while introducing the Typical comparison line.
   const flightValue =
     fare != null
       ? flightValueStars(
           fare.amount,
           fare.kind === "live" ? (price?.median90d ?? null) : null,
           fare.kind === "live" ? (price?.sampleCount ?? 0) : 0,
+          price?.typicalSource ?? null,
         )
       : null;
 
@@ -224,6 +250,7 @@ export function DestinationCard({
         median90d: price.median90d,
         sampleCount: price.sampleCount,
         isMock: price.isMock,
+        typicalSource: price.typicalSource,
       })
     : null;
   const typicalUnavailableLabel =
@@ -260,9 +287,11 @@ export function DestinationCard({
   const isEpic = ridePct >= 80;
 
   const dateRange = formatDateRange(depart, returnDate);
-  const priceCurrency = price?.currency ?? "USD";
+  const priceCurrency = price?.currency ?? displayCurrency ?? "USD";
   const priceAmount = fare?.kind === "live" ? Math.round(fare.amount) : null;
   const showEstimate = fare?.kind === "estimate";
+  const estimateAwaitingLive =
+    liveFarePending && showEstimate && (injectedPrice === null || injectedPrice === undefined);
 
   const checkedLabel = priceAgeLabel(price?.priceCheckedAt);
 
@@ -441,7 +470,13 @@ export function DestinationCard({
               <span className="text-xs text-on-surface-variant">/ 5</span>
             </div>
             <span className="text-xs text-on-surface-variant block mt-0.5">
-              {priceAmount != null ? "Wind and flight value" : "Wind value · fare pending"}
+              {priceAmount != null
+                ? "Wind and flight value"
+                : estimateAwaitingLive
+                  ? "Wind value · checking fare"
+                  : showEstimate
+                    ? "Wind value · estimated fare"
+                    : "Wind value · fare pending"}
             </span>
             {sessionLabel && (
               <span className="text-[10px] font-semibold text-primary block mt-1" title="Estimated from your gear and rider weight; local conditions also matter.">
@@ -527,14 +562,16 @@ export function DestinationCard({
                       {price?.isMock && (
                         <span className="block text-[10px] text-on-surface-variant">Sample price</span>
                       )}
-                      <span className="text-lg font-headline font-bold tabular-nums">
+                      <span className="text-lg font-headline font-bold tabular-nums whitespace-nowrap">
                         {formatCurrencyAmount(priceAmount, priceCurrency)}
                       </span>
                     </div>
                   ) : showEstimate && fare ? (
                     <EstimatedFare
                       usd={fare.amount}
-                      className="text-lg font-headline font-bold tabular-nums text-on-surface-variant"
+                      currency={priceCurrency}
+                      pendingLive={estimateAwaitingLive}
+                      className="text-lg font-headline font-bold tabular-nums whitespace-nowrap text-on-surface-variant"
                     />
                   ) : loading ? (
                     <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
@@ -559,20 +596,22 @@ export function DestinationCard({
             {origin ? (
               <>
                 <div className="hidden sm:flex items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-1">
+                  <div className="flex items-baseline gap-1 shrink-0">
                     {priceAmount != null ? (
-                      <div>
+                      <div className="shrink-0">
                         {price?.isMock && (
                           <span className="block text-[10px] text-on-surface-variant">Sample price</span>
                         )}
-                        <span className="text-xl font-headline font-bold">
+                        <span className="text-xl font-headline font-bold tabular-nums whitespace-nowrap">
                           {formatCurrencyAmount(priceAmount, priceCurrency)}
                         </span>
                       </div>
                     ) : showEstimate && fare ? (
                       <EstimatedFare
                         usd={fare.amount}
-                        className="text-xl font-headline font-bold text-on-surface-variant"
+                        currency={priceCurrency}
+                        pendingLive={estimateAwaitingLive}
+                        className="text-xl font-headline font-bold tabular-nums whitespace-nowrap text-on-surface-variant"
                       />
                     ) : loading ? (
                       <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
@@ -602,7 +641,11 @@ export function DestinationCard({
                 >
                   {priceComparison ? (
                     <>
-                      <span className="block">Typical {formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}</span>
+                      <span className="block whitespace-nowrap">
+                        {priceComparison.prefix === "Typical observed route price"
+                          ? `Typical ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`
+                          : `${priceComparison.prefix}: ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`}
+                      </span>
                       <span className="block font-semibold">{priceComparison.label}</span>
                     </>
                   ) : typicalUnavailableLabel ? (
@@ -696,6 +739,57 @@ export function DestinationCard({
 
 // ── Visual primitives (card-local, mirror SpotDealCard) ────────────────
 
+function PriceValueIcons({ stars }: { stars: number | null }) {
+  const base =
+    "flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none";
+  if (stars == null) {
+    return (
+      <div className={base} aria-label="Flight value unknown">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <span key={i} className="text-on-surface-variant/35">
+            $
+          </span>
+        ))}
+      </div>
+    );
+  }
+  const clamped = Math.max(0, Math.min(5, stars));
+  const rounded = Math.round(clamped * 2) / 2;
+  const full = Math.floor(rounded);
+  const hasHalf = rounded - full >= 0.5;
+  return (
+    <div className={base} aria-label={`Flight value ${clamped.toFixed(1)} of 5`}>
+      {Array.from({ length: 5 }).map((_, i) => {
+        if (i < full) {
+          return (
+            <span key={i} className="text-primary">
+              $
+            </span>
+          );
+        }
+        if (i === full && hasHalf) {
+          return (
+            <span
+              key={i}
+              className="relative inline-block text-on-surface-variant/35"
+            >
+              $
+              <span className="absolute inset-0 w-1/2 overflow-hidden text-primary">
+                $
+              </span>
+            </span>
+          );
+        }
+        return (
+          <span key={i} className="text-on-surface-variant/35">
+            $
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 function RidingTimeIcons({ pct }: { pct: number }) {
   const filled = Math.max(0, Math.min(5, Math.round(pct / 20)));
   return (
@@ -715,50 +809,6 @@ function RidingTimeIcons({ pct }: { pct: number }) {
           air
         </span>
       ))}
-    </div>
-  );
-}
-
-// $-icons as a flight-VALUE meter: more filled = better value for money.
-// Fill = flightValueStars (cheap-vs-typical), supporting half-$ like the wind
-// StarRating. Absolute-band fallback fills icons even when typical is missing.
-function PriceValueIcons({ stars }: { stars: number | null }) {
-  const base =
-    "flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none";
-  if (stars == null) {
-    return (
-      <div className={base} aria-label="Flight value unknown">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <span key={i} className="text-on-surface-variant/35">$</span>
-        ))}
-      </div>
-    );
-  }
-  const clamped = Math.max(0, Math.min(5, stars));
-  const rounded = Math.round(clamped * 2) / 2; // nearest 0.5
-  const full = Math.floor(rounded);
-  const hasHalf = rounded - full >= 0.5;
-  return (
-    <div className={base} aria-label={`Flight value ${clamped.toFixed(1)} of 5`}>
-      {Array.from({ length: 5 }).map((_, i) => {
-        if (i < full) {
-          return <span key={i} className="text-primary">$</span>;
-        }
-        if (i === full && hasHalf) {
-          return (
-            <span
-              key={i}
-              className="relative inline-block text-on-surface-variant/35"
-            >
-              $
-              <span className="absolute inset-0 w-1/2 overflow-hidden text-primary">
-                $
-              </span>
-            </span>
-          );
-        }
-        return <span key={i} className="text-on-surface-variant/35">$</span>;
-      })}
     </div>
   );
 }

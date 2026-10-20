@@ -10,7 +10,7 @@ import { guardProviderRequest } from "@/lib/provider-budget";
 import { fetchCheapestPrice, buildSkyscannerUrl } from "@/lib/flight-api";
 import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
 import { convertFlightPrice } from "@/lib/fx-rates";
-import { dealInfoFor } from "@/lib/flight-price-history";
+import { resolveRouteTypical } from "@/lib/route-typical";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import {
   getCurrentCached,
@@ -111,7 +111,10 @@ export async function GET(request: Request): Promise<NextResponse> {
       // l2 is canonical USD. Deal detection runs in USD (amount vs USD median);
       // convertFlightPrice then converts amount + median90d together into the
       // requested display currency (or leaves both USD on an FX miss).
-      const deal = await dealInfoFor(origin, destination, parseFloat(l2.amount));
+      const deal = await resolveRouteTypical(origin, destination, parseFloat(l2.amount), {
+        departDate: depart,
+        isRoundTrip: !!returnDate,
+      });
       const display = await convertFlightPrice(
         { ...l2, median90d: deal.median90d ?? undefined },
         currency,
@@ -142,6 +145,7 @@ export async function GET(request: Request): Promise<NextResponse> {
           sampleCount: deal.sampleCount,
           isDeal: deal.isDeal,
           discountPct: deal.discountPct,
+          typicalSource: deal.typicalSource,
         },
         { status: 200 }
       );
@@ -202,7 +206,10 @@ export async function GET(request: Request): Promise<NextResponse> {
           },
           usdPrice,
         ).catch(() => {});
-        const deal = await dealInfoFor(origin, destination, tp.value);
+        const deal = await resolveRouteTypical(origin, destination, tp.value, {
+          departDate: tpDepart,
+          isRoundTrip: !!returnDate,
+        });
         const display = await convertFlightPrice(
           { ...usdPrice, median90d: deal.median90d ?? undefined },
           currency,
@@ -226,6 +233,7 @@ export async function GET(request: Request): Promise<NextResponse> {
             sampleCount: deal.sampleCount,
             isDeal: deal.isDeal,
             discountPct: deal.discountPct,
+            typicalSource: deal.typicalSource,
           },
           { status: 200 },
         );
@@ -284,10 +292,14 @@ export async function GET(request: Request): Promise<NextResponse> {
     // 5. Return successful response — shape matches ROUTE-06
     // reason is included when the price is from mock data (LAUNCH-03 badge trigger)
     // Mock prices skip the deal lookup (median computed over real fetches only).
-    const deal =
-      reason === "mock"
-        ? { median90d: null, sampleCount: 0, isDeal: false, discountPct: 0 }
-        : await dealInfoFor(origin, destination, parseFloat(price.amount));
+    const parsedAmount = parseFloat(price.amount);
+    const deal = await resolveRouteTypical(origin, destination, parsedAmount, {
+      departDate: depart,
+      isRoundTrip: !!returnDate,
+    });
+    if (reason === "mock") {
+      deal.isDeal = false;
+    }
     // price is canonical USD; convert amount + median90d into the display currency.
     const display = await convertFlightPrice(
       { ...price, median90d: deal.median90d ?? undefined },
@@ -322,6 +334,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         sampleCount: deal.sampleCount,
         isDeal: deal.isDeal,
         discountPct: deal.discountPct,
+        typicalSource: deal.typicalSource,
         ...(reason === "mock" ? { reason: "mock" } : {}),
       },
       { status: 200 }
