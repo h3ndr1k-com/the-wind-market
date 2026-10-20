@@ -93,13 +93,16 @@ export function useFlightPricesBatch(
   routes: PriceRoute[],
   maxStops?: number | null,
   maxLiveFallbacks: number = Number.POSITIVE_INFINITY,
+  displayCurrency?: string,
 ): UseFlightPricesBatchResult {
   // Kept for caller compatibility while cache reads and live refreshes are
   // separated. Passing zero makes that intent explicit at the Deals call site.
   void maxLiveFallbacks;
-  // Align Auto currency with the trip being batched (shared origin on deals).
+  // Prefer an explicit deals override; else Auto follows the trip origin
+  // (BER→EUR) rather than a stale home/locale default.
   const tripOrigin = routes[0]?.origin ?? null;
   const { currency: resolvedCurrency } = useCurrency(tripOrigin);
+  const effectiveCurrency = displayCurrency ?? resolvedCurrency;
   const [prices, setPrices] = useState<Map<string, FlightPrice | null>>(() => new Map());
   const [loading, setLoading] = useState(false);
   const [settledSig, setSettledSig] = useState<string | null>(null);
@@ -111,17 +114,17 @@ export function useFlightPricesBatch(
       routes
         .map(
           (r) =>
-            `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? resolvedCurrency}|${r.livePriority ?? ""}`,
+            `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? effectiveCurrency}|${r.livePriority ?? ""}`,
         )
         .join(","),
-    [routes, maxStops, resolvedCurrency],
+    [routes, maxStops, effectiveCurrency],
   );
 
   useEffect(() => {
     const controller = new AbortController();
     const cacheSeed = new Map<string, FlightPrice | null>();
     for (const r of routes) {
-      const cached = spaPriceCache.get(spaCacheKey(r, resolvedCurrency, maxStops));
+      const cached = spaPriceCache.get(spaCacheKey(r, effectiveCurrency, maxStops));
       if (cached !== undefined) {
         cacheSeed.set(routeKey({ ...r, maxStops }), cached);
       }
@@ -155,7 +158,7 @@ export function useFlightPricesBatch(
               spot: r.spot,
               candidateRank: r.candidateRank ?? index + 1,
             })),
-            currency: resolvedCurrency,
+            currency: effectiveCurrency,
             ...(maxStops != null ? { maxStops } : {}),
           }),
           signal: controller.signal,
@@ -170,7 +173,7 @@ export function useFlightPricesBatch(
           const key = routeKey({ ...r, maxStops });
           const value = json.prices[key] ?? null;
           next.set(key, value);
-          spaPriceCache.set(spaCacheKey(r, resolvedCurrency, maxStops), value);
+          spaPriceCache.set(spaCacheKey(r, effectiveCurrency, maxStops), value);
         }
         pricesRef.current = next;
         setPrices(new Map(next));
@@ -219,9 +222,11 @@ export interface UseFlightPricesRefreshResult {
 export function useFlightPricesRefresh(
   routes: PriceRoute[],
   maxStops?: number | null,
+  displayCurrency?: string,
 ): UseFlightPricesRefreshResult {
   const tripOrigin = routes[0]?.origin ?? null;
   const { currency: resolvedCurrency } = useCurrency(tripOrigin);
+  const effectiveCurrency = displayCurrency ?? resolvedCurrency;
   const [updates, setUpdates] = useState<Map<string, FlightPrice>>(new Map());
   const [settledSig, setSettledSig] = useState<string | null>(null);
   const updatesRef = useRef(updates);
@@ -232,10 +237,10 @@ export function useFlightPricesRefresh(
       routes
         .map(
           (r) =>
-            `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? resolvedCurrency}`,
+            `${r.origin}|${r.destination}|${r.depart}|${r.returnDate ?? ""}|${r.adults ?? 1}|${r.currency ?? effectiveCurrency}`,
         )
         .join(","),
-    [routes, maxStops, resolvedCurrency],
+    [routes, maxStops, effectiveCurrency],
   );
 
   useEffect(() => {
@@ -270,7 +275,7 @@ export function useFlightPricesRefresh(
     // (still showing EST.) before reconfirming routes that already have a
     // discovery fare. Keeps concurrency at 2.
     const refreshOrder = prioritizeCacheMissesForRefresh(routes, (r) =>
-      spaPriceCache.get(spaCacheKey(r, resolvedCurrency, maxStops)) != null,
+      spaPriceCache.get(spaCacheKey(r, effectiveCurrency, maxStops)) != null,
     );
     let cursor = 0;
     const worker = async () => {
@@ -285,7 +290,7 @@ export function useFlightPricesRefresh(
           url.searchParams.set("depart", r.depart);
           if (r.returnDate) url.searchParams.set("return", r.returnDate);
           url.searchParams.set("adults", String(r.adults ?? 1));
-          url.searchParams.set("currency", r.currency ?? resolvedCurrency);
+          url.searchParams.set("currency", r.currency ?? effectiveCurrency);
           url.searchParams.set("fast", "1");
           if (maxStops != null) url.searchParams.set("max_stops", String(maxStops));
           const response = await fetch(url.toString(), {
@@ -320,7 +325,7 @@ export function useFlightPricesRefresh(
           next.set(key, refreshed);
           updatesRef.current = next;
           spaPriceCache.set(
-            spaCacheKey(r, resolvedCurrency, maxStops),
+            spaCacheKey(r, effectiveCurrency, maxStops),
             refreshed,
           );
           setUpdates(new Map(next));

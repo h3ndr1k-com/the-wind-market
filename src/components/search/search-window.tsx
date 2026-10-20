@@ -11,6 +11,8 @@ import {
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { monthIdxToAbbrev } from "@/lib/utils";
 import { FlexDatePopover } from "@/components/search/flex-date-popover";
+import { CurrencyFilterSelect } from "@/components/search/currency-filter-select";
+import { currencyForAirport, FALLBACK_CURRENCY } from "@/lib/airport-currencies";
 import { format, parseISO } from "date-fns";
 
 const REGIONS: Region[] = [
@@ -45,6 +47,7 @@ const DEFAULT_FILTERS: SearchFilters = {
   maxPriceUsd: null,
   preferredAirlines: [],
   maxTripLength: null,
+  displayCurrency: null,
 };
 
 interface SearchWindowProps {
@@ -176,6 +179,7 @@ export function SearchWindow({
     if (filters.maxStops != null) params.set("max_stops", String(filters.maxStops));
     if (filters.maxDurationHrs) params.set("max_dur", String(filters.maxDurationHrs));
     if (filters.maxPriceUsd) params.set("max_price", String(filters.maxPriceUsd));
+    if (filters.displayCurrency) params.set("currency", filters.displayCurrency);
 
     router.push(`/deals?${params.toString()}`);
   }
@@ -596,6 +600,25 @@ export function SearchWindow({
                         })
                       }
                       className="bg-transparent w-full text-sm font-medium text-on-surface placeholder:text-on-surface/55 outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Display currency */}
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-white/40 md:col-span-3">
+                  <div className="flex-1">
+                    <label className="text-[10px] uppercase font-bold text-tertiary tracking-wider block mb-0.5">
+                      Prices in
+                    </label>
+                    <CurrencyFilterSelect
+                      value={filters.displayCurrency}
+                      autoLabel={
+                        origin
+                          ? `Auto (${currencyForAirport(origin.toUpperCase()) || FALLBACK_CURRENCY})`
+                          : "Auto (from origin)"
+                      }
+                      onChange={(code) => update({ displayCurrency: code })}
+                      className="bg-transparent w-full text-sm font-medium text-on-surface outline-none border-0 p-0"
                     />
                   </div>
                 </div>

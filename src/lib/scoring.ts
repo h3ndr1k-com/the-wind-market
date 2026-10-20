@@ -1377,11 +1377,14 @@ export function flightValueStars(
   amount: number,
   median: number | null,
   sampleCount: number,
+  typicalSource: "history" | "baseline" | "estimate" | null = null,
 ): number {
   if (!Number.isFinite(amount) || amount <= 0) return 0;
   const trusted =
-    median != null && median > 0 && sampleCount >= MIN_SAMPLES_FOR_VALUE;
-  if (!trusted) return clamp(priceToFlightValueStars(amount), 0, 5);
+    typicalSource === "baseline" || typicalSource === "estimate"
+      ? median != null && median > 0
+      : median != null && median > 0 && sampleCount >= MIN_SAMPLES_FOR_VALUE;
+  if (!trusted || median == null) return clamp(priceToFlightValueStars(amount), 0, 5);
   const ratio = amount / median;
   let stars: number;
   if (ratio <= 0.5) stars = 5;

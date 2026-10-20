@@ -37,8 +37,9 @@ import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useWindData } from "@/hooks/useWindData";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
-import { useCurrency } from "@/hooks/useCurrency";
-import { CURRENCIES } from "@/lib/currencies";
+import { useDealsCurrency } from "@/hooks/useDealsCurrency";
+import { CurrencyFilterSelect } from "@/components/search/currency-filter-select";
+import type { SearchFilters } from "@/types";
 import {
   useFlightPricesBatch,
   useFlightPricesRefresh,
@@ -192,19 +193,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const { location, requestLocation } = useGeolocation();
   const { sportMode } = useSportMode();
   const { origin: profileOrigin, setOrigin, clearOrigin } = useOriginAirport();
-  const { profile, setProfile, user } = useProfile();
-
-  // Kiter-relevant majors first; rest alphabetically (mirrors /welcome).
-  const currencyOptions = useMemo(() => {
-    const topCodes = ["USD", "EUR", "GBP", "CHF", "CAD", "AUD", "ZAR", "BRL", "MXN"];
-    const top = topCodes
-      .map((code) => CURRENCIES.find((c) => c.code === code))
-      .filter((c): c is (typeof CURRENCIES)[number] => Boolean(c));
-    const rest = CURRENCIES.filter((c) => !topCodes.includes(c.code)).sort(
-      (a, b) => a.code.localeCompare(b.code),
-    );
-    return [...top, ...rest];
-  }, []);
+  const { profile, user } = useProfile();
 
   const seoRankedSpots = useMemo(
     () =>
@@ -236,10 +225,6 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     return CITY_AIRPORTS.some((a) => a.iata.toUpperCase() === raw) ? raw : null;
   }, [searchParams]);
   const origin = paramOrigin || profileOrigin || geoOrigin || "";
-  // Pass the trip origin so Auto currency follows ?from=BER even when
-  // useOriginAirport still holds a stale localStorage airport.
-  const { currency, isAuto: currencyIsAuto, signalLabel: currencySignal } =
-    useCurrency(origin || null);
   // Resolve the DEPARTURE AIRPORT to coordinates so every distance signal
   // (pool bias, trip-score decay, the nearest-first value sort) is anchored on
   // where the user actually flies FROM — not their browser location. Prefer the
@@ -451,22 +436,6 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     return match?.city ?? "";
   }, [cityParam, origin]);
 
-  // Count active filters for the UI indicator — excludes the default "world" scope
-  // and origin (which is a free-text input, not a filter). Explicit currency
-  // lock (not Auto) counts so the badge reflects a locked EUR/USD choice.
-  const explicitCurrency = profile.preferences?.currency != null;
-  const activeFilterCount =
-    (minWind != null ? 1 : 0) +
-    (minRide != null ? 1 : 0) +
-    (maxPriceUsd != null ? 1 : 0) +
-    (maxStops != null ? 1 : 0) +
-    (maxDurationHrs != null ? 1 : 0) +
-    (waterConditions.length > 0 ? 1 : 0) +
-    (skillLevels.length > 0 ? 1 : 0) +
-    (destType !== "world" && destValue ? 1 : 0) +
-    (allowedMonthIdxs != null ? 1 : 0) +
-    (explicitCurrency ? 1 : 0);
-
   // OBS-03: log sort mode changes
   function handleSortChange(mode: SortMode) {
     console.log(`[deals] sort_mode_selected=${mode}`);
@@ -498,6 +467,57 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       else p.delete("dest");
     });
   }
+
+  const currencyParam = (searchParams.get("currency") || "").trim().toUpperCase();
+  const [filterCurrency, setFilterCurrency] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("kite_search_filters");
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<SearchFilters>;
+      if (parsed.displayCurrency) {
+        setFilterCurrency(parsed.displayCurrency.toUpperCase());
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const currencyOverride =
+    /^[A-Z]{3}$/.test(currencyParam) ? currencyParam : filterCurrency;
+  const { currency, signalLabel, isAuto } = useDealsCurrency(origin, currencyOverride);
+
+  function setDisplayCurrency(code: string | null) {
+    const normalized = code?.toUpperCase() ?? null;
+    setFilterCurrency(normalized);
+    try {
+      const raw = localStorage.getItem("kite_search_filters");
+      const parsed = raw ? (JSON.parse(raw) as Partial<SearchFilters>) : {};
+      localStorage.setItem(
+        "kite_search_filters",
+        JSON.stringify({ ...parsed, displayCurrency: normalized }),
+      );
+    } catch {
+      /* ignore */
+    }
+    pushParams((p) => {
+      if (normalized) p.set("currency", normalized);
+      else p.delete("currency");
+    });
+  }
+
+  // Count active filters for the UI indicator — excludes the default "world" scope
+  // and origin (which is a free-text input, not a filter).
+  const activeFilterCount =
+    (minWind != null ? 1 : 0) +
+    (minRide != null ? 1 : 0) +
+    (maxPriceUsd != null ? 1 : 0) +
+    (maxStops != null ? 1 : 0) +
+    (maxDurationHrs != null ? 1 : 0) +
+    (waterConditions.length > 0 ? 1 : 0) +
+    (skillLevels.length > 0 ? 1 : 0) +
+    (destType !== "world" && destValue ? 1 : 0) +
+    (allowedMonthIdxs != null ? 1 : 0) +
+    (currencyOverride ? 1 : 0);
 
   // Filter popover open state + click-outside to close so the panel
   // dismisses when the user clicks a card or anywhere off the dropdown.
@@ -1250,7 +1270,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     prices: liftedPrices,
     loading: pricesLoading,
     settled: pricesSettled,
-  } = useFlightPricesBatch(priceRoutes, maxStops, 0);
+  } = useFlightPricesBatch(priceRoutes, maxStops, 0, currency);
 
   const fareScope = `${paginationContextSig}|${currency}|${maxStops ?? ""}`;
   const [refreshSnapshot, setRefreshSnapshot] = useState<{
@@ -2026,7 +2046,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const {
     updates: refreshedPrices,
     settled: refreshSettled,
-  } = useFlightPricesRefresh(selectedPriceRoutes, maxStops);
+  } = useFlightPricesRefresh(selectedPriceRoutes, maxStops, currency);
   useEffect(() => {
     setRefreshSnapshot((current) =>
       current.scope === fareScope && current.prices === refreshedPrices
@@ -2647,6 +2667,18 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                       header search bar's picker writes, so either control
                       can set/clear it. Value select swaps options based on
                       the chosen type; World has no second select. */}
+                  <FilterGroup label="Currency">
+                    <CurrencyFilterSelect
+                      value={currencyOverride}
+                      autoLabel={
+                        isAuto
+                          ? `Auto (${currency}${signalLabel ? ` · ${signalLabel}` : ""})`
+                          : `Auto (${currency})`
+                      }
+                      onChange={setDisplayCurrency}
+                    />
+                  </FilterGroup>
+
                   <FilterGroup label="Destination">
                     <div className="flex flex-col gap-2 w-full">
                       <select
@@ -2874,51 +2906,6 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     </div>
                   </FilterGroup>
 
-                  {/* Currency — locks preferences.currency (highest useCurrency
-                      tier). Auto follows origin → home → locale. Restoring
-                      this control so Berlin (and other EUR origins) aren't
-                      stuck on a browser en-US → USD default without escape. */}
-                  <FilterGroup label="Currency">
-                    <div className="flex flex-col gap-1.5 w-full">
-                      <select
-                        value={profile.preferences?.currency ?? ""}
-                        onChange={(e) => {
-                          const next =
-                            e.target.value === "" ? null : e.target.value;
-                          setProfile((prev) => ({
-                            ...prev,
-                            preferences: {
-                              ...prev.preferences,
-                              currency: next,
-                            },
-                          }));
-                        }}
-                        className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm font-medium text-on-surface outline-none focus:border-primary w-full"
-                        aria-label="Display currency"
-                      >
-                        <option value="">
-                          Auto · {currency}
-                          {currencyIsAuto && currencySignal
-                            ? ` (${currencySignal.replace(/^from /, "")})`
-                            : ""}
-                        </option>
-                        <option value="" disabled>
-                          ──────────
-                        </option>
-                        {currencyOptions.map((c) => (
-                          <option key={c.code} value={c.code}>
-                            {c.code} ({c.symbol}) — {c.name}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="text-[11px] text-on-surface-variant/70 leading-snug">
-                        {explicitCurrency
-                          ? `Locked to ${profile.preferences.currency}. Prices refetch in this currency.`
-                          : "Auto follows your origin airport (Berlin → EUR), then home base, then browser locale."}
-                      </span>
-                    </div>
-                  </FilterGroup>
-
                   <div className="flex items-center justify-between gap-3 border-t border-outline-variant/30 pt-3 mt-1">
                     {/* Refresh — full page reload so wind + flight caches
                         get re-queried from scratch. Cheap UX, expensive in
@@ -2952,17 +2939,9 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                             p.delete("dest_type");
                             p.delete("dest");
                             p.delete("months");
+                            p.delete("currency");
                           });
-                          // Currency lives in profile prefs, not URL params.
-                          if (explicitCurrency) {
-                            setProfile((prev) => ({
-                              ...prev,
-                              preferences: {
-                                ...prev.preferences,
-                                currency: null,
-                              },
-                            }));
-                          }
+                          setFilterCurrency(null);
                         }}
                         className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors"
                       >
@@ -3112,6 +3091,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     inBatch={!!origin}
                     liveFarePending={!!origin && !refreshSettled}
                     ridePctOverride={pct}
+                    currency={currency}
                   />
                 );
               })
@@ -3158,6 +3138,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     riderThreshold={riderThreshold}
                     ridePctOverride={ridePctOf(ranked.best)}
                     windValueOverride={windValueByDestId.get(ranked.destination.id)}
+                    currency={currency}
                   />
                 );
                 });

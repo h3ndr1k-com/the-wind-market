@@ -14,7 +14,7 @@ import { z } from "zod";
 import { getDiscoveryPricesBatch, type RouteKey } from "@/lib/flight-cache";
 import { cacheRouteKey, clientRouteKey } from "@/lib/route-key";
 import { convertFlightPrice } from "@/lib/fx-rates";
-import { dealInfoFor } from "@/lib/flight-price-history";
+import { resolveRouteTypical } from "@/lib/route-typical";
 import type { FlightPrice } from "@/types";
 
 const RouteSchema = z.object({
@@ -95,7 +95,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       }));
       if (!hit) return [clientRouteKey({ ...r, maxStops }), null];
       const usd = hit.price;
-      const deal = await dealInfoFor(r.origin, r.destination, parseFloat(usd.amount));
+      const deal = await resolveRouteTypical(
+        r.origin,
+        r.destination,
+        parseFloat(usd.amount),
+        { departDate: r.depart, isRoundTrip: !!r.returnDate },
+      );
       const display = await convertFlightPrice(
         { ...usd, median90d: deal.median90d ?? undefined },
         currency,
@@ -107,6 +112,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         sampleCount: deal.sampleCount,
         isDeal: deal.isDeal,
         discountPct: deal.discountPct,
+        typicalSource: deal.typicalSource,
       };
       return [clientRouteKey({ ...r, maxStops }), value];
     }),
