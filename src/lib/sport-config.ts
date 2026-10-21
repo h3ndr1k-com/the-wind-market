@@ -30,7 +30,7 @@ export const SPORT_CONFIG: Record<SportMode, SportConfig> = {
   kite: {
     label: "Kite",
     verb: "kiteable",
-    minKts: 15,
+    minKts: 12,
     effectiveBonusKts: 0,
     sweetSpot: [18, 25],
     highTolerance: 35,
