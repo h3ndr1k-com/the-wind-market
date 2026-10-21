@@ -148,4 +148,28 @@ describe("loadHomepageTrendingCards", () => {
     expect(new Set(stars).size).toBeGreaterThan(1);
     expect(stars.every((s) => s === 4.4)).toBe(false);
   });
+
+  it("serves last-good cards when a later L2 read returns no forecasts", async () => {
+    vi.useFakeTimers();
+    const today = new Date(Date.UTC(2026, 8, 24, 12, 0, 0));
+    vi.setSystemTime(today);
+
+    vi.mocked(fetchCachedWindForecasts).mockImplementation(async (spots) => {
+      const out = new Map<string, HourlyWind[]>();
+      for (const s of spots) out.set(s.id, daytime("2026-09-24", 22));
+      return out;
+    });
+
+    const first = await loadHomepageTrendingCards(today);
+    expect(first.length).toBeGreaterThan(0);
+
+    vi.setSystemTime(today.getTime() + 31 * 60 * 1000);
+    vi.mocked(fetchCachedWindForecasts).mockResolvedValue(new Map());
+
+    const second = await loadHomepageTrendingCards(
+      new Date(Date.UTC(2026, 8, 24, 12, 31, 0)),
+    );
+    expect(second.length).toBeGreaterThan(0);
+    expect(second.map((c) => c.spotId)).toEqual(first.map((c) => c.spotId));
+  });
 });

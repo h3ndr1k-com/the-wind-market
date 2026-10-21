@@ -3,6 +3,7 @@ import {
   TRENDING_CACHE_TTL_MS,
   clearTrendingCache,
   getCachedTrendingCards,
+  getLastGoodTrendingCards,
   setCachedTrendingCards,
 } from "./trending-cache";
 import type { TrendingLiveCard } from "./trending-rank";
@@ -53,5 +54,18 @@ describe("trending-cache", () => {
   it("keys separately by sport", () => {
     setCachedTrendingCards("kite", [sampleCard]);
     expect(getCachedTrendingCards("wing")).toBeNull();
+  });
+
+  it("does not cache an empty list", () => {
+    setCachedTrendingCards("kite", []);
+    expect(getCachedTrendingCards("kite")).toBeNull();
+    expect(getLastGoodTrendingCards("kite")).toBeNull();
+  });
+
+  it("keeps last-good after TTL expiry", () => {
+    setCachedTrendingCards("kite", [sampleCard]);
+    vi.advanceTimersByTime(TRENDING_CACHE_TTL_MS);
+    expect(getCachedTrendingCards("kite")).toBeNull();
+    expect(getLastGoodTrendingCards("kite")?.cards).toEqual([sampleCard]);
   });
 });

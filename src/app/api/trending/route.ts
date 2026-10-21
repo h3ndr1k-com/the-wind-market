@@ -9,10 +9,12 @@ import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { rankTrendingWorldwide } from "@/lib/trending-rank";
 import {
   getCachedTrendingCards,
+  getLastGoodTrendingCards,
   setCachedTrendingCards,
   TRENDING_CACHE_TTL_MS,
 } from "@/lib/trending-cache";
 import type { SportMode } from "@/components/providers/sport-mode-provider";
+import type { TrendingLiveCard } from "@/lib/trending-rank";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +29,33 @@ async function computeTrendingCards(sport: SportMode) {
   const forecasts = await fetchCachedWindForecasts(spots, {
     backgroundRefresh: false,
   });
-  return rankTrendingWorldwide(spots, forecasts, sport);
+  // Empty L2 map on a large catalog is a read failure, not calm weather.
+  if (spots.length > 0 && forecasts.size === 0) {
+    return { cards: [] as TrendingLiveCard[], readFailed: true };
+  }
+  return {
+    cards: rankTrendingWorldwide(spots, forecasts, sport),
+    readFailed: false,
+  };
+}
+
+function jsonCards(
+  cards: TrendingLiveCard[],
+  computedAt: number,
+  cacheHeader: string,
+) {
+  const ageSec = Math.max(0, Math.floor((Date.now() - computedAt) / 1000));
+  return NextResponse.json(
+    { cards, computedAt },
+    {
+      headers: {
+        "Cache-Control": `public, max-age=${CACHE_MAX_AGE_SEC}, stale-while-revalidate=3600`,
+        "X-Trending-Cache": cacheHeader,
+        "X-Trending-Cache-Age-Sec": String(ageSec),
+        "X-Trending-Cache-TTL-Sec": String(CACHE_MAX_AGE_SEC),
+      },
+    },
+  );
 }
 
 export async function GET(request: Request) {
@@ -43,37 +71,35 @@ export async function GET(request: Request) {
   try {
     const sport = (parsed.data.sport ?? "kite") as SportMode;
     const cached = getCachedTrendingCards(sport);
-    const cards = cached?.cards ?? (await computeTrendingCards(sport));
+    if (cached) {
+      return jsonCards(cached.cards, cached.computedAt, "hit");
+    }
+
+    const { cards, readFailed } = await computeTrendingCards(sport);
 
     if (cards.length === 0) {
+      const lastGood = getLastGoodTrendingCards(sport);
+      if (lastGood && lastGood.cards.length > 0 && readFailed) {
+        return jsonCards(lastGood.cards, lastGood.computedAt, "last-good");
+      }
+      // Honest empty (wind below floor) or cold instance with no last-good.
       return NextResponse.json({ cards: [], computedAt: Date.now() }, {
         headers: { "Cache-Control": "no-store" },
       });
     }
 
-    if (!cached) {
-      setCachedTrendingCards(sport, cards);
-    }
-
-    const computedAt = cached?.computedAt ?? Date.now();
-    const ageSec = Math.max(0, Math.floor((Date.now() - computedAt) / 1000));
-
-    return NextResponse.json(
-      { cards, computedAt },
-      {
-        headers: {
-          "Cache-Control": `public, max-age=${CACHE_MAX_AGE_SEC}, stale-while-revalidate=3600`,
-          "X-Trending-Cache": cached ? "hit" : "miss",
-          "X-Trending-Cache-Age-Sec": String(ageSec),
-          "X-Trending-Cache-TTL-Sec": String(CACHE_MAX_AGE_SEC),
-        },
-      },
-    );
+    setCachedTrendingCards(sport, cards);
+    return jsonCards(cards, Date.now(), "miss");
   } catch (error) {
     console.error(
       "Trending API error:",
       error instanceof Error ? error.message : "Unknown error",
     );
+    const sport = (parsed.data.sport ?? "kite") as SportMode;
+    const lastGood = getLastGoodTrendingCards(sport);
+    if (lastGood && lastGood.cards.length > 0) {
+      return jsonCards(lastGood.cards, lastGood.computedAt, "last-good-error");
+    }
     return NextResponse.json(
       { error: "Failed to load trending spots" },
       { status: 500 },
