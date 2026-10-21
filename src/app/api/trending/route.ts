@@ -1,6 +1,6 @@
 // GET /api/trending — worldwide windiest fly-to spots right now (≥4★).
-// Ranked cards are cached in-memory for ~24h per sport (see trending-cache.ts).
-// Wind reads are cache-only (fresh + stale L2). Bulk refresh is warm-wind cron.
+// Prefer the warm-wind precomputed L2 bundle (one small row). Fall back to
+// in-memory L1, then PR A batch-read + rank, then last-good.
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -13,6 +13,7 @@ import {
   setCachedTrendingCards,
   TRENDING_CACHE_TTL_MS,
 } from "@/lib/trending-cache";
+import { readTrendingWarmBundle } from "@/lib/trending-warm-cache";
 import type { SportMode } from "@/components/providers/sport-mode-provider";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
 
@@ -70,11 +71,22 @@ export async function GET(request: Request) {
 
   try {
     const sport = (parsed.data.sport ?? "kite") as SportMode;
+
+    // 1) Process L1 (same instance, ~24h)
     const cached = getCachedTrendingCards(sport);
     if (cached) {
       return jsonCards(cached.cards, cached.computedAt, "hit");
     }
 
+    // 2) Warm-wind L2 bundle (one small row — never every forecast)
+    const warm = await readTrendingWarmBundle();
+    const warmCards = warm?.bySport[sport] ?? [];
+    if (warm && warmCards.length > 0) {
+      setCachedTrendingCards(sport, warmCards);
+      return jsonCards(warmCards, warm.computedAt, "warm");
+    }
+
+    // 3) PR A fallback: chunked L2 forecast read + rank
     const { cards, readFailed } = await computeTrendingCards(sport);
 
     if (cards.length === 0) {

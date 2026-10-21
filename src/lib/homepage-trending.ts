@@ -2,8 +2,8 @@
 // Floor: ≥ 10 kt daytime mean. Stars: today's wind quality (not climatology).
 // Empty row if nothing worldwide clears the floor — no sub-floor / 3.2★ dummies.
 // Instant first paint: SSR HTML, no /api/trending, no progress bar.
-// Worldwide: L2 cache across fly-to spots (fresh + stale). Never blocks on
-// Open-Meteo during render — bulk refresh is the warm-wind cron / GH workflow.
+// Prefer warm-wind precomputed L2 bundle; fall back to worldwide L2 forecast
+// read + rank (PR A). Never blocks on Open-Meteo during render.
 // Same list for every viewer — never filtered by home airport / geolocation.
 
 import { fetchCachedWindForecasts } from "@/lib/wind-api";
@@ -14,6 +14,7 @@ import {
   rankTrendingToday,
   type TrendingLiveCard,
 } from "@/lib/trending-rank";
+import { readTrendingWarmBundle } from "@/lib/trending-warm-cache";
 import { TRENDING_COUNT, TRENDING_MIN_DISPLAY } from "@/lib/trending-window";
 
 /** Full TTL when ranking found a full-enough worldwide set. */
@@ -66,6 +67,15 @@ export async function loadHomepageTrendingCards(
   const day = utcDayKey(today);
   if (mem && mem.day === day && Date.now() - mem.at < memoTtlMs(mem.cards)) {
     return mem.cards;
+  }
+
+  // Warm-wind L2 bundle — one small row, no ~725 forecast scan.
+  const warm = await readTrendingWarmBundle();
+  if (warm && warm.today.length > 0) {
+    const cards = warm.today;
+    lastGood = { day, at: Date.now(), cards };
+    mem = { day, at: Date.now(), cards };
+    return cards;
   }
 
   const spots = filterFlyToDestinations(await getAllSpots());

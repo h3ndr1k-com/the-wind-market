@@ -5,6 +5,9 @@ const getAllSpots = vi.hoisted(() => vi.fn(async () => [] as { id: string }[]));
 const rankWorldwide = vi.hoisted(() =>
   vi.fn(() => [] as import("@/lib/trending-rank").TrendingLiveCard[]),
 );
+const readWarm = vi.hoisted(() =>
+  vi.fn(async (): Promise<unknown> => null),
+);
 
 vi.mock("@/lib/spots-db", () => ({
   getAllSpots: () => getAllSpots(),
@@ -16,6 +19,9 @@ vi.mock("@/lib/wind-api", () => ({
 }));
 vi.mock("@/lib/trending-rank", () => ({
   rankTrendingWorldwide: rankWorldwide,
+}));
+vi.mock("@/lib/trending-warm-cache", () => ({
+  readTrendingWarmBundle: () => readWarm(),
 }));
 
 import { GET } from "./route";
@@ -48,9 +54,11 @@ describe("trending outage recovery", () => {
     fetchCached.mockReset();
     getAllSpots.mockReset();
     rankWorldwide.mockReset();
+    readWarm.mockReset();
     getAllSpots.mockResolvedValue([]);
     fetchCached.mockResolvedValue(new Map());
     rankWorldwide.mockReturnValue([]);
+    readWarm.mockResolvedValue(null);
     vi.useRealTimers();
   });
 
@@ -58,6 +66,24 @@ describe("trending outage recovery", () => {
     const response = await GET(new Request("http://localhost/api/trending"));
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(getCachedTrendingCards("kite")).toBeNull();
+  });
+
+  it("serves warm-wind L2 bundle before ranking forecasts", async () => {
+    readWarm.mockResolvedValue({
+      kind: "trending_bundle_v1",
+      computedAt: 1_700_000_000_000,
+      today: [],
+      bySport: { kite: [sample], wing: [], windsurf: [] },
+    });
+
+    const response = await GET(new Request("http://localhost/api/trending"));
+    const body = await response.json();
+    expect(body.cards).toEqual([sample]);
+    expect(body.computedAt).toBe(1_700_000_000_000);
+    expect(response.headers.get("X-Trending-Cache")).toBe("warm");
+    expect(fetchCached).not.toHaveBeenCalled();
+    expect(rankWorldwide).not.toHaveBeenCalled();
+    expect(getCachedTrendingCards("kite")?.cards).toEqual([sample]);
   });
 
   it("serves last-good when L2 read returns no forecasts", async () => {

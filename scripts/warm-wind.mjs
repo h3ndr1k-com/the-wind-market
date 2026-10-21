@@ -61,6 +61,19 @@ console.log(
   }),
 );
 
+// Precompute trending card lists into one small wind_forecast_cache row so
+// `/` and `/api/trending` never scan every forecast on render.
+try {
+  const { computeAndStoreTrendingWarm } = await import(
+    "../src/lib/trending-warm-compute.ts"
+  );
+  const trending = await computeAndStoreTrendingWarm();
+  console.log(JSON.stringify({ trending }));
+} catch (err) {
+  const msg = err instanceof Error ? err.message : String(err);
+  console.warn(`warm-wind: trending compute failed: ${msg}`);
+}
+
 // Tolerate stragglers (out-of-grid points, transient blips); fail the run
 // when warming substantially didn't happen — e.g. an upstream outage. The
 // 2h schedule keeps retrying; the stale fallback keeps the site serving.
