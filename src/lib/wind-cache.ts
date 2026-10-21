@@ -27,6 +27,15 @@ const TABLE = "wind_forecast_cache";
 
 /** Fail fast on wedged Postgres — never hold a render on a connection storm. */
 export const WIND_DB_TIMEOUT_MS = 2_500;
+/**
+ * Bulk serve reads (homepage trending, /api/trending) pull hundreds of rows.
+ * One mega `.in()` of ~725 fly-to spots (~40 MB JSON) timed out under
+ * WIND_DB_TIMEOUT_MS and tripped the instance-wide backoff. Chunk + budget
+ * instead: ~50 ids per query, limited parallelism, overall ~6s.
+ */
+export const SERVE_READ_CHUNK_SIZE = 50;
+export const SERVE_READ_BUDGET_MS = 6_000;
+export const SERVE_READ_CONCURRENCY = 3;
 /** After a DB error, skip L2 reads/writes briefly so retries don't amplify outages. */
 const DB_BACKOFF_MS = 45_000;
 
@@ -136,10 +145,67 @@ export interface ServeWindReadResult {
   forecasts: Map<string, HourlyWind[]>;
   /** Spot IDs that should get a deduped background refresh (missing or expired). */
   needsRefresh: string[];
+  /**
+   * True when the read stopped early (budget, chunk timeout, or hard error)
+   * and some requested ids were never queried. Callers may prefer a last-good
+   * cached list over ranking an empty/partial map as "no wind today".
+   */
+  incomplete?: boolean;
 }
 
-// Single-query read for SSR / render paths: serves expired rows as degraded
-// data and reports which spots still need a background warm.
+type ServeRow = {
+  spot_id: string;
+  payload: HourlyWind[];
+  fetched_at: string;
+  expires_at: string;
+};
+
+function mergeServeRows(
+  rows: ServeRow[],
+  requestedIds: string[],
+  staleMaxAgeMs: number,
+  forecasts: Map<string, HourlyWind[]>,
+  needsRefresh: string[],
+): void {
+  const now = Date.now();
+  const staleCutoff = now - staleMaxAgeMs;
+  const seen = new Set<string>();
+
+  for (const r of rows) {
+    seen.add(r.spot_id);
+    if (!validWindForecast(r.payload)) {
+      needsRefresh.push(r.spot_id);
+      continue;
+    }
+    const expiresAt = new Date(r.expires_at).getTime();
+    const fetchedAt = new Date(r.fetched_at).getTime();
+    const fresh = !Number.isNaN(expiresAt) && expiresAt > now;
+    const staleOk = !Number.isNaN(fetchedAt) && fetchedAt >= staleCutoff;
+    if (fresh || staleOk) {
+      forecasts.set(r.spot_id, r.payload);
+    }
+    if (!fresh) needsRefresh.push(r.spot_id);
+  }
+
+  for (const id of requestedIds) {
+    if (!seen.has(id)) needsRefresh.push(id);
+  }
+}
+
+function isTimeoutError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return msg.includes("_timeout") || msg.includes("timeout");
+}
+
+/**
+ * Chunked L2 read for SSR / render paths: serves expired rows as degraded
+ * data and reports which spots still need a background warm.
+ *
+ * Large id lists are split into SERVE_READ_CHUNK_SIZE queries with limited
+ * parallelism and an overall SERVE_READ_BUDGET_MS. Chunk timeouts do NOT trip
+ * the instance-wide 45s backoff (that was poisoning /spots/* after homepage
+ * mega-reads failed). Hard Supabase errors still back off.
+ */
 export async function readWindForecastsForServe(
   spotIds: string[],
   staleMaxAgeMs = 48 * 60 * 60 * 1000,
@@ -148,60 +214,116 @@ export async function readWindForecastsForServe(
   const needsRefresh: string[] = [];
   if (spotIds.length === 0) return { forecasts, needsRefresh };
   if (inBackoff()) {
-    return { forecasts, needsRefresh: [...spotIds] };
+    return { forecasts, needsRefresh: [...spotIds], incomplete: true };
   }
 
+  const chunks: string[][] = [];
+  for (let i = 0; i < spotIds.length; i += SERVE_READ_CHUNK_SIZE) {
+    chunks.push(spotIds.slice(i, i + SERVE_READ_CHUNK_SIZE));
+  }
+
+  const deadline = Date.now() + SERVE_READ_BUDGET_MS;
+  let nextChunk = 0;
+  let incomplete = false;
+  let hardError = false;
+  const chunkOk = new Array<boolean>(chunks.length).fill(false);
+
+  let supabase: ReturnType<typeof createServiceClient>;
   try {
-    const supabase = createServiceClient();
-    const { data, error } = await withDbTimeout(
-      supabase
+    supabase = createServiceClient();
+  } catch (err) {
+    // Missing env (common on preview without Supabase) is not a DB outage —
+    // do not trip the 45s instance backoff.
+    const msg = err instanceof Error ? err.message : "unknown";
+    console.warn(
+      `[wind-cache] serve_read_unconfigured msg=count=${spotIds.length} ${msg}`,
+    );
+    return { forecasts, needsRefresh: [...spotIds], incomplete: true };
+  }
+
+  async function readChunk(index: number): Promise<void> {
+    const chunkIds = chunks[index];
+    if (hardError) return;
+    const remaining = deadline - Date.now();
+    if (remaining < 50) {
+      incomplete = true;
+      return;
+    }
+    const chunkTimeoutMs = Math.min(WIND_DB_TIMEOUT_MS, remaining);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const work = supabase
         .from(TABLE)
         .select("spot_id, payload, fetched_at, expires_at")
-        .in("spot_id", spotIds),
-      "serve_read",
-    );
-    if (error) {
-      noteDbFailure("serve_read_error", `count=${spotIds.length} ${error.message}`);
-      return { forecasts, needsRefresh: [...spotIds] };
-    }
-
-    const now = Date.now();
-    const staleCutoff = now - staleMaxAgeMs;
-    const seen = new Set<string>();
-
-    for (const row of data ?? []) {
-      const r = row as {
-        spot_id: string;
-        payload: HourlyWind[];
-        fetched_at: string;
-        expires_at: string;
-      };
-      seen.add(r.spot_id);
-      if (!validWindForecast(r.payload)) {
-        needsRefresh.push(r.spot_id);
-        continue;
+        .in("spot_id", chunkIds);
+      const { data, error } = await Promise.race([
+        work,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error("serve_read_timeout")),
+            chunkTimeoutMs,
+          );
+        }),
+      ]);
+      if (error) {
+        hardError = true;
+        incomplete = true;
+        noteDbFailure(
+          "serve_read_error",
+          `count=${chunkIds.length} ${error.message}`,
+        );
+        return;
       }
-      const expiresAt = new Date(r.expires_at).getTime();
-      const fetchedAt = new Date(r.fetched_at).getTime();
-      const fresh = !Number.isNaN(expiresAt) && expiresAt > now;
-      const staleOk =
-        !Number.isNaN(fetchedAt) && fetchedAt >= staleCutoff;
-      if (fresh || staleOk) {
-        forecasts.set(r.spot_id, r.payload);
+      mergeServeRows(
+        (data ?? []) as ServeRow[],
+        chunkIds,
+        staleMaxAgeMs,
+        forecasts,
+        needsRefresh,
+      );
+      chunkOk[index] = true;
+    } catch (err) {
+      incomplete = true;
+      if (isTimeoutError(err)) {
+        // Soft fail: log without tripping instance-wide backoff so small
+        // spot pages keep reading L2 after a bulk homepage timeout.
+        console.warn(
+          `[wind-cache] serve_read_chunk_timeout msg=count=${chunkIds.length} budget_left_ms=${Math.max(0, deadline - Date.now())}`,
+        );
+        return;
       }
-      if (!fresh) needsRefresh.push(r.spot_id);
+      hardError = true;
+      const msg = err instanceof Error ? err.message : "unknown";
+      noteDbFailure("serve_read_exception", `count=${chunkIds.length} ${msg}`);
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-
-    for (const id of spotIds) {
-      if (!seen.has(id)) needsRefresh.push(id);
-    }
-
-    return { forecasts, needsRefresh };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "unknown";
-    noteDbFailure("serve_read_exception", `count=${spotIds.length} ${msg}`);
-    return { forecasts, needsRefresh: [...spotIds] };
   }
+
+  async function worker(): Promise<void> {
+    while (!hardError) {
+      const i = nextChunk++;
+      if (i >= chunks.length) return;
+      if (Date.now() >= deadline) {
+        incomplete = true;
+        return;
+      }
+      await readChunk(i);
+    }
+  }
+
+  const workers = Math.min(SERVE_READ_CONCURRENCY, chunks.length);
+  await Promise.all(Array.from({ length: workers }, () => worker()));
+
+  for (let i = 0; i < chunks.length; i++) {
+    if (chunkOk[i]) continue;
+    incomplete = true;
+    for (const id of chunks[i]) {
+      if (!forecasts.has(id)) needsRefresh.push(id);
+    }
+  }
+
+  return { forecasts, needsRefresh, incomplete };
 }
 
 // Stale-tolerant batch read: ignores expires_at and accepts anything fetched

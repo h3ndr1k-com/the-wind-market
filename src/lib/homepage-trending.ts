@@ -31,6 +31,8 @@ interface Mem {
 }
 
 let mem: Mem | null = null;
+/** Last non-empty rank for the UTC day — survives failed L2 reads. */
+let lastGood: Mem | null = null;
 
 function utcDayKey(d = new Date()): string {
   return d.toISOString().slice(0, 10);
@@ -44,6 +46,18 @@ function memoTtlMs(cards: TrendingLiveCard[]): number {
 
 export function clearHomepageTrendingWindCache(): void {
   mem = null;
+  lastGood = null;
+}
+
+/**
+ * When L2 returned no forecasts for a large fly-to set, treat that as a read
+ * failure (timeout / backoff / incomplete budget) rather than "calm planet".
+ */
+function looksLikeReadFailure(
+  spotCount: number,
+  forecastCount: number,
+): boolean {
+  return spotCount > 0 && forecastCount === 0;
 }
 
 export async function loadHomepageTrendingCards(
@@ -59,7 +73,33 @@ export async function loadHomepageTrendingCards(
     spots,
     { backgroundRefresh: false },
   );
+
+  if (
+    looksLikeReadFailure(spots.length, forecasts.size) &&
+    lastGood &&
+    lastGood.day === day &&
+    lastGood.cards.length > 0
+  ) {
+    console.warn(
+      `[homepage-trending] serve_last_good reason=empty_forecasts spots=${spots.length}`,
+    );
+    mem = { day, at: Date.now(), cards: lastGood.cards };
+    return lastGood.cards;
+  }
+
   const cards = rankTrendingToday(spots, forecasts, TRENDING_COUNT);
+
+  if (cards.length > 0) {
+    lastGood = { day, at: Date.now(), cards };
+  } else if (
+    lastGood &&
+    lastGood.day === day &&
+    lastGood.cards.length > 0 &&
+    looksLikeReadFailure(spots.length, forecasts.size)
+  ) {
+    mem = { day, at: Date.now(), cards: lastGood.cards };
+    return lastGood.cards;
+  }
 
   mem = { day, at: Date.now(), cards };
   return cards;
