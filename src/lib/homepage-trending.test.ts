@@ -6,6 +6,13 @@ vi.mock("@/lib/wind-api", () => ({
   fetchCachedWindForecasts: vi.fn(),
 }));
 
+const readWarm = vi.hoisted(() =>
+  vi.fn(async (): Promise<unknown> => null),
+);
+vi.mock("@/lib/trending-warm-cache", () => ({
+  readTrendingWarmBundle: () => readWarm(),
+}));
+
 vi.mock("@/lib/spots-db", async () => {
   const { KITE_SPOTS } = await import("./spots-data");
   const byId = new Map(KITE_SPOTS.map((s) => [s.id, s]));
@@ -42,10 +49,43 @@ describe("loadHomepageTrendingCards", () => {
     clearHomepageTrendingWindCache();
     vi.mocked(fetchCachedWindForecasts).mockReset();
     vi.mocked(fetchCachedWindForecasts).mockResolvedValue(new Map());
+    readWarm.mockReset();
+    readWarm.mockResolvedValue(null);
   });
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("prefers warm-wind today list over forecast scan", async () => {
+    readWarm.mockResolvedValue({
+      kind: "trending_bundle_v1",
+      computedAt: Date.now(),
+      today: [
+        {
+          spotId: "tarifa",
+          destinationId: "tarifa",
+          name: "Tarifa",
+          country: "Spain",
+          skillLevels: ["intermediate"],
+          conditions: ["chop"],
+          windValueStars: 4.2,
+          avgWindSpeedKts: 24,
+          siblingNames: [],
+          nearestAirport: "XRY",
+          beginnerFriendly: false,
+          bestSeasonLabel: "May-Sep",
+        },
+      ],
+      bySport: { kite: [], wing: [], windsurf: [] },
+    });
+
+    const cards = await loadHomepageTrendingCards(
+      new Date(Date.UTC(2026, 8, 24)),
+    );
+    expect(cards).toHaveLength(1);
+    expect(cards[0].spotId).toBe("tarifa");
+    expect(fetchCachedWindForecasts).not.toHaveBeenCalled();
   });
 
   it("keeps only live spots at ≥10 kt today and does not backfill 8 kt cards", async () => {

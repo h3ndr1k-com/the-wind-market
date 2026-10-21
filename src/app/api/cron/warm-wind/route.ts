@@ -11,13 +11,15 @@ import { authorizeCron } from "@/lib/cron-auth";
 import { getAllSpots } from "@/lib/spots-db";
 import { refreshOneSpotForecast, SPOT_REFRESH_CONCURRENCY } from "@/lib/wind-api";
 import { createServiceClient } from "@/lib/supabase/server";
+import { computeAndStoreTrendingWarm } from "@/lib/trending-warm-compute";
 import { WIND_DB_TIMEOUT_MS } from "@/lib/wind-cache";
 import type { KiteSpot } from "@/types";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const TIME_BUDGET_MS = 50_000;
+/** Leave headroom inside maxDuration=60 for the trending-list write. */
+const TIME_BUDGET_MS = 45_000;
 const ROUTE_SPOT_CAP = 120;
 
 async function sortStalestFirst(spots: KiteSpot[]): Promise<KiteSpot[]> {
@@ -101,9 +103,20 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     Array.from({ length: SPOT_REFRESH_CONCURRENCY }, () => worker()),
   );
 
+  // Precompute the homepage + /api/trending card lists into one small L2 row
+  // so render paths never scan ~725 forecast payloads.
+  let trending: Awaited<ReturnType<typeof computeAndStoreTrendingWarm>> | null =
+    null;
+  try {
+    trending = await computeAndStoreTrendingWarm();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "unknown";
+    console.warn(`[warm-wind] trending_compute_failed msg=${msg}`);
+  }
+
   const durationMs = Date.now() - startedAt;
   console.log(
-    `[warm-wind] attempted=${attempted}/${plan.length} ok=${succeeded} fail=${failed} ms=${durationMs}`,
+    `[warm-wind] attempted=${attempted}/${plan.length} ok=${succeeded} fail=${failed} ms=${durationMs} trending_wrote=${trending?.wrote ?? false}`,
   );
 
   return NextResponse.json({
@@ -116,6 +129,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     timeBudgetMs: TIME_BUDGET_MS,
     concurrency: SPOT_REFRESH_CONCURRENCY,
     cap,
+    trending,
   });
 }
 
