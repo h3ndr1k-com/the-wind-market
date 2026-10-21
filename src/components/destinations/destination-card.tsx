@@ -51,6 +51,8 @@ interface DestinationCardProps {
   // against outboundDurationMin/returnDurationMin — duration isn't a Duffel
   // search param, so this is a pure display-side filter, not a fetch cap.
   ridePctOverride?: number | null;
+  /** Min kts for fallback ride % when ridePctOverride is absent (default 12). */
+  minWindKts?: number;
   // Wind Value computed in the parent's sort pass. When provided, the card
   // renders this exact value instead of recomputing — guarantees monotonic
   // top-to-bottom Wind Values even as fares refresh out of band.
@@ -179,6 +181,7 @@ export function DestinationCard({
   sortMode,
   maxStops = null,
   ridePctOverride,
+  minWindKts = 12,
   windValueOverride,
   riderThreshold,
   injectedPrice,
@@ -272,8 +275,8 @@ export function DestinationCard({
       : null;
 
   const computedRidePct = useMemo(
-    () => kiteableHoursPct(best.forecast, 12, best.spot.id),
-    [best.forecast, best.spot.id],
+    () => kiteableHoursPct(best.forecast, minWindKts, best.spot.id),
+    [best.forecast, best.spot.id, minWindKts],
   );
   const ridePct = ridePctOverride ?? computedRidePct;
   // Display formatting: 1 decimal place. The climatology+live blend in
@@ -530,7 +533,7 @@ export function DestinationCard({
                   {ridePctDisplay}%
                 </span>
                 <span className="hidden sm:inline text-[10px] text-on-surface-variant">
-                  {climatologyMonth ? "of a 10h day" : "of an 8h day"}
+                  {climatologyMonth ? "of a 10h day" : "of daylight hours"}
                 </span>
               </div>
             </div>

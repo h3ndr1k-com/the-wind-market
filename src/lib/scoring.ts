@@ -145,6 +145,7 @@ function filterDaytimeHours(hourly: HourlyWind[], targetDate: Date | null): Hour
   return hourly.slice(0, 72).filter(isDaylightHour);
 }
 
+/** @deprecated Prefer real daylight hours; kept for climatology synth / charts. */
 export const RIDING_DAY_HOURS = 8;
 
 export function isDaylightHour(hour: HourlyWind): boolean {
@@ -153,6 +154,12 @@ export function isDaylightHour(hour: HourlyWind): boolean {
   return localHour >= 8 && localHour <= 18;
 }
 
+/**
+ * Trip ride % = kiteable daylight hours / total daylight hours over the
+ * whole forecast window. No per-day 8h cap — a short winter day that is
+ * fully windy scores 100%; excess windy hours on a long summer day still
+ * count against a larger daylight denominator.
+ */
 export function summarizeRidingTime(
   forecast: HourlyWind[],
   minWindKts: number = 12,
@@ -160,27 +167,27 @@ export function summarizeRidingTime(
 ): {
   rideableHours: number;
   dayCount: number;
+  daylightHours: number;
   rideableHoursPct: number;
   estimatedDaylight: boolean;
 } {
-  const perDay = new Map<string, number>();
+  const days = new Set<string>();
+  let daylightHours = 0;
+  let rideableHours = 0;
   for (const hour of forecast) {
-    const date = hour.time.split("T")[0];
-    if (!perDay.has(date)) perDay.set(date, 0);
-    if (isDaylightHour(hour) && isHourKiteableAt(hour, minWindKts, spotId)) {
-      perDay.set(date, perDay.get(date)! + 1);
+    days.add(hour.time.split("T")[0]);
+    if (!isDaylightHour(hour)) continue;
+    daylightHours += 1;
+    if (isHourKiteableAt(hour, minWindKts, spotId)) {
+      rideableHours += 1;
     }
   }
-  const rideableHours = [...perDay.values()].reduce(
-    (sum, hours) => sum + Math.min(RIDING_DAY_HOURS, hours),
-    0,
-  );
-  const dayCount = perDay.size;
   return {
     rideableHours,
-    dayCount,
-    rideableHoursPct: dayCount > 0
-      ? Math.round((rideableHours / (RIDING_DAY_HOURS * dayCount)) * 100)
+    dayCount: days.size,
+    daylightHours,
+    rideableHoursPct: daylightHours > 0
+      ? Math.round((rideableHours / daylightHours) * 100)
       : 0,
     estimatedDaylight: forecast.some((hour) => hour.isDay == null),
   };
@@ -217,7 +224,7 @@ export function groupForecastByDay(
 export function summarizeSpotPageWind(
   hourly: HourlyWind[],
   sportMode: SportMode = "kite",
-  minWindKts: number = 15,
+  minWindKts: number = 12,
   spotId?: string,
 ): {
   avgWindSpeedKts: number;
@@ -243,13 +250,15 @@ export function summarizeSpotPageWind(
 
   const ridingPct = summarizeRidingTime(hourly, minWindKts, spotId).rideableHoursPct;
 
+  // Day counts stay for "N of M days" copy; the % metric is daylight-hour
+  // coverage for the whole period (same definition as deals ridePct).
   const kiteableDays = days.filter((d) =>
     spotId
       ? isDayKiteableAt(d, spotId, minWindKts)
       : isDayKiteable(d, minWindKts),
   ).length;
   const totalDays = days.length;
-  const kiteableDaysPct = totalDays > 0 ? (kiteableDays / totalDays) * 100 : 0;
+  const kiteableDaysPct = ridingPct;
 
   const { stars } = calculateWindValueScore({
     avgWindKts: meanSpeed,
@@ -288,20 +297,15 @@ export const KITEABLE_MIN_PCT = 30;
 /**
  * Maps a kiteable-percentage to a 0–5 star rating.
  *
- * The percentage carries different semantics by mode but the same scale:
- *   - Live mode:        % of forecast days with ≥3 windy daytime hours
- *   - Climatology mode: % of a 10-hour daylight window with ≥15 kt wind
+ * Live % = kiteable daylight hours / total daylight hours on the trip
+ * (threshold from rider preference / sport baseline). Same curve for
+ * climatology synth that already expresses hours as a %-of-day.
  *
  * Anchors:
- *   - 30% → 1 star  (minimum interesting — ~3hrs/day or 4/14 days kiteable)
- *   - 70% → 5 stars (Epic — ~7hrs/day, or 10/14 days, kiteable)
+ *   - 30% → 1 star  (minimum interesting)
+ *   - 70% → 5 stars (Epic — most daylight hours rideable)
  *
- * Linear between, clamped to [0, 5]. Previously anchored at 35.7→1 and
- * 92.8→5 (calibrated for "13 of 14 days" as the 5★ ceiling), which was
- * too steep — even Bonaire-class trade-wind destinations with 7 hrs/day
- * of usable daylight wind (70% on the climatology scale) only earned
- * ~3.4★. The current anchors match real-world intuition: 7+ daylight
- * hours of wind IS a 5★ kite trip.
+ * Linear between, clamped to [0, 5].
  */
 export function ratingFromKiteablePct(pct: number): number {
   const LOW = 30;
@@ -419,13 +423,11 @@ export function rankSpotsForWindow(
       return d >= startStr && d <= endStr;
     });
 
-    const days = groupForecastByDay(windowHourly, sportMode, spot.id);
-    // Direction-aware kiteable-day count: a day with offshore wind at this
-    // spot doesn't count, no matter how strong the wind.
+    const days = groupForecastByDay(windowHourly, sportMode, spot.id, minWindKts);
+    // Day counts for UI; trip % = daylight kiteable hours / daylight hours.
     const kiteableDays = days.filter((d) => isDayKiteableAt(d, spot.id, minWindKts)).length;
     const totalDays = days.length;
-    const kiteableDaysPct =
-      totalDays > 0 ? Math.round((kiteableDays / totalDays) * 100) : 0;
+    const kiteableDaysPct = kiteableHoursPct(windowHourly, minWindKts, spot.id);
 
     const wind = scoreWind(windowHourly, sportMode);
     // Penalize offshore dominant direction — drops the wind score when this
@@ -873,8 +875,7 @@ export function windScoreForWindow(
   // and misrepresent the trip — signal "no live data" (null) so the caller uses
   // climatology, per "accurate within two weeks, rely on history beyond it".
   if (days.length < Math.max(1, tripLenDays)) return null;
-  const kiteable = days.filter((d) => isDayKiteableAt(d, spotId, minWindKts)).length;
-  return Math.round((kiteable / days.length) * 100);
+  return kiteableHoursPct(windowHourly, minWindKts, spotId);
 }
 
 /**
@@ -1298,7 +1299,7 @@ export function findBestWindow(
 export const MAX_GUST_RATIO = 1.8;
 
 // --- Kiteable hours % ---
-// Coverage of an eight-hour riding day, counting daylight hours only.
+// % of trip daylight hours at/over the wind threshold (gust + direction gated).
 export function kiteableHoursPct(
   forecast: HourlyWind[],
   minWindKts: number = 12,
@@ -1454,48 +1455,43 @@ export function calculateWindValueScore(input: WindValueInput): WindValueScore {
 }
 
 // ── Wind-deal value (deals page) ─────────────────────────────────────────
-// The deals-page "Most Wind Per Dollar" rating. Wind quality dominates;
-// flight affordability is a smaller secondary term; a route priced below its
-// 90-day typical (discountPct > 0) gets a multiplicative boost. Replaces the
-// old ROI ratio (ridingPct / absolute price), which let a merely-cheap flight
-// outrank a windier spot and capped the wind contribution at 70% — so 84%
-// wind scored the same as 60%.
+// "How good is the wind relative to what the flight costs?" Absolute fare
+// always bites: same wind + higher $ → lower stars. Deal-vs-typical discount
+// is already reflected in a lower absolute fare — a multiplicative boost was
+// clamping both a $679 and a $1109 "deal" to 5★ for the same wind.
 
-// Wind is the product → it carries most of the weight. Affordability is the
-// "some price sensitivity" term. Tunable.
-export const WIND_DEAL_WIND_WEIGHT = 0.7;
-export const WIND_DEAL_AFFORD_WEIGHT = 0.3;
+// Match calculateWindValueScore so deals cards and spot detail speak the same
+// language. Tunable.
+export const WIND_DEAL_WIND_WEIGHT = 0.6;
+export const WIND_DEAL_AFFORD_WEIGHT = 0.4;
 
-// Deal-vs-typical boost: sortValue × (1 + DEAL_GAIN × discount). Capped so a
-// freak 80%-off outlier doesn't bury genuinely windy spots. discountPct is
-// server-gated (only > 0 once a route has enough history and is below its
-// rolling median), so typical-priced and thin-history routes get a neutral
-// ×1. Tunable.
+// Retained for callers / tests that still reference the old boost knobs.
+// calculateWindDealScore no longer applies them to display or sort.
 export const DEAL_GAIN = 1.0;
 export const DEAL_DISCOUNT_CAP = 0.4;
 
 export interface WindDealInput {
-  ridePct: number;             // 0–100, coverage of an eight-hour daylight riding target
+  ridePct: number;             // 0–100, % of trip daylight hours at/over threshold
   flightCost: number | null;   // canonical USD; null = unknown
-  discountPct?: number | null; // 0–100, % below the route's typical price; 0 / null = no deal
+  /** Ignored for scoring — absolute fare already encodes bargains. Kept for API compat. */
+  discountPct?: number | null;
 }
 
 export interface WindDealScore {
   displayStars: number;        // 0–5, one decimal — value-per-dollar rating shown on the card
-  sortValue: number;           // UNCLAMPED ranking value (deal boost can push past 5★)
+  sortValue: number;           // same as displayStars (pre-round) so Best Value #1 matches the card
   ridePct: number;             // echoed (finite) for the comparator's wind tiebreak
 }
 
 /**
- * Wind-dominant value score for the deals page. Wind quality (kiteable-hours
- * curve) is the main driver; flight affordability nudges it; a below-typical
- * price multiplies it. When `flightCost` is unknown the score is wind-only
- * (no price penalty), so cards don't stall waiting on a price fetch.
+ * Wind + absolute-fare value score for the deals page. Wind quality
+ * (daylight kiteable-hours %) is the main driver; flight affordability is
+ * 40% so more dollars for the same wind always scores lower. When
+ * `flightCost` is unknown the score is wind-only (no price penalty).
  *
- * `displayStars` is the rating shown on the card — it folds in the deal boost
- * (clamped to 5★). Best Value list order ranks on `displayStars` so #1 matches
- * the Wind Value users see. `sortValue` is the same value left unclamped for
- * callers that need the pre-clamp bargain boost.
+ * `displayStars` and `sortValue` use the same unboosted blend so Best Value
+ * list order matches the Wind Value users see. `discountPct` is accepted but
+ * ignored — a below-typical fare already lowers `flightCost`.
  *
  * Inputs are coerced to finite values up front: a NaN from an upstream parse
  * would otherwise propagate into the comparator (which subtracts windValueSort /
@@ -1510,19 +1506,16 @@ export function calculateWindDealScore(input: WindDealInput): WindDealScore {
     input.flightCost > 0 &&
     Number.isFinite(input.flightCost);
 
-  const base = hasPrice
+  const blended = hasPrice
     ? windQualityStars * WIND_DEAL_WIND_WEIGHT +
       clamp(priceToFlightValueStars(input.flightCost as number), 0, 5) *
         WIND_DEAL_AFFORD_WEIGHT
     : windQualityStars;
 
-  const rawDiscount = Number.isFinite(input.discountPct ?? 0) ? (input.discountPct ?? 0) : 0;
-  const discount = clamp(rawDiscount / 100, 0, DEAL_DISCOUNT_CAP);
-  const boosted = base * (1 + DEAL_GAIN * discount);
-
+  const clamped = clamp(blended, 0, 5);
   return {
-    displayStars: Math.round(clamp(boosted, 0, 5) * 10) / 10,
-    sortValue: boosted,
+    displayStars: Math.round(clamped * 10) / 10,
+    sortValue: clamped,
     ridePct,
   };
 }

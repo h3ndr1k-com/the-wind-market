@@ -79,8 +79,8 @@ describe("groupForecastByDay (timezone contract)", () => {
     expect(days).toHaveLength(1);
     const d = days[0];
     expect(d.daytime.length).toBe(11); // hours 8..18 inclusive
-    // Kiteable hours count is a day-forecast field derived with the default
-    // kite minKts (15): 20,20,22,22,24,24,22,20,18,16 = 10 of those are >=15
+    // Kiteable hours use the default kite minKts (12): all listed daytime
+    // speeds are ≥12 except possibly the edges.
     expect(d.kiteableHours).toBeGreaterThanOrEqual(8);
   });
 
@@ -254,25 +254,32 @@ describe("calculateWindDealScore", () => {
     expect(mexico.sortValue).toBeGreaterThan(huttRiver.sortValue);
   });
 
-  it("lets a genuine bargain on a windy route beat a windier route at typical price", () => {
-    // Same Hutt River wind/price, but now a real 25%-below-typical deal.
-    const huttRiverDeal = calculateWindDealScore({ ridePct: 60, flightCost: 600, discountPct: 25 });
-    const mexico = calculateWindDealScore({ ridePct: 84, flightCost: 700, discountPct: 0 });
-    expect(huttRiverDeal.sortValue).toBeGreaterThan(mexico.sortValue);
+  it("scores higher absolute fare lower for the same wind ($679 vs $1109)", () => {
+    const cheap = calculateWindDealScore({ ridePct: 85, flightCost: 679 });
+    const dear = calculateWindDealScore({ ridePct: 85, flightCost: 1109 });
+    expect(cheap.displayStars).toBeGreaterThan(dear.displayStars);
+    expect(cheap.displayStars).not.toBe(5);
+    expect(dear.displayStars).not.toBe(5);
   });
 
-  it("reflects the deal boost in both the displayed star and the sort value", () => {
-    const typical = calculateWindDealScore({ ridePct: 60, flightCost: 600, discountPct: 0 });
-    const deal = calculateWindDealScore({ ridePct: 60, flightCost: 600, discountPct: 20 });
-    // discountPct 0 → multiplier ×1 (sortValue is unrounded, displayStars rounded).
-    expect(typical.sortValue).toBeCloseTo(typical.displayStars, 1);
-    // A below-typical price lifts both the visible star and the sort value, so
-    // the card's rating matches its list position.
-    expect(deal.displayStars).toBeGreaterThan(typical.displayStars);
-    expect(deal.sortValue).toBeGreaterThan(typical.sortValue);
+  it("does not clamp both a mid and expensive fare to 5★ even with a large discountPct", () => {
+    const cheap = calculateWindDealScore({ ridePct: 85, flightCost: 679, discountPct: 40 });
+    const dear = calculateWindDealScore({ ridePct: 85, flightCost: 1109, discountPct: 40 });
+    expect(cheap.displayStars).toBeGreaterThan(dear.displayStars);
+    expect(cheap.displayStars).not.toBe(5);
+    expect(dear.displayStars).not.toBe(5);
+    // discountPct is ignored — absolute fare already encodes bargains.
+    expect(cheap.displayStars).toBe(
+      calculateWindDealScore({ ridePct: 85, flightCost: 679, discountPct: 0 }).displayStars,
+    );
   });
 
-  it("is wind-only when price is unknown (no price penalty, no deal boost)", () => {
+  it("keeps displayStars aligned with sortValue (no separate deal boost)", () => {
+    const score = calculateWindDealScore({ ridePct: 60, flightCost: 600, discountPct: 20 });
+    expect(score.sortValue).toBeCloseTo(score.displayStars, 1);
+  });
+
+  it("is wind-only when price is unknown (no price penalty)", () => {
     const noPrice = calculateWindDealScore({ ridePct: 70, flightCost: null });
     // 70% saturates the kiteable curve to 5★; wind-only base = displayStars = sortValue.
     expect(noPrice.displayStars).toBe(5);
@@ -284,13 +291,6 @@ describe("calculateWindDealScore", () => {
     expect(Number.isFinite(bad.sortValue)).toBe(true);
     expect(Number.isFinite(bad.displayStars)).toBe(true);
     expect(Number.isFinite(bad.ridePct)).toBe(true);
-  });
-
-  it("caps the deal boost so a freak outlier can't dominate", () => {
-    const capped = calculateWindDealScore({ ridePct: 50, flightCost: 500, discountPct: 90 });
-    const atCap = calculateWindDealScore({ ridePct: 50, flightCost: 500, discountPct: 40 });
-    // Discounts beyond DEAL_DISCOUNT_CAP (40%) clamp to the same multiplier.
-    expect(capped.sortValue).toBe(atCap.sortValue);
   });
 
   it("rates a strong affordable riding day highly without a geography penalty", () => {
@@ -473,8 +473,9 @@ describe("direction-aware kiteable hours", () => {
       hour("2026-04-19T10:00", 20, 22, 90),
       hour("2026-04-19T11:00", 20, 22, 270),
     ];
-    expect(kiteableHoursPct(hourly, 15)).toBe(25);
-    expect(kiteableHoursPct(hourly, 15, bird)).toBe(13);
+    // Two daylight hours in the sample: both / one kiteable → 100% / 50%.
+    expect(kiteableHoursPct(hourly, 15)).toBe(100);
+    expect(kiteableHoursPct(hourly, 15, bird)).toBe(50);
   });
 });
 

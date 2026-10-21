@@ -298,7 +298,6 @@ export function QuiverRecommendation({
   const overallRidingPct = isHistorical
     ? climatologyRideablePct(historicalHoursPerDay)
     : ridingTime.rideableHoursPct;
-  const ridingDayLabel = isHistorical ? "10-hour kiting day" : "8-hour riding day";
 
   const kites = useMemo(() => userKites(gear, sportMode), [gear, sportMode]);
 
@@ -362,12 +361,13 @@ export function QuiverRecommendation({
           profile hydrates. */}
       <div className="rounded-xl border-2 border-white/20 p-4">
         <h3 className="font-headline text-sm font-bold uppercase tracking-[0.2em] text-on-surface mb-4">
-          Riding Time · {isHistorical ? "10-hour day" : "8-hour day"}
+          Riding Time · {isHistorical ? "10-hour day" : "daylight hours"}
         </h3>
 
         {mounted && (
           <p className="text-sm text-on-surface mb-4">
-            <strong>{overallRidingPct}%</strong> of a {ridingDayLabel}
+            <strong>{overallRidingPct}%</strong>{" "}
+            {isHistorical ? "of a 10-hour kiting day" : "of daylight hours"}
             {hoursNoun === "typical" ? " · historical estimate" : ridingTime.estimatedDaylight ? " · estimated daylight" : " · daylight only"}
           </p>
         )}
