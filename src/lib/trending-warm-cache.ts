@@ -78,20 +78,19 @@ export function isTrendingWarmSpotId(spotId: string): boolean {
 export async function readTrendingWarmBundle(): Promise<TrendingWarmBundle | null> {
   try {
     const supabase = createServiceClient();
-    const { data, error } = await Promise.race([
-      supabase
-        .from(TABLE)
-        .select("payload, expires_at")
-        .eq("spot_id", TRENDING_WARM_SPOT_ID)
-        .maybeSingle(),
-      new Promise<never>((_, reject) => {
-        setTimeout(
-          () => reject(new Error("trending_warm_read_timeout")),
-          WIND_DB_TIMEOUT_MS,
-        );
-      }),
-    ]);
-    if (error || !data) return null;
+    // AbortSignal cancels the PostgREST request on timeout (Promise.race alone
+    // left sessions idle in transaction and starved later lookups).
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select("payload, expires_at")
+      .eq("spot_id", TRENDING_WARM_SPOT_ID)
+      .abortSignal(AbortSignal.timeout(WIND_DB_TIMEOUT_MS))
+      .maybeSingle();
+    if (error) {
+      console.warn(`[trending-warm] read_miss msg=${error.message}`);
+      return null;
+    }
+    if (!data) return null;
     const expiresAt = new Date(data.expires_at as string).getTime();
     if (Number.isNaN(expiresAt) || expiresAt <= Date.now()) return null;
     if (!isTrendingWarmBundle(data.payload)) return null;
@@ -139,15 +138,10 @@ export async function writeTrendingWarmBundle(
 
   try {
     const supabase = createServiceClient();
-    const { error } = await Promise.race([
-      supabase.from(TABLE).upsert(row, { onConflict: "spot_id" }),
-      new Promise<never>((_, reject) => {
-        setTimeout(
-          () => reject(new Error("trending_warm_write_timeout")),
-          WIND_DB_TIMEOUT_MS,
-        );
-      }),
-    ]);
+    const { error } = await supabase
+      .from(TABLE)
+      .upsert(row, { onConflict: "spot_id" })
+      .abortSignal(AbortSignal.timeout(WIND_DB_TIMEOUT_MS));
     if (error) {
       console.warn(`[trending-warm] write_error msg=${error.message}`);
       return false;

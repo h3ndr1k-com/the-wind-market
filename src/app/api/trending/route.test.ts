@@ -103,4 +103,19 @@ describe("trending outage recovery", () => {
     expect(response.headers.get("X-Trending-Cache")).toBe("last-good");
     expect(rankWorldwide).not.toHaveBeenCalled();
   });
+
+  it("returns 503 read-failed when L2 empty and no last-good", async () => {
+    getAllSpots.mockResolvedValue([{ id: "a" }, { id: "b" }]);
+    fetchCached.mockResolvedValue(new Map());
+    rankWorldwide.mockReturnValue([]);
+
+    const response = await GET(new Request("http://localhost/api/trending"));
+    const body = await response.json();
+    expect(response.status).toBe(503);
+    expect(body.cards).toEqual([]);
+    expect(body.error).toBe("trending_read_failed");
+    expect(response.headers.get("X-Trending-Cache")).toBe("read-failed");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(rankWorldwide).not.toHaveBeenCalled();
+  });
 });

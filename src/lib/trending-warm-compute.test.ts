@@ -1,20 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TrendingLiveCard } from "./trending-rank";
 
-const fetchCached = vi.hoisted(() => vi.fn());
 const getAllSpots = vi.hoisted(() => vi.fn());
 const rankToday = vi.hoisted(() => vi.fn());
 const rankWorldwide = vi.hoisted(() => vi.fn());
 const writeBundle = vi.hoisted(() => vi.fn());
+const readServe = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/spots-db", () => ({
   getAllSpots: () => getAllSpots(),
-}));
-vi.mock("@/lib/wind-api", () => ({
-  fetchCachedWindForecasts: (
-    spots: unknown,
-    options?: unknown,
-  ) => fetchCached(spots, options),
 }));
 vi.mock("@/lib/trending-rank", () => ({
   rankTrendingToday: (
@@ -31,8 +25,28 @@ vi.mock("@/lib/trending-rank", () => ({
 vi.mock("@/lib/trending-warm-cache", () => ({
   writeTrendingWarmBundle: (bundle: unknown) => writeBundle(bundle),
 }));
+vi.mock("@/lib/wind-cache", async () => {
+  const actual = await vi.importActual<typeof import("./wind-cache")>(
+    "./wind-cache",
+  );
+  return {
+    ...actual,
+    readWindForecastsForServe: (
+      ids: string[],
+      stale?: number,
+      opts?: unknown,
+    ) => readServe(ids, stale, opts),
+  };
+});
 
 import { computeAndStoreTrendingWarm } from "./trending-warm-compute";
+import {
+  TRENDING_SERVE_PAYLOAD_HOURS,
+  WARM_SERVE_READ_BUDGET_MS,
+  WARM_SERVE_READ_CHUNK_SIZE,
+  WARM_SERVE_READ_CHUNK_TIMEOUT_MS,
+  WARM_SERVE_READ_CONCURRENCY,
+} from "./wind-cache";
 
 const card: TrendingLiveCard = {
   spotId: "tarifa",
@@ -51,13 +65,17 @@ const card: TrendingLiveCard = {
 
 describe("computeAndStoreTrendingWarm", () => {
   beforeEach(() => {
-    fetchCached.mockReset();
     getAllSpots.mockReset();
     rankToday.mockReset();
     rankWorldwide.mockReset();
     writeBundle.mockReset();
+    readServe.mockReset();
     getAllSpots.mockResolvedValue([{ id: "a" }, { id: "b" }]);
-    fetchCached.mockResolvedValue(new Map([["a", []]]));
+    readServe.mockResolvedValue({
+      forecasts: new Map([["a", []]]),
+      needsRefresh: [],
+      incomplete: false,
+    });
     rankToday.mockReturnValue([card]);
     rankWorldwide.mockImplementation(
       (_s: unknown, _f: unknown, sport: string) =>
@@ -70,11 +88,18 @@ describe("computeAndStoreTrendingWarm", () => {
     vi.useRealTimers();
   });
 
-  it("ranks today + all sports and writes one bundle", async () => {
+  it("ranks today + all sports and writes one bundle with warm read profile", async () => {
     const result = await computeAndStoreTrendingWarm();
-    expect(fetchCached).toHaveBeenCalledWith(
-      [{ id: "a" }, { id: "b" }],
-      { backgroundRefresh: false },
+    expect(readServe).toHaveBeenCalledWith(
+      ["a", "b"],
+      48 * 60 * 60 * 1000,
+      {
+        chunkSize: WARM_SERVE_READ_CHUNK_SIZE,
+        budgetMs: WARM_SERVE_READ_BUDGET_MS,
+        concurrency: WARM_SERVE_READ_CONCURRENCY,
+        chunkTimeoutMs: WARM_SERVE_READ_CHUNK_TIMEOUT_MS,
+        trimPayloadHours: TRENDING_SERVE_PAYLOAD_HOURS,
+      },
     );
     expect(rankToday).toHaveBeenCalled();
     expect(rankWorldwide).toHaveBeenCalledTimes(3);
@@ -92,5 +117,6 @@ describe("computeAndStoreTrendingWarm", () => {
     expect(result.todayCount).toBe(1);
     expect(result.bySport.kite).toBe(1);
     expect(result.forecastCount).toBe(1);
+    expect(result.incomplete).toBe(false);
   });
 });

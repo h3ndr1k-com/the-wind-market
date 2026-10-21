@@ -94,7 +94,21 @@ export async function GET(request: Request) {
       if (lastGood && lastGood.cards.length > 0 && readFailed) {
         return jsonCards(lastGood.cards, lastGood.computedAt, "last-good");
       }
-      // Honest empty (wind below floor) or cold instance with no last-good.
+      if (readFailed) {
+        // Do not look like a calm day: every L2 read failed and there is no
+        // last-good list on this instance.
+        return NextResponse.json(
+          { cards: [], computedAt: Date.now(), error: "trending_read_failed" },
+          {
+            status: 503,
+            headers: {
+              "Cache-Control": "no-store",
+              "X-Trending-Cache": "read-failed",
+            },
+          },
+        );
+      }
+      // Honest empty: wind below the floor worldwide.
       return NextResponse.json({ cards: [], computedAt: Date.now() }, {
         headers: { "Cache-Control": "no-store" },
       });

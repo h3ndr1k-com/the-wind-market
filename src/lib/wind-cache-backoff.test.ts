@@ -16,10 +16,17 @@ describe("wind-cache DB backoff", () => {
   });
 
   it("backs off after read errors instead of hammering retries", async () => {
+    const result = Promise.resolve({
+      data: null,
+      error: { message: "too many connections" },
+    });
+    const builder = {
+      abortSignal: () => builder,
+      then: result.then.bind(result),
+    };
     fromMock.mockReturnValue({
       select: () => ({
-        in: () =>
-          Promise.resolve({ data: null, error: { message: "too many connections" } }),
+        in: () => builder,
       }),
     });
 
@@ -34,3 +41,4 @@ describe("wind-cache DB backoff", () => {
     expect(fromMock).not.toHaveBeenCalled();
   });
 });
+
