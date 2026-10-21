@@ -89,8 +89,8 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     const spotHref = await first.getByRole("link", { name: /Go to spot/ }).getAttribute("href");
     await page.goto(spotHref!, { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Riding Time · daylight hours" })).toBeVisible();
-    await expect(page.getByText("50%", { exact: true })).toBeVisible();
     await expect(page.getByText(/of daylight hours.*daylight only/)).toBeVisible();
+    await expect(page.locator("strong", { hasText: "50%" })).toBeVisible();
   } finally {
     releaseRefresh();
   }
