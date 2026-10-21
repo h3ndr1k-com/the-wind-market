@@ -36,8 +36,38 @@ export const WIND_DB_TIMEOUT_MS = 2_500;
 export const SERVE_READ_CHUNK_SIZE = 50;
 export const SERVE_READ_BUDGET_MS = 6_000;
 export const SERVE_READ_CONCURRENCY = 3;
+/**
+ * Background warm-bundle write (computeAndStoreTrendingWarm): larger budget,
+ * smaller chunks so the scan can finish and actually upsert `__trending__:bundle`.
+ * Render paths keep the tighter SERVE_READ_* defaults above.
+ */
+export const WARM_SERVE_READ_CHUNK_SIZE = 10;
+export const WARM_SERVE_READ_BUDGET_MS = 30_000;
+export const WARM_SERVE_READ_CONCURRENCY = 2;
+/** Per-chunk AbortSignal timeout for warm writes (render still uses WIND_DB_TIMEOUT_MS). */
+export const WARM_SERVE_READ_CHUNK_TIMEOUT_MS = 5_000;
+/**
+ * Hours kept from each L2 payload for trending rank (7 local days).
+ * Full Open-Meteo rows are ~336h; ranking only needs the first week.
+ * Applied client-side after read — PostgREST cannot slice jsonb arrays in
+ * `select` without a DB function (no schema change allowed).
+ */
+export const TRENDING_SERVE_PAYLOAD_HOURS = 7 * 24;
 /** After a DB error, skip L2 reads/writes briefly so retries don't amplify outages. */
 const DB_BACKOFF_MS = 45_000;
+
+export interface ServeReadOptions {
+  chunkSize?: number;
+  budgetMs?: number;
+  concurrency?: number;
+  /** Override per-chunk AbortSignal.timeout (defaults to WIND_DB_TIMEOUT_MS). */
+  chunkTimeoutMs?: number;
+  /**
+   * When true, truncate each forecast to TRENDING_SERVE_PAYLOAD_HOURS after
+   * the row arrives (transfer is still full; see constant comment).
+   */
+  trimPayloadHours?: number;
+}
 
 let dbBackoffUntil = 0;
 
@@ -193,8 +223,32 @@ function mergeServeRows(
 }
 
 function isTimeoutError(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err);
-  return msg.includes("_timeout") || msg.includes("timeout");
+  if (!err || typeof err !== "object") {
+    return /_timeout|(?<![A-Za-z])timeout(?![A-Za-z])/i.test(String(err));
+  }
+  const name = "name" in err ? String((err as { name: unknown }).name) : "";
+  if (name === "AbortError" || name === "TimeoutError") return true;
+  const message =
+    "message" in err ? String((err as { message: unknown }).message) : "";
+  // Real cancellations from AbortSignal.timeout / fetch abort — not typos like
+  // "abortSignal is not a function" from a broken mock.
+  if (/\baborted\b|_timeout|serve_read_timeout|trending_warm_.*timeout/i.test(message)) {
+    return true;
+  }
+  if (/\btimeout\b/i.test(message) && !/is not a function/i.test(message)) {
+    return true;
+  }
+  return false;
+}
+
+function trimHourlyPayload(
+  payload: HourlyWind[],
+  maxHours: number | undefined,
+): HourlyWind[] {
+  if (maxHours == null || maxHours <= 0 || payload.length <= maxHours) {
+    return payload;
+  }
+  return payload.slice(0, maxHours);
 }
 
 /**
@@ -205,10 +259,15 @@ function isTimeoutError(err: unknown): boolean {
  * parallelism and an overall SERVE_READ_BUDGET_MS. Chunk timeouts do NOT trip
  * the instance-wide 45s backoff (that was poisoning /spots/* after homepage
  * mega-reads failed). Hard Supabase errors still back off.
+ *
+ * Timeouts use `.abortSignal(AbortSignal.timeout(...))` (same as warm-wind
+ * cron) so the HTTP request is cancelled. A bare Promise.race left PostgREST
+ * sessions "idle in transaction" and piled up until even one-row lookups hung.
  */
 export async function readWindForecastsForServe(
   spotIds: string[],
   staleMaxAgeMs = 48 * 60 * 60 * 1000,
+  options?: ServeReadOptions,
 ): Promise<ServeWindReadResult> {
   const forecasts = new Map<string, HourlyWind[]>();
   const needsRefresh: string[] = [];
@@ -217,12 +276,18 @@ export async function readWindForecastsForServe(
     return { forecasts, needsRefresh: [...spotIds], incomplete: true };
   }
 
+  const chunkSize = options?.chunkSize ?? SERVE_READ_CHUNK_SIZE;
+  const budgetMs = options?.budgetMs ?? SERVE_READ_BUDGET_MS;
+  const concurrency = options?.concurrency ?? SERVE_READ_CONCURRENCY;
+  const defaultChunkTimeout = options?.chunkTimeoutMs ?? WIND_DB_TIMEOUT_MS;
+  const trimHours = options?.trimPayloadHours;
+
   const chunks: string[][] = [];
-  for (let i = 0; i < spotIds.length; i += SERVE_READ_CHUNK_SIZE) {
-    chunks.push(spotIds.slice(i, i + SERVE_READ_CHUNK_SIZE));
+  for (let i = 0; i < spotIds.length; i += chunkSize) {
+    chunks.push(spotIds.slice(i, i + chunkSize));
   }
 
-  const deadline = Date.now() + SERVE_READ_BUDGET_MS;
+  const deadline = Date.now() + budgetMs;
   let nextChunk = 0;
   let incomplete = false;
   let hardError = false;
@@ -249,23 +314,21 @@ export async function readWindForecastsForServe(
       incomplete = true;
       return;
     }
-    const chunkTimeoutMs = Math.min(WIND_DB_TIMEOUT_MS, remaining);
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const chunkTimeoutMs = Math.min(defaultChunkTimeout, remaining);
     try {
-      const work = supabase
+      const { data, error } = await supabase
         .from(TABLE)
         .select("spot_id, payload, fetched_at, expires_at")
-        .in("spot_id", chunkIds);
-      const { data, error } = await Promise.race([
-        work,
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(
-            () => reject(new Error("serve_read_timeout")),
-            chunkTimeoutMs,
-          );
-        }),
-      ]);
+        .in("spot_id", chunkIds)
+        .abortSignal(AbortSignal.timeout(chunkTimeoutMs));
       if (error) {
+        if (isTimeoutError(error)) {
+          incomplete = true;
+          console.warn(
+            `[wind-cache] serve_read_chunk_timeout msg=count=${chunkIds.length} budget_left_ms=${Math.max(0, deadline - Date.now())}`,
+          );
+          return;
+        }
         hardError = true;
         incomplete = true;
         noteDbFailure(
@@ -274,8 +337,14 @@ export async function readWindForecastsForServe(
         );
         return;
       }
+      const rows = ((data ?? []) as ServeRow[]).map((r) => ({
+        ...r,
+        payload: Array.isArray(r.payload)
+          ? trimHourlyPayload(r.payload, trimHours)
+          : r.payload,
+      }));
       mergeServeRows(
-        (data ?? []) as ServeRow[],
+        rows,
         chunkIds,
         staleMaxAgeMs,
         forecasts,
@@ -295,8 +364,6 @@ export async function readWindForecastsForServe(
       hardError = true;
       const msg = err instanceof Error ? err.message : "unknown";
       noteDbFailure("serve_read_exception", `count=${chunkIds.length} ${msg}`);
-    } finally {
-      if (timer) clearTimeout(timer);
     }
   }
 
@@ -312,7 +379,7 @@ export async function readWindForecastsForServe(
     }
   }
 
-  const workers = Math.min(SERVE_READ_CONCURRENCY, chunks.length);
+  const workers = Math.min(concurrency, chunks.length);
   await Promise.all(Array.from({ length: workers }, () => worker()));
 
   for (let i = 0; i < chunks.length; i++) {

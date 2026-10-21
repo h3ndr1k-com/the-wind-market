@@ -3,16 +3,36 @@ import type { TrendingLiveCard } from "./trending-rank";
 
 const maybeSingle = vi.hoisted(() => vi.fn());
 const upsert = vi.hoisted(() => vi.fn());
+const abortSignals = vi.hoisted(() => [] as AbortSignal[]);
+
+function thenable<T>(result: Promise<T>) {
+  const builder = {
+    abortSignal(signal: AbortSignal) {
+      abortSignals.push(signal);
+      return builder;
+    },
+    then(onfulfilled?: (v: T) => unknown, onrejected?: (e: unknown) => unknown) {
+      return result.then(onfulfilled, onrejected);
+    },
+  };
+  return builder;
+}
 
 vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: () => ({
     from: () => ({
       select: () => ({
         eq: () => ({
+          abortSignal: (signal: AbortSignal) => {
+            abortSignals.push(signal);
+            return {
+              maybeSingle: () => maybeSingle(),
+            };
+          },
           maybeSingle: () => maybeSingle(),
         }),
       }),
-      upsert: (...args: unknown[]) => upsert(...args),
+      upsert: (...args: unknown[]) => thenable(upsert(...args)),
     }),
   }),
 }));
@@ -52,6 +72,7 @@ describe("trending-warm-cache", () => {
   beforeEach(() => {
     maybeSingle.mockReset();
     upsert.mockReset();
+    abortSignals.length = 0;
     upsert.mockResolvedValue({ error: null });
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-10T12:00:00Z"));
@@ -93,6 +114,7 @@ describe("trending-warm-cache", () => {
       error: null,
     });
     expect(await readTrendingWarmBundle()).toBeNull();
+    expect(abortSignals.length).toBe(1);
   });
 
   it("returns bundle when fresh", async () => {
@@ -110,6 +132,7 @@ describe("trending-warm-cache", () => {
       error: null,
     });
     expect(await readTrendingWarmBundle()).toEqual(payload);
+    expect(abortSignals.length).toBe(1);
   });
 
   it("skips write when all lists are empty", async () => {
@@ -130,6 +153,7 @@ describe("trending-warm-cache", () => {
     });
     expect(ok).toBe(true);
     expect(upsert).toHaveBeenCalledTimes(1);
+    expect(abortSignals.length).toBe(1);
     const [row, opts] = upsert.mock.calls[0] as [
       {
         spot_id: string;

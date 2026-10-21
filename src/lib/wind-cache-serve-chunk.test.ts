@@ -12,15 +12,62 @@ vi.mock("@/lib/wind-validation", () => ({
   validWindForecast: (payload: unknown) => Array.isArray(payload) && payload.length > 0,
 }));
 
-function hourly() {
-  return [
-    {
-      time: "2026-10-21T12:00",
-      windSpeedKts: 18,
-      windDirectionDeg: 90,
-      gustSpeedKts: 20,
+function hourly(n = 1) {
+  return Array.from({ length: n }, (_, i) => ({
+    time: `2026-10-21T${String(12 + (i % 10)).padStart(2, "0")}:00`,
+    windSpeedKts: 18,
+    windDirectionDeg: 90,
+    gustSpeedKts: 20,
+  }));
+}
+
+/** Builder that supports `.in().abortSignal()` then await (supabase-js shape). */
+function thenableResult(
+  result: Promise<{ data: unknown; error: unknown }>,
+  onAbort?: (signal: AbortSignal) => void,
+) {
+  const abortError = () => {
+    const err = new Error("This operation was aborted");
+    err.name = "AbortError";
+    return err;
+  };
+
+  const withSignal = (signal: AbortSignal) => {
+    onAbort?.(signal);
+    const aborted = new Promise<never>((_, reject) => {
+      if (signal.aborted) {
+        reject(abortError());
+        return;
+      }
+      signal.addEventListener(
+        "abort",
+        () => {
+          reject(abortError());
+        },
+        { once: true },
+      );
+    });
+    const raced = Promise.race([result, aborted]);
+    return {
+      abortSignal: withSignal,
+      then(
+        onfulfilled?: (v: { data: unknown; error: unknown }) => unknown,
+        onrejected?: (e: unknown) => unknown,
+      ) {
+        return raced.then(onfulfilled, onrejected);
+      },
+    };
+  };
+
+  return {
+    abortSignal: withSignal,
+    then(
+      onfulfilled?: (v: { data: unknown; error: unknown }) => unknown,
+      onrejected?: (e: unknown) => unknown,
+    ) {
+      return result.then(onfulfilled, onrejected);
     },
-  ];
+  };
 }
 
 function mockInResolved(
@@ -30,7 +77,7 @@ function mockInResolved(
     select: () => ({
       in: (_col: string, ids: string[]) => {
         const data = rows.filter((r) => ids.includes(r.spot_id));
-        return Promise.resolve({ data, error: null });
+        return thenableResult(Promise.resolve({ data, error: null }));
       },
     }),
   });
@@ -64,12 +111,15 @@ describe("readWindForecastsForServe chunking", () => {
     mod.resetWindCacheBackoffForTests();
 
     const inCalls: string[][] = [];
+    const abortSignals: AbortSignal[] = [];
     fromMock.mockReturnValue({
       select: () => ({
         in: (_col: string, chunkIds: string[]) => {
           inCalls.push([...chunkIds]);
           const data = rows.filter((r) => chunkIds.includes(r.spot_id));
-          return Promise.resolve({ data, error: null });
+          return thenableResult(Promise.resolve({ data, error: null }), (s) => {
+            abortSignals.push(s);
+          });
         },
       }),
     });
@@ -79,6 +129,7 @@ describe("readWindForecastsForServe chunking", () => {
     expect(inCalls.every((c) => c.length <= mod.SERVE_READ_CHUNK_SIZE)).toBe(
       true,
     );
+    expect(abortSignals.length).toBe(inCalls.length);
     expect(result.forecasts.size).toBe(120);
     expect(result.incomplete).toBeFalsy();
   });
@@ -90,9 +141,11 @@ describe("readWindForecastsForServe chunking", () => {
     fromMock.mockReturnValue({
       select: () => ({
         in: () =>
-          new Promise(() => {
-            /* never resolves — hits serve_read_timeout */
-          }),
+          thenableResult(
+            new Promise(() => {
+              /* never resolves — AbortSignal.timeout rejects */
+            }),
+          ),
       }),
     });
 
@@ -112,10 +165,12 @@ describe("readWindForecastsForServe chunking", () => {
     fromMock.mockReturnValue({
       select: () => ({
         in: () =>
-          Promise.resolve({
-            data: null,
-            error: { message: "too many connections" },
-          }),
+          thenableResult(
+            Promise.resolve({
+              data: null,
+              error: { message: "too many connections" },
+            }),
+          ),
       }),
     });
 
@@ -144,11 +199,13 @@ describe("readWindForecastsForServe chunking", () => {
               fetched_at: now.toISOString(),
               expires_at: new Date(now.getTime() + 3_600_000).toISOString(),
             }));
-            return Promise.resolve({ data, error: null });
+            return thenableResult(Promise.resolve({ data, error: null }));
           }
-          return new Promise(() => {
-            /* hang */
-          });
+          return thenableResult(
+            new Promise(() => {
+              /* hang until abort */
+            }),
+          );
         },
       }),
     });
@@ -164,5 +221,44 @@ describe("readWindForecastsForServe chunking", () => {
     expect(result.incomplete).toBe(true);
     expect(mod.isWindCacheInBackoff()).toBe(false);
     vi.useRealTimers();
+  });
+
+  it("honors warm chunk size / budget options and trims payload hours", async () => {
+    const ids = Array.from({ length: 25 }, (_, i) => `spot-${i}`);
+    const now = Date.now();
+    const inCalls: string[][] = [];
+    fromMock.mockReturnValue({
+      select: () => ({
+        in: (_col: string, chunkIds: string[]) => {
+          inCalls.push([...chunkIds]);
+          const data = chunkIds.map((spot_id) => ({
+            spot_id,
+            payload: hourly(300),
+            fetched_at: new Date(now).toISOString(),
+            expires_at: new Date(now + 3_600_000).toISOString(),
+          }));
+          return thenableResult(Promise.resolve({ data, error: null }));
+        },
+      }),
+    });
+
+    const mod = await import("./wind-cache");
+    mod.resetWindCacheBackoffForTests();
+
+    const result = await mod.readWindForecastsForServe(ids, undefined, {
+      chunkSize: mod.WARM_SERVE_READ_CHUNK_SIZE,
+      budgetMs: mod.WARM_SERVE_READ_BUDGET_MS,
+      concurrency: mod.WARM_SERVE_READ_CONCURRENCY,
+      trimPayloadHours: 24,
+    });
+
+    expect(inCalls.every((c) => c.length <= mod.WARM_SERVE_READ_CHUNK_SIZE)).toBe(
+      true,
+    );
+    expect(inCalls.length).toBe(3);
+    expect(result.forecasts.size).toBe(25);
+    for (const hourlyRow of result.forecasts.values()) {
+      expect(hourlyRow.length).toBe(24);
+    }
   });
 });

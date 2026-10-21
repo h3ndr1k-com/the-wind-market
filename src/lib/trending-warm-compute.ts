@@ -14,7 +14,14 @@ import {
   type TrendingWarmBundle,
 } from "@/lib/trending-warm-cache";
 import { TRENDING_COUNT } from "@/lib/trending-window";
-import { fetchCachedWindForecasts } from "@/lib/wind-api";
+import {
+  readWindForecastsForServe,
+  TRENDING_SERVE_PAYLOAD_HOURS,
+  WARM_SERVE_READ_BUDGET_MS,
+  WARM_SERVE_READ_CHUNK_SIZE,
+  WARM_SERVE_READ_CHUNK_TIMEOUT_MS,
+  WARM_SERVE_READ_CONCURRENCY,
+} from "@/lib/wind-cache";
 
 const SPORTS: SportMode[] = ["kite", "wing", "windsurf"];
 
@@ -25,19 +32,34 @@ export interface ComputeTrendingWarmResult {
   todayCount: number;
   bySport: Record<SportMode, number>;
   durationMs: number;
+  incomplete: boolean;
 }
 
 /**
  * Read L2 forecasts (fresh + stale, no Open-Meteo), rank homepage + per-sport
  * lists, and upsert the warm bundle. Safe to call after a partial warm —
  * ranking uses whatever L2 already holds.
+ *
+ * Uses a dedicated serve-read profile (≈30s budget, 10-spot chunks, AbortSignal)
+ * so the background write can finish even when the tight render budget cannot.
  */
 export async function computeAndStoreTrendingWarm(): Promise<ComputeTrendingWarmResult> {
   const startedAt = Date.now();
   const spots = await getAllSpots();
-  const forecasts = await fetchCachedWindForecasts(spots, {
-    backgroundRefresh: false,
-  });
+  const served = await readWindForecastsForServe(
+    spots.map((s) => s.id),
+    48 * 60 * 60 * 1000,
+    {
+      chunkSize: WARM_SERVE_READ_CHUNK_SIZE,
+      budgetMs: WARM_SERVE_READ_BUDGET_MS,
+      concurrency: WARM_SERVE_READ_CONCURRENCY,
+      chunkTimeoutMs: WARM_SERVE_READ_CHUNK_TIMEOUT_MS,
+      // Ranking uses ≤7 days; trim after read (PostgREST cannot slice jsonb
+      // arrays in select without a DB function / schema change).
+      trimPayloadHours: TRENDING_SERVE_PAYLOAD_HOURS,
+    },
+  );
+  const forecasts = served.forecasts;
 
   const today = rankTrendingToday(spots, forecasts, TRENDING_COUNT);
   const bySport = {} as TrendingWarmBundle["bySport"];
@@ -62,5 +84,6 @@ export async function computeAndStoreTrendingWarm(): Promise<ComputeTrendingWarm
       windsurf: bySport.windsurf.length,
     },
     durationMs: Date.now() - startedAt,
+    incomplete: served.incomplete === true,
   };
 }
