@@ -412,7 +412,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   //   2. Quiver / weight floor when gear implies a *lower* comfortable min
   //      (light-wind quiver still unlocks softer spots)
   // min_wind stays a peak-wind hard filter only — never the riding-time floor.
-  const { quiverMinWind, threshold: gearRideableThreshold } = useMemo(
+  const { threshold: gearRideableThreshold } = useMemo(
     () => rideableThresholdFor(sportMode, profile.gear),
     [sportMode, profile.gear],
   );
