@@ -14,9 +14,10 @@ describe("SPORT_CONFIG", () => {
     );
   });
 
-  it("wing + windsurf have lower minKts than kite (lighter-wind gear)", () => {
-    expect(SPORT_CONFIG.wing.minKts).toBeLessThan(SPORT_CONFIG.kite.minKts);
-    expect(SPORT_CONFIG.windsurf.minKts).toBeLessThan(SPORT_CONFIG.kite.minKts);
+  it("all sports share the 12 kt standard rideable floor", () => {
+    expect(SPORT_CONFIG.kite.minKts).toBe(12);
+    expect(SPORT_CONFIG.wing.minKts).toBe(12);
+    expect(SPORT_CONFIG.windsurf.minKts).toBe(12);
   });
 
   it("wing gets the planing bonus; kite + windsurf do not", () => {

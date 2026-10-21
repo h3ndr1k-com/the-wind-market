@@ -2,11 +2,11 @@
 //
 // Product intent (Hendrik): kite foilers, wing riders, and windsurfers are
 // happy with less wind than twin-tip kiters. Deals must use that floor —
-// not a kite-only 15 kt default — so switching to Wing Foil unlocks 8–12 kt
+// not a kite-only high default — so switching to Wing Foil unlocks 8–12 kt
 // spots when gear (or sport baseline) allows.
 //
 // Two layers:
-//   1. Sport baseline — SPORT_CONFIG[mode].minKts (kite 15, wing/windsurf 12)
+//   1. Sport baseline — SPORT_CONFIG[mode].minKts (kite/wing/windsurf 12)
 //      when the user has no size-bearing gear for the *active* sport.
 //   2. Quiver — lowest comfortable min-wind among gear for that sport.
 //      Larger / lighter-wind pieces pull the floor down (wing 6m → ~8 kt).

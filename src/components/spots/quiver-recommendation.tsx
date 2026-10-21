@@ -364,7 +364,7 @@ export function QuiverRecommendation({
 
         {mounted && (
           <p className="text-sm text-on-surface mb-4">
-            <strong>{overallRidingPct}%</strong> of an 8-hour riding day
+            <strong>{overallRidingPct}%</strong> of daylight hours
             {hoursNoun === "typical" ? " · historical estimate" : ridingTime.estimatedDaylight ? " · estimated daylight" : " · daylight only"}
           </p>
         )}

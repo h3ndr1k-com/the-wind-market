@@ -28,12 +28,12 @@ describe("minWindForGearSize / kite table", () => {
 });
 
 describe("rideableThresholdFor — sport baseline (no gear)", () => {
-  it("kite → 15", () => {
-    expect(rideableThresholdFor("kite", []).threshold).toBe(15);
+  it("kite → 12 (sport baseline)", () => {
+    expect(rideableThresholdFor("kite", []).threshold).toBe(12);
     expect(rideableThresholdFor("kite", []).quiverMinWind).toBeNull();
   });
 
-  it("wing → 12 (sport minKts, not kite 15)", () => {
+  it("wing → 12 (sport minKts)", () => {
     const r = rideableThresholdFor("wing", []);
     expect(r.threshold).toBe(SPORT_CONFIG.wing.minKts);
     expect(r.threshold).toBe(12);

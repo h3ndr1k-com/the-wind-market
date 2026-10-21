@@ -1155,7 +1155,7 @@ export function SpotDetail({
           {historicalSummary && tripPeriod.historicalMonthIdx != null && (
             <p className="text-xs text-on-surface-variant">
               Typical {MONTH_NAMES_FULL[tripPeriod.historicalMonthIdx]} · historical estimate
-              {historicalSummary.rideableHoursPct != null && ` · ${historicalSummary.rideableHoursPct}% of an 8-hour riding day`}
+              {historicalSummary.rideableHoursPct != null && ` · ${historicalSummary.rideableHoursPct}% of daylight hours`}
               {historicalSummary.avgWindKts != null && ` · ${Math.round(historicalSummary.avgWindKts)} kts average`}
               . Live charts retain their own forecast date labels.
             </p>

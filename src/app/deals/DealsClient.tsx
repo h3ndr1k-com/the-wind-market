@@ -251,6 +251,13 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const minWind = searchParams.get("min_wind")
     ? Number(searchParams.get("min_wind"))
     : null;
+  // Rideable-hour threshold preference (8 / 10 / 12 kt). Separate from
+  // min_wind (peak-wind hard filter). Default 12 = product standard.
+  const RIDE_KTS_OPTIONS = [8, 10, 12] as const;
+  const rideKtsRaw = Number(searchParams.get("ride_kts"));
+  const rideKtsPref = (RIDE_KTS_OPTIONS as readonly number[]).includes(rideKtsRaw)
+    ? rideKtsRaw
+    : 12;
   const minRide = searchParams.get("min_ride")
     ? Number(searchParams.get("min_ride"))
     : null;
@@ -400,28 +407,19 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     [sportMode, user, profile],
   );
 
-  // Rideable threshold = the "what wind can I actually ride in?" floor used
-  // by the kiteable-hours % math. Sport-aware baseline (kite 15 / wing &
-  // windsurf 12) when no relevant gear; otherwise the lowest-wind piece of
-  // the active sport's quiver (kite / wing / windsurf_sail). See
-  // rideableThresholdFor(). Works without weightKg — fills the gap when
-  // resolveRiderThreshold falls back to sport baseline only.
-  //
-  // NOTE: this used to also fall back through `minWind` (the URL param from
-  // the "Min Wind Speed" search filter), but that silently coupled two UI
-  // controls that look independent: Min Wind 20 + Min Riding 60% then meant
-  // "60% of hours at ≥20 kts" instead of "60% at typical rideable wind",
-  // making the combined filter unintentionally strict (Caribbean spots in
-  // June failed even though they're clearly kiteable). minWind is now used
-  // ONLY as a hard peak-wind floor in matchesFilters — kept separate from
-  // the riding-time threshold so each filter does exactly what its label says.
+  // Rideable threshold for daylight-hour % math:
+  //   1. User preference ride_kts (8 / 10 / 12, default 12)
+  //   2. Quiver / weight floor when gear implies a *lower* comfortable min
+  //      (light-wind quiver still unlocks softer spots)
+  // min_wind stays a peak-wind hard filter only — never the riding-time floor.
   const { quiverMinWind, threshold: gearRideableThreshold } = useMemo(
     () => rideableThresholdFor(sportMode, profile.gear),
     [sportMode, profile.gear],
   );
-  const rideableThreshold = riderThreshold.personalized
+  const gearOrPersonalized = riderThreshold.personalized
     ? riderThreshold.lightWindMinKts
     : gearRideableThreshold;
+  const rideableThreshold = Math.min(rideKtsPref, gearOrPersonalized);
 
   // Display city for the page heading. Prefer the explicit ?city= param,
   // otherwise derive from the IATA code (YUL → "Montreal") so the hero
@@ -509,6 +507,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // and origin (which is a free-text input, not a filter).
   const activeFilterCount =
     (minWind != null ? 1 : 0) +
+    (rideKtsPref !== 12 ? 1 : 0) +
     (minRide != null ? 1 : 0) +
     (maxPriceUsd != null ? 1 : 0) +
     (maxStops != null ? 1 : 0) +
@@ -2679,6 +2678,30 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     />
                   </FilterGroup>
 
+                  <FilterGroup label="Rideable wind">
+                    <div className="flex flex-col gap-1.5 w-full">
+                      <span className="text-[10px] text-on-surface-variant/70">
+                        Min kts counting toward daylight ride %
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {RIDE_KTS_OPTIONS.map((kts) => (
+                          <FilterChip
+                            key={kts}
+                            active={rideKtsPref === kts}
+                            onClick={() =>
+                              pushParams((p) => {
+                                if (kts === 12) p.delete("ride_kts");
+                                else p.set("ride_kts", String(kts));
+                              })
+                            }
+                          >
+                            {kts}+ kts
+                          </FilterChip>
+                        ))}
+                      </div>
+                    </div>
+                  </FilterGroup>
+
                   <FilterGroup label="Destination">
                     <div className="flex flex-col gap-2 w-full">
                       <select
@@ -2930,6 +2953,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                           // Preserve origin/dates/etc, drop only filters.
                           pushParams((p) => {
                             p.delete("min_wind");
+                            p.delete("ride_kts");
                             p.delete("min_ride");
                             p.delete("max_price");
                             p.delete("max_stops");
@@ -2968,19 +2992,15 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             user has any kite gear or has dismissed. See kite-size-nudge.tsx. */}
         <KiteSizeNudge />
 
-        {/* Quiver-tuned threshold indicator — weight-personalized (#137) or
-            gear-table floor (#136). Hidden when URL min_wind is set so the
-            peak-wind filter stays visually separate from riding-time %. */}
-        {(riderThreshold.personalized || (quiverMinWind != null && minWind == null)) && (
-          <div className="max-w-6xl mx-auto px-6 md:px-12 mb-2">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary/70">
-              <span className="material-symbols-outlined text-[12px] leading-none">air</span>
-              {riderThreshold.personalized
-                ? `Estimated light-wind minimum · ${rideableThreshold}+ kts`
-                : `Tuned for your quiver · ${quiverMinWind}+ kts`}
-            </span>
-          </div>
-        )}
+        {/* Effective ride threshold — preference, optionally lowered by quiver. */}
+        <div className="max-w-6xl mx-auto px-6 md:px-12 mb-2">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary/70">
+            <span className="material-symbols-outlined text-[12px] leading-none">air</span>
+            {rideableThreshold < rideKtsPref
+              ? `Ride % at ${rideableThreshold}+ kts · quiver below ${rideKtsPref} kt pref`
+              : `Ride % · daylight hours at ${rideableThreshold}+ kts`}
+          </span>
+        </div>
 
         {/* Date Optimizer — single-spot flex only, requires a known origin.
             Sits above the destination card grid so users see priced
@@ -3091,6 +3111,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     inBatch={!!origin}
                     liveFarePending={!!origin && !refreshSettled}
                     ridePctOverride={pct}
+                    minWindKts={rideableThreshold}
                     currency={currency}
                   />
                 );
@@ -3137,6 +3158,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     liveFarePending={!!origin && !refreshSettled}
                     riderThreshold={riderThreshold}
                     ridePctOverride={ridePctOf(ranked.best)}
+                    minWindKts={rideableThreshold}
                     windValueOverride={windValueByDestId.get(ranked.destination.id)}
                     currency={currency}
                   />

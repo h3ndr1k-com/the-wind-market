@@ -8,7 +8,7 @@ function gear(type: GearType, size: string): GearItem {
 
 describe("resolveRiderThreshold", () => {
   it("keeps anonymous sport defaults", () => {
-    expect(resolveRiderThreshold("kite", null).lightWindMinKts).toBe(15);
+    expect(resolveRiderThreshold("kite", null).lightWindMinKts).toBe(12);
     expect(resolveRiderThreshold("wing", null).lightWindMinKts).toBe(12);
     expect(resolveRiderThreshold("windsurf", null).lightWindMinKts).toBe(12);
   });
@@ -34,7 +34,7 @@ describe("resolveRiderThreshold", () => {
       expect(resolveRiderThreshold("kite", { weightKg, gear: [gear("kite", "13m")] }).personalized).toBe(false);
     }
     for (const size of ["", "13cm", "13m invalid", "-13m", "99m"]) {
-      expect(resolveRiderThreshold("kite", { weightKg: 75, gear: [gear("kite", size)] })).toEqual({ comfortMinKts: 15, lightWindMinKts: 15, personalized: false });
+      expect(resolveRiderThreshold("kite", { weightKg: 75, gear: [gear("kite", size)] })).toEqual({ comfortMinKts: 12, lightWindMinKts: 12, personalized: false });
     }
     expect(resolveRiderThreshold("kite", { weightKg: 75, gear: [] }).personalized).toBe(false);
   });
