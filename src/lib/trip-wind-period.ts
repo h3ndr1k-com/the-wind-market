@@ -1,5 +1,5 @@
 import type { HourlyWind, KiteSpot } from "@/types";
-import { RIDING_DAY_HOURS } from "@/lib/scoring";
+import { climatologyRideablePct } from "@/lib/climatology-pct";
 
 export function selectPeriodHourly(
   hourly: HourlyWind[],
@@ -43,6 +43,6 @@ export function historicalRidingSummary(spot: KiteSpot, monthIdx: number) {
     hoursPerDay: hoursPerDay ?? null,
     rideableHoursPct: hoursPerDay == null
       ? null
-      : Math.round(Math.min(100, (hoursPerDay / RIDING_DAY_HOURS) * 100)),
+      : climatologyRideablePct(hoursPerDay),
   };
 }

@@ -1,14 +1,13 @@
 "use client";
 
+import { KITING_DAY_HOURS } from "@/lib/climatology-pct";
+
+export { KITING_DAY_HOURS };
+
 const MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
-
-// Denominator for the per-month "% kiteable" readout. Must match the
-// upstream refresh_climatology_from_ts.py sampling window (9am-6pm local,
-// 10 hourly buckets).
-export const KITING_DAY_HOURS = 10;
 
 interface WindProfileChartProps {
   kiteableHoursByMonth: number[];

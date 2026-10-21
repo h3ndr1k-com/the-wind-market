@@ -37,7 +37,7 @@ describe("trip wind period", () => {
       meanWindKtsByMonth: [25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 13],
     } as KiteSpot;
     expect(historicalRidingSummary(spot, period.historicalMonthIdx!)).toEqual({
-      hoursPerDay: 4, avgWindKts: 13, rideableHoursPct: 50,
+      hoursPerDay: 4, avgWindKts: 13, rideableHoursPct: 40,
     });
   });
 

@@ -530,7 +530,7 @@ export function DestinationCard({
                   {ridePctDisplay}%
                 </span>
                 <span className="hidden sm:inline text-[10px] text-on-surface-variant">
-                  of an 8h day
+                  {climatologyMonth ? "of a 10h day" : "of an 8h day"}
                 </span>
               </div>
             </div>

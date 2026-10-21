@@ -9,6 +9,7 @@ import {
 } from "@/lib/scoring";
 import { mapPriceResponse } from "@/lib/flight-price-response";
 import { FlightPriceChip } from "@/components/ui/flight-price-chip";
+import { KITING_DAY_HOURS } from "@/lib/climatology-pct";
 
 interface DateOptimizerProps {
   spot: KiteSpot;
@@ -23,7 +24,7 @@ interface DateOptimizerProps {
 const HORIZON_DAYS = 180;
 const TOP_N = 21;
 const FETCH_DELAY_MS = 150;
-const DAYLIGHT_KITE_HOURS = 10;
+const DAYLIGHT_KITE_HOURS = KITING_DAY_HOURS;
 // Daily scan: any weekday is a candidate departure (not just Saturdays) so the
 // cheapest day to fly surfaces. Low floor so near-term in-month days show too.
 const DAILY_STEP = 1;
