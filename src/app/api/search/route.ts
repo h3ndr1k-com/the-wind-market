@@ -26,6 +26,7 @@ import { priceCandidates } from "@/lib/pricing";
 import { getOriginRef } from "@/lib/origin-coords";
 import { SPORT_CONFIG } from "@/lib/sport-config";
 import { clamp } from "@/lib/utils";
+import { climatologyRideablePct } from "@/lib/climatology-pct";
 import { trustedClientIdentity } from "@/lib/client-identity";
 import { consumeRateLimit } from "@/lib/durable-rate-limit";
 import {
@@ -145,7 +146,7 @@ export async function GET(request: NextRequest) {
       const hours = spot.kiteableHoursByMonth?.[departMonthIdx] ?? 0;
       return {
         spot,
-        kiteableDaysPct: clamp(Math.round((hours / 8) * 100), 0, 100),
+        kiteableDaysPct: clamp(climatologyRideablePct(hours), 0, 100),
         rideableDays: hours > 0 ? 1 : 0,
         avgWindKts: spot.meanWindKtsByMonth?.[departMonthIdx] ?? minWind,
       };

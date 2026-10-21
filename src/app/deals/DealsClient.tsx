@@ -18,9 +18,12 @@ import {
   climatologyMeanKts,
   MIN_CLIMATOLOGY_HOURS_PER_DAY,
   KITEABLE_MIN_PCT,
-  RIDING_DAY_HOURS,
   type SpotBestMonth,
 } from "@/lib/scoring";
+import {
+  KITING_DAY_HOURS,
+  climatologyRideablePct,
+} from "@/lib/climatology-pct";
 import {
   windowsByDestination,
   type DestCandidateWindow,
@@ -412,7 +415,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   //   2. Quiver / weight floor when gear implies a *lower* comfortable min
   //      (light-wind quiver still unlocks softer spots)
   // min_wind stays a peak-wind hard filter only — never the riding-time floor.
-  const { quiverMinWind, threshold: gearRideableThreshold } = useMemo(
+  const { threshold: gearRideableThreshold } = useMemo(
     () => rideableThresholdFor(sportMode, profile.gear),
     [sportMode, profile.gear],
   );
@@ -1097,7 +1100,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   //     (e.g., the UTC-vs-local-time bug in the upstream script can
   //     produce >10 in rare cases).
   const climatologySpots = useMemo<RankedSpot[]>(() => {
-    const DAYLIGHT_KITE_HOURS = RIDING_DAY_HOURS;
+    const DAYLIGHT_KITE_HOURS = KITING_DAY_HOURS;
 
     // Flex branch: synthesize from each spot's OWN best month. Best Value
     // stays inside the worldwide forecast prefix (liveCandidates). Other
@@ -1183,7 +1186,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             forecast: [] as HourlyWind[],
             totalDays: 0,
             kiteableDays: 0,
-            kiteableDaysPct: Math.min(100, (cappedHours / DAYLIGHT_KITE_HOURS) * 100),
+            kiteableDaysPct: climatologyRideablePct(e.hoursPerDay),
           };
         });
     }
@@ -1201,7 +1204,6 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       .map((spot) => {
         const raw = spot.kiteableHoursByMonth?.[idx] ?? 0;
         const hoursPerDay = Math.min(DAYLIGHT_KITE_HOURS, raw);
-        const pctOfDay = Math.min(100, (hoursPerDay / DAYLIGHT_KITE_HOURS) * 100);
         const meanKts = climatologyMeanKts(spot, idx);
         return {
           spot,
@@ -1214,7 +1216,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           forecast: [] as HourlyWind[],
           totalDays: 0,
           kiteableDays: 0,
-          kiteableDaysPct: pctOfDay,
+          kiteableDaysPct: climatologyRideablePct(raw),
         };
       })
       .filter((r) => r.windScore > 0);
@@ -1614,7 +1616,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     };
     const metricsFor = (o: SpotBestMonth): DealSortMetrics => {
       const info = infoFor(o);
-      const ridePct = Math.min(100, (o.hoursPerDay / RIDING_DAY_HOURS) * 100);
+      const ridePct = climatologyRideablePct(o.hoursPerDay);
       const windValueSort = calculateWindDealScore({
         ridePct,
         flightCost: info.amount,
@@ -3092,10 +3094,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                 const injected = k ? cardPrices.get(k) : undefined;
                 // Per-window ride pct: each card displays its OWN month's
                 // climatology, not a global average. Same 10-hour daylight
-                // denominator as climatologySpots so the percentages line
-                // up with the multi-spot flex view.
-                const DAYLIGHT_KITE_HOURS = RIDING_DAY_HOURS;
-                const pct = Math.min(100, (opt.hoursPerDay / DAYLIGHT_KITE_HOURS) * 100);
+                // denominator as climatologySpots / Wind by Month.
+                const pct = climatologyRideablePct(opt.hoursPerDay);
                 return (
                   <DestinationCard
                     key={opt.departISO}

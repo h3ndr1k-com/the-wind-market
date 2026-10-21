@@ -1,6 +1,7 @@
 import data from "./trending-snapshot.json";
 import type { RankedSpot } from "@/types";
 import { getSpotsByIds } from "./spots-db";
+import { climatologyRideablePct } from "@/lib/climatology-pct";
 
 // One headline card for the home "Trending Spots" row, precomputed from
 // climatology per calendar month by scripts/build-trending-snapshot.mjs. The
@@ -47,7 +48,7 @@ export function trendingEntriesToRankedSpots(
     const spot = spots.get(e.headlineSpotId);
     if (!spot) continue;
     // climRidePct: identical formula to the snapshot generator + spot detail.
-    const climRidePct = Math.min(100, (e.kiteableHoursPerDay / 10) * 100);
+    const climRidePct = climatologyRideablePct(e.kiteableHoursPerDay);
     out.push({
       spot,
       windScore: 0,

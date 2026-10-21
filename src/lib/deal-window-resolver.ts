@@ -19,6 +19,7 @@
 //                       (took an evening to track the first time).
 
 import type { DestCandidateWindow } from "@/lib/candidate-windows";
+import { climatologyRideablePct } from "@/lib/climatology-pct";
 
 export interface TripWindow {
   depart: string;
@@ -34,7 +35,7 @@ export function windSignalPct(
 ): number {
   return liveWindPct != null
     ? liveWindPct
-    : Math.min(100, (hoursPerDay / 10) * 100);
+    : climatologyRideablePct(hoursPerDay);
 }
 
 // The windiest bookable candidate — the card's advertised/scored window until

@@ -21,6 +21,8 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
   await page.route("**/api/**", async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === "/api/wind") {
+      // 6 kiteable daylight hours (07–12) of 12 daylight hours (06–17) on
+      // each night of the trip; return day is calm. Daylight ride % = 50%.
       const hourly = Array.from({ length: 14 * 24 }, (_, i) => {
         const date = new Date();
         date.setDate(date.getDate() + Math.floor(i / 24));
@@ -59,15 +61,18 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
   try {
     await page.goto(`/deals?from=YUL&depart=${depart.toISOString().slice(0, 10)}&return=${returning.toISOString().slice(0, 10)}`, { waitUntil: "domcontentloaded" });
     const first = page.locator("div.group").filter({ has: page.getByText("#01", { exact: true }) }).first();
-    await expect(first.getByText("75.0%", { exact: true })).toBeVisible();
-    await expect(first.getByText("4.9", { exact: true })).toBeVisible();
-    // Ambiguous-$ currencies use "CAD $N" (not Intl's "CA$N").
+    // Wait for the live fixture fare before asserting Wind Value — the
+    // distance-model estimate (~$450) briefly shows 3.3★ before batch prices.
+    // (#150 main unblock; keep CAD-first ordering.)
     await expect(first.getByText("CAD $350").filter({ visible: true })).toBeVisible();
+    await expect(first.getByText("50.0%", { exact: true })).toBeVisible();
+    await expect(first.getByText("3.7", { exact: true })).toBeVisible();
+    // Ambiguous-$ currencies use "CAD $N" (not Intl's "CA$N").
     await expect(first.getByText("Typical CAD $500")).toBeVisible();
     await expect(first.getByText("30% below typical")).toBeVisible();
     releaseRefresh();
-    await expect(first.getByText("4.4", { exact: true })).toBeVisible();
     await expect(first.getByText("CAD $840").filter({ visible: true })).toBeVisible();
+    await expect(first.getByText("3.0", { exact: true })).toBeVisible();
     await expect(first.getByText("Typical CAD $1,000")).toBeVisible();
     await expect(first.getByText("16% below typical")).toBeVisible();
 
@@ -82,12 +87,12 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     await expect(first.getByText(/Current price/)).toHaveCount(0);
     await expect(first.getByText(/^\$[\d,]+$/).filter({ visible: true }).first()).toBeVisible();
     await expect(first.getByText(/^Typical \$[\d,]+$/)).toBeVisible();
-    await expect(first.getByText("4.4", { exact: true })).toBeVisible();
+    await expect(first.getByText("3.0", { exact: true })).toBeVisible();
     const spotHref = await first.getByRole("link", { name: /Go to spot/ }).getAttribute("href");
     await page.goto(spotHref!, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Riding Time · 8-hour day" })).toBeVisible();
-    await expect(page.getByText("75%", { exact: true })).toBeVisible();
-    await expect(page.getByText(/of an 8-hour riding day.*daylight only/)).toBeVisible();
+    // #148 renames live Riding Time heading to "daylight hours" (was "8-hour day").
+    await expect(page.getByRole("heading", { name: "Riding Time · daylight hours" })).toBeVisible();
+    await expect(page.getByText(/50% of daylight hours.*daylight only/)).toBeVisible();
   } finally {
     releaseRefresh();
   }

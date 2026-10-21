@@ -10,6 +10,7 @@ import { getSpotImage } from "@/lib/spot-images";
 import { getSpotAboutTeaser } from "@/lib/spot-content";
 import { ymdLocal } from "@/lib/utils";
 import { historicalRidingSummary, selectPeriodHourly } from "@/lib/trip-wind-period";
+import { climatologyRideablePct } from "@/lib/climatology-pct";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
@@ -462,7 +463,7 @@ function WindValueForSpotContent({
     spot.kiteableHoursByMonth.length === 12
   ) {
     const hoursPerDay = spot.kiteableHoursByMonth[climMonthIdx];
-    const climRidePct = Math.min(100, (hoursPerDay / 8) * 100);
+    const climRidePct = climatologyRideablePct(hoursPerDay);
     const climScore = calculateWindValueScore({
       avgWindKts: spot.meanWindKtsByMonth?.[climMonthIdx] ?? avgWindKts,
       rideableHoursPct: climRidePct,
@@ -1155,7 +1156,7 @@ export function SpotDetail({
           {historicalSummary && tripPeriod.historicalMonthIdx != null && (
             <p className="text-xs text-on-surface-variant">
               Typical {MONTH_NAMES_FULL[tripPeriod.historicalMonthIdx]} · historical estimate
-              {historicalSummary.rideableHoursPct != null && ` · ${historicalSummary.rideableHoursPct}% of daylight hours`}
+              {historicalSummary.rideableHoursPct != null && ` · ${historicalSummary.rideableHoursPct}% of a 10-hour kiting day`}
               {historicalSummary.avgWindKts != null && ` · ${Math.round(historicalSummary.avgWindKts)} kts average`}
               . Live charts retain their own forecast date labels.
             </p>
