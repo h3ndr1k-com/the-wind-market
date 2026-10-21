@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Inter, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import { DeferredSpotlightCursor, DeferredWindTipPanel } from "./_deferred-globals";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SportModeProvider } from "@/components/providers/sport-mode-provider";
@@ -21,19 +21,20 @@ import "./globals.css";
 // wrapper (_deferred-globals.tsx) because Next 16 disallows next/dynamic with
 // ssr:false in Server Components.
 
-// Restrict to the weights actually used. Loading the full variable range
-// adds ~30KB per font request without visible benefit.
-const inter = Inter({
-  subsets: ["latin"],
+// Self-hosted latin cuts (vendored under src/fonts/) so `next build` does not
+// fetch fonts.google.com / gstatic at compile time — that fetch flakes in CI
+// (`next/font` TypeError on a null CSS URL match).
+const inter = localFont({
+  src: "../fonts/Inter-latin.woff2",
   variable: "--font-inter",
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
+const spaceGrotesk = localFont({
+  src: "../fonts/SpaceGrotesk-latin.woff2",
   variable: "--font-space-grotesk",
-  weight: ["500", "700"],
+  weight: "500 700",
   // optional: skip a late headline swap that reflows the hero (CLS).
   display: "optional",
 });
