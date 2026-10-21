@@ -232,8 +232,12 @@ export async function readWindForecastsForServe(
   try {
     supabase = createServiceClient();
   } catch (err) {
+    // Missing env (common on preview without Supabase) is not a DB outage —
+    // do not trip the 45s instance backoff.
     const msg = err instanceof Error ? err.message : "unknown";
-    noteDbFailure("serve_read_exception", `count=${spotIds.length} ${msg}`);
+    console.warn(
+      `[wind-cache] serve_read_unconfigured msg=count=${spotIds.length} ${msg}`,
+    );
     return { forecasts, needsRefresh: [...spotIds], incomplete: true };
   }
 
