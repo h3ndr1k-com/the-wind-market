@@ -32,7 +32,7 @@ const spot = {
   lon: -5,
 } as KiteSpot;
 
-const time = "2026-10-20T12:00";
+const time = `${new Date().toISOString().slice(0, 10)}T12:00`;
 
 describe("render-path wind guard", () => {
   beforeEach(() => {
