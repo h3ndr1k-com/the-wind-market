@@ -96,7 +96,7 @@ function ConversationRow({
 }
 
 export function MessagesClient() {
-  const { conversations, loading, error, refetch } = useConversations();
+  const { conversations, loading, error, refetch } = useConversations(true);
   const [respondError, setRespondError] = useState<string | null>(null);
   const [respondingId, setRespondingId] = useState<string | null>(null);
 

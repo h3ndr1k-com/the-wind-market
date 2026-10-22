@@ -6,7 +6,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import type { ConversationSummary } from "@/types";
 
-export function useConversations() {
+export function useConversations(eager = false) {
   const { user, mounted } = useProfile();
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,12 +40,16 @@ export function useConversations() {
   }, []);
 
   useEffect(() => {
+    if (eager) void refetch();
+  }, [eager, refetch]);
+
+  useEffect(() => {
     if (!mounted) return;
     if (!user) {
-      setLoading(false);
+      if (!eager) setLoading(false);
       return;
     }
-    refetch();
+    if (!eager) void refetch();
 
     // Realtime streams honor RLS SELECT, so this only fires for the user's
     // own conversations. Refetch instead of patching — the inbox is small
@@ -73,7 +77,7 @@ export function useConversations() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [mounted, user, refetch]);
+  }, [mounted, user, refetch, eager]);
 
   return { conversations, loading, error, refetch };
 }
