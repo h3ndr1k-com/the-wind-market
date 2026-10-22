@@ -17,3 +17,11 @@ export function pageSearchParam(
   const v = flat[key];
   return v != null && v !== "" ? v : null;
 }
+
+export function toURLSearchParams(flat: Record<string, string | undefined>): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(flat)) {
+    if (value) params.set(key, value);
+  }
+  return params;
+}

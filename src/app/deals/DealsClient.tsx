@@ -98,7 +98,7 @@ import { KiteSizeNudge } from "@/components/deals/kite-size-nudge";
 import { WindExhaustedCard } from "@/components/deals/wind-exhausted-card";
 import { useProfile } from "@/hooks/useProfile";
 import { resolveRiderThreshold } from "@/lib/rider-threshold";
-import { pageSearchParam } from "@/lib/url-search-params";
+import { pageSearchParam, toURLSearchParams } from "@/lib/url-search-params";
 import { rideableThresholdFor } from "@/lib/rideable-threshold";
 import {
   PriceRegistryProvider,
@@ -448,7 +448,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // Keeps unrelated params (depart/return/origin/etc) intact so changing
   // a filter doesn't blow away the trip context.
   function pushParams(mutator: (params: URLSearchParams) => void) {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = toURLSearchParams(pageSearchParams);
     mutator(params);
     const qs = params.toString();
     router.push(qs ? `/deals?${qs}` : "/deals");
@@ -2555,6 +2555,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                         setOrigin(iata);
                         pushParams((p) => {
                           const code = (iata || "").trim().toUpperCase();
+                          p.delete("origin");
                           if (/^[A-Z]{3}$/.test(code)) p.set("from", code);
                           else p.delete("from");
                         });
