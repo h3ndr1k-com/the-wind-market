@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("inbox loads while profile resolution is stalled", async ({ page }) => {
+  test.skip(process.env.BYPASS_AUTH !== "true", "requires local auth bypass");
   let profileStarted = false;
   let inboxStarted = false;
   await page.route("**/api/auth/me", (route) =>
