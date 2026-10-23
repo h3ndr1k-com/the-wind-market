@@ -4,8 +4,10 @@ import {
   compareDealMetrics,
   fareAffordability01,
   HEADLINE_RIDE_PCT,
+  rankAdjustedFare,
   rankBestValueTwoStage,
   rideableHoursPer100,
+  STOP_RANK_PENALTY_PER_STOP,
   type DealSortMetrics,
 } from "./deal-sort";
 import { getOriginRef } from "./origin-coords";
@@ -86,6 +88,67 @@ describe("fareAffordability01", () => {
     expect(fareAffordability01(250)).toBeGreaterThan(fareAffordability01(520));
     expect(fareAffordability01(520)).toBeGreaterThan(fareAffordability01(900));
     expect(fareAffordability01(900)).toBeGreaterThan(fareAffordability01(1750));
+  });
+});
+
+describe("rankAdjustedFare (stop penalty)", () => {
+  it("leaves nonstop and unknown-stop fares unchanged", () => {
+    expect(rankAdjustedFare(400, 0)).toBe(400);
+    expect(rankAdjustedFare(400, null)).toBe(400);
+    expect(rankAdjustedFare(400, undefined)).toBe(400);
+  });
+
+  it("inflates fare by STOP_RANK_PENALTY_PER_STOP per stop", () => {
+    expect(STOP_RANK_PENALTY_PER_STOP).toBe(0.25);
+    expect(rankAdjustedFare(400, 1)).toBe(500);
+    expect(rankAdjustedFare(400, 2)).toBe(600);
+  });
+
+  it("Best Deals does not let a cheap 2-stop beat a fairer nonstop on sticker price", () => {
+    const twoStopCheap = row({
+      id: "multi",
+      name: "Two-stop bargain",
+      price: 400,
+      stops: 2,
+      windValueSort: 4.0,
+    });
+    const nonstopFair = row({
+      id: "direct",
+      name: "Nonstop",
+      price: 520,
+      stops: 0,
+      windValueSort: 3.9,
+    });
+    // Adjusted: 400*1.5=600 > 520 → nonstop ranks better on Best Deals.
+    expect(compareDealMetrics("bestPrice", nonstopFair, twoStopCheap)).toBeLessThan(0);
+  });
+
+  it("Best Value Wind Value with stop-adjusted cost demotes multi-stop steals", () => {
+    const ridePct = 70;
+    const twoStopStars = calculateWindDealScore({
+      ridePct,
+      flightCost: rankAdjustedFare(400, 2),
+    });
+    const nonstopStars = calculateWindDealScore({
+      ridePct,
+      flightCost: rankAdjustedFare(520, 0),
+    });
+    expect(nonstopStars.sortValue).toBeGreaterThan(twoStopStars.sortValue);
+    const twoStop = row({
+      id: "multi",
+      price: 400,
+      stops: 2,
+      windValueSort: twoStopStars.sortValue,
+      ridePct,
+    });
+    const nonstop = row({
+      id: "direct",
+      price: 520,
+      stops: 0,
+      windValueSort: nonstopStars.sortValue,
+      ridePct,
+    });
+    expect(compareDealMetrics("windValue", nonstop, twoStop)).toBeLessThan(0);
   });
 });
 

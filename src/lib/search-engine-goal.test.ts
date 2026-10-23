@@ -91,7 +91,7 @@ describe("Phase 3 — GOAL", () => {
     expect(value[0].spot.id).not.toBe("epic_far");
   });
 
-  it("#1 'value' result from YUL is within the 12h gate and <2-stop", async () => {
+  it("#1 'value' result from YUL is within the 12h gate and ≤2-stop", async () => {
     const field = buildField();
     const candidates = selectCandidates(field, YUL, { sortMode: "value", n: 25 });
     // Price everything with a 1-stop quote.
@@ -102,8 +102,8 @@ describe("Phase 3 — GOAL", () => {
     const results = await priceCandidates(candidates, YUL, DEPART, RETURN);
     const top = results[0];
     expect(top).toBeTruthy();
-    // <2 stops.
-    expect(top.numConnections == null || top.numConnections <= 1).toBe(true);
+    // ≤2 stops (product Duffel ceiling).
+    expect(top.numConnections == null || top.numConnections <= 2).toBe(true);
     // Within the 12h gate.
     const s = candidates.find((c) => c.spot.id === top.spotId)!.spot;
     expect(estimateTravelHours(haversineDistance(YUL.lat, YUL.lon, s.lat, s.lon))).toBeLessThanOrEqual(MAX_TRAVEL_HOURS);

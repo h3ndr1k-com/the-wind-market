@@ -51,10 +51,12 @@ import {
 } from "@/hooks/useFlightPricesBatch";
 import {
   compareDealMetrics,
+  rankAdjustedFare,
   rankBestValueTwoStage,
   selectBestValueCandidates,
   type DealSortMetrics,
 } from "@/lib/deal-sort";
+import { worstStops } from "@/lib/flight-stops";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { quotedFareUsd } from "@/lib/destination-card-fare";
 import { selectFixedDeals } from "@/lib/deal-cache-selection";
@@ -1533,7 +1535,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
               ? estimateRouteFareUsd(origin, airport, { oneWay: !returnStr })
               : null;
           const ridePct = ridePctOf(s);
-          // Match the card: same displayStars users see as Wind Value.
+          // Estimates have no stop count yet — no penalty. Live quotes apply
+          // rankAdjustedFare in the destination ranking path below.
           const windValueSort = calculateWindDealScore({
             ridePct,
             flightCost: price,
@@ -1546,6 +1549,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             windValueSort,
             discountPct: 0,
             price,
+            stops: null,
             proximityScore: userLocation
               ? scoreProximity(s.spot, userLocation)
               : undefined,
@@ -1598,8 +1602,10 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           oneWay: false,
         })
       : null;
-    const infoFor = (opt: SpotBestMonth): { amount: number | null; discountPct: number } => {
-      if (!origin) return { amount: estimateUsd, discountPct: 0 };
+    const infoFor = (
+      opt: SpotBestMonth,
+    ): { amount: number | null; discountPct: number; stops: number | null } => {
+      if (!origin) return { amount: estimateUsd, discountPct: 0, stops: null };
       const k = routeKey({
         origin,
         destination: singleSpotForFlex.nearestAirport,
@@ -1608,10 +1614,11 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         maxStops,
       });
       const v = cardPrices.get(k);
-      if (!v) return { amount: estimateUsd, discountPct: 0 };
+      if (!v) return { amount: estimateUsd, discountPct: 0, stops: null };
       return {
         amount: quotedFareUsd(v) ?? estimateUsd,
         discountPct: v.discountPct ?? 0,
+        stops: worstStops(v.outboundStops, v.returnStops),
       };
     };
     const metricsFor = (o: SpotBestMonth): DealSortMetrics => {
@@ -1619,7 +1626,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       const ridePct = climatologyRideablePct(o.hoursPerDay);
       const windValueSort = calculateWindDealScore({
         ridePct,
-        flightCost: info.amount,
+        flightCost: rankAdjustedFare(info.amount, info.stops) ?? info.amount,
         discountPct: info.discountPct,
       }).sortValue;
       return {
@@ -1629,6 +1636,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         windValueSort,
         discountPct: info.discountPct,
         price: info.amount,
+        stops: info.stops,
         proximityScore: userLocation
           ? scoreProximity(singleSpotForFlex, userLocation)
           : undefined,
@@ -1719,6 +1727,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       const ridePct = ridePctOf(r.best);
       let price: number | null = null;
       let discountPct = 0;
+      let stops: number | null = null;
       const destAirport = representativeAirport(r.destination);
       const w = windowForDestination(r.destination.id);
       if (origin) {
@@ -1733,16 +1742,20 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         if (quote) {
           price = quotedFareUsd(quote);
           discountPct = quote.discountPct ?? 0;
+          stops = worstStops(quote.outboundStops, quote.returnStops);
         }
       }
       if (price == null && origin) {
         price = estimateRouteFareUsd(origin, destAirport, {
           oneWay: !w.returnDate,
         });
+        stops = null;
       }
+      // Stop-adjusted fare for Wind Value so list order matches card stars and
+      // a cheap 2-stop does not outrank a fairer nonstop / 1-stop.
       const score = calculateWindDealScore({
         ridePct,
-        flightCost: price,
+        flightCost: rankAdjustedFare(price, stops) ?? price,
         discountPct,
       });
       metrics.set(r.destination.id, score.displayStars);
@@ -1753,6 +1766,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         windValueSort: score.sortValue,
         discountPct,
         price,
+        stops,
         proximityScore: userLocation
           ? scoreProximity(r.best.spot, userLocation)
           : undefined,

@@ -88,12 +88,14 @@ describe("Phase 1 — hard gates", () => {
     expect(out.map((c) => c.spot.id)).not.toContain("toofar");
   });
 
-  it("excludes a known itinerary needing >1 connection", () => {
-    const twoStop = input("twostop", 9, 90, 25, 7, /*numConnections*/ 2);
+  it("allows up to 2 connections and excludes >2", () => {
+    const threeStop = input("threestop", 9, 90, 25, 7, /*numConnections*/ 3);
+    const twoStop = input("twostop", 9, 85, 24, 7, 2);
     const oneStop = input("onestop", 9, 60, 20, 7, 1);
-    const out = applyHardGates([twoStop, oneStop], ORIGIN).map((c) => c.spot.id);
+    const out = applyHardGates([threeStop, twoStop, oneStop], ORIGIN).map((c) => c.spot.id);
     expect(out).toContain("onestop");
-    expect(out).not.toContain("twostop");
+    expect(out).toContain("twostop");
+    expect(out).not.toContain("threestop");
   });
 
   it("never surfaces distance as a user-facing price (internal only)", () => {
