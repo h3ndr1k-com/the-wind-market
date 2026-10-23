@@ -5,7 +5,7 @@ import { consumeProviderCall } from "@/lib/provider-budget";
 // Layer-3 (and Layer-2 cache-miss fallback) live pricing rail. ONE exact,
 // bookable offer for a single fixed-date itinerary — never a multi-destination
 // fan-out. Uses Duffel's async-friendly flow: create the offer request with
-// return_offers=false, then fetch the cheapest ≤1-connection offer by id. This
+// return_offers=false, then fetch the cheapest ≤2-connection offer by id. This
 // keeps the create call fast and lets the offers GET do the sorting/filtering.
 //
 // This module is ADDITIVE — the legacy synchronous path in flight-api.ts
@@ -16,6 +16,7 @@ import { consumeProviderCall } from "@/lib/provider-budget";
 // prices/availability are not guaranteed.
 
 import { buildSkyscannerUrl } from "@/lib/affiliate-links";
+import { DUFFEL_MAX_CONNECTIONS } from "@/lib/flight-connections";
 
 const DUFFEL_BASE_URL = "https://api.duffel.com";
 const DUFFEL_TOKEN = process.env.DUFFEL_ACCESS_TOKEN ?? "";
@@ -33,11 +34,9 @@ export const DUFFEL_CONFIGURED = DUFFEL_IS_LIVE;
 // timeout must comfortably exceed it (Duffel async requests can run long).
 const SUPPLIER_TIMEOUT_MS = 8000;
 const HTTP_TIMEOUT_MS = 10_000;
-// NOTE: hardcoded, no caller-supplied override — same "unset=capped" bug
-// fixed in flight-api.ts's effectiveCap (getLiveOffer has no maxStops param
-// at all today). Fix alongside scoring.ts's MAX_CONNECTIONS_GATE and
-// pricing.ts's filter when /api/search is wired to a live UI.
-const MAX_CONNECTIONS = 1;
+// Product ceiling: up to two connections. getLiveOffer has no maxStops param;
+// flight-api.ts uses the same DUFFEL_MAX_CONNECTIONS when preference is unset.
+export const MAX_CONNECTIONS = DUFFEL_MAX_CONNECTIONS;
 
 export interface LiveOffer {
   value: number;          // total_amount as a number
@@ -75,7 +74,7 @@ function connectionsOf(offer: DuffelOffer): number {
 
 /**
  * One live, bookable offer for a fixed-date itinerary. Returns null when Duffel
- * isn't live-configured, the request fails, or no offer meets the ≤1-connection
+ * isn't live-configured, the request fails, or no offer meets the ≤2-connection
  * filter. Throws nothing the caller must catch beyond network — failures resolve
  * to null so the orchestrator can fall back cleanly.
  */
@@ -120,7 +119,7 @@ export async function getLiveOffer(
     const offerRequestId = created.data?.id;
     if (!offerRequestId) return null;
 
-    // 2. Fetch the cheapest ≤1-connection offer for that request.
+    // 2. Fetch the cheapest ≤2-connection offer for that request.
     const offersUrl = new URL(`${DUFFEL_BASE_URL}/air/offers`);
     offersUrl.searchParams.set("offer_request_id", offerRequestId);
     offersUrl.searchParams.set("sort", "total_amount");

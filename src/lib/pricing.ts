@@ -338,10 +338,8 @@ export async function priceCandidates(
       const r = priced.get(c.spot.nearestAirport.toUpperCase())!;
       return { ...r, spotId: c.spot.id, kiteableDaysPct: c.kiteableDaysPct };
     })
-    // Connection hard gate — drop priced itineraries needing >1 connection.
+    // Connection hard gate — drop priced itineraries needing more than the
+    // product Duffel ceiling (DUFFEL_MAX_CONNECTIONS / MAX_CONNECTIONS_GATE).
     // A null numConnections (price unavailable) is kept and surfaced honestly.
-    // NOTE: same "unset=capped" bug fixed in flight-api.ts's effectiveCap —
-    // fix this alongside scoring.ts's MAX_CONNECTIONS_GATE when /api/search
-    // is wired to a live UI.
     .filter((r) => r.numConnections == null || r.numConnections <= MAX_CONNECTIONS_GATE);
 }

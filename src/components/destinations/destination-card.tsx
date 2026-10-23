@@ -27,6 +27,8 @@ import {
   quotedFareUsd,
   shouldShowEstimateLabel,
 } from "@/lib/destination-card-fare";
+import { rankAdjustedFare } from "@/lib/deal-sort";
+import { formatStopsLabel, worstStops } from "@/lib/flight-stops";
 import {
   routePriceComparison,
   typicalPriceUnavailableReason,
@@ -106,26 +108,6 @@ function priceAgeLabel(checkedAt: string | undefined): string | null {
   const hours = Math.round(minutes / 60);
   if (hours < 48) return `Price checked ${hours}h ago`;
   return `Price checked ${Math.round(hours / 24)}d ago`;
-}
-
-// Per-leg stops → a compact label. "Nonstop" only when both known legs are 0;
-// otherwise per-leg ("1 stop out · 2 stops return"), omitting a leg whose
-// count is undefined. Returns null when nothing is known.
-function stopWord(n: number): string {
-  return `${n} stop${n === 1 ? "" : "s"}`;
-}
-function formatStopsLabel(
-  outboundStops: number | undefined,
-  returnStops: number | undefined,
-): string | null {
-  if (outboundStops == null && returnStops == null) return null;
-  if (outboundStops === 0 && (returnStops === 0 || returnStops == null)) {
-    return "Nonstop";
-  }
-  const parts: string[] = [];
-  if (outboundStops != null) parts.push(`${stopWord(outboundStops)} out`);
-  if (returnStops != null) parts.push(`${stopWord(returnStops)} return`);
-  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 // Display title for the card. Small-island countries (Aruba, Bonaire, Cape
@@ -287,9 +269,17 @@ export function DestinationCard({
 
   // Wind-deal rating on the card. Best Value list order ranks on this same
   // displayStars value so #1 matches the highest Wind Value users see.
+  // Live quotes use a stop-adjusted fare (same rule as /deals sort) so a
+  // cheap multi-stop does not inflate Wind Value vs shorter itineraries.
+  const rawFare = quotedFareUsd(price) ?? estimateUsd;
+  const quoteStops = price
+    ? worstStops(price.outboundStops, price.returnStops)
+    : null;
   const windDealScore = calculateWindDealScore({
     ridePct,
-    flightCost: quotedFareUsd(price) ?? estimateUsd,
+    flightCost: price
+      ? (rankAdjustedFare(rawFare, quoteStops) ?? rawFare)
+      : rawFare,
     discountPct: fare?.kind === "live" ? (price?.discountPct ?? 0) : 0,
   });
   const windValueStars =

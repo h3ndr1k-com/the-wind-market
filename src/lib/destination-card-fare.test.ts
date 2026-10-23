@@ -23,6 +23,20 @@ describe("destination card fare while batch pending", () => {
     expect(shouldShowEstimateLabel({ fare })).toBe(false);
   });
 
+  it("never shows EST when a 1- or 2-stop Duffel quote exists", () => {
+    for (const live of [380, 412]) {
+      const fare = resolveCardFare({ liveAmount: live, estimateUsd: 900 });
+      expect(fare?.kind).toBe("live");
+      expect(shouldShowEstimateLabel({ fare })).toBe(false);
+    }
+  });
+
+  it("shows EST only when there is no bookable offer amount", () => {
+    const fare = resolveCardFare({ liveAmount: null, estimateUsd: 720 });
+    expect(fare?.kind).toBe("estimate");
+    expect(shouldShowEstimateLabel({ fare })).toBe(true);
+  });
+
   it("never labels sample/mock fares as estimates", () => {
     const fare = resolveCardFare({
       liveAmount: 350,

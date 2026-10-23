@@ -11,10 +11,36 @@ export interface DealSortMetrics {
   // typical is unknown or the current fare isn't below it. Deal badges only.
   discountPct: number;
   // Absolute current fare (live, cached, mock, or distance estimate). Best
-  // Deals ranks on this ascending. Best Value uses it only as a tie-break.
+  // Deals ranks on this ascending after stop penalty. Best Value uses it as a
+  // tie-break (also stop-adjusted).
   price: number | null;
+  // Worst-leg stop count from the chosen offer (0 = nonstop). Used to inflate
+  // fare for ranking so a cheap multi-stop does not unfairly beat shorter trips.
+  stops?: number | null;
   // Origin-distance score (higher = closer). 0–100 from scoreProximity.
   proximityScore?: number;
+}
+
+/**
+ * Per-stop multiplier applied to fare for Best Value / Best Deals ranking
+ * (and Wind Value stars when the same adjusted fare is passed into
+ * calculateWindDealScore). 25% per stop: a 2-stop $400 ranks like $600 so it
+ * does not look like a steal vs a nonstop ~$500.
+ */
+export const STOP_RANK_PENALTY_PER_STOP = 0.25;
+
+/**
+ * Fare used for ranking honesty. Unknown/missing stops → no penalty (estimates
+ * and pre-quote placeholders stay unpenalized until a real itinerary arrives).
+ */
+export function rankAdjustedFare(
+  price: number | null,
+  stops: number | null | undefined,
+): number | null {
+  if (price == null || !Number.isFinite(price) || price <= 0) return null;
+  const s =
+    stops != null && Number.isFinite(stops) && stops > 0 ? Math.floor(stops) : 0;
+  return price * (1 + STOP_RANK_PENALTY_PER_STOP * s);
 }
 
 /** Stage 1 membership: nearby and actually windy. No fares yet. */
@@ -165,29 +191,44 @@ function hasUsablePrice(row: DealSortMetrics): boolean {
   return row.price != null && Number.isFinite(row.price) && row.price > 0;
 }
 
+function rankFare(row: DealSortMetrics): number {
+  return (
+    rankAdjustedFare(row.price, row.stops) ?? Number.POSITIVE_INFINITY
+  );
+}
+
 function deterministicTie(a: DealSortMetrics, b: DealSortMetrics): number {
   if (a.ridePct !== b.ridePct) return b.ridePct - a.ridePct;
   const proxA = a.proximityScore ?? 0;
   const proxB = b.proximityScore ?? 0;
   if (proxA !== proxB) return proxB - proxA;
-  const pa = a.price ?? Number.POSITIVE_INFINITY;
-  const pb = b.price ?? Number.POSITIVE_INFINITY;
+  const pa = rankFare(a);
+  const pb = rankFare(b);
   if (pa !== pb) return pa - pb;
+  // Fewer stops beat equal adjusted fares (known itinerary only).
+  const sa = a.stops ?? -1;
+  const sb = b.stops ?? -1;
+  if (sa !== sb && sa >= 0 && sb >= 0) return sa - sb;
   const byName = a.name.localeCompare(b.name);
   return byName !== 0 ? byName : a.id.localeCompare(b.id);
 }
 
 /**
  * Best Value tie-breaks when displayed Wind Value is equal:
- * ridePct DESC → cheaper fare → closer proximity → name/id.
+ * ridePct DESC → cheaper stop-adjusted fare → fewer stops → closer → name/id.
  */
 function windValueTieBreak(a: DealSortMetrics, b: DealSortMetrics): number {
   if (a.ridePct !== b.ridePct) return b.ridePct - a.ridePct;
   const aHasPrice = hasUsablePrice(a);
   const bHasPrice = hasUsablePrice(b);
   if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1;
-  if (aHasPrice && bHasPrice && a.price !== b.price) {
-    return (a.price as number) - (b.price as number);
+  if (aHasPrice && bHasPrice) {
+    const pa = rankFare(a);
+    const pb = rankFare(b);
+    if (pa !== pb) return pa - pb;
+    const sa = a.stops ?? -1;
+    const sb = b.stops ?? -1;
+    if (sa !== sb && sa >= 0 && sb >= 0) return sa - sb;
   }
   const proxA = a.proximityScore ?? 0;
   const proxB = b.proximityScore ?? 0;
@@ -204,19 +245,26 @@ export function compareDealMetrics(
   if (mode === "windOnly") return deterministicTie(a, b);
 
   if (mode === "bestPrice") {
-    // "Best Deals": cheapest flights first. Missing fares sink below quoted
-    // ones. Same-price ties fall back to wind then proximity.
+    // "Best Deals": cheapest stop-adjusted fares first. A 2-stop bargain does
+    // not beat a slightly pricier nonstop on sticker price alone. Missing
+    // fares sink below quoted ones.
     const aHasPrice = hasUsablePrice(a);
     const bHasPrice = hasUsablePrice(b);
     if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1;
-    if (aHasPrice && bHasPrice && a.price !== b.price) {
-      return (a.price as number) - (b.price as number);
+    if (aHasPrice && bHasPrice) {
+      const pa = rankFare(a);
+      const pb = rankFare(b);
+      if (pa !== pb) return pa - pb;
+      const sa = a.stops ?? -1;
+      const sb = b.stops ?? -1;
+      if (sa !== sb && sa >= 0 && sb >= 0) return sa - sb;
     }
     return deterministicTie(a, b);
   }
 
   // "Best Value": primary key = displayed Wind Value (card stars) DESC.
-  // Proximity / fare / ride% only break ties when Wind Value is equal.
+  // Callers should pass stop-adjusted flightCost into calculateWindDealScore
+  // so stars already reflect the penalty; tie-break also uses rankAdjustedFare.
   if (a.windValueSort !== b.windValueSort) {
     return b.windValueSort - a.windValueSort;
   }

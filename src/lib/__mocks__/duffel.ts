@@ -20,6 +20,7 @@ export function __reset() {
 }
 
 export const DUFFEL_CONFIGURED = true;
+export const MAX_CONNECTIONS = 2;
 
 export const getLiveOffer = vi.fn(
   async (o: string, d: string, dep: string, ret?: string): Promise<LiveOffer | null> => {

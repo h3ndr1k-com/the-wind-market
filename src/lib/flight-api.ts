@@ -7,6 +7,7 @@ import { FlightPrice } from "@/types";
 import { convertAmount, decimalPlacesFor } from "@/lib/fx-rates";
 import { logFlightPrice } from "@/lib/flight-price-history";
 import { cacheTtlMs } from "@/lib/flight-cache";
+import { DUFFEL_MAX_CONNECTIONS } from "@/lib/flight-connections";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { l1RouteKey } from "@/lib/route-key";
 
@@ -427,13 +428,15 @@ export async function fetchCheapestPrice(
   cachedAt: string;
   stale: boolean;
 }> {
-  // Per-slice connection cap. null (no preference) means uncapped — Duffel
-  // returns its natural cheapest-first list, including 2+-stop itineraries,
-  // and the real per-offer stop count is what the UI honestly labels. An
-  // explicit preference (0/1/2) is clamped to Duffel's sane range and sent
-  // as max_connections, so we never hand-filter offers by stop count.
+  // Per-slice connection cap for cache keying. null (no preference) keeps the
+  // bare/uncapped cache tier so warm cron hits still apply. Duffel itself is
+  // always asked with a product ceiling of DUFFEL_MAX_CONNECTIONS (2) when the
+  // preference is unset — see requestCap below. An explicit preference (0/1/2)
+  // is clamped and sent as max_connections; offerWithinCap re-checks client-side.
   const effectiveCap =
-    maxStops == null ? undefined : Math.max(0, Math.min(2, maxStops));
+    maxStops == null ? undefined : Math.max(0, Math.min(DUFFEL_MAX_CONNECTIONS, maxStops));
+  // Product search ceiling: up to two connections even when preference is "any".
+  const requestCap = effectiveCap ?? DUFFEL_MAX_CONNECTIONS;
   // Three cache tiers, since null/0/1/2 now produce genuinely different
   // results: bare key = uncapped (the common "no preference" case), "|NS" =
   // nonstop, "|CAP1"/"|CAP2" = explicit stops cap. Suffix format is shared
@@ -658,15 +661,15 @@ export async function fetchCheapestPrice(
       splitReturnDepartTime,
       splitReturnArrivalTime,
       splitReturnDurationMin,
-    } = await searchAtCap(effectiveCap);
+    } = await searchAtCap(requestCap);
 
     // Filter-else-label: nonstop was requested but the route has none. Rather
-    // than dead-end on a Skyscanner deep-link, retry once at the default ≤1-stop
-    // cap and label the result so the card reads honestly ("no nonstop
-    // available"). Only fires when a cap was actually set and unmet.
+    // than dead-end on a Skyscanner deep-link, retry once at the product ≤2-stop
+    // ceiling and label the result so the card reads honestly ("no nonstop
+    // available"). Only fires for an unmet nonstop preference (not for CAP1).
     let stopsExceedFilter = false;
-    if (!chosen && effectiveCap != null && effectiveCap < 1) {
-      const retry = await searchAtCap(1);
+    if (!chosen && effectiveCap === 0) {
+      const retry = await searchAtCap(DUFFEL_MAX_CONNECTIONS);
       if (retry.chosen) {
         ({
           chosen,
@@ -691,7 +694,7 @@ export async function fetchCheapestPrice(
     console.log(
       `[duffel] quote call#=${callId} origin=${origin} dest=${destination}` +
         ` depart=${depart} return=${returnDate ?? "OW"} pax=${adults} cabin=economy currency=${currency}` +
-        ` cap=${effectiveCap} exceeded=${stopsExceedFilter} fast=${!!opts.fast}` +
+        ` cap=${requestCap} pref=${effectiveCap ?? "any"} exceeded=${stopsExceedFilter} fast=${!!opts.fast}` +
         ` rt_offers=${rtCount} rt_min=${rtAmts.length ? Math.min(...rtAmts).toFixed(2) : "—"}` +
         ` rt_max=${rtAmts.length ? Math.max(...rtAmts).toFixed(2) : "—"} split=${usedSplit}` +
         ` chosen=${chosen ? parseFloat(chosen.total_amount).toFixed(2) : "—"} latency_ms=${latencyMs}`,

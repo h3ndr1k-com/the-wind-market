@@ -1,5 +1,6 @@
 import { KiteSpot, KiteLocation, HourlyWind, RankedSpot, RankedLocation, UserLocation, SeasonLabel, SixMonthOpportunity, Region } from "@/types";
 import { SportMode } from "@/components/providers/sport-mode-provider";
+import { DUFFEL_MAX_CONNECTIONS } from "@/lib/flight-connections";
 import { SPORT_CONFIG } from "@/lib/sport-config";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
 import { directionVerdict, directionMultiplier } from "@/lib/direction";
@@ -1595,13 +1596,10 @@ export const MAX_TRAVEL_HOURS = 12;
 // close moderate deal beats a far great one at the ridePct differences
 // Hendrik actually sees.
 export const DISTANCE_DECAY_KM = 3000;
-// >1 connection is excluded once a real itinerary is known (Layer 2/3). In
-// Layer 1 numConnections is unknown, so the gate is a no-op there.
-// NOTE: same "unset preference silently becomes ≤1 stop" bug that was fixed
-// in flight-api.ts's fetchCheapestPrice (see effectiveCap there) — this gate
-// and pricing.ts's mirror of it need the same fix (a caller-supplied cap
-// instead of this fixed constant) whenever /api/search is wired to a live UI.
-export const MAX_CONNECTIONS_GATE = 1;
+// >DUFFEL_MAX_CONNECTIONS is excluded once a real itinerary is known (Layer 2/3).
+// In Layer 1 numConnections is unknown, so the gate is a no-op there. Matches
+// the product Duffel search ceiling (up to two connections).
+export const MAX_CONNECTIONS_GATE = DUFFEL_MAX_CONNECTIONS;
 
 export type CandidateSortMode = "value" | "wind";
 
@@ -1641,7 +1639,7 @@ export function estimateTravelHours(distanceKm: number): number {
 /**
  * Pure hard-gate filter. Excludes a spot — regardless of wind — when it's over
  * the travel-time gate, has zero rideable days, or (when a real itinerary is
- * known) needs more than one connection. Deterministic; no API.
+ * known) needs more than DUFFEL_MAX_CONNECTIONS (2) connections. Deterministic; no API.
  */
 export function applyHardGates(inputs: CandidateSpot[], origin: OriginRef): CandidateSpot[] {
   return inputs.filter((c) => {
