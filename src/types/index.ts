@@ -360,6 +360,9 @@ export interface FlightPrice {
   // fails; it must never be replaced with "now" merely because the cache was
   // read now.
   priceCheckedAt?: string;
+  // Set when /api/flights/price?live=1 could not re-quote (spend gate / Duffel
+  // error) and returned the L2 discovery cache instead of a hard error.
+  liveDegraded?: boolean;
 }
 
 // --- User Profile Types ---

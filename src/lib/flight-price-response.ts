@@ -35,6 +35,9 @@ export interface PriceApiJson {
   isDeal?: boolean;
   discountPct?: number;
   typicalSource?: import("@/lib/route-typical-source").TypicalSource;
+  /** live=1 failed the spend gate / Duffel; body is an L2 cache degrade. */
+  liveDegraded?: boolean;
+  cachedAt?: string;
 }
 
 export function mapPriceResponse(
@@ -67,5 +70,7 @@ export function mapPriceResponse(
     isDeal: !!json.isDeal,
     discountPct: json.discountPct ?? 0,
     typicalSource: json.typicalSource ?? null,
+    priceCheckedAt: json.cachedAt,
+    liveDegraded: json.liveDegraded === true ? true : undefined,
   };
 }

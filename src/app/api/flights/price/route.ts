@@ -19,6 +19,64 @@ import {
 } from "@/lib/travelpayouts";
 import type { FlightPrice } from "@/types";
 
+/** Build the standard success body from a canonical-USD FlightPrice (L2 / live). */
+async function priceSuccessBody(
+  price: FlightPrice,
+  origin: string,
+  destination: string,
+  depart: string,
+  returnDate: string | undefined,
+  currency: string,
+  extras: {
+    cachedAt: string;
+    stale: boolean;
+    reason?: string;
+    liveDegraded?: boolean;
+  },
+) {
+  const parsedAmount = parseFloat(price.amount);
+  const deal = await resolveRouteTypical(origin, destination, parsedAmount, {
+    departDate: depart,
+    isRoundTrip: !!returnDate,
+  });
+  if (extras.reason === "mock") {
+    deal.isDeal = false;
+  }
+  const display = await convertFlightPrice(
+    { ...price, median90d: deal.median90d ?? undefined },
+    currency,
+  );
+  return {
+    amount: display.amount,
+    currency: display.currency,
+    amountUsd: Number.isFinite(parsedAmount) ? parsedAmount : undefined,
+    deepLinkUrl: display.deepLinkUrl,
+    outboundStops: display.outboundStops,
+    returnStops: display.returnStops,
+    stopsExceedFilter: display.stopsExceedFilter,
+    outboundDurationMin: display.outboundDurationMin,
+    returnDurationMin: display.returnDurationMin,
+    outboundDepartTime: display.outboundDepartTime,
+    outboundArrivalTime: display.outboundArrivalTime,
+    returnDepartTime: display.returnDepartTime,
+    returnArrivalTime: display.returnArrivalTime,
+    carrier: display.carrier,
+    carrierIata: display.carrierIata,
+    flightOfferId: price.flightOfferId,
+    lastTicketingDate: price.lastTicketingDate,
+    isSplit: price.isSplit,
+    cachedAt: extras.cachedAt,
+    stale: extras.stale,
+    median90d: display.median90d ?? null,
+    sampleCount: deal.sampleCount,
+    isDeal: deal.isDeal,
+    discountPct: deal.discountPct,
+    typicalSource: deal.typicalSource,
+    ...(extras.reason === "mock" ? { reason: "mock" as const } : {}),
+    ...(extras.liveDegraded ? { liveDegraded: true as const } : {}),
+  };
+}
+
 // Zod validation schema for all query params.
 const FlightQuerySchema = z.object({
   origin: z
@@ -95,57 +153,53 @@ export async function GET(request: Request): Promise<NextResponse> {
       maxStops: maxStops ?? null,
     };
 
-    // L2 read-through (skipped naturally if L1 already hit upstream — we
-    // can't see L1 from here, so we always try L2; on cold start L1 is empty
-    // anyway, and on a warm instance L1 is still cheaper than the next call).
-    const l2 = forceLive ? null : await getCachedPrice(routeKeyInput);
-    if (l2) {
-      // l2 is canonical USD. Deal detection runs in USD (amount vs USD median);
-      // convertFlightPrice then converts amount + median90d together into the
-      // requested display currency (or leaves both USD on an FX miss).
-      const deal = await resolveRouteTypical(origin, destination, parseFloat(l2.amount), {
-        departDate: depart,
-        isRoundTrip: !!returnDate,
-      });
-      const display = await convertFlightPrice(
-        { ...l2, median90d: deal.median90d ?? undefined },
-        currency,
-      );
-      return NextResponse.json(
-        {
-          amount: display.amount,
-          currency: display.currency,
-          amountUsd: parseFloat(l2.amount),
-          deepLinkUrl: display.deepLinkUrl,
-          outboundStops: display.outboundStops,
-          returnStops: display.returnStops,
-          stopsExceedFilter: display.stopsExceedFilter,
-          outboundDurationMin: display.outboundDurationMin,
-          outboundDepartTime: display.outboundDepartTime,
-          carrier: display.carrier,
-          carrierIata: display.carrierIata,
-          // Phase 3 booking handle. From the L2 cache, so the Duffel offer may
-          // already be expired (rows live up to 48h; offers expire far sooner) —
-          // lastTicketingDate carries the offer's expiry so the consumer can
-          // tell a still-bookable id from a stale one and re-quote when needed.
-          flightOfferId: l2.flightOfferId,
-          lastTicketingDate: l2.lastTicketingDate,
-          isSplit: l2.isSplit,
-          cachedAt: new Date().toISOString(),
-          stale: false,
-          median90d: display.median90d ?? null,
-          sampleCount: deal.sampleCount,
-          isDeal: deal.isDeal,
-          discountPct: deal.discountPct,
-          typicalSource: deal.typicalSource,
-        },
-        { status: 200 }
-      );
+    // L2 read-through (skipped on live=1 so commitment surfaces re-quote).
+    // Discovery serves cache before the paid-provider budget gate — cached
+    // quotes are not outbound spend; gating them (#144) left deals cards on
+    // "est." forever whenever the durable limiter was unavailable.
+    if (!forceLive) {
+      const l2 = await getCachedPrice(routeKeyInput);
+      if (l2) {
+        return NextResponse.json(
+          await priceSuccessBody(l2, origin, destination, depart, returnDate, currency, {
+            cachedAt: l2.priceCheckedAt ?? new Date().toISOString(),
+            stale: false,
+          }),
+          { status: 200 },
+        );
+      }
     }
 
     // Rate limit / durable budget — only before Travelpayouts or Duffel spend.
     const budgetError = await guardProviderRequest(request, "flights");
-    if (budgetError) return budgetError;
+    if (budgetError) {
+      // Check flight / spot-detail use live=1 and skip L2 above. When the
+      // durable spend gate is closed (Supabase RPC down or client quota),
+      // degrade to the same L2 quote the deals card already showed rather
+      // than hard-failing with provider_budget_unavailable.
+      if (forceLive) {
+        const cached = await getCachedPrice(routeKeyInput);
+        if (cached) {
+          return NextResponse.json(
+            await priceSuccessBody(
+              cached,
+              origin,
+              destination,
+              depart,
+              returnDate,
+              currency,
+              {
+                cachedAt: cached.priceCheckedAt ?? new Date().toISOString(),
+                stale: true,
+                liveDegraded: true,
+              },
+            ),
+            { status: 200 },
+          );
+        }
+      }
+      return budgetError;
+    }
 
     // Travelpayouts cached fares before live Duffel — especially helpful for
     // far-month /deals searches where L2 is cold but TP's corpus has a price.
@@ -287,53 +341,13 @@ export async function GET(request: Request): Promise<NextResponse> {
 
     // 5. Return successful response — shape matches ROUTE-06
     // reason is included when the price is from mock data (LAUNCH-03 badge trigger)
-    // Mock prices skip the deal lookup (median computed over real fetches only).
-    const parsedAmount = parseFloat(price.amount);
-    const deal = await resolveRouteTypical(origin, destination, parsedAmount, {
-      departDate: depart,
-      isRoundTrip: !!returnDate,
-    });
-    if (reason === "mock") {
-      deal.isDeal = false;
-    }
-    // price is canonical USD; convert amount + median90d into the display currency.
-    const display = await convertFlightPrice(
-      { ...price, median90d: deal.median90d ?? undefined },
-      currency,
-    );
     return NextResponse.json(
-      {
-        amount: display.amount,
-        currency: display.currency,
-        amountUsd: parseFloat(price.amount),
-        deepLinkUrl: display.deepLinkUrl,
-        outboundStops: display.outboundStops,
-        returnStops: display.returnStops,
-        stopsExceedFilter: display.stopsExceedFilter,
-        outboundDurationMin: display.outboundDurationMin,
-        returnDurationMin: display.returnDurationMin,
-        outboundDepartTime: display.outboundDepartTime,
-        outboundArrivalTime: display.outboundArrivalTime,
-        returnDepartTime: display.returnDepartTime,
-        returnArrivalTime: display.returnArrivalTime,
-        carrier: display.carrier,
-        carrierIata: display.carrierIata,
-        // Phase 3 booking handle. Live fetch — id is fresh; lastTicketingDate is
-        // the offer's expiry. For a split round-trip the id is the outbound leg
-        // only, so isSplit signals booking must re-quote both legs.
-        flightOfferId: price.flightOfferId,
-        lastTicketingDate: price.lastTicketingDate,
-        isSplit: price.isSplit,
+      await priceSuccessBody(price, origin, destination, depart, returnDate, currency, {
         cachedAt,
         stale,
-        median90d: display.median90d ?? null,
-        sampleCount: deal.sampleCount,
-        isDeal: deal.isDeal,
-        discountPct: deal.discountPct,
-        typicalSource: deal.typicalSource,
-        ...(reason === "mock" ? { reason: "mock" } : {}),
-      },
-      { status: 200 }
+        reason,
+      }),
+      { status: 200 },
     );
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
@@ -341,6 +355,40 @@ export async function GET(request: Request): Promise<NextResponse> {
       console.error(
         `[flights/price] unexpected error: ${msg} origin=${origin} dest=${destination}`
       );
+    }
+    // Live commitment path: Duffel/budget threw after the gate. Prefer the
+    // same L2 quote the deals card showed over a hard Skyscanner-only fail.
+    if (forceLive) {
+      try {
+        const cached = await getCachedPrice({
+          origin,
+          destination,
+          depart,
+          returnDate,
+          adults,
+          maxStops: maxStops ?? null,
+        });
+        if (cached) {
+          return NextResponse.json(
+            await priceSuccessBody(
+              cached,
+              origin,
+              destination,
+              depart,
+              returnDate,
+              currency,
+              {
+                cachedAt: cached.priceCheckedAt ?? new Date().toISOString(),
+                stale: true,
+                liveDegraded: true,
+              },
+            ),
+            { status: 200 },
+          );
+        }
+      } catch {
+        // fall through to 503
+      }
     }
     return NextResponse.json(
       { error: "flight_api_unavailable", reason: "api_error" },
