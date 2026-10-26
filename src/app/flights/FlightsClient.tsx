@@ -182,7 +182,9 @@ export function FlightsClient() {
               </p>
               <p className="text-sm text-on-surface-variant mb-6 max-w-md mx-auto">
                 {error
-                  ? `Our pricing partner returned an error (${error}). The route itself may still be flyable — try Skyscanner for live availability.`
+                  ? error === "provider_budget_unavailable" || error === "rate_limited"
+                    ? "Live pricing is temporarily rate-limited. The route may still be flyable — try Skyscanner, or go back and open this trip again in a minute."
+                    : `Live pricing failed (${error}). The route itself may still be flyable — try Skyscanner for availability.`
                   : "This route might require multiple connections, fly seasonally, or have no scheduled service yet. Skyscanner aggregates from every airline — give it a shot."}
               </p>
               {origin && destination && depart && (
@@ -202,6 +204,12 @@ export function FlightsClient() {
           {/* Loaded flight */}
           {!loading && price && (
             <>
+              {price.liveDegraded && (
+                <p className="text-sm text-on-surface-variant mb-4 rounded-xl border border-white/20 bg-surface-container-low px-4 py-3">
+                  Showing the recently checked fare from Find Deals — a fresh live
+                  quote was unavailable. Confirm on Skyscanner before booking.
+                </p>
+              )}
               <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 overflow-hidden mb-6">
                 <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-80" />
 
@@ -211,6 +219,7 @@ export function FlightsClient() {
                     <div>
                       <span className="text-xs uppercase tracking-widest font-bold text-on-surface-variant block mb-1">
                         {price.isRoundTrip ? "Cheapest Round-Trip" : "Cheapest One-Way"}
+                        {price.liveDegraded ? " · cached" : ""}
                       </span>
                       <div className="flex items-baseline gap-2">
                         <span className="text-4xl md:text-5xl font-headline font-bold text-primary">

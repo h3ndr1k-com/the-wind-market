@@ -60,4 +60,18 @@ describe("mapPriceResponse", () => {
       mapPriceResponse({ amount: 1, currency: "USD", reason: "mock" }, false).isMock,
     ).toBe(true);
   });
+
+  it("passes through liveDegraded + cachedAt as priceCheckedAt", () => {
+    const price = mapPriceResponse(
+      {
+        amount: 412,
+        currency: "CAD",
+        liveDegraded: true,
+        cachedAt: "2026-10-23T12:00:00.000Z",
+      },
+      true,
+    );
+    expect(price.liveDegraded).toBe(true);
+    expect(price.priceCheckedAt).toBe("2026-10-23T12:00:00.000Z");
+  });
 });
