@@ -42,8 +42,8 @@ describe("spot hero images", () => {
   it("never resolves Apeldalsviken to the TBC / children Wikimedia archive URL", () => {
     const tbc =
       "https://upload.wikimedia.org/wikipedia/commons/3/3e/MR2_1126_TBC_sjuka_barn_badar_i_Lilla_Apelviken.jpg";
-    expect(generated["sweden-apeldalsviken"]?.url ?? null).not.toBe(tbc);
-    expect(JSON.stringify(generated["sweden-apeldalsviken"] ?? null)).not.toMatch(/TBC_sjuka|TBC sjuka/i);
+    expect(Object.hasOwn(generated, "sweden-apeldalsviken")).toBe(false);
+    expect(JSON.stringify(generated)).not.toMatch(/TBC_sjuka|TBC sjuka/i);
     expect(getSpotImage("sweden-apeldalsviken")).toBe(PLACEHOLDER);
     expect(getSpotImage("sweden-apeldalsviken")).not.toBe(tbc);
   });
