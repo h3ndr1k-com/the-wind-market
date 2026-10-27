@@ -272,9 +272,10 @@ describe("Best Value ranks by displayed Wind Value", () => {
     expect(compareDealMetrics("windValue", aruba, cap)).toBeLessThan(0);
   });
 
-  it("breaks equal Wind Value ties by ridePct, then cheaper fare, then proximity", () => {
+  it("breaks equal Wind Value ties by cheaper fare first, then ridePct, then proximity", () => {
     const equalStars = 4.5;
-    const windier = row({
+    // Same stars + different fares: cheapest wins even when the dearer card is windier.
+    const windierButDear = row({
       id: "a",
       name: "A",
       ridePct: 80,
@@ -282,7 +283,7 @@ describe("Best Value ranks by displayed Wind Value", () => {
       price: 600,
       proximityScore: 10,
     });
-    const calmer = row({
+    const calmerButCheaper = row({
       id: "b",
       name: "B",
       ridePct: 70,
@@ -290,7 +291,7 @@ describe("Best Value ranks by displayed Wind Value", () => {
       price: 300,
       proximityScore: 90,
     });
-    expect(compareDealMetrics("windValue", windier, calmer)).toBeLessThan(0);
+    expect(compareDealMetrics("windValue", calmerButCheaper, windierButDear)).toBeLessThan(0);
 
     const cheaper = row({
       id: "cheap",
@@ -310,6 +311,25 @@ describe("Best Value ranks by displayed Wind Value", () => {
     });
     expect(compareDealMetrics("windValue", cheaper, pricey)).toBeLessThan(0);
 
+    // Equal fare → windier ridePct, then closer proximity.
+    const windier = row({
+      id: "windy",
+      name: "Windy",
+      ridePct: 80,
+      windValueSort: equalStars,
+      price: 500,
+      proximityScore: 10,
+    });
+    const calmer = row({
+      id: "calm",
+      name: "Calm",
+      ridePct: 70,
+      windValueSort: equalStars,
+      price: 500,
+      proximityScore: 90,
+    });
+    expect(compareDealMetrics("windValue", windier, calmer)).toBeLessThan(0);
+
     const closer = row({
       id: "near",
       name: "Near",
@@ -327,6 +347,39 @@ describe("Best Value ranks by displayed Wind Value", () => {
       proximityScore: 20,
     });
     expect(compareDealMetrics("windValue", closer, farther)).toBeLessThan(0);
+  });
+
+  it("ranks equal displayed Wind Value cards cheapest-first (Caribbean regression)", () => {
+    // Spain → Caribbean: all round to 2.9★; sticker order must be Antigua,
+    // Union Island, then Aruba — not windier-but-dearer Aruba on top.
+    const aruba = metricsFromDeal({
+      id: "aua",
+      name: "Aruba",
+      ridePct: 58,
+      price: 1131,
+      proximityScore: 20,
+    });
+    const antigua = metricsFromDeal({
+      id: "anu",
+      name: "Antigua and Barbuda",
+      ridePct: 56,
+      price: 1000,
+      proximityScore: 20,
+    });
+    const union = metricsFromDeal({
+      id: "uni",
+      name: "Union Island",
+      ridePct: 56,
+      price: 1020,
+      proximityScore: 20,
+    });
+    expect(aruba.windValueSort).toBe(antigua.windValueSort);
+    expect(antigua.windValueSort).toBe(union.windValueSort);
+    const ranked = rankBestValueTwoStage(
+      [aruba, antigua, union],
+      (r) => r,
+    ).map((r) => r.id);
+    expect(ranked).toEqual(["anu", "uni", "aua"]);
   });
 
   it("does not let proximity bury a higher Wind Value card", () => {

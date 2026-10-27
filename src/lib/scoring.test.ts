@@ -274,9 +274,19 @@ describe("calculateWindDealScore", () => {
     );
   });
 
-  it("keeps displayStars aligned with sortValue (no separate deal boost)", () => {
+  it("keeps displayStars identical to sortValue (no separate deal boost)", () => {
     const score = calculateWindDealScore({ ridePct: 60, flightCost: 600, discountPct: 20 });
-    expect(score.sortValue).toBeCloseTo(score.displayStars, 1);
+    expect(score.sortValue).toBe(score.displayStars);
+  });
+
+  it("collapses near-equal blends to the same one-decimal Wind Value", () => {
+    // Pre-round 2.93 vs 2.87 both display as 2.9 — ranking must treat them as
+    // equal stars so cheaper fare can win the tie-break.
+    const aruba = calculateWindDealScore({ ridePct: 58, flightCost: 1131 });
+    const antigua = calculateWindDealScore({ ridePct: 56, flightCost: 1000 });
+    expect(aruba.displayStars).toBe(2.9);
+    expect(antigua.displayStars).toBe(2.9);
+    expect(aruba.sortValue).toBe(antigua.sortValue);
   });
 
   it("is wind-only when price is unknown (no price penalty)", () => {
@@ -299,9 +309,8 @@ describe("calculateWindDealScore", () => {
     expect(calculateWindDealScore({ ridePct: 91, flightCost: 1300 }).displayStars).toBeGreaterThan(3.5);
   });
 
-  it("distinguishes expensive fares continuously rather than flattening them", () => {
+  it("still ranks much cheaper fares above much dearer ones at the same wind", () => {
     const value = (flightCost: number) => calculateWindDealScore({ ridePct: 85, flightCost }).sortValue;
-    expect(value(800) - value(801)).toBeLessThan(0.01);
     expect(value(900)).toBeGreaterThan(value(1800));
     expect(value(1800)).toBeGreaterThan(value(9000));
   });
