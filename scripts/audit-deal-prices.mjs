@@ -24,27 +24,43 @@ function hasFlag(name) {
   return process.argv.includes(`--${name}`);
 }
 
+async function sleep(ms) {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function fetchQuote(base, params) {
   const url = new URL("/api/flights/price", base);
   for (const [k, v] of Object.entries(params)) {
     if (v != null && v !== "") url.searchParams.set(k, String(v));
   }
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
-  const json = await res.json().catch(() => ({}));
-  const amountRaw = json.amount;
-  const amount =
-    amountRaw == null || amountRaw === ""
-      ? null
-      : Number.parseFloat(String(amountRaw));
-  return {
-    airport: params.destination,
-    amount: Number.isFinite(amount) && amount > 0 ? amount : null,
-    currency: typeof json.currency === "string" ? json.currency : params.currency,
-    reason: typeof json.reason === "string" ? json.reason : null,
-    outboundStops: typeof json.outboundStops === "number" ? json.outboundStops : null,
-    ok: res.ok,
-    status: res.status,
-  };
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(url, { headers: { Accept: "application/json" } });
+    const json = await res.json().catch(() => ({}));
+    if (res.status === 429 && attempt < 6) {
+      const ra = Number(res.headers.get("retry-after"));
+      await sleep(Number.isFinite(ra) && ra > 0 ? ra * 1000 : 1000 * attempt);
+      continue;
+    }
+    const amountRaw = json.amount;
+    const amount =
+      amountRaw == null || amountRaw === ""
+        ? null
+        : Number.parseFloat(String(amountRaw));
+    return {
+      airport: params.destination,
+      amount: Number.isFinite(amount) && amount > 0 ? amount : null,
+      currency: typeof json.currency === "string" ? json.currency : params.currency,
+      reason:
+        typeof json.reason === "string"
+          ? json.reason
+          : typeof json.error === "string"
+            ? json.error
+            : null,
+      outboundStops: typeof json.outboundStops === "number" ? json.outboundStops : null,
+      ok: res.ok,
+      status: res.status,
+    };
+  }
 }
 
 async function probe(base) {
@@ -114,8 +130,9 @@ async function main() {
     .filter((d) => d.airports.length > 0);
   const selected = limit ? destinations.slice(0, limit) : destinations;
 
+  const uniqueAirportCount = new Set(selected.flatMap((d) => d.airports)).size;
   console.log(
-    `audit-deal-prices origin=${origin} currency=${currency} ${depart}..${returnDate} dests=${selected.length}/${destinations.length} base=${base} live=${cardOnly ? "off" : "on"}`,
+    `audit-deal-prices origin=${origin} currency=${currency} ${depart}..${returnDate} dests=${selected.length}/${destinations.length} airports=${uniqueAirportCount} base=${base} live=${cardOnly ? "off" : "on"}`,
   );
 
   const reachable = await probe(base);
@@ -129,10 +146,7 @@ async function main() {
     process.exit(0);
   }
 
-  const jobs = selected.flatMap((d) =>
-    d.airports.map((airport) => ({ destId: d.destId, airport })),
-  );
-
+  const uniqueAirports = [...new Set(selected.flatMap((d) => d.airports))];
   const quoteOne = async (airport, live) =>
     fetchQuote(base, {
       origin,
@@ -144,26 +158,30 @@ async function main() {
       ...(live ? { live: "1", fast: "1" } : { fast: "1" }),
     });
 
-  const cardByDest = new Map();
-  await pool(jobs, concurrency, async (job) => {
-    const q = await quoteOne(job.airport, false);
-    const list = cardByDest.get(job.destId) ?? [];
-    list.push(q);
-    cardByDest.set(job.destId, list);
+  const cardByAirport = new Map();
+  await pool(uniqueAirports, concurrency, async (airport) => {
+    cardByAirport.set(airport, await quoteOne(airport, false));
     process.stdout.write(".");
   });
 
-  const checkByDest = new Map();
+  const checkByAirport = new Map();
   if (!cardOnly) {
-    await pool(jobs, concurrency, async (job) => {
-      const q = await quoteOne(job.airport, true);
-      const list = checkByDest.get(job.destId) ?? [];
-      list.push(q);
-      checkByDest.set(job.destId, list);
+    await pool(uniqueAirports, concurrency, async (airport) => {
+      checkByAirport.set(airport, await quoteOne(airport, true));
       process.stdout.write("+");
     });
   }
   process.stdout.write("\n");
+
+  const cardByDest = new Map(
+    selected.map((d) => [d.destId, d.airports.map((a) => cardByAirport.get(a)).filter(Boolean)]),
+  );
+  const checkByDest = new Map(
+    selected.map((d) => [
+      d.destId,
+      d.airports.map((a) => (cardOnly ? cardByAirport.get(a) : checkByAirport.get(a))).filter(Boolean),
+    ]),
+  );
 
   const rows = selected.map((d) =>
     rowFromQuotes({
@@ -176,8 +194,16 @@ async function main() {
   );
   const summary = summarizeAudit(rows, threshold);
 
+  const quotes = [...cardByAirport.values(), ...checkByAirport.values()];
+  const statusCounts = {};
+  const reasonCounts = {};
+  for (const q of quotes) {
+    statusCounts[q.status] = (statusCounts[q.status] ?? 0) + 1;
+    const reason = q.amount != null ? "priced" : (q.reason ?? `http_${q.status}`);
+    reasonCounts[reason] = (reasonCounts[reason] ?? 0) + 1;
+  }
   console.log(
-    `summary dests=${summary.destinations} priced=${summary.priced} mismatches>${threshold}%=${summary.mismatches} noFlight=${summary.noFlight}`,
+    `summary dests=${summary.destinations} priced=${summary.priced} mismatches>${threshold}%=${summary.mismatches} noFlight=${summary.noFlight} statuses=${JSON.stringify(statusCounts)} reasons=${JSON.stringify(reasonCounts)}`,
   );
   if (summary.mismatchRows.length > 0) {
     console.log("mismatches:");
@@ -194,9 +220,7 @@ async function main() {
     }
   }
 
-  const firstError = [...cardByDest.values(), ...checkByDest.values()]
-    .flat()
-    .find((q) => q.status >= 500);
+  const firstError = quotes.find((q) => q.status >= 500);
   if (firstError) {
     console.log(`warning: at least one ${firstError.status} from ${base} (reason=${firstError.reason})`);
   }
