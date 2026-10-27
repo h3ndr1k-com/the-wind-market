@@ -430,10 +430,10 @@ export function FlightsClient() {
               </div>
 
               {/* Book CTAs — Skyscanner primary (market-aware); Google Flights secondary (no captcha). */}
-              {(isSafeBooking || skyscannerHref) && (
+              {(skyscannerHref || isSafeBooking) && (
                 <div className="space-y-3">
                   <a
-                    href={isSafeBooking ? price!.deepLinkUrl : skyscannerHref!}
+                    href={skyscannerHref ?? price!.deepLinkUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block w-full text-center bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold px-8 py-4 rounded-xl hover:opacity-90 transition-all text-sm uppercase tracking-wider"

@@ -32,6 +32,7 @@ async function priceSuccessBody(
     stale: boolean;
     reason?: string;
     liveDegraded?: boolean;
+    maxStops?: number | null;
   },
 ) {
   const parsedAmount = parseFloat(price.amount);
@@ -46,11 +47,20 @@ async function priceSuccessBody(
     { ...price, median90d: deal.median90d ?? undefined },
     currency,
   );
+  // Always rebuild the booking link at serve time so L1/L2 rows cached under
+  // an older Skyscanner domain (.net) still open the origin's market site.
+  const deepLinkUrl = buildSkyscannerUrl(
+    origin,
+    destination,
+    depart,
+    returnDate,
+    extras.maxStops === 0,
+  );
   return {
     amount: display.amount,
     currency: display.currency,
     amountUsd: Number.isFinite(parsedAmount) ? parsedAmount : undefined,
-    deepLinkUrl: display.deepLinkUrl,
+    deepLinkUrl,
     outboundStops: display.outboundStops,
     returnStops: display.returnStops,
     stopsExceedFilter: display.stopsExceedFilter,
@@ -102,6 +112,7 @@ async function liveDegradedResponse(
         cachedAt: hit.cachedAt,
         stale: true,
         liveDegraded: true,
+        maxStops: routeKeyInput.maxStops,
       },
     ),
     { status: 200 },
@@ -195,6 +206,7 @@ export async function GET(request: Request): Promise<NextResponse> {
           await priceSuccessBody(l2, origin, destination, depart, returnDate, currency, {
             cachedAt: l2.priceCheckedAt ?? new Date().toISOString(),
             stale: false,
+            maxStops: maxStops ?? null,
           }),
           { status: 200 },
         );
@@ -251,7 +263,13 @@ export async function GET(request: Request): Promise<NextResponse> {
             amount: display.amount,
             currency: display.currency,
             amountUsd: tp.price.amountUsd ?? parseFloat(tp.price.amount),
-            deepLinkUrl: display.deepLinkUrl,
+            deepLinkUrl: buildSkyscannerUrl(
+              origin,
+              destination,
+              tp.depart,
+              tp.returnDate,
+              maxStops === 0,
+            ),
             outboundStops: display.outboundStops,
             returnStops: display.returnStops,
             outboundDurationMin: display.outboundDurationMin,
@@ -336,6 +354,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         cachedAt,
         stale,
         reason,
+        maxStops: maxStops ?? null,
       }),
       { status: 200 },
     );
