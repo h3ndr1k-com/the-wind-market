@@ -20,13 +20,13 @@ export function usableQuoteAmount(price: FlightPrice | null | undefined): number
 }
 
 /**
- * Zone 3 CTA on deals cards.
- * - Real quote object → Check flight + quoted_* handoff to /flights.
- * - Pure distance estimate → Skyscanner only (never promise empty Check flight).
+ * Zone 3 CTA on deals cards — always opens in-site /flights preview.
+ * Real quotes attach quoted_* handoff params; estimates open /flights without them.
  */
-export type DestinationFlightCta =
-  | { mode: "check_flight"; attachQuoted: boolean }
-  | { mode: "skyscanner"; attachQuoted: false };
+export type DestinationFlightCta = {
+  mode: "check_flight";
+  attachQuoted: boolean;
+};
 
 export function resolveDestinationFlightCta(input: {
   price: FlightPrice | null | undefined;

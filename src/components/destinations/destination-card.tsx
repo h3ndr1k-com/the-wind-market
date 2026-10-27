@@ -40,7 +40,6 @@ import {
   routePriceComparison,
   typicalPriceUnavailableReason,
 } from "@/lib/route-price-comparison";
-import { buildBookingUrl } from "@/lib/booking-links";
 import { StarRating } from "@/components/ui/star-rating";
 import { riderSessionLabel, type RiderThreshold } from "@/lib/rider-threshold";
 
@@ -385,18 +384,6 @@ export function DestinationCard({
     return `/wind?${params.toString()}`;
   })();
 
-  // In-site /flights preview for every card tap; Skyscanner opens only from
-  // explicit CTAs inside that preview (affiliate params via buildBookingUrl).
-  const skyscannerHref = origin
-    ? buildBookingUrl({
-        origin,
-        destination: commercialAirport,
-        depart,
-        returnDate,
-        maxStops,
-      })
-    : null;
-
   const zone3Href = flightHref;
   const zone3Label = "Check flight";
 
@@ -603,20 +590,6 @@ export function DestinationCard({
                     />
                   ) : loading ? (
                     <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
-                  ) : skyscannerHref ? (
-                    <div className="flex flex-col items-end gap-0.5">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          window.open(skyscannerHref, "_blank", "noopener,noreferrer");
-                        }}
-                        className="text-[11px] font-bold uppercase tracking-wider text-primary hover:underline cursor-pointer"
-                      >
-                        Find on Skyscanner →
-                      </button>
-                    </div>
                   ) : (
                     <span className="text-lg font-headline font-bold tabular-nums">—</span>
                   )}
@@ -645,20 +618,6 @@ export function DestinationCard({
                       />
                     ) : loading ? (
                       <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
-                    ) : skyscannerHref ? (
-                      <div className="flex flex-col gap-0.5">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            window.open(skyscannerHref, "_blank", "noopener,noreferrer");
-                          }}
-                          className="text-xs font-bold uppercase tracking-wider text-primary hover:underline cursor-pointer"
-                        >
-                          Find on Skyscanner →
-                        </button>
-                      </div>
                     ) : (
                       <span className="text-xl font-headline font-bold">—</span>
                     )}

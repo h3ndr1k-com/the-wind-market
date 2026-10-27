@@ -249,6 +249,40 @@ export function sortRowsByDisplayedWindValue<T>(
   );
 }
 
+/**
+ * Wind Value display order that keeps Load more stable: full re-sort until the
+ * user scrolls down or expands the page; then freeze the prefix and only sort
+ * newly appended destination ids.
+ */
+export function mergeWindValueDisplayOrder(input: {
+  previousOrder: readonly string[];
+  cohortIds: readonly string[];
+  previousVisibleCount: number;
+  nextVisibleCount: number;
+  scrolledDown: boolean;
+  sortIds: (ids: string[]) => string[];
+}): string[] {
+  const target = input.cohortIds.slice(0, input.nextVisibleCount);
+  const expanded = input.nextVisibleCount > input.previousVisibleCount;
+
+  if (expanded && input.previousOrder.length > 0) {
+    const prefixLen = input.previousVisibleCount;
+    const prefix = input.previousOrder.slice(0, prefixLen);
+    const prefixSet = new Set(prefix);
+    const appended = target.filter((id) => !prefixSet.has(id));
+    return [...prefix, ...input.sortIds(appended)];
+  }
+
+  if (input.scrolledDown && input.previousOrder.length > 0) {
+    const rank = new Map(input.previousOrder.map((id, index) => [id, index]));
+    return [...target].sort(
+      (a, b) => (rank.get(a) ?? 9999) - (rank.get(b) ?? 9999),
+    );
+  }
+
+  return input.sortIds(target);
+}
+
 export function compareDealMetrics(
   mode: DealSortMode,
   a: DealSortMetrics,
