@@ -5,6 +5,9 @@ import { useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useCheapestFlightPrice } from "@/hooks/useCheapestFlightPrice";
+import { useProfile } from "@/hooks/useProfile";
+import { resolveFlightsPreviewCurrency } from "@/lib/flights-preview-currency";
+import { pickFlightsPreviewPrice } from "@/lib/flights-preview-price";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { KITE_SPOTS } from "@/lib/spots-data";
@@ -45,6 +48,7 @@ function formatDate(iso: string | undefined): string | null {
 export function FlightsClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { profile } = useProfile();
 
   const origin = (searchParams.get("origin") || "").toUpperCase();
   const destination = (searchParams.get("destination") || "").toUpperCase();
@@ -54,6 +58,17 @@ export function FlightsClient() {
   const maxStops = searchParams.get("max_stops")
     ? Number(searchParams.get("max_stops"))
     : null;
+
+  const tripCurrency = useMemo(
+    () =>
+      resolveFlightsPreviewCurrency({
+        origin,
+        urlCurrency: searchParams.get("currency"),
+        quotedCurrency: searchParams.get("quoted_currency"),
+        profile,
+      }),
+    [origin, profile, searchParams],
+  );
 
   // Card-handed quote from Find Deals — used only when live re-quote returns empty.
   const quotedFromCard = useMemo((): FlightPrice | null => {
@@ -102,6 +117,7 @@ export function FlightsClient() {
     depart: depart || null,
     returnDate: returnDate || null,
     maxStops,
+    currency: tripCurrency,
     live: true,
   });
   const multi = useCheapestFlightPrice({
@@ -110,6 +126,7 @@ export function FlightsClient() {
     depart: depart || null,
     returnDate: returnDate || null,
     maxStops,
+    currency: tripCurrency,
     live: true,
   });
 
@@ -119,10 +136,11 @@ export function FlightsClient() {
   const pricedAirport =
     (multiAirport ? multi.airport : destination) || destination;
 
-  // Prefer live / server-degraded; otherwise keep the Find Deals card fare so
-  // Check flight never blanks a price we already displayed.
-  const price = livePrice ?? quotedFromCard;
-  const awaitingLiveUpgrade = loading && !!quotedFromCard && !livePrice;
+  // Prefer live when it matches trip currency; otherwise keep the Find Deals
+  // handoff so CAD never flickers to USD after a mismatched live fetch.
+  const price = pickFlightsPreviewPrice(livePrice, quotedFromCard, tripCurrency);
+  const awaitingLiveUpgrade =
+    loading && !!quotedFromCard && (!livePrice || livePrice.currency.toUpperCase() !== tripCurrency);
 
   const nearest = spot?.nearestAirport?.toUpperCase() ?? "";
   const viaLabel =
@@ -169,7 +187,7 @@ export function FlightsClient() {
           depart,
           returnDate: returnDate || null,
           maxStops,
-          currency: price?.currency,
+          currency: price?.currency ?? tripCurrency,
         })
       : null;
 

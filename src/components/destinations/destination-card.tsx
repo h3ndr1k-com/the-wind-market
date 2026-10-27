@@ -343,6 +343,7 @@ export function DestinationCard({
     if (depart) params.set("depart", depart);
     if (returnDate) params.set("return", returnDate);
     if (maxStops != null) params.set("max_stops", String(maxStops));
+    if (displayCurrency) params.set("currency", displayCurrency);
     params.set("spot", best.spot.id);
     // Real FlightPrice (injected or live) → hand quoted_* so Check flight can
     // still show details when Duffel returns empty. Never pass distance-model
