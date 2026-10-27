@@ -24,6 +24,11 @@ import {
 } from "@/lib/scoring";
 import type { DayForecast } from "@/lib/scoring";
 import { SpotMap } from "@/components/spots/spot-map";
+import {
+  buildBookingUrl,
+  buildSkyscannerRouteUrl,
+  buildSkyscannerSearchUrl,
+} from "@/lib/booking-links";
 
 // Below-the-fold heavy components — defer to keep initial hydration light.
 // `ssr: false` keeps them out of the server-rendered HTML (saves bytes on the
@@ -143,17 +148,19 @@ function getBestSeasonLabel(spot: KiteSpot): string {
 }
 
 // Used when price is unavailable but origin + dates are known (UI-06)
-function buildSkyscannerUrl(
+function buildSpotSkyscannerUrl(
   origin: string,
   destination: string,
   depart: string | null,
   returnDate: string | null
 ): string {
-  const fmt = (d: string) => new Date(d).toISOString().slice(2, 10).replace(/-/g, "");
-  const d = depart ? fmt(depart) : "";
-  const r = returnDate ? fmt(returnDate) : "";
-  const base = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/`;
-  return d ? (r ? `${base}${d}/${r}/` : `${base}${d}/`) : base;
+  if (!depart) return buildSkyscannerRouteUrl(origin, destination);
+  return buildBookingUrl({
+    origin,
+    destination,
+    depart,
+    returnDate,
+  });
 }
 
 interface SpotDetailProps {
@@ -267,7 +274,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
               price={livePrice}
               unavailableDeepLink={
                 unavailableDeepLink ??
-                buildSkyscannerUrl(origin, dest, priceDepart, priceReturn)
+                buildSpotSkyscannerUrl(origin, dest, priceDepart, priceReturn)
               }
               size="md"
             />
@@ -287,7 +294,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
           <a
             href={
               (hasPrice && livePrice!.deepLinkUrl) ||
-              buildSkyscannerUrl(origin, dest, priceDepart, priceReturn)
+              buildSpotSkyscannerUrl(origin, dest, priceDepart, priceReturn)
             }
             target="_blank"
             rel="noopener noreferrer"
@@ -299,7 +306,7 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
         </div>
       ) : (
         <a
-          href={`https://www.skyscanner.net/transport/flights/${spot.nearestAirport.toLowerCase()}/`}
+          href={buildSkyscannerSearchUrl(spot.nearestAirport)}
           target="_blank"
           rel="noopener noreferrer"
           className="w-full h-14 bg-gradient-to-r from-primary to-primary-container rounded-xl flex items-center justify-center gap-3 shadow-sm hover:shadow-md active:scale-[0.98] transition-all group"
@@ -348,7 +355,7 @@ function FlightsUIFallback({ spot }: { spot: KiteSpot }) {
   return (
     <div className="w-full">
       <a
-        href={`https://www.skyscanner.net/transport/flights/${spot.nearestAirport.toLowerCase()}/`}
+        href={buildSkyscannerSearchUrl(spot.nearestAirport)}
         target="_blank"
         rel="noopener noreferrer"
         className="w-full h-14 bg-gradient-to-r from-primary to-primary-container rounded-xl flex items-center justify-center gap-3 shadow-sm hover:shadow-md active:scale-[0.98] transition-all group"

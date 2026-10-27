@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   buildSkyscannerUrl,
   noResultsCacheTtlMs,
@@ -8,34 +8,49 @@ import {
 } from "./flight-api";
 
 describe("buildSkyscannerUrl", () => {
-  it("builds a round-trip path without a nonstop flag by default", () => {
+  const env = process.env;
+
+  beforeEach(() => {
+    process.env = { ...env };
+    delete process.env.NEXT_PUBLIC_SKYSCANNER_MEDIA_PARTNER_ID;
+  });
+
+  afterEach(() => {
+    process.env = env;
+  });
+
+  it("builds a round-trip path on the origin market domain without a nonstop flag by default", () => {
     const url = buildSkyscannerUrl("YUL", "SVD", "2026-09-01", "2026-09-08");
-    expect(url).toBe(
-      "https://www.skyscanner.net/transport/flights/yul/svd/260901/260908/",
+    expect(url).toContain(
+      "https://www.skyscanner.ca/transport/flights/yul/svd/260901/260908/",
     );
+    expect(url).toContain("market=CA");
+    expect(url).toContain("currency=CAD");
     expect(url).not.toContain("preferdirects");
   });
 
   it("builds a one-way path without a nonstop flag", () => {
     const url = buildSkyscannerUrl("YUL", "SVD", "2026-09-01", undefined);
-    expect(url).toBe(
-      "https://www.skyscanner.net/transport/flights/yul/svd/260901/",
+    expect(url).toContain(
+      "https://www.skyscanner.ca/transport/flights/yul/svd/260901/",
     );
     expect(url).not.toContain("preferdirects");
   });
 
-  it("appends ?preferdirects=true on a round-trip when nonstopOnly is set", () => {
+  it("appends preferdirects=true on a round-trip when nonstopOnly is set", () => {
     const url = buildSkyscannerUrl("YUL", "SVD", "2026-09-01", "2026-09-08", true);
-    expect(url).toBe(
-      "https://www.skyscanner.net/transport/flights/yul/svd/260901/260908/?preferdirects=true",
+    expect(url).toContain(
+      "https://www.skyscanner.ca/transport/flights/yul/svd/260901/260908/",
     );
+    expect(url).toContain("preferdirects=true");
   });
 
-  it("appends ?preferdirects=true on a one-way when nonstopOnly is set", () => {
+  it("appends preferdirects=true on a one-way when nonstopOnly is set", () => {
     const url = buildSkyscannerUrl("YUL", "SVD", "2026-09-01", undefined, true);
-    expect(url).toBe(
-      "https://www.skyscanner.net/transport/flights/yul/svd/260901/?preferdirects=true",
+    expect(url).toContain(
+      "https://www.skyscanner.ca/transport/flights/yul/svd/260901/",
     );
+    expect(url).toContain("preferdirects=true");
   });
 
   it("does not append the flag when nonstopOnly is false", () => {

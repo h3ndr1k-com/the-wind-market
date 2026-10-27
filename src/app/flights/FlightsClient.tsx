@@ -9,11 +9,12 @@ import { Footer } from "@/components/layout/footer";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { countryToFlag } from "@/lib/country-flag";
 import { airportCityLabel } from "@/lib/airports";
+import {
+  buildBookingUrl,
+  buildGoogleFlightsUrl,
+  isAllowedBookingUrl,
+} from "@/lib/booking-links";
 import type { FlightPrice } from "@/types";
-
-const ALLOWED_BOOKING_DOMAINS = [
-  "https://www.skyscanner.net",
-];
 
 function formatDuration(min: number | undefined): string | null {
   if (!min || min <= 0) return null;
@@ -120,9 +121,29 @@ export function FlightsClient() {
   const departDayLabel = formatDate(depart);
   const returnDayLabel = formatDate(returnDate);
 
-  const isSafeBooking =
-    price?.deepLinkUrl &&
-    ALLOWED_BOOKING_DOMAINS.some((d) => price.deepLinkUrl.startsWith(d));
+  const isSafeBooking = isAllowedBookingUrl(price?.deepLinkUrl);
+
+  const skyscannerHref =
+    origin && destination && depart
+      ? buildBookingUrl({
+          origin,
+          destination,
+          depart,
+          returnDate: returnDate || null,
+          maxStops,
+          currency: price?.currency,
+        })
+      : null;
+  const googleFlightsHref =
+    origin && destination
+      ? buildGoogleFlightsUrl({
+          origin,
+          destination,
+          depart: depart || null,
+          returnDate: returnDate || null,
+          currency: price?.currency,
+        })
+      : null;
 
   return (
     <>
@@ -220,16 +241,28 @@ export function FlightsClient() {
                     : `Live pricing failed (${error}). The route itself may still be flyable — try Skyscanner for availability.`
                   : "This route might require multiple connections, fly seasonally, or have no scheduled service yet. Skyscanner aggregates from every airline — give it a shot."}
               </p>
-              {origin && destination && depart && (
-                <a
-                  href={`https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${depart.replace(/-/g, "").slice(2)}/${returnDate ? returnDate.replace(/-/g, "").slice(2) + "/" : ""}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-5 py-2.5 text-sm font-bold uppercase tracking-widest shadow-lg hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-[0.98] transition-all"
-                >
-                  <span className="material-symbols-outlined text-base">open_in_new</span>
-                  Search on Skyscanner
-                </a>
+              {skyscannerHref && (
+                <div className="flex flex-col items-center gap-3">
+                  <a
+                    href={skyscannerHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-5 py-2.5 text-sm font-bold uppercase tracking-widest shadow-lg hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-[0.98] transition-all"
+                  >
+                    <span className="material-symbols-outlined text-base">open_in_new</span>
+                    Search on Skyscanner
+                  </a>
+                  {googleFlightsHref && (
+                    <a
+                      href={googleFlightsHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-semibold text-primary hover:underline"
+                    >
+                      Or search on Google Flights →
+                    </a>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -396,16 +429,28 @@ export function FlightsClient() {
                 </div>
               </div>
 
-              {/* Book CTA */}
-              {isSafeBooking && (
-                <a
-                  href={price.deepLinkUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full text-center bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold px-8 py-4 rounded-xl hover:opacity-90 transition-all text-sm uppercase tracking-wider"
-                >
-                  Book on Skyscanner →
-                </a>
+              {/* Book CTAs — Skyscanner primary (market-aware); Google Flights secondary (no captcha). */}
+              {(isSafeBooking || skyscannerHref) && (
+                <div className="space-y-3">
+                  <a
+                    href={isSafeBooking ? price!.deepLinkUrl : skyscannerHref!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block w-full text-center bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold px-8 py-4 rounded-xl hover:opacity-90 transition-all text-sm uppercase tracking-wider"
+                  >
+                    Book on Skyscanner →
+                  </a>
+                  {googleFlightsHref && (
+                    <a
+                      href={googleFlightsHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block w-full text-center text-sm font-semibold text-primary hover:underline py-1"
+                    >
+                      Or search on Google Flights →
+                    </a>
+                  )}
+                </div>
               )}
 
               {spot && (

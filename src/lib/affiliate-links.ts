@@ -6,68 +6,32 @@
 //   - NEXT_PUBLIC_BOOKING_AID (falls back to NEXT_PUBLIC_AFFILIATE_MARKER)
 //
 // NEXT_PUBLIC_ because the value is an attribution ID, not a secret.
+//
+// Flight (Skyscanner) builders live in booking-links.ts — re-exported here so
+// existing `@/lib/affiliate-links` imports keep working.
+
+import {
+  buildBookingUrl as buildSkyscannerBookingUrl,
+  buildSkyscannerSearchUrl,
+  buildSkyscannerRouteUrl,
+  buildSkyscannerUrl,
+} from "@/lib/booking-links";
+
+export {
+  buildSkyscannerSearchUrl,
+  buildSkyscannerRouteUrl,
+  buildSkyscannerUrl,
+};
 
 const FALLBACK_MARKER = process.env.NEXT_PUBLIC_AFFILIATE_MARKER ?? "";
 const BOOKING_AID = process.env.NEXT_PUBLIC_BOOKING_AID ?? FALLBACK_MARKER;
-function skyscannerMediaPartnerId(): string {
-  // Skyscanner Affiliates (Impact) media partner id — optional. When set, flight
-  // CTAs route through Skyscanner's referrals API for commission attribution.
-  // Sign up: https://www.partners.skyscanner.net/ — find mediaPartnerId in Impact.
-  // NEXT_PUBLIC_ because it is an attribution id, not a secret. Direct deep-links
-  // still work when unset (no commission earned).
-  return process.env.NEXT_PUBLIC_SKYSCANNER_MEDIA_PARTNER_ID ?? "";
-}
-
-// Skyscanner search URL for a route, built at call time. Used as the fallback
-// CTA when Duffel returns no bookable price (common for thin-inventory
-// destinations) — gives users a working path to search flights. Date format:
-// YYMMDD (first 2 chars of YYYY-MM-DD stripped, dashes removed).
-export function buildSkyscannerUrl(
-  origin: string,
-  destination: string,
-  depart: string,
-  returnDate?: string | null,
-): string {
-  const fmt = (d: string) => d.slice(2).replace(/-/g, "");
-  const base = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${fmt(depart)}`;
-  return returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
-}
-
-// Origin-less Skyscanner fallback: destination hub where the user picks their
-// departure airport. Do NOT use /transport/flights-to/{iata}/ — that path 404s.
-export function buildSkyscannerSearchUrl(destination: string): string {
-  return `https://www.skyscanner.net/transport/flights/${destination.toLowerCase()}/`;
-}
-
-// Routed search without dates — Skyscanner shows the date picker, then results.
-export function buildSkyscannerRouteUrl(
-  origin: string,
-  destination: string,
-): string {
-  return `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/`;
-}
-
-function skyscannerReferralDayView(
-  origin: string,
-  destination: string,
-  depart: string,
-  returnDate?: string | null,
-): string {
-  const url = new URL(
-    "https://www.skyscanner.net/g/referrals/v1/flights/day-view/",
-  );
-  url.searchParams.set("mediaPartnerId", skyscannerMediaPartnerId());
-  url.searchParams.set("origin", origin.toLowerCase());
-  url.searchParams.set("destination", destination.toLowerCase());
-  url.searchParams.set("outboundDate", depart);
-  if (returnDate) url.searchParams.set("inboundDate", returnDate);
-  return url.toString();
-}
 
 /**
  * Skyscanner URL for homepage Trending "Check flights" CTAs. Prefers a routed
- * search when `origin` is known; otherwise links to cheap-flights-to {IATA}.
+ * search when `origin` is known; otherwise links to the destination hub.
  * Sample dates default to ~60 days out (7-night trip) when not supplied.
+ * Referral day-view is used automatically when the media partner id is set
+ * (see buildBookingUrl in booking-links.ts).
  */
 export function buildTrendingFlightUrl(opts: {
   origin?: string;
@@ -90,14 +54,14 @@ export function buildTrendingFlightUrl(opts: {
   }
 
   if (origin) {
-    if (skyscannerMediaPartnerId()) {
-      return skyscannerReferralDayView(origin, dest, depart, returnDate);
-    }
-    // Day-view deep link — lands on the priced results list for the route.
-    return buildSkyscannerUrl(origin, dest, depart, returnDate);
+    return buildSkyscannerBookingUrl({
+      origin,
+      destination: dest,
+      depart,
+      returnDate,
+    });
   }
 
-  // No origin yet: destination hub (user picks departure on Skyscanner).
   return buildSkyscannerSearchUrl(dest);
 }
 
@@ -119,6 +83,7 @@ export function wrapTravelpayoutsLink(link: string): string {
   }
 }
 
+/** Hotel affiliate deep-link (Booking.com). Not the flight booking builder. */
 export function buildBookingUrl(
   query: string,
   depart: string | null,
