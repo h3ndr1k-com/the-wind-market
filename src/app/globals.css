@@ -335,6 +335,8 @@ body {
   overflow-x: hidden;
 }
 
+/* Pair with data-scroll-behavior="smooth" on <html> so Next.js can turn
+   this off during App Router transitions (missing-data-scroll-behavior). */
 html {
   scroll-behavior: smooth;
 }
