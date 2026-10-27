@@ -13,6 +13,8 @@ import { z } from "zod";
 import type { FlightPrice } from "@/types";
 import { createServiceClient } from "@/lib/supabase/server";
 import { cacheKeysCompatible, cacheRouteKey } from "@/lib/route-key";
+import { isUsableCachedFare } from "@/lib/fare-selection";
+import { estimateRouteFareUsd } from "@/lib/price-estimate";
 
 // Mirrors FlightPrice in src/types/index.ts. Optional fields stay optional so
 // older cached rows (pre-dating the flight-detail / deal-history fields) still
@@ -26,6 +28,9 @@ const FlightPriceSchema = z.object({
   lastTicketingDate: z.string().nullable(),
   isMock: z.boolean().optional(),
   isSplit: z.boolean().optional(),
+  fareBasis: z.string().optional(),
+  fareSource: z.enum(["duffel", "duffel_split", "travelpayouts"]).optional(),
+  amountUsd: z.number().optional(),
   outboundStops: z.number().optional(),
   returnStops: z.number().optional(),
   stopsExceedFilter: z.boolean().optional(),
@@ -42,6 +47,7 @@ const FlightPriceSchema = z.object({
 const CachedPriceMissSchema = z.object({
   unavailable: z.literal(true),
   reason: z.string(),
+  estimateUsd: z.number().nullable().optional(),
 });
 const StoredPricePayloadSchema = z.union([
   FlightPriceSchema,
@@ -95,7 +101,12 @@ export function routeKey(r: RouteKey): string {
   return cacheRouteKey(r);
 }
 
-export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {
+export type CachedEntry =
+  | { kind: "price"; price: FlightPrice }
+  | { kind: "miss"; reason: string; estimateUsd?: number | null };
+
+/** Unexpired exact-key row: a fare, or a short-lived miss marker. */
+export async function getCachedEntry(r: RouteKey): Promise<CachedEntry | null> {
   try {
     const supabase = createServiceClient();
     const key = routeKey(r);
@@ -119,7 +130,13 @@ export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {
       console.warn(`[flight-cache] payload_invalid key=${key} — treating as miss`);
       return null;
     }
-    if ("unavailable" in parsed.data) return null;
+    if ("unavailable" in parsed.data) {
+      return {
+        kind: "miss",
+        reason: parsed.data.reason,
+        estimateUsd: parsed.data.estimateUsd,
+      };
+    }
     // Stamp priceCheckedAt from the row's fetched_at so live=1 can honour a
     // quote younger than LIVE_QUOTE_REUSE_TTL without a second Duffel spend.
     const fetchedAt =
@@ -127,14 +144,22 @@ export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {
         ? (data as { fetched_at: string }).fetched_at
         : undefined;
     return {
-      ...parsed.data,
-      priceCheckedAt: parsed.data.priceCheckedAt ?? fetchedAt,
+      kind: "price",
+      price: {
+        ...parsed.data,
+        priceCheckedAt: parsed.data.priceCheckedAt ?? fetchedAt,
+      },
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
     console.warn(`[flight-cache] read_exception msg=${msg}`);
     return null;
   }
+}
+
+export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {
+  const entry = await getCachedEntry(r);
+  return entry?.kind === "price" ? entry.price : null;
 }
 
 /**
@@ -206,10 +231,16 @@ function tripLengthDays(depart: string, returnDate?: string | null): number | nu
  * checked time and a failed background refresh must not erase useful history.
  *
  * Exact-date rows win when available; otherwise the newest row in the same
- * month with the same trip length is used. No provider API is called here.
+ * month with the same trip length is used. Rows that fail isUsableCachedFare
+ * (legacy outliers such as two one-way tickets summed) are skipped. An
+ * unexpired exact-date "no_results" or "unreliable_quote" marker suppresses
+ * the fallback; "no_results" is also reported through `opts.noFlight`
+ * (keyed by routeKey) so the deals list can hide the card.
+ * No provider API is called here.
  */
 export async function getDiscoveryPricesBatch(
   routes: RouteKey[],
+  opts: { noFlight?: Set<string> } = {},
 ): Promise<Map<string, CachedFlightPrice>> {
   const out = new Map<string, CachedFlightPrice>();
   if (routes.length === 0) return out;
@@ -224,7 +255,7 @@ export async function getDiscoveryPricesBatch(
     const afterLastDepart = afterLastMonthDate.toISOString().slice(0, 10);
     const { data, error } = await supabase
       .from(TABLE)
-      .select("route_key, origin, destination, depart, return_date, payload, fetched_at")
+      .select("route_key, origin, destination, depart, return_date, payload, fetched_at, expires_at")
       .in("origin", origins)
       .in("destination", destinations)
       .gte("depart", firstDepart)
@@ -235,33 +266,63 @@ export async function getDiscoveryPricesBatch(
       return out;
     }
 
-    const rows = (data ?? []).flatMap((raw) => {
-      const row = raw as {
-        route_key: string;
-        origin: string;
-        destination: string;
-        depart: string;
-        return_date: string | null;
-        payload: unknown;
-        fetched_at: string;
-      };
+    const now = Date.now();
+    type Row = {
+      route_key: string;
+      origin: string;
+      destination: string;
+      depart: string;
+      return_date: string | null;
+      payload: unknown;
+      fetched_at: string;
+      expires_at?: string;
+    };
+    const rows: Array<Row & { price: FlightPrice }> = [];
+    // Fresh exact-date verdicts from the quote path. Either one means the
+    // quote path has nothing to show for these dates, so another week's fare
+    // must not stand in for it.
+    const verdictByKey = new Map<string, string>();
+    for (const raw of data ?? []) {
+      const row = raw as Row;
       const parsed = StoredPricePayloadSchema.safeParse(row.payload);
-      return parsed.success && !("unavailable" in parsed.data)
-        ? [{ ...row, price: parsed.data }]
-        : [];
-    });
+      if (!parsed.success) continue;
+      if ("unavailable" in parsed.data) {
+        const expiresAt = new Date(row.expires_at ?? "").getTime();
+        const { reason } = parsed.data;
+        if (
+          (reason === "no_results" || reason === "unreliable_quote") &&
+          Number.isFinite(expiresAt) &&
+          expiresAt > now
+        ) {
+          verdictByKey.set(row.route_key, reason);
+        }
+        continue;
+      }
+      rows.push({ ...row, price: parsed.data });
+    }
 
     for (const requested of routes) {
       const requestedKey = routeKey(requested);
+      const verdict = verdictByKey.get(requestedKey);
+      if (verdict) {
+        if (verdict === "no_results") opts.noFlight?.add(requestedKey);
+        continue;
+      }
       const requestedMonth = requested.depart.slice(0, 7);
       const requestedTripLength = tripLengthDays(requested.depart, requested.returnDate);
+      const baselinePerSeat = estimateRouteFareUsd(requested.origin, requested.destination, {
+        oneWay: !requested.returnDate,
+      });
+      const baselineUsd =
+        baselinePerSeat != null ? baselinePerSeat * Math.max(1, requested.adults ?? 1) : null;
       const candidates = rows.filter((row) => {
         return (
           row.origin.toUpperCase() === requested.origin.toUpperCase() &&
           row.destination.toUpperCase() === requested.destination.toUpperCase() &&
           row.depart.slice(0, 7) === requestedMonth &&
           tripLengthDays(row.depart, row.return_date) === requestedTripLength &&
-          cacheKeysCompatible(row.route_key, requested)
+          cacheKeysCompatible(row.route_key, requested) &&
+          isUsableCachedFare(row.price, { baselineUsd })
         );
       });
       const exact = candidates.find((row) => row.route_key === requestedKey);
@@ -313,15 +374,17 @@ export async function setCachedPrice(
 }
 
 /**
- * Short-lived negative marker used only by the scheduled warmer. It prevents
- * the same provider miss from occupying the first worker slot every run while
- * later destinations starve. Discovery readers skip this payload, so it never
- * appears as a fare and never changes the fixed card count.
+ * Short-lived negative marker. The warmer uses it so the same provider miss
+ * does not occupy the first worker slot every run; the price route writes
+ * "no_results" / "unreliable_quote" so the next card read answers without a
+ * provider spend. Discovery never shows it as a fare; an exact-date
+ * "no_results" marker is reported as no flight.
  */
 export async function setCachedPriceMiss(
   r: RouteKey,
   reason: string,
   ttlMs = 45 * 60 * 1000,
+  extra: { estimateUsd?: number | null } = {},
 ): Promise<void> {
   try {
     const supabase = createServiceClient();
@@ -334,7 +397,11 @@ export async function setCachedPriceMiss(
         destination: r.destination.toUpperCase(),
         depart: r.depart,
         return_date: r.returnDate ?? null,
-        payload: { unavailable: true, reason },
+        payload: {
+          unavailable: true,
+          reason,
+          ...(extra.estimateUsd != null ? { estimateUsd: extra.estimateUsd } : {}),
+        },
         fetched_at: new Date(now).toISOString(),
         expires_at: new Date(now + ttlMs).toISOString(),
       },

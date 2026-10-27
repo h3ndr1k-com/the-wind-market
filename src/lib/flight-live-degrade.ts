@@ -1,7 +1,8 @@
 // SERVER-ONLY. Shared fallback for Check flight / spot-detail `live=1` when a
-// fresh Duffel re-quote is unavailable (budget gate, thrown error, or
-// no_results). Prefers the same real fare sources deals cards already showed:
-// exact L2 → same-month discovery L2 → Travelpayouts.
+// fresh quote is unavailable (budget gate, thrown error, unconfigured
+// provider). Prefers the same real fare sources deals cards already showed:
+// exact L2 → same-month discovery L2 → Travelpayouts. Cached rows pass the
+// same isUsableCachedFare guard the deals discovery read applies.
 
 import type { FlightPrice } from "@/types";
 import { buildSkyscannerUrl } from "@/lib/flight-api";
@@ -18,6 +19,8 @@ import {
   TRAVELPAYOUTS_CONFIGURED,
   type TpCurrent,
 } from "@/lib/travelpayouts";
+import { isUsableCachedFare } from "@/lib/fare-selection";
+import { estimateRouteFareUsd } from "@/lib/price-estimate";
 
 export interface LiveDegradeHit {
   price: FlightPrice;
@@ -112,8 +115,14 @@ export async function findLiveDegradedQuote(
     maxStops,
   };
 
+  const baselinePerSeat = estimateRouteFareUsd(origin, destination, {
+    oneWay: !route.returnDate,
+  });
+  const baselineUsd =
+    baselinePerSeat != null ? baselinePerSeat * Math.max(1, route.adults ?? 1) : null;
+
   const exact = await getCachedPrice(keyInput);
-  if (exact) {
+  if (exact && isUsableCachedFare(exact, { baselineUsd })) {
     return {
       price: exact,
       cachedAt: exact.priceCheckedAt ?? new Date().toISOString(),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mapPriceResponse } from "./flight-price-response";
+import { classifyPriceOutcome, mapPriceResponse } from "./flight-price-response";
 
 describe("mapPriceResponse", () => {
   it("maps a full response with every optional field", () => {
@@ -73,5 +73,31 @@ describe("mapPriceResponse", () => {
     );
     expect(price.liveDegraded).toBe(true);
     expect(price.priceCheckedAt).toBe("2026-10-23T12:00:00.000Z");
+  });
+
+  it("passes fareSource through", () => {
+    const price = mapPriceResponse(
+      { amount: 1215, currency: "USD", fareSource: "travelpayouts" },
+      true,
+    );
+    expect(price.fareSource).toBe("travelpayouts");
+  });
+});
+
+describe("classifyPriceOutcome", () => {
+  it("treats a priced body as a fare even when a reason is also present", () => {
+    expect(classifyPriceOutcome(true, { amount: "1215.00", reason: "mock" })).toBe("price");
+  });
+
+  it("hides no-flight cards and keeps unreliable quotes off the price chip", () => {
+    expect(classifyPriceOutcome(true, { amount: null, reason: "no_results" })).toBe("no_flight");
+    expect(classifyPriceOutcome(true, { amount: null, reason: "unreliable_quote" })).toBe(
+      "unreliable",
+    );
+  });
+
+  it("leaves transient failures as unknown so a cached card fare can stay", () => {
+    expect(classifyPriceOutcome(true, { amount: null, reason: "rate_limited" })).toBe("unknown");
+    expect(classifyPriceOutcome(false, { amount: null })).toBe("unknown");
   });
 });
