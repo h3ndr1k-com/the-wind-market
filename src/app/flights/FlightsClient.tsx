@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { useCheapestFlightPrice } from "@/hooks/useCheapestFlightPrice";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { KITE_SPOTS } from "@/lib/spots-data";
@@ -14,6 +15,12 @@ import {
   buildGoogleFlightsUrl,
   isAllowedBookingUrl,
 } from "@/lib/booking-links";
+import {
+  formatViaAirportLabel,
+  pricingAirportsForSpot,
+  spotAirportDistanceKm,
+} from "@/lib/spot-airports";
+import { formatCurrencyAmount } from "@/lib/currencies";
 import type { FlightPrice } from "@/types";
 
 function formatDuration(min: number | undefined): string | null {
@@ -84,19 +91,54 @@ export function FlightsClient() {
     [spotId],
   );
 
-  const { price: livePrice, loading, error } = useFlightPrice({
-    origin: origin || null,
+  // Price nearest + altAirports on Check flight; take the cheapest.
+  const altAirports = useMemo(() => {
+    if (!spot) return destination ? [destination] : [];
+    const set = new Set(pricingAirportsForSpot(spot));
+    if (destination) set.add(destination);
+    return [...set];
+  }, [spot, destination]);
+
+  const multiAirport = altAirports.length > 1;
+  const single = useFlightPrice({
+    origin: multiAirport ? null : origin || null,
     destination,
     depart: depart || null,
     returnDate: returnDate || null,
     maxStops,
     live: true,
   });
+  const multi = useCheapestFlightPrice({
+    origin: multiAirport ? origin || null : null,
+    airports: altAirports,
+    depart: depart || null,
+    returnDate: returnDate || null,
+    maxStops,
+    live: true,
+  });
+
+  const livePrice = multiAirport ? multi.price : single.price;
+  const loading = multiAirport ? multi.loading : single.loading;
+  const error = multiAirport ? multi.error : single.error;
+  const pricedAirport =
+    (multiAirport ? multi.airport : destination) || destination;
 
   // Prefer live / server-degraded; otherwise keep the Find Deals card fare so
   // Check flight never blanks a price we already displayed.
   const price = livePrice ?? quotedFromCard;
   const awaitingLiveUpgrade = loading && !!quotedFromCard && !livePrice;
+
+  const nearest = spot?.nearestAirport?.toUpperCase() ?? "";
+  const viaLabel =
+    spot &&
+    pricedAirport &&
+    nearest &&
+    pricedAirport.toUpperCase() !== nearest
+      ? formatViaAirportLabel(
+          pricedAirport,
+          spotAirportDistanceKm(spot, pricedAirport),
+        )
+      : null;
 
   const totalAmount = price ? Math.round(parseFloat(price.amount)) : null;
   const stopWord = (n: number) => `${n} stop${n === 1 ? "" : "s"}`;
@@ -171,14 +213,18 @@ export function FlightsClient() {
             </span>
             <span className="mx-3 text-outline">→</span>
             <span className="text-primary italic">
-              {airportCityLabel(destination || null)}
+              {airportCityLabel(pricedAirport || destination || null)}
             </span>
           </h1>
 
-          {origin && destination && (
+          {origin && (pricedAirport || destination) && (
             <p className="text-xs text-on-surface-variant uppercase tracking-widest mb-2 font-mono">
-              {origin} → {destination}
+              {origin} → {pricedAirport || destination}
             </p>
+          )}
+
+          {viaLabel && (
+            <p className="text-sm text-on-surface-variant mb-2">{viaLabel}</p>
           )}
 
           {spot && (
@@ -301,6 +347,23 @@ export function FlightsClient() {
                           </span>
                         )}
                       </div>
+                      {price.elsewhereFrom && (
+                        <p className="mt-2 text-sm text-on-surface-variant">
+                          <a
+                            href={price.elsewhereFrom.deepLinkUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="underline underline-offset-2 hover:text-primary"
+                          >
+                            seen from{" "}
+                            {formatCurrencyAmount(
+                              parseFloat(price.elsewhereFrom.amount),
+                              price.elsewhereFrom.currency,
+                            )}{" "}
+                            on other sites
+                          </a>
+                        </p>
+                      )}
                     </div>
                     {price.carrier && (
                       <div className="text-right">

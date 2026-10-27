@@ -106,6 +106,8 @@ export const AIRPORTS: Airport[] = [
   { iata: "MXP", city: "Milan", country: "Italy", name: "Malpensa", currency: "EUR" },
   { iata: "VCE", city: "Venice", country: "Italy", name: "Marco Polo", currency: "EUR" },
   { iata: "NAP", city: "Naples", country: "Italy", name: "Capodichino", currency: "EUR" },
+  { iata: "BDS", city: "Brindisi", country: "Italy", name: "Salento", currency: "EUR" },
+  { iata: "BRI", city: "Bari", country: "Italy", name: "Karol Wojtyła", currency: "EUR" },
 
   { iata: "ATH", city: "Athens", country: "Greece", name: "Eleftherios Venizelos", currency: "EUR" },
   { iata: "HER", city: "Heraklion", country: "Greece", name: "Nikos Kazantzakis", currency: "EUR" },
@@ -159,6 +161,9 @@ export const AIRPORTS: Airport[] = [
 
   { iata: "EZE", city: "Buenos Aires", country: "Argentina", name: "Ministro Pistarini", currency: "ARS" },
   { iata: "AEP", city: "Buenos Aires", country: "Argentina", name: "Aeroparque Jorge Newbery", currency: "ARS" },
+  { iata: "PMY", city: "Puerto Madryn", country: "Argentina", name: "El Tehuelche", currency: "ARS" },
+  { iata: "REL", city: "Trelew", country: "Argentina", name: "Almirante Zar", currency: "ARS" },
+  { iata: "BRC", city: "Bariloche", country: "Argentina", name: "Teniente Luis Candelaria", currency: "ARS" },
   { iata: "SCL", city: "Santiago", country: "Chile", name: "Arturo Merino Benítez", currency: "CLP" },
   { iata: "BOG", city: "Bogotá", country: "Colombia", name: "El Dorado", currency: "COP" },
   { iata: "LIM", city: "Lima", country: "Peru", name: "Jorge Chávez", currency: "PEN" },
@@ -244,6 +249,7 @@ export const AIRPORTS: Airport[] = [
   { iata: "POP", city: "Puerto Plata", country: "Dominican Republic", name: "Gregorio Luperón", currency: "DOP" },
   { iata: "SID", city: "Sal", country: "Cape Verde", name: "Amílcar Cabral", currency: "CVE" },
   { iata: "BVC", city: "Boa Vista", country: "Cape Verde", name: "Aristides Pereira", currency: "CVE" },
+  { iata: "VXE", city: "São Vicente", country: "Cape Verde", name: "Cesária Évora", currency: "CVE" },
   { iata: "SXM", city: "Sint Maarten", country: "Sint Maarten", name: "Princess Juliana", currency: "USD" },
   { iata: "BGI", city: "Bridgetown", country: "Barbados", name: "Grantley Adams", currency: "BBD" },
   { iata: "ANU", city: "Antigua", country: "Antigua", name: "V. C. Bird", currency: "XCD" },

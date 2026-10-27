@@ -25,6 +25,7 @@
     "catalog:merge": "python3 scripts/merge_catalog_seeds.py --write",
     "spots:images": "node scripts/fetch-spot-images.mjs",
     "spots:audit": "node scripts/audit-spot-images.mjs",
+    "airports:audit": "tsx scripts/audit-nearest-airports.mjs",
     "spots:score": "node scripts/score-spot-images.mjs",
     "spots:review": "node scripts/review-spot-images.mjs",
     "spots:apply": "node scripts/apply-spot-image-reviews.mjs",

@@ -38,6 +38,11 @@ export interface PriceApiJson {
   /** live=1 failed the spend gate / Duffel; body is an L2 cache degrade. */
   liveDegraded?: boolean;
   cachedAt?: string;
+  elsewhereFrom?: {
+    amount: string | number;
+    currency: string;
+    deepLinkUrl: string;
+  };
 }
 
 export function mapPriceResponse(
@@ -72,5 +77,12 @@ export function mapPriceResponse(
     typicalSource: json.typicalSource ?? null,
     priceCheckedAt: json.cachedAt,
     liveDegraded: json.liveDegraded === true ? true : undefined,
+    elsewhereFrom: json.elsewhereFrom
+      ? {
+          amount: String(json.elsewhereFrom.amount),
+          currency: json.elsewhereFrom.currency,
+          deepLinkUrl: json.elsewhereFrom.deepLinkUrl,
+        }
+      : undefined,
   };
 }

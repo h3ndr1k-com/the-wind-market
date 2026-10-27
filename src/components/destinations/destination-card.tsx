@@ -18,6 +18,10 @@ import {
   representativeAirport,
   type RankedDestination,
 } from "@/lib/destinations";
+import {
+  formatViaAirportLabel,
+  spotAirportDistanceKm,
+} from "@/lib/spot-airports";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
@@ -70,6 +74,9 @@ interface DestinationCardProps {
   // Parent-injected price (batch). undefined = card fetches; null = parent
   // confirms unavailable; FlightPrice = use this.
   injectedPrice?: FlightPrice | null;
+  // Airport IATA the injected/live fare is for when cheapest-of-alts picked
+  // something other than representativeAirport (e.g. BRI vs BDS).
+  pricedAirport?: string;
   // True when the parent's batched fetcher already has this route in flight.
   // Suppresses the per-card useFlightPrice call so we don't double-fire the
   // same /api/flights/price URL and trip the 120/min rate limiter. See the
@@ -174,13 +181,24 @@ export function DestinationCard({
   windValueOverride,
   riderThreshold,
   injectedPrice,
+  pricedAirport,
   inBatch = false,
   currency: displayCurrency,
   liveFarePending = false,
 }: DestinationCardProps) {
 
   const { destination, best, spots, hasTransfer, spotCount } = ranked;
-  const commercialAirport = representativeAirport(destination);
+  const primaryAirport = representativeAirport(destination);
+  // Prefer the airport the batch picked as cheapest when alts were priced.
+  const commercialAirport = (pricedAirport || primaryAirport).toUpperCase();
+  const viaLabel =
+    pricedAirport &&
+    pricedAirport.toUpperCase() !== primaryAirport.toUpperCase()
+      ? formatViaAirportLabel(
+          pricedAirport,
+          spotAirportDistanceKm(best.spot, pricedAirport),
+        )
+      : null;
   const flag = countryToFlag(destination.country);
   const windDir = degreesToCardinal(best.dominantDirection);
   const sessionLabel = riderThreshold
@@ -766,7 +784,17 @@ export function DestinationCard({
                 )}
               </div>
             )}
-            {transferSpot?.transfer && (
+            {viaLabel && (
+              <div className="mt-1.5 flex justify-start sm:justify-end">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-dim/60 border border-outline-variant/40 text-[9px] font-bold uppercase tracking-widest text-on-surface-variant leading-none whitespace-nowrap">
+                  <span className="material-symbols-outlined text-[10px] leading-none">
+                    directions_car
+                  </span>
+                  {viaLabel}
+                </span>
+              </div>
+            )}
+            {!viaLabel && transferSpot?.transfer && (
               <div className="mt-1.5 flex justify-start sm:justify-end">
                 <TransferBadge transfer={transferSpot.transfer} />
               </div>
@@ -782,6 +810,22 @@ export function DestinationCard({
             >
               Or Google Flights →
             </a>
+          )}
+          {price?.elsewhereFrom && (
+            <p className="mt-1.5 text-[10px] text-on-surface-variant sm:text-right">
+              <a
+                href={price.elsewhereFrom.deepLinkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:text-primary"
+              >
+                seen from {formatCurrencyAmount(
+                  parseFloat(price.elsewhereFrom.amount),
+                  price.elsewhereFrom.currency,
+                )}{" "}
+                on other sites
+              </a>
+            </p>
           )}
           </div>
         </div>
