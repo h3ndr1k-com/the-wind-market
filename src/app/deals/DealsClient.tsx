@@ -54,6 +54,7 @@ import {
   rankAdjustedFare,
   rankBestValueTwoStage,
   selectBestValueCandidates,
+  mergeWindValueDisplayOrder,
   sortRowsByDisplayedWindValue,
   type DealSortMetrics,
 } from "@/lib/deal-sort";
@@ -88,7 +89,6 @@ import {
   aggregateSpotsByDestination,
   representativeAirport,
   destinationDedupeKey,
-  destinationDisplayName,
 } from "@/lib/destinations";
 import { pricingAirportsForDestination, pricingAirportsForSpot } from "@/lib/spot-airports";
 import { cheapestDealPrice } from "@/lib/cheapest-deal-price";
@@ -2485,6 +2485,107 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     priceSearchExhausted &&
     displayDestinations.length === 0 &&
     filteredDestinations.length > 0;
+
+  const dealWindMetricForRanked = useCallback(
+    (ranked: (typeof displayDestinations)[number]): DealSortMetrics => {
+      const ridePct = ridePctOf(ranked.best);
+      const windValueSort =
+        windValueByDestId.get(ranked.destination.id) ??
+        calculateWindDealScore({
+          ridePct,
+          flightCost: null,
+          discountPct: 0,
+        }).displayStars;
+      return {
+        id: ranked.destination.id,
+        name: ranked.best.spot.name,
+        ridePct,
+        windValueSort,
+        discountPct: 0,
+        price: null,
+        stops: null,
+        proximityScore: userLocation
+          ? scoreProximity(ranked.best.spot, userLocation)
+          : undefined,
+      };
+    },
+    [ridePctOf, windValueByDestId, userLocation],
+  );
+
+  const windDisplayOrderTripSig = `${origin ?? ""}|${departStr}|${returnStr}|${sportMode}`;
+  const hasScrolledDownRef = useRef(false);
+  const prevVisibleForOrderRef = useRef(visibleCount);
+  const windDisplayOrderRef = useRef<string[]>([]);
+  const windDisplayOrderTripRef = useRef(windDisplayOrderTripSig);
+
+  useEffect(() => {
+    hasScrolledDownRef.current = false;
+    windDisplayOrderRef.current = [];
+    prevVisibleForOrderRef.current = visibleCount;
+    windDisplayOrderTripRef.current = windDisplayOrderTripSig;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only on trip change, not Load more
+  }, [windDisplayOrderTripSig]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.scrollY > 80) hasScrolledDownRef.current = true;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const windDisplayOrderIds = useMemo(() => {
+    if (sortMode !== "windValue" || !fixedSelectionReady) {
+      windDisplayOrderRef.current = [];
+      return [];
+    }
+    if (windDisplayOrderTripRef.current !== windDisplayOrderTripSig) {
+      windDisplayOrderTripRef.current = windDisplayOrderTripSig;
+      windDisplayOrderRef.current = [];
+      prevVisibleForOrderRef.current = visibleCount;
+    }
+
+    const cohortIds = fixedSelection.ids.slice(0, visibleCount);
+    const prevVisible = prevVisibleForOrderRef.current;
+    const expanded = visibleCount > prevVisible;
+
+    const rankedById = new Map(
+      dedupedDestinations.map((r) => [r.destination.id, r]),
+    );
+    const sortIds = (ids: string[]) =>
+      sortRowsByDisplayedWindValue(
+        ids
+          .map((id) => rankedById.get(id))
+          .filter((r): r is (typeof dedupedDestinations)[number] => !!r),
+        dealWindMetricForRanked,
+      ).map((r) => r.destination.id);
+
+    const merged = mergeWindValueDisplayOrder({
+      previousOrder: windDisplayOrderRef.current,
+      cohortIds,
+      previousVisibleCount: expanded ? prevVisible : visibleCount,
+      nextVisibleCount: visibleCount,
+      scrolledDown: hasScrolledDownRef.current,
+      sortIds,
+    });
+
+    windDisplayOrderRef.current = merged;
+    if (expanded) {
+      prevVisibleForOrderRef.current = visibleCount;
+    }
+
+    return merged;
+  }, [
+    sortMode,
+    fixedSelectionReady,
+    fixedSelection.ids,
+    visibleCount,
+    dedupedDestinations,
+    windValueByDestId,
+    dealWindMetricForRanked,
+    windDisplayOrderTripSig,
+  ]);
+
   const cardsToRender = useMemo(() => {
     let list: typeof filteredDestinations = [];
     if (displayDestinations.length > 0) {
@@ -2492,40 +2593,23 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     } else if (showWindPriceFallback) {
       list = filteredDestinations;
     }
-    if (list.length > 1 && sortMode === "windValue") {
-      list = sortRowsByDisplayedWindValue(list, (ranked) => {
-        const ridePct = ridePctOf(ranked.best);
-        const windValueSort =
-          windValueByDestId.get(ranked.destination.id) ??
-          calculateWindDealScore({
-            ridePct,
-            flightCost: null,
-            discountPct: 0,
-          }).displayStars;
-        return {
-          id: ranked.destination.id,
-          name: ranked.best.spot.name,
-          ridePct,
-          windValueSort,
-          discountPct: 0,
-          price: null,
-          stops: null,
-          proximityScore: userLocation
-            ? scoreProximity(ranked.best.spot, userLocation)
-            : undefined,
-        };
-      });
-    }
-    return list.slice(0, pageLimit);
+    const byId = new Map(list.map((r) => [r.destination.id, r]));
+    const orderIds =
+      sortMode === "windValue" && windDisplayOrderIds.length > 0
+        ? windDisplayOrderIds
+        : list.map((r) => r.destination.id);
+    const ordered = orderIds
+      .map((id) => byId.get(id))
+      .filter((r): r is (typeof list)[number] => !!r);
+    const merged = ordered.length > 0 ? ordered : list;
+    return merged.slice(0, pageLimit);
   }, [
     displayDestinations,
     showWindPriceFallback,
     filteredDestinations,
     pageLimit,
     sortMode,
-    ridePctOf,
-    windValueByDestId,
-    userLocation,
+    windDisplayOrderIds,
   ]);
   const singleSpotCardsToRender = useMemo(() => {
     const confirmed = confirmedSingleSpotOptions.slice(0, visibleCount);

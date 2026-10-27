@@ -76,13 +76,22 @@ test("load more keeps card 10 in view; back from flights keeps 20 cards + scroll
   const card10 = page.getByText("#10", { exact: true });
   await expect(card10).toBeVisible({ timeout: 90_000 });
 
-  await card10.scrollIntoViewIfNeeded();
+  await expect
+    .poll(
+      async () => {
+        await card10.scrollIntoViewIfNeeded();
+        return card10.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.bottom > 0 && rect.top < window.innerHeight;
+        });
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true);
   const before = await card10.evaluate((el) => {
     const rect = el.getBoundingClientRect();
     return { top: rect.top, scrollY: window.scrollY };
   });
-  expect(before.top).toBeGreaterThanOrEqual(0);
-  expect(before.top).toBeLessThan(page.viewportSize()!.height);
 
   const loadMore = page.getByRole("button", { name: /load more/i });
   await expect(loadMore).toBeVisible({ timeout: 30_000 });

@@ -6,6 +6,7 @@ import {
   HEADLINE_RIDE_PCT,
   rankAdjustedFare,
   rankBestValueTwoStage,
+  mergeWindValueDisplayOrder,
   sortRowsByDisplayedWindValue,
   rideableHoursPer100,
   STOP_RANK_PENALTY_PER_STOP,
@@ -667,5 +668,49 @@ describe("sortRowsByDisplayedWindValue", () => {
     ];
     const sorted = sortRowsByDisplayedWindValue(frozen, (r) => r).map((r) => r.id);
     expect(sorted).toEqual(["a", "c", "b"]);
+  });
+});
+
+describe("mergeWindValueDisplayOrder", () => {
+  const sortDesc = (ids: string[]) =>
+    [...ids].sort((a, b) => b.localeCompare(a));
+
+  it("full re-sort when at top and not expanded", () => {
+    expect(
+      mergeWindValueDisplayOrder({
+        previousOrder: ["b", "a"],
+        cohortIds: ["a", "b", "c"],
+        previousVisibleCount: 10,
+        nextVisibleCount: 10,
+        scrolledDown: false,
+        sortIds: sortDesc,
+      }),
+    ).toEqual(["c", "b", "a"]);
+  });
+
+  it("freezes prefix on Load more and sorts only appended ids", () => {
+    const order = mergeWindValueDisplayOrder({
+      previousOrder: ["d", "c", "b", "a"],
+      cohortIds: ["d", "c", "b", "a", "x", "y"],
+      previousVisibleCount: 4,
+      nextVisibleCount: 6,
+      scrolledDown: true,
+      sortIds: sortDesc,
+    });
+    expect(order.slice(0, 4)).toEqual(["d", "c", "b", "a"]);
+    expect(order.slice(4)).toEqual(["y", "x"]);
+  });
+
+  it("preserves order when scrolled down without expansion", () => {
+    expect(
+      mergeWindValueDisplayOrder({
+        previousOrder: ["b", "a", "c"],
+        cohortIds: ["a", "b", "c"],
+        previousVisibleCount: 10,
+        nextVisibleCount: 10,
+        scrolledDown: true,
+        sortIds: sortDesc,
+      }),
+    ).toEqual(["b", "a", "c"]);
   });
 });
