@@ -199,7 +199,6 @@ export function FlightsClient() {
         <div className="px-6 md:px-12 py-8 max-w-3xl mx-auto">
           <button
             type="button"
-            data-scroll-anchor
             onClick={() => {
               if (typeof window !== "undefined" && window.history.length > 1) {
                 router.back();

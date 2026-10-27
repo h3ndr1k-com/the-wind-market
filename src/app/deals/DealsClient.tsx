@@ -2982,7 +2982,6 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                 the centered heading below. */}
             <button
               type="button"
-              data-scroll-anchor
               onClick={() => router.push("/")}
               className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary transition-colors mb-6"
             >
