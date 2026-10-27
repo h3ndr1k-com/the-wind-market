@@ -38,4 +38,17 @@ describe("spot hero images", () => {
   it("uses the curated Kalpitiya Lagoon hero", () => {
     expect(getSpotImage("kalpitiya-lagoon")).toBe("/images/spots/kalpitiya-lagoon.jpg");
   });
+
+  it("never resolves Apeldalsviken to the TBC / children Wikimedia archive URL", () => {
+    const tbc =
+      "https://upload.wikimedia.org/wikipedia/commons/3/3e/MR2_1126_TBC_sjuka_barn_badar_i_Lilla_Apelviken.jpg";
+    expect(Object.hasOwn(generated, "sweden-apeldalsviken")).toBe(false);
+    expect(JSON.stringify(generated)).not.toMatch(/TBC_sjuka|TBC sjuka/i);
+    expect(getSpotImage("sweden-apeldalsviken")).toBe(PLACEHOLDER);
+    expect(getSpotImage("sweden-apeldalsviken")).not.toBe(tbc);
+  });
+
+  it("forces the Aceh kite-camp watermark cover to the Unsplash placeholder", () => {
+    expect(getSpotImage("aceh")).toBe(PLACEHOLDER);
+  });
 });

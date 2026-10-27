@@ -26,6 +26,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isAllowedLicense as licenseOk } from "./lib/spot-image-audit-rules.mjs";
+import {
+  isPermanentlySkipped,
+  isRealPhotoTitle,
+  isRelevant as relevantHit,
+  landscapeScore,
+  stripParens,
+} from "./lib/spot-image-fetch-filters.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..");
@@ -38,17 +45,6 @@ const WP_SEARCH =
 const COMMONS = "https://commons.wikimedia.org/w/api.php";
 
 const UA = "TheWindMarket/1.0 (https://www.thewindmarket.com; catalog imagery; royalty-free Commons fetch)";
-
-const SKIP_PATTERNS = [
-  /flag/i, /coat[\s_-]+of[\s_-]+arms/i, /brasao/i, /bandeira/i,
-  /seal\b/i, /emblem/i, /logo/i, /icon/i, /blason/i, /escudo/i,
-  /map\b/i, /mapa/i, /plano/i, /location[\s_-]*map/i, /locator/i,
-  /diagram/i, /satellite/i, /orthophoto/i, /dem\b/i, /topograph/i,
-  /svg$/i, /\.tif$/i, /\.tiff$/i, /signature/i, /qr[-_]?code/i,
-  /pictogram/i, /symbol/i, /banner/i, /infobox/i,
-  /portrait/i, /headshot/i, /ww1/i, /world[\s_-]*war/i, /botanical/i,
-  /scheffel/i, /cedar[\s_-]*point/i,
-];
 
 /** Wikipedia titles that work better than the catalog name. */
 const TITLE_HINTS = {
@@ -197,10 +193,6 @@ async function fetchJson(url) {
   return res.json();
 }
 
-function isRealPhotoTitle(title) {
-  return !SKIP_PATTERNS.some((rx) => rx.test(title));
-}
-
 function upscale(url) {
   return url.replace(/\/\d{2,4}px-/, "/1280px-");
 }
@@ -211,37 +203,8 @@ function commonsCdn(url) {
     .replace(/\?utm_[^#]+$/i, "");
 }
 
-const STOP_TOKENS = new Set([
-  "beach", "kite", "lagoon", "island", "the", "and", "extra", "west", "port",
-  "point", "bay", "lake", "park", "club", "south", "north", "east",
-  "avenue", "street", "gazebo", "atlantis", "theatre", "theater",
-]);
-
-function tokensOf(s) {
-  return String(s)
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .split(/[^a-z0-9]+/)
-    .filter((t) => t.length > 3 && !STOP_TOKENS.has(t));
-}
-
 function isRelevant(spot, text) {
-  const hay = String(text)
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "");
-  const hinted = tokensOf(TITLE_HINTS[spot.id] || "");
-  if (hinted.some((t) => hay.includes(t))) return true;
-  if (tokensOf(spot.country).some((t) => hay.includes(t))) return true;
-  const names = tokensOf(stripParens(spot.name)).filter((t) => t.length > 5);
-  if (names.some((t) => hay.includes(t))) {
-    if (tokensOf(spot.country).some((t) => hay.includes(t))) return true;
-    if (landscapeScore(fileTitle) >= 6) return true;
-    return false;
-  }
-  if (tokensOf(spot.country).some((t) => hay.includes(t)) && landscapeScore(fileTitle) >= 2) return true;
-  return false;
+  return relevantHit(spot, text, TITLE_HINTS);
 }
 
 function absolutize(url) {
@@ -251,14 +214,6 @@ function absolutize(url) {
 
 function metaField(ext, key) {
   return ext?.[key]?.value ?? null;
-}
-
-function landscapeScore(title) {
-  let n = 0;
-  if (/beach|playa|praia|lagoon|lagune|bay|baie|coast|shore|kite|windsurf|harbour|harbor|port|island|isla|aerial|panorama|skyline|dune|reef|ocean|sea\b/i.test(title)) n += 6;
-  if (/city|town|village|mosque|church|street|sunset|sunrise|cliff/i.test(title)) n += 2;
-  if (/fish|bird|insect|flower|fungus|portrait|person|museum|stamp|coin|aircraft|car\b/i.test(title)) n -= 4;
-  return n;
 }
 
 function pickFromImageInfoPages(pages) {
@@ -276,12 +231,13 @@ function pickFromImageInfoPages(pages) {
     if (!info) continue;
     const mime = info.mime ?? "";
     if (!/^image\/(jpeg|png|webp)$/i.test(mime)) continue;
-    if ((info.width ?? 0) > 0 && info.width < 640) continue;
+    if ((info.width ?? 0) > 0 && info.width < 1200) continue;
     const ext = info.extmetadata ?? {};
     const license = metaField(ext, "LicenseShortName") ?? metaField(ext, "License");
     if (!licenseOk(license)) continue;
     const url = commonsCdn(absolutize(info.thumburl || info.url));
     if (!url || !url.includes("upload.wikimedia.org")) continue;
+    if (isPermanentlySkipped({ title, url })) continue;
     return {
       url: upscale(url),
       source: "wikimedia",
@@ -418,13 +374,12 @@ async function lookup(spot) {
 
   const geo = await commonsGeo(spot.lat, spot.lon);
   await sleep(80);
-  if (geo && landscapeScore(geo.title) >= 2) return { ...geo, via: "geosearch" };
+  // Geosearch is weak on place identity — require a clear landscape/coast title.
+  if (geo && landscapeScore(geo.title) >= 6 && isRelevant(spot, geo.title)) {
+    return { ...geo, via: "geosearch" };
+  }
 
   return null;
-}
-
-function stripParens(name) {
-  return name.replace(/\s*\([^)]*\)\s*/g, " ").trim();
 }
 
 async function main() {

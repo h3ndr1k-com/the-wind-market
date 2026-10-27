@@ -14,8 +14,8 @@
  *                        license field. Absent metadata, not a confirmed violation.
  *   disallowed-license   a license string outside the fetch allowlist
  *                        (CC0 / Public Domain / CC BY / CC BY-SA)
- *   narrow               width under 640px
- *   tiny-file            file under 15KB
+ *   narrow               width under 1200px (ideal ~1600×900)
+ *   tiny-file            file under 80KB (ideal ~150–400KB)
  *   aspect-far           ratio outside 0.90–3.20 (far from the 16:9 hero frame)
  *   high-text-density    local Tesseract finds a lot of text
  *   watermark-like       stock-watermark tokens, corner overlays, or a huge word

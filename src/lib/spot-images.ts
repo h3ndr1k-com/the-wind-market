@@ -31,6 +31,12 @@ const PLACEHOLDER =
 const MANUAL_OVERRIDES: Record<string, string> = {
   "fisherman-s-hut": "/images/spots/fisherman-s-hut.jpg",
   "kalpitiya-lagoon": "/images/spots/kalpitiya-lagoon.jpg",
+  // Unsafe Commons archive (TB / children bathing, 1910) — never use as a hero.
+  "sweden-apeldalsviken":
+    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1600&h=900&fit=crop&crop=center",
+  // Notion cover has burned-in "ACEH / KITE CAMP" commercial branding.
+  "aceh":
+    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1600&h=900&fit=crop&crop=center",
 };
 
 type GeneratedEntry = { url: string; source: string; title: string };

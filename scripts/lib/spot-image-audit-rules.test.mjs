@@ -3,9 +3,12 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ALLOWED_LICENSE,
+  THRESHOLDS,
   auditFlags,
   buildAuditReport,
+  decideReviewAction,
   isAllowedLicense,
+  mergeVisionIntoFlags,
   parseArgs,
   parseManualOverrides,
   parsePlaceholder,
@@ -14,6 +17,7 @@ import {
   qualityFlags,
   resolveSpotImage,
   textFlags,
+  visionFlags,
 } from "./spot-image-audit-rules.mjs";
 
 const repo = resolve(import.meta.dirname, "../..");
@@ -110,22 +114,69 @@ describe("license allowlist", () => {
 });
 
 describe("dimension rules", () => {
-  it("flags width under 640, tiny files, and aspects far from 16:9", () => {
-    expect(qualityFlags({ width: 640, height: 360, bytes: 15_000 })).toEqual([]);
-    expect(qualityFlags({ width: 639, height: 360, bytes: 80_000 }).map((f) => f.reason)).toEqual([
+  it("uses hero floors of 1200px width and 80KB, ideal ~1600×900 / 150–400KB", () => {
+    expect(THRESHOLDS.minWidth).toBe(1200);
+    expect(THRESHOLDS.minBytes).toBe(80_000);
+    expect(THRESHOLDS.idealWidth).toBe(1600);
+    expect(THRESHOLDS.idealHeight).toBe(900);
+    expect(THRESHOLDS.idealBytesMin).toBe(150_000);
+    expect(THRESHOLDS.idealBytesMax).toBe(400_000);
+
+    expect(qualityFlags({ width: 1200, height: 675, bytes: 80_000 })).toEqual([]);
+    expect(qualityFlags({ width: 1199, height: 675, bytes: 200_000 }).map((f) => f.reason)).toEqual([
       "narrow",
     ]);
-    expect(qualityFlags({ width: 800, height: 600, bytes: 14_999 }).map((f) => f.reason)).toEqual([
+    expect(qualityFlags({ width: 1600, height: 900, bytes: 79_999 }).map((f) => f.reason)).toEqual([
       "tiny-file",
     ]);
-    expect(qualityFlags({ width: 900, height: 1600, bytes: 80_000 }).map((f) => f.reason)).toEqual([
+    expect(qualityFlags({ width: 900, height: 1600, bytes: 200_000 }).map((f) => f.reason)).toEqual([
+      "narrow",
       "aspect-far",
     ]);
-    expect(qualityFlags({ width: 2000, height: 500, bytes: 80_000 }).map((f) => f.reason)).toEqual([
+    expect(qualityFlags({ width: 2000, height: 500, bytes: 200_000 }).map((f) => f.reason)).toEqual([
       "aspect-far",
     ]);
-    expect(qualityFlags({ width: 1500, height: 1000, bytes: 80_000 })).toEqual([]);
-    expect(qualityFlags({ width: 1600, height: 900, bytes: 80_000 })).toEqual([]);
+    expect(qualityFlags({ width: 1500, height: 1000, bytes: 200_000 })).toEqual([]);
+    expect(qualityFlags({ width: 1600, height: 900, bytes: 200_000 })).toEqual([]);
+  });
+});
+
+describe("vision merge + review actions", () => {
+  it("maps vision JSON into unsafe/low-quality/wrong-subject/stock flags", () => {
+    const flags = visionFlags({
+      safety: "unsafe-kids",
+      quality1to5: 2,
+      subject: "random-rider-selfie",
+      placeFit: "poor",
+      watermarkLikely: false,
+      stockLikely: true,
+      reasons: ["children in frame"],
+    });
+    expect(flags.map((f) => f.reason).sort()).toEqual([
+      "low-quality",
+      "stock-likely",
+      "unsafe-subject",
+      "wrong-subject",
+    ]);
+    const merged = mergeVisionIntoFlags([{ reason: "narrow", detail: "w" }], {
+      safety: "ok",
+      quality1to5: 4,
+      subject: "coast",
+      placeFit: "good",
+      watermarkLikely: true,
+      stockLikely: false,
+    });
+    expect(merged.map((f) => f.reason)).toEqual(["watermark-like", "narrow"]);
+  });
+
+  it("auto-placeholders hard fails and queues soft fails", () => {
+    expect(decideReviewAction([{ reason: "unsafe-subject", detail: "x" }])).toBe("placeholder");
+    expect(decideReviewAction([{ reason: "tiny-file", detail: "x" }])).toBe("placeholder");
+    expect(decideReviewAction([{ reason: "stock-likely", detail: "x" }])).toBe("placeholder");
+    expect(decideReviewAction([{ reason: "low-quality", detail: "x" }])).toBe("review");
+    expect(decideReviewAction([{ reason: "wrong-subject", detail: "x" }])).toBe("review");
+    expect(decideReviewAction([{ reason: "missing-license", detail: "x" }])).toBe("review");
+    expect(decideReviewAction([])).toBe("keep");
   });
 });
 
@@ -211,6 +262,16 @@ describe("resolution order", () => {
       resolvedFrom: "placeholder",
       url: placeholder,
     });
+    expect(
+      resolveSpotImage("sweden-apeldalsviken", {
+        overrides: { "sweden-apeldalsviken": placeholder },
+        generated,
+        placeholder,
+      }),
+    ).toMatchObject({
+      resolvedFrom: "placeholder",
+      url: placeholder,
+    });
   });
 
   it("reads live spot ids, including unicode escapes, and the real overrides", () => {
@@ -221,11 +282,15 @@ describe("resolution order", () => {
     expect(ids).toHaveLength(Number(header[1]));
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toContain("alaçati-turkey");
-    expect(parseManualOverrides(images)).toEqual({
+    const overrides = parseManualOverrides(images);
+    const placeholder = parsePlaceholder(images);
+    expect(placeholder).toMatch(/^https:\/\/images\.unsplash\.com\//);
+    expect(overrides).toMatchObject({
       "fisherman-s-hut": "/images/spots/fisherman-s-hut.jpg",
       "kalpitiya-lagoon": "/images/spots/kalpitiya-lagoon.jpg",
+      "sweden-apeldalsviken": placeholder,
+      aceh: placeholder,
     });
-    expect(parsePlaceholder(images)).toMatch(/^https:\/\/images\.unsplash\.com\//);
   });
 });
 
