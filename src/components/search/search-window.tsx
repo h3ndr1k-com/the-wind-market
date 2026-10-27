@@ -242,7 +242,7 @@ export function SearchWindow({
   );
 
   return (
-    <div className="w-full">
+    <div className="w-full" data-search-ready={mounted ? "true" : "false"}>
       {/* Solid dark blue, NOT a glass card — unified single surface so the
           inner fields (which now have no background, just borders) sit on
           one consistent color rather than nested translucent layers. */}

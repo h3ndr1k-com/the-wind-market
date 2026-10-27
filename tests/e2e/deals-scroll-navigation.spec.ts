@@ -31,13 +31,17 @@ for (const withBanner of [false, true]) {
       name: /best wind for your money/i,
     });
     await expect(homeHero).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-search-ready="true"]')).toBeVisible({
+      timeout: 15_000,
+    });
     await page.evaluate(() => window.scrollTo(0, 0));
 
-    await page
+    const findDeals = page
       .getByRole("button", { name: /find deals/i })
-      .locator("visible=true")
-      .click();
-    await expect(page).toHaveURL(/\/deals/);
+      .filter({ visible: true });
+    await expect(findDeals).toBeEnabled();
+    await findDeals.click();
+    await expect(page).toHaveURL(/\/deals/, { timeout: 15_000 });
 
     const dealsHeading = page.locator("main h1").first();
     await expect(dealsHeading).toBeVisible({ timeout: 90_000 });
