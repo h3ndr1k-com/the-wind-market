@@ -26,6 +26,7 @@
     "spots:images": "node scripts/fetch-spot-images.mjs",
     "spots:audit": "node scripts/audit-spot-images.mjs",
     "airports:audit": "tsx scripts/audit-nearest-airports.mjs",
+    "deals:audit-prices": "tsx scripts/audit-deal-prices.mjs",
     "spots:score": "node scripts/score-spot-images.mjs",
     "spots:review": "node scripts/review-spot-images.mjs",
     "spots:apply": "node scripts/apply-spot-image-reviews.mjs",
