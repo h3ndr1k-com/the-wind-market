@@ -350,26 +350,27 @@ describe("Best Value ranks by displayed Wind Value", () => {
   });
 
   it("ranks equal displayed Wind Value cards cheapest-first (Caribbean regression)", () => {
-    // Spain → Caribbean: all round to 2.9★; sticker order must be Antigua,
-    // Union Island, then Aruba — not windier-but-dearer Aruba on top.
+    // Same wind quality + fares that round to one shared Wind Value under the
+    // multiplicative blend (#159): sticker order must be Antigua, Union
+    // Island, then Aruba — cheapest first when stars match.
     const aruba = metricsFromDeal({
       id: "aua",
       name: "Aruba",
-      ridePct: 58,
+      ridePct: 54,
       price: 1131,
       proximityScore: 20,
     });
     const antigua = metricsFromDeal({
       id: "anu",
       name: "Antigua and Barbuda",
-      ridePct: 56,
+      ridePct: 54,
       price: 1000,
       proximityScore: 20,
     });
     const union = metricsFromDeal({
       id: "uni",
       name: "Union Island",
-      ridePct: 56,
+      ridePct: 54,
       price: 1020,
       proximityScore: 20,
     });

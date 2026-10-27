@@ -62,17 +62,19 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     await page.goto(`/deals?from=YUL&depart=${depart.toISOString().slice(0, 10)}&return=${returning.toISOString().slice(0, 10)}`, { waitUntil: "domcontentloaded" });
     const first = page.locator("div.group").filter({ has: page.getByText("#01", { exact: true }) }).first();
     // Wait for the live fixture fare before asserting Wind Value — the
-    // distance-model estimate (~$450) briefly shows 3.3★ before batch prices.
-    // (#150 main unblock; keep CAD-first ordering.)
+    // distance-model estimate (~$450 USD) briefly shows 2.7★ before batch
+    // prices under the wind-dominant multiplicative blend. Keep CAD-first.
     await expect(first.getByText("CAD $350").filter({ visible: true })).toBeVisible();
     await expect(first.getByText("50.0%", { exact: true })).toBeVisible();
-    await expect(first.getByText("3.7", { exact: true })).toBeVisible();
+    // 50% ride → 3★ wind × (0.6 + 0.4 × 4.75/5) at $250 USD → 2.9★
+    await expect(first.getByText("2.9", { exact: true })).toBeVisible();
     // Ambiguous-$ currencies use "CAD $N" (not Intl's "CA$N").
     await expect(first.getByText("Typical CAD $500")).toBeVisible();
     await expect(first.getByText("30% below typical")).toBeVisible();
     releaseRefresh();
     await expect(first.getByText("CAD $840").filter({ visible: true })).toBeVisible();
-    await expect(first.getByText("3.0", { exact: true })).toBeVisible();
+    // Refreshed $600 USD → flightNorm 3/5 → 3 × 0.84 → 2.5★
+    await expect(first.getByText("2.5", { exact: true })).toBeVisible();
     await expect(first.getByText("Typical CAD $1,000")).toBeVisible();
     await expect(first.getByText("16% below typical")).toBeVisible();
 
@@ -87,7 +89,7 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     await expect(first.getByText(/Current price/)).toHaveCount(0);
     await expect(first.getByText(/^\$[\d,]+$/).filter({ visible: true }).first()).toBeVisible();
     await expect(first.getByText(/^Typical \$[\d,]+$/)).toBeVisible();
-    await expect(first.getByText("3.0", { exact: true })).toBeVisible();
+    await expect(first.getByText("2.5", { exact: true })).toBeVisible();
     const spotHref = await first.getByRole("link", { name: /Go to spot/ }).getAttribute("href");
     await page.goto(spotHref!, { waitUntil: "domcontentloaded" });
     // #148 renames live Riding Time heading to "daylight hours" (was "8-hour day").
