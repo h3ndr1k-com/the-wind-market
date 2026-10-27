@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   groupForecastByDay, isDayKiteable, MIN_KITEABLE_HOURS,
   prefilterByMonth, monthsInRange, rankSpotsByClimatology,
-  calculateWindDealScore, flightValueStars,
+  calculateWindDealScore, flightValueStars, formatWindDealStars,
   flexCandidateWindows, FLEX_MAX_WINDIEST_DAYS,
   rankSpotsForWindow,
   findSpotsBestMonths,
@@ -297,14 +297,38 @@ describe("calculateWindDealScore", () => {
     expect(score.sortValue).toBe(score.displayStars);
   });
 
-  it("collapses near-equal blends to the same one-decimal Wind Value", () => {
-    // Under the multiplicative blend these round to the same card stars so
-    // #159's cheapest-fare tie-break can decide order.
+  it("does not hide a cheaper fare behind one-decimal rounding (Tortola vs Anguilla)", () => {
+    // Equal 70% daylight, CAD-as-USD $1,302 vs $1,448 (or their USD equivalents).
+    // 1-decimal rounding made both 3.5; the card must show the cheaper trip ahead.
+    const tortola = calculateWindDealScore({ ridePct: 70, flightCost: 1302 });
+    const anguilla = calculateWindDealScore({ ridePct: 70, flightCost: 1448 });
+    expect(tortola.displayStars).toBeGreaterThan(anguilla.displayStars);
+    expect(tortola.sortValue).toBe(tortola.displayStars);
+    expect(anguilla.sortValue).toBe(anguilla.displayStars);
+    expect(formatWindDealStars(tortola.displayStars, [
+      tortola.displayStars,
+      anguilla.displayStars,
+    ])).not.toBe(
+      formatWindDealStars(anguilla.displayStars, [
+        tortola.displayStars,
+        anguilla.displayStars,
+      ]),
+    );
+  });
+
+  it("gives a strictly higher score for equal wind and a cheaper fare", () => {
+    const ridePct = 70;
+    const cheap = calculateWindDealScore({ ridePct, flightCost: 941 });
+    const dear = calculateWindDealScore({ ridePct, flightCost: 1046 });
+    expect(cheap.displayStars).toBeGreaterThan(dear.displayStars);
+    expect(cheap.sortValue).toBeGreaterThan(dear.sortValue);
+  });
+
+  it("keeps nearby blends distinct instead of collapsing them to one tenth", () => {
     const a = calculateWindDealScore({ ridePct: 47, flightCost: 400 });
     const b = calculateWindDealScore({ ridePct: 49, flightCost: 550 });
-    expect(a.displayStars).toBe(2.5);
-    expect(b.displayStars).toBe(2.5);
-    expect(a.sortValue).toBe(b.sortValue);
+    expect(a.displayStars).not.toBe(b.displayStars);
+    expect(a.sortValue).not.toBe(b.sortValue);
   });
 
   it("is wind-only when price is unknown (no price penalty)", () => {
@@ -328,9 +352,16 @@ describe("calculateWindDealScore", () => {
   });
 
   it("rates a strong affordable riding day highly without a geography penalty", () => {
-    expect(calculateWindDealScore({ ridePct: 83, flightCost: 250 }).displayStars).toBe(4.9);
+    expect(calculateWindDealScore({ ridePct: 83, flightCost: 250 }).displayStars).toBeCloseTo(4.9, 5);
     expect(calculateWindDealScore({ ridePct: 62, flightCost: 950 }).displayStars).toBeGreaterThan(3);
     expect(calculateWindDealScore({ ridePct: 91, flightCost: 1300 }).displayStars).toBeGreaterThan(3.5);
+  });
+
+  it("formats distinct Wind Values with enough decimals to stay unique", () => {
+    expect(formatWindDealStars(3.5755)).toBe("3.58");
+    expect(formatWindDealStars(3.5101)).toBe("3.51");
+    const close = [3.581, 3.582];
+    expect(formatWindDealStars(3.581, close)).not.toBe(formatWindDealStars(3.582, close));
   });
 
   it("still ranks much cheaper fares above much dearer ones at the same wind", () => {

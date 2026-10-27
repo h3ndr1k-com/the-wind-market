@@ -7,7 +7,9 @@ import {
   rankAdjustedFare,
   rankBestValueTwoStage,
   mergeWindValueDisplayOrder,
+  publishDealPage,
   sortRowsByDisplayedWindValue,
+  takeVisibleDealPage,
   rideableHoursPer100,
   STOP_RANK_PENALTY_PER_STOP,
   type DealSortMetrics,
@@ -351,10 +353,7 @@ describe("Best Value ranks by displayed Wind Value", () => {
     expect(compareDealMetrics("windValue", closer, farther)).toBeLessThan(0);
   });
 
-  it("ranks equal displayed Wind Value cards cheapest-first (Caribbean regression)", () => {
-    // Same wind quality + fares that round to one shared Wind Value under the
-    // multiplicative blend (#159): sticker order must be Antigua, Union
-    // Island, then Aruba — cheapest first when stars match.
+  it("ranks equal-wind Caribbean cards cheapest-first because cheaper fares score higher", () => {
     const aruba = metricsFromDeal({
       id: "aua",
       name: "Aruba",
@@ -376,8 +375,8 @@ describe("Best Value ranks by displayed Wind Value", () => {
       price: 1020,
       proximityScore: 20,
     });
-    expect(aruba.windValueSort).toBe(antigua.windValueSort);
-    expect(antigua.windValueSort).toBe(union.windValueSort);
+    expect(antigua.windValueSort).toBeGreaterThan(union.windValueSort);
+    expect(union.windValueSort).toBeGreaterThan(aruba.windValueSort);
     const ranked = rankBestValueTwoStage(
       [aruba, antigua, union],
       (r) => r,
@@ -668,6 +667,90 @@ describe("sortRowsByDisplayedWindValue", () => {
     ];
     const sorted = sortRowsByDisplayedWindValue(frozen, (r) => r).map((r) => r.id);
     expect(sorted).toEqual(["a", "c", "b"]);
+  });
+});
+
+describe("takeVisibleDealPage", () => {
+  it("hides no-flight spots and still returns a full page from the next ranked", () => {
+    const ranked = [
+      { id: "a", hidden: false, windValueSort: 3.8 },
+      { id: "b", hidden: true, windValueSort: 3.7 },
+      { id: "c", hidden: true, windValueSort: 3.6 },
+      { id: "d", hidden: false, windValueSort: 3.5 },
+      { id: "e", hidden: false, windValueSort: 3.4 },
+      { id: "f", hidden: false, windValueSort: 3.3 },
+      { id: "g", hidden: false, windValueSort: 3.2 },
+      { id: "h", hidden: false, windValueSort: 3.1 },
+      { id: "i", hidden: false, windValueSort: 3.0 },
+      { id: "j", hidden: false, windValueSort: 2.9 },
+      { id: "k", hidden: false, windValueSort: 2.8 },
+      { id: "l", hidden: false, windValueSort: 2.7 },
+    ];
+    const visible = ranked.filter((r) => !r.hidden);
+    const page = takeVisibleDealPage(visible, 10);
+    expect(page).toHaveLength(10);
+    expect(page.map((r) => r.id)).toEqual([
+      "a", "d", "e", "f", "g", "h", "i", "j", "k", "l",
+    ]);
+    expect(page.some((r) => r.hidden)).toBe(false);
+  });
+
+  it("is sorted descending by displayed score across page boundaries", () => {
+    const ranked = [
+      row({ id: "p1", name: "One", windValueSort: 3.81, price: 900 }),
+      row({ id: "p2", name: "Two", windValueSort: 3.58, price: 1302 }),
+      row({ id: "p3", name: "Three", windValueSort: 3.51, price: 1448 }),
+      row({ id: "p4", name: "Four", windValueSort: 3.33, price: 986 }),
+      row({ id: "p5", name: "Five", windValueSort: 2.84, price: 921 }),
+    ];
+    const sorted = rankBestValueTwoStage(ranked, (r) => r);
+    const page1 = takeVisibleDealPage(sorted, 3);
+    const page2 = takeVisibleDealPage(sorted, 5).slice(3);
+    const acrossPages = [...page1, ...page2];
+    expect(acrossPages.map((r) => r.id)).toEqual(["p1", "p2", "p3", "p4", "p5"]);
+    for (let i = 1; i < acrossPages.length; i++) {
+      expect(acrossPages[i - 1]!.windValueSort).toBeGreaterThan(
+        acrossPages[i]!.windValueSort,
+      );
+    }
+  });
+});
+
+describe("publishDealPage", () => {
+  it("keeps estimate order and backfills hidden slots until fares are final", () => {
+    expect(
+      publishDealPage({
+        previousIds: ["a", "b", "c", "d"],
+        previousPageSize: 4,
+        rankedIds: ["a", "c", "d", "e", "f"],
+        pageSize: 4,
+        faresFinal: false,
+      }),
+    ).toEqual(["a", "c", "d", "e"]);
+  });
+
+  it("re-ranks once when fares are final", () => {
+    expect(
+      publishDealPage({
+        previousIds: ["a", "c", "d", "e"],
+        previousPageSize: 4,
+        rankedIds: ["e", "a", "c", "d"],
+        pageSize: 4,
+        faresFinal: true,
+      }),
+    ).toEqual(["e", "a", "c", "d"]);
+  });
+
+  it("freezes the prefix on Load more and appends the next ranked ids", () => {
+    expect(
+      publishDealPage({
+        previousIds: ["e", "a", "c", "d"],
+        previousPageSize: 4,
+        rankedIds: ["e", "a", "c", "d", "x", "y"],
+        pageSize: 6,
+        faresFinal: true,
+      }),
+    ).toEqual(["e", "a", "c", "d", "x", "y"]);
   });
 });
 
