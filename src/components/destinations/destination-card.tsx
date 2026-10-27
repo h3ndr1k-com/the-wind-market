@@ -11,7 +11,7 @@ import {
 import { useUsdConversion } from "@/hooks/useUsdConversion";
 import { degreesToCardinal } from "@/lib/utils";
 import { countryToFlag } from "@/lib/country-flag";
-import { getAirportByIata } from "@/lib/airports";
+import { airportCityLabel } from "@/lib/airports";
 import {
   destinationDisplayName,
   formatTransferLabel,
@@ -320,6 +320,23 @@ export function DestinationCard({
     if (returnDate) params.set("return", returnDate);
     if (maxStops != null) params.set("max_stops", String(maxStops));
     params.set("spot", best.spot.id);
+    // Hand the card's real quote to /flights so Check flight can still show
+    // details when live Duffel returns empty (thin routes) and L2/TP miss.
+    // Never pass distance-model estimates — those are not bookable itineraries.
+    if (fare?.kind === "live" && priceAmount != null && Number.isFinite(priceAmount)) {
+      params.set("quoted_amount", String(priceAmount));
+      params.set("quoted_currency", priceCurrency);
+      if (price?.outboundStops != null) params.set("quoted_out_stops", String(price.outboundStops));
+      if (price?.returnStops != null) params.set("quoted_ret_stops", String(price.returnStops));
+      if (price?.outboundDurationMin != null) {
+        params.set("quoted_out_dur", String(price.outboundDurationMin));
+      }
+      if (price?.returnDurationMin != null) {
+        params.set("quoted_ret_dur", String(price.returnDurationMin));
+      }
+      if (price?.carrier) params.set("quoted_carrier", price.carrier);
+      if (price?.deepLinkUrl) params.set("quoted_link", price.deepLinkUrl);
+    }
     return `/flights?${params.toString()}`;
   })();
 
@@ -639,7 +656,7 @@ export function DestinationCard({
                     )}
                   </div>
                   <span className="text-lg font-headline font-bold text-on-surface leading-none truncate min-w-0">
-                    {getAirportByIata(origin)?.city ?? origin} → {destination.country}
+                    {airportCityLabel(origin)} → {airportCityLabel(commercialAirport)}
                   </span>
                 </div>
                 <div

@@ -98,6 +98,9 @@ export const AIRPORTS: Airport[] = [
   { iata: "LPA", city: "Las Palmas", country: "Spain", name: "Gran Canaria", currency: "EUR" },
   { iata: "ACE", city: "Lanzarote", country: "Spain", name: "Lanzarote", currency: "EUR" },
   { iata: "FUE", city: "Fuerteventura", country: "Spain", name: "Fuerteventura", currency: "EUR" },
+  // Gibraltar serves Tarifa / Cádiz kite spots — must be curated so the city
+  // is not synthesized as "Spain" (spot country) on deals cards.
+  { iata: "GIB", city: "Gibraltar", country: "Gibraltar", name: "Gibraltar", currency: "GBP" },
 
   { iata: "FCO", city: "Rome", country: "Italy", name: "Fiumicino", currency: "EUR" },
   { iata: "MXP", city: "Milan", country: "Italy", name: "Malpensa", currency: "EUR" },
@@ -244,6 +247,13 @@ export const AIRPORTS: Airport[] = [
   { iata: "SXM", city: "Sint Maarten", country: "Sint Maarten", name: "Princess Juliana", currency: "USD" },
   { iata: "BGI", city: "Bridgetown", country: "Barbados", name: "Grantley Adams", currency: "BBD" },
   { iata: "ANU", city: "Antigua", country: "Antigua", name: "V. C. Bird", currency: "XCD" },
+  // Caribbean kite hubs that would otherwise synthesize city=country (or the
+  // wrong first-spot country when multiple nations share an IATA).
+  { iata: "AUA", city: "Aruba", country: "Aruba", name: "Queen Beatrix", currency: "AWG" },
+  { iata: "BON", city: "Bonaire", country: "Bonaire", name: "Flamingo", currency: "USD" },
+  { iata: "CUR", city: "Curaçao", country: "Curaçao", name: "Hato", currency: "ANG" },
+  { iata: "SVD", city: "St. Vincent", country: "Saint Vincent and the Grenadines", name: "Argyle", currency: "XCD" },
+  { iata: "UNI", city: "Union Island", country: "Saint Vincent and the Grenadines", name: "Union Island", currency: "XCD" },
 ];
 
 // Country → ISO 4217 currency. Used when synthesizing entries from KITE_SPOTS
@@ -376,6 +386,24 @@ const BY_IATA = new Map<string, Airport>(
 export function getAirportByIata(iata: string | null | undefined): Airport | undefined {
   if (!iata) return undefined;
   return BY_IATA.get(iata.toUpperCase());
+}
+
+/**
+ * Short place label for route strings ("Gibraltar → Aruba"). Prefers the
+ * airport city; falls back to a real airport name, then IATA. Curated hubs
+ * (GIB, AUA, …) must win over spot-synthesized entries that used the spot
+ * country as city ("Spain → Aruba").
+ */
+export function airportCityLabel(iata: string | null | undefined): string {
+  if (!iata) return "—";
+  const code = iata.toUpperCase();
+  const a = BY_IATA.get(code);
+  if (!a) return code;
+  const city = a.city?.trim();
+  if (city) return city;
+  const name = a.name?.trim();
+  if (name && !/^near\s/i.test(name)) return name;
+  return code;
 }
 
 // Token-prefix matcher. Splits the query into whitespace-separated tokens and

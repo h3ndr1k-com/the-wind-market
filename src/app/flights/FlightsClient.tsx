@@ -8,7 +8,8 @@ import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { countryToFlag } from "@/lib/country-flag";
-import { getAirportByIata } from "@/lib/airports";
+import { airportCityLabel } from "@/lib/airports";
+import type { FlightPrice } from "@/types";
 
 const ALLOWED_BOOKING_DOMAINS = [
   "https://www.skyscanner.net",
@@ -50,12 +51,39 @@ export function FlightsClient() {
     ? Number(searchParams.get("max_stops"))
     : null;
 
+  // Card-handed quote from Find Deals — used only when live re-quote returns empty.
+  const quotedFromCard = useMemo((): FlightPrice | null => {
+    const amount = searchParams.get("quoted_amount");
+    const currency = searchParams.get("quoted_currency");
+    if (!amount || !currency) return null;
+    const n = Number(amount);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    const outStops = searchParams.get("quoted_out_stops");
+    const retStops = searchParams.get("quoted_ret_stops");
+    const outDur = searchParams.get("quoted_out_dur");
+    const retDur = searchParams.get("quoted_ret_dur");
+    return {
+      amount: String(n),
+      currency,
+      isRoundTrip: !!returnDate,
+      deepLinkUrl: searchParams.get("quoted_link") || "",
+      flightOfferId: "",
+      lastTicketingDate: null,
+      outboundStops: outStops != null ? Number(outStops) : undefined,
+      returnStops: retStops != null ? Number(retStops) : undefined,
+      outboundDurationMin: outDur != null ? Number(outDur) : undefined,
+      returnDurationMin: retDur != null ? Number(retDur) : undefined,
+      carrier: searchParams.get("quoted_carrier") || undefined,
+      liveDegraded: true,
+    };
+  }, [searchParams, returnDate]);
+
   const spot = useMemo(
     () => (spotId ? KITE_SPOTS.find((s) => s.id === spotId) : undefined),
     [spotId],
   );
 
-  const { price, loading, error, unavailable } = useFlightPrice({
+  const { price: livePrice, loading, error } = useFlightPrice({
     origin: origin || null,
     destination,
     depart: depart || null,
@@ -63,6 +91,11 @@ export function FlightsClient() {
     maxStops,
     live: true,
   });
+
+  // Prefer live / server-degraded; otherwise keep the Find Deals card fare so
+  // Check flight never blanks a price we already displayed.
+  const price = livePrice ?? quotedFromCard;
+  const awaitingLiveUpgrade = loading && !!quotedFromCard && !livePrice;
 
   const totalAmount = price ? Math.round(parseFloat(price.amount)) : null;
   const stopWord = (n: number) => `${n} stop${n === 1 ? "" : "s"}`;
@@ -113,11 +146,11 @@ export function FlightsClient() {
 
           <h1 className="text-3xl md:text-4xl font-headline font-bold tracking-tighter mb-1">
             <span className="text-primary italic">
-              {getAirportByIata(origin)?.city ?? (origin || "—")}
+              {airportCityLabel(origin || null)}
             </span>
             <span className="mx-3 text-outline">→</span>
             <span className="text-primary italic">
-              {spot?.country ?? getAirportByIata(destination)?.city ?? (destination || "—")}
+              {airportCityLabel(destination || null)}
             </span>
           </h1>
 
@@ -152,8 +185,8 @@ export function FlightsClient() {
             )}
           </div>
 
-          {/* Loading skeleton */}
-          {loading && (
+          {/* Loading skeleton — only when we have nothing to show yet. */}
+          {loading && !price && (
             <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 p-6 space-y-4" aria-live="polite">
               <p className="text-sm font-semibold text-on-surface">
                 Checking latest fare…
@@ -170,7 +203,7 @@ export function FlightsClient() {
               the recovery path — even when our pricing API has nothing,
               Skyscanner aggregates from every other source and is the most
               likely place a real fare still exists. */}
-          {!loading && (error || unavailable || !price) && (
+          {!loading && !price && (
             <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 p-8 text-center">
               <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
                 {error ? "warning" : "flight_class"}
@@ -201,13 +234,14 @@ export function FlightsClient() {
             </div>
           )}
 
-          {/* Loaded flight */}
-          {!loading && price && (
+          {/* Loaded flight (live, server-degraded, or card-handed quote). */}
+          {price && (
             <>
-              {price.liveDegraded && (
+              {(price.liveDegraded || awaitingLiveUpgrade) && (
                 <p className="text-sm text-on-surface-variant mb-4 rounded-xl border border-white/20 bg-surface-container-low px-4 py-3">
-                  Showing the recently checked fare from Find Deals — a fresh live
-                  quote was unavailable. Confirm on Skyscanner before booking.
+                  {awaitingLiveUpgrade
+                    ? "Showing the fare from Find Deals while we check for a fresher live quote…"
+                    : "Showing the fare from Find Deals — a fresh live quote was not available for these exact dates. Confirm times and price on Skyscanner before booking."}
                 </p>
               )}
               <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 overflow-hidden mb-6">

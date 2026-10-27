@@ -12,11 +12,11 @@ import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
 import { convertFlightPrice } from "@/lib/fx-rates";
 import { resolveRouteTypical } from "@/lib/route-typical";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
+import { TRAVELPAYOUTS_CONFIGURED } from "@/lib/travelpayouts";
 import {
-  getCurrentCached,
-  getMonthWindows,
-  TRAVELPAYOUTS_CONFIGURED,
-} from "@/lib/travelpayouts";
+  findLiveDegradedQuote,
+  findTravelpayoutsQuote,
+} from "@/lib/flight-live-degrade";
 import type { FlightPrice } from "@/types";
 
 /** Build the standard success body from a canonical-USD FlightPrice (L2 / live). */
@@ -75,6 +75,37 @@ async function priceSuccessBody(
     ...(extras.reason === "mock" ? { reason: "mock" as const } : {}),
     ...(extras.liveDegraded ? { liveDegraded: true as const } : {}),
   };
+}
+
+async function liveDegradedResponse(
+  routeKeyInput: {
+    origin: string;
+    destination: string;
+    depart: string;
+    returnDate?: string;
+    adults?: number;
+    maxStops: number | null;
+  },
+  currency: string,
+): Promise<NextResponse | null> {
+  const hit = await findLiveDegradedQuote(routeKeyInput);
+  if (!hit) return null;
+  return NextResponse.json(
+    await priceSuccessBody(
+      hit.price,
+      routeKeyInput.origin,
+      routeKeyInput.destination,
+      routeKeyInput.depart,
+      routeKeyInput.returnDate,
+      currency,
+      {
+        cachedAt: hit.cachedAt,
+        stale: true,
+        liveDegraded: true,
+      },
+    ),
+    { status: 200 },
+  );
 }
 
 // Zod validation schema for all query params.
@@ -175,108 +206,59 @@ export async function GET(request: Request): Promise<NextResponse> {
     if (budgetError) {
       // Check flight / spot-detail use live=1 and skip L2 above. When the
       // durable spend gate is closed (Supabase RPC down or client quota),
-      // degrade to the same L2 quote the deals card already showed rather
+      // degrade to the same quote the deals card already showed rather
       // than hard-failing with provider_budget_unavailable.
       if (forceLive) {
-        const cached = await getCachedPrice(routeKeyInput);
-        if (cached) {
-          return NextResponse.json(
-            await priceSuccessBody(
-              cached,
-              origin,
-              destination,
-              depart,
-              returnDate,
-              currency,
-              {
-                cachedAt: cached.priceCheckedAt ?? new Date().toISOString(),
-                stale: true,
-                liveDegraded: true,
-              },
-            ),
-            { status: 200 },
-          );
-        }
+        const degraded = await liveDegradedResponse(routeKeyInput, currency);
+        if (degraded) return degraded;
       }
       return budgetError;
     }
 
     // Travelpayouts cached fares before live Duffel — especially helpful for
     // far-month /deals searches where L2 is cold but TP's corpus has a price.
+    // live=1 skips this so commitment surfaces try Duffel first; on Duffel
+    // empty they fall through to findLiveDegradedQuote below.
     if (!forceLive && TRAVELPAYOUTS_CONFIGURED) {
-      let tpDepart = depart;
-      let tpReturn = returnDate;
-      let tp = await getCurrentCached(origin, destination, depart, returnDate);
-      if (!tp && returnDate) {
-        const tripLenDays = Math.round(
-          (new Date(`${returnDate}T12:00:00Z`).getTime() -
-            new Date(`${depart}T12:00:00Z`).getTime()) /
-            86_400_000,
-        );
-        const monthWindows = await getMonthWindows(
-          origin,
-          destination,
-          depart.slice(0, 7),
-          tripLenDays,
-          maxStops ?? null,
-        );
-        const window = monthWindows?.[0];
-        if (window) {
-          tpDepart = window.departDate;
-          tpReturn = window.returnDate;
-          tp = {
-            value: window.value,
-            currency: window.currency,
-            numConnections: window.numConnections,
-            ticketLink: window.ticketLink,
-          };
-        }
-      }
+      const tp = await findTravelpayoutsQuote(
+        origin,
+        destination,
+        depart,
+        returnDate,
+        maxStops ?? null,
+      );
       if (tp) {
-        const usdPrice: FlightPrice = {
-          amount: tp.value.toFixed(2),
-          amountUsd: tp.value,
-          currency: "USD",
-          isRoundTrip: !!returnDate,
-          deepLinkUrl:
-            tp.ticketLink ||
-            buildSkyscannerUrl(origin, destination, tpDepart, tpReturn, maxStops === 0),
-          flightOfferId: "",
-          lastTicketingDate: null,
-          outboundStops: tp.numConnections,
-          returnStops: tp.numConnections,
-        };
         setCachedPrice(
           {
             origin,
             destination,
-            depart: tpDepart,
-            returnDate: tpReturn,
+            depart: tp.depart,
+            returnDate: tp.returnDate,
             maxStops: maxStops ?? null,
           },
-          usdPrice,
+          tp.price,
         ).catch(() => {});
-        const deal = await resolveRouteTypical(origin, destination, tp.value, {
-          departDate: tpDepart,
+        const deal = await resolveRouteTypical(origin, destination, parseFloat(tp.price.amount), {
+          departDate: tp.depart,
           isRoundTrip: !!returnDate,
         });
         const display = await convertFlightPrice(
-          { ...usdPrice, median90d: deal.median90d ?? undefined },
+          { ...tp.price, median90d: deal.median90d ?? undefined },
           currency,
         );
         return NextResponse.json(
           {
             amount: display.amount,
             currency: display.currency,
-            amountUsd: tp.value,
+            amountUsd: tp.price.amountUsd ?? parseFloat(tp.price.amount),
             deepLinkUrl: display.deepLinkUrl,
             outboundStops: display.outboundStops,
             returnStops: display.returnStops,
             outboundDurationMin: display.outboundDurationMin,
             carrier: display.carrier,
             carrierIata: display.carrierIata,
-            flightOfferId: usdPrice.flightOfferId,
-            lastTicketingDate: usdPrice.lastTicketingDate,
+            flightOfferId: tp.price.flightOfferId,
+            lastTicketingDate: tp.price.lastTicketingDate,
             cachedAt: new Date().toISOString(),
             stale: false,
             median90d: display.median90d ?? null,
@@ -308,6 +290,14 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
 
     if (!price) {
+      // Check flight showed a card fare but Duffel has nothing for these exact
+      // dates (thin GIB→Caribbean routes, seasonal gaps). Serve the deals-card
+      // source (L2 / discovery / Travelpayouts) with liveDegraded rather than
+      // "No flights found" when we already displayed a price upstream.
+      if (forceLive) {
+        const degraded = await liveDegradedResponse(routeKeyInput, currency);
+        if (degraded) return degraded;
+      }
       // Even with no price, surface a Skyscanner deep-link so the UI can
       // render "Find flights on Skyscanner →" instead of a dead "—".
       // Don't send a link on api_error (transient; better to hide and retry).
@@ -357,35 +347,21 @@ export async function GET(request: Request): Promise<NextResponse> {
       );
     }
     // Live commitment path: Duffel/budget threw after the gate. Prefer the
-    // same L2 quote the deals card showed over a hard Skyscanner-only fail.
+    // same quote the deals card showed over a hard Skyscanner-only fail.
     if (forceLive) {
       try {
-        const cached = await getCachedPrice({
-          origin,
-          destination,
-          depart,
-          returnDate,
-          adults,
-          maxStops: maxStops ?? null,
-        });
-        if (cached) {
-          return NextResponse.json(
-            await priceSuccessBody(
-              cached,
-              origin,
-              destination,
-              depart,
-              returnDate,
-              currency,
-              {
-                cachedAt: cached.priceCheckedAt ?? new Date().toISOString(),
-                stale: true,
-                liveDegraded: true,
-              },
-            ),
-            { status: 200 },
-          );
-        }
+        const degraded = await liveDegradedResponse(
+          {
+            origin,
+            destination,
+            depart,
+            returnDate,
+            adults,
+            maxStops: maxStops ?? null,
+          },
+          currency,
+        );
+        if (degraded) return degraded;
       } catch {
         // fall through to 503
       }
