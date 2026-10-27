@@ -1480,7 +1480,7 @@ export interface WindDealInput {
 
 export interface WindDealScore {
   displayStars: number;        // 0–5, one decimal — value-per-dollar rating shown on the card
-  sortValue: number;           // same as displayStars (pre-round) so Best Value #1 matches the card
+  sortValue: number;           // identical to displayStars so Best Value order matches the card
   ridePct: number;             // echoed (finite) for the comparator's wind tiebreak
 }
 
@@ -1490,9 +1490,11 @@ export interface WindDealScore {
  * 40% so more dollars for the same wind always scores lower. When
  * `flightCost` is unknown the score is wind-only (no price penalty).
  *
- * `displayStars` and `sortValue` use the same unboosted blend so Best Value
- * list order matches the Wind Value users see. `discountPct` is accepted but
- * ignored — a below-typical fare already lowers `flightCost`.
+ * `displayStars` and `sortValue` are the same one-decimal value so Best Value
+ * list order matches the Wind Value users see. Cards that round to the same
+ * stars (e.g. 2.93 and 2.87 → 2.9) tie on Wind Value; `compareDealMetrics`
+ * then breaks ties by cheapest stop-adjusted fare. `discountPct` is accepted
+ * but ignored — a below-typical fare already lowers `flightCost`.
  *
  * Inputs are coerced to finite values up front: a NaN from an upstream parse
  * would otherwise propagate into the comparator (which subtracts windValueSort /
@@ -1513,10 +1515,10 @@ export function calculateWindDealScore(input: WindDealInput): WindDealScore {
         WIND_DEAL_AFFORD_WEIGHT
     : windQualityStars;
 
-  const clamped = clamp(blended, 0, 5);
+  const stars = Math.round(clamp(blended, 0, 5) * 10) / 10;
   return {
-    displayStars: Math.round(clamped * 10) / 10,
-    sortValue: clamped,
+    displayStars: stars,
+    sortValue: stars,
     ridePct,
   };
 }

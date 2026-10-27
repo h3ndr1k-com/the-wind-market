@@ -4,15 +4,16 @@ export interface DealSortMetrics {
   id: string;
   name: string;
   ridePct: number;
-  // Displayed Wind Value on the card — calculateWindDealScore().displayStars.
-  // Best Value ranks on this descending so list order matches the number users see.
+  // Displayed Wind Value on the card — calculateWindDealScore().displayStars
+  // (one decimal). Best Value ranks on this descending so list order matches
+  // the number users see; equal stars fall through to cheapest-fare tie-break.
   windValueSort: number;
   // Discount off this route's own 90-day typical fare, in percent. 0 when the
   // typical is unknown or the current fare isn't below it. Deal badges only.
   discountPct: number;
   // Absolute current fare (live, cached, mock, or distance estimate). Best
-  // Deals ranks on this ascending after stop penalty. Best Value uses it as a
-  // tie-break (also stop-adjusted).
+  // Deals ranks on this ascending after stop penalty. Best Value uses it as the
+  // first tie-break when displayed Wind Value stars match (also stop-adjusted).
   price: number | null;
   // Worst-leg stop count from the chosen offer (0 = nonstop). Used to inflate
   // fare for ranking so a cheap multi-stop does not unfairly beat shorter trips.
@@ -215,10 +216,10 @@ function deterministicTie(a: DealSortMetrics, b: DealSortMetrics): number {
 
 /**
  * Best Value tie-breaks when displayed Wind Value is equal:
- * ridePct DESC → cheaper stop-adjusted fare → fewer stops → closer → name/id.
+ * cheaper stop-adjusted fare → fewer stops → ridePct DESC → closer → name/id.
+ * Same card stars (e.g. three 2.9★ Caribbean trips) must rank cheapest first.
  */
 function windValueTieBreak(a: DealSortMetrics, b: DealSortMetrics): number {
-  if (a.ridePct !== b.ridePct) return b.ridePct - a.ridePct;
   const aHasPrice = hasUsablePrice(a);
   const bHasPrice = hasUsablePrice(b);
   if (aHasPrice !== bHasPrice) return aHasPrice ? -1 : 1;
@@ -230,6 +231,7 @@ function windValueTieBreak(a: DealSortMetrics, b: DealSortMetrics): number {
     const sb = b.stops ?? -1;
     if (sa !== sb && sa >= 0 && sb >= 0) return sa - sb;
   }
+  if (a.ridePct !== b.ridePct) return b.ridePct - a.ridePct;
   const proxA = a.proximityScore ?? 0;
   const proxB = b.proximityScore ?? 0;
   if (proxA !== proxB) return proxB - proxA;

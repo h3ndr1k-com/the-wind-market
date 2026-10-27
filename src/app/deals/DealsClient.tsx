@@ -1541,7 +1541,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             ridePct,
             flightCost: price,
             discountPct: 0,
-          }).sortValue;
+          }).displayStars;
           return {
             id: s.spot.id,
             name: s.spot.name,
@@ -1628,7 +1628,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         ridePct,
         flightCost: rankAdjustedFare(info.amount, info.stops) ?? info.amount,
         discountPct: info.discountPct,
-      }).sortValue;
+      }).displayStars;
       return {
         id: `${singleSpotForFlex.id}:${o.departISO}`,
         name: singleSpotForFlex.name,
@@ -1763,7 +1763,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         id: r.destination.id,
         name: r.best.spot.name,
         ridePct,
-        windValueSort: score.sortValue,
+        windValueSort: score.displayStars,
         discountPct,
         price,
         stops,
