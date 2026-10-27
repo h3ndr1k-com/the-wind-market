@@ -148,9 +148,148 @@ const PRICE_BATCH_ROUTE_LIMIT = 100;
 // Survives client navigation so returning from a card restores the exact same
 // ten IDs even if a background refresh populated another candidate meanwhile.
 const fixedDealSelections = new Map<string, string[]>();
+// Trip-context reveal latch across soft nav (e.g. /deals → /flights → back)
+// so remount does not flash skeletons over already-shown cards.
+const revealedTripContexts = new Set<string>();
   // 10-then-Load More: reveal as soon as wind ranking has a page. Live fares
   // hydrate the visible cards in the background; labeled estimates fill blanks.
 const PAGINATION_STRIDE = 10;
+
+const DEALS_PAGE_STORAGE_PREFIX = "twm:deals-page:";
+const DEALS_SCROLL_STORAGE_PREFIX = "twm:deals-scroll:";
+const DEALS_REVEALED_STORAGE_PREFIX = "twm:deals-revealed:";
+
+function parsePageSizeParam(raw: string | null | undefined): number | null {
+  if (raw == null || raw === "") return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < PAGINATION_STRIDE) return null;
+  return Math.min(WIND_POOL_MAX, Math.floor(n));
+}
+
+function readStoredPageSize(sig: string): number | null {
+  try {
+    return parsePageSizeParam(
+      sessionStorage.getItem(`${DEALS_PAGE_STORAGE_PREFIX}${sig}`),
+    );
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredPageSize(sig: string, n: number): void {
+  try {
+    sessionStorage.setItem(`${DEALS_PAGE_STORAGE_PREFIX}${sig}`, String(n));
+  } catch {
+    /* private mode / quota */
+  }
+}
+
+type StoredScroll = { y: number; anchorRank: number | null };
+
+function readStoredScroll(sig: string): StoredScroll | null {
+  try {
+    const raw = sessionStorage.getItem(`${DEALS_SCROLL_STORAGE_PREFIX}${sig}`);
+    if (raw == null) return null;
+    if (raw.startsWith("{")) {
+      const parsed = JSON.parse(raw) as StoredScroll;
+      if (!Number.isFinite(parsed.y) || parsed.y < 0) return null;
+      return {
+        y: parsed.y,
+        anchorRank:
+          parsed.anchorRank != null && Number.isFinite(parsed.anchorRank)
+            ? parsed.anchorRank
+            : null,
+      };
+    }
+    const y = Number(raw);
+    return Number.isFinite(y) && y >= 0 ? { y, anchorRank: null } : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredScroll(
+  sig: string,
+  y: number,
+  anchorRank: number | null = null,
+): void {
+  try {
+    const payload: StoredScroll = {
+      y: Math.max(0, Math.round(y)),
+      anchorRank,
+    };
+    sessionStorage.setItem(
+      `${DEALS_SCROLL_STORAGE_PREFIX}${sig}`,
+      JSON.stringify(payload),
+    );
+  } catch {
+    /* private mode / quota */
+  }
+}
+
+function clearStoredScroll(sig: string): void {
+  try {
+    sessionStorage.removeItem(`${DEALS_SCROLL_STORAGE_PREFIX}${sig}`);
+  } catch {
+    /* private mode / quota */
+  }
+}
+
+function applyStoredScroll(saved: StoredScroll): void {
+  if (saved.anchorRank != null) {
+    const anchor = document.querySelector(
+      `[data-deal-rank="${saved.anchorRank}"]`,
+    );
+    if (anchor instanceof HTMLElement) {
+      anchor.scrollIntoView({ block: "center", behavior: "auto" });
+      return;
+    }
+  }
+  window.scrollTo({ top: saved.y, left: 0, behavior: "auto" });
+}
+
+function wasTripRevealed(sig: string): boolean {
+  if (revealedTripContexts.has(sig)) return true;
+  try {
+    return sessionStorage.getItem(`${DEALS_REVEALED_STORAGE_PREFIX}${sig}`) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markTripRevealed(sig: string): void {
+  revealedTripContexts.add(sig);
+  try {
+    sessionStorage.setItem(`${DEALS_REVEALED_STORAGE_PREFIX}${sig}`, "1");
+  } catch {
+    /* private mode / quota */
+  }
+}
+
+/** Restore frozen ids for this page size or any prior page of the same cohort. */
+function lookupCachedFixedIds(scopeSig: string, cohortSig: string): string[] {
+  return (
+    fixedDealSelections.get(scopeSig) ??
+    fixedDealSelections.get(cohortSig) ??
+    []
+  );
+}
+
+/**
+ * True when `frozenSig` is the current scope or an earlier/later page of the
+ * same pricing cohort — used so Load more never unready the latch (which
+ * emptied the list and jumped scroll to the top).
+ */
+function isSameCohortFixedSig(
+  frozenSig: string,
+  cohortSig: string,
+  scopeSig: string,
+): boolean {
+  if (!frozenSig) return false;
+  if (frozenSig === scopeSig || frozenSig.startsWith(`${scopeSig}|`)) return true;
+  if (frozenSig === cohortSig || frozenSig.startsWith(`${cohortSig}|`)) return true;
+  return false;
+}
 // Pool selection floor: spots below these thresholds are guaranteed off-season
 // for the trip month — not worth a live-forecast fetch. Replaces the old
 // slot-cap that left global-discovery spots (Cancun, Tarifa, Brazil, Cape
@@ -326,13 +465,19 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // coldPricedCount: how many candidate routes we've released to the live
   // Duffel fan-out. Grows a wave at a time until the page has enough confirmed
   // prices or its bounded backfill cohort is exhausted.
+  //
+  // Page size is restored from URL `n=` (preferred) or sessionStorage keyed by
+  // paginationContextSig so Back from /flights keeps 20 cards, not a reset to 10.
+  const urlPageSize = parsePageSizeParam(searchParams.get("n"));
+  const restoredPageSize =
+    urlPageSize ?? readStoredPageSize(paginationContextSig) ?? PAGINATION_STRIDE;
   const [pagination, setPagination] = useState<{
     sig: string;
     visible: number;
     cold: number;
   }>({
     sig: paginationContextSig,
-    visible: PAGINATION_STRIDE,
+    visible: restoredPageSize,
     cold: INITIAL_COLD_PRICE_ROUTE_COUNT,
   });
   const sigCurrent = pagination.sig === paginationContextSig;
@@ -341,31 +486,39 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // effect runs). Without this, only the DERIVED values reset: the stored
   // counts kept the old signature, so navigating A → B → back to A
   // resurrected A's expanded pagination and fanned out at the stale count.
+  // When the NEW context's URL already carries n=, honour it (shared links /
+  // history restore); otherwise start at the stride.
   if (!sigCurrent) {
+    const nextVisible =
+      urlPageSize ?? readStoredPageSize(paginationContextSig) ?? PAGINATION_STRIDE;
     setPagination({
       sig: paginationContextSig,
-      visible: PAGINATION_STRIDE,
+      visible: nextVisible,
       cold: INITIAL_COLD_PRICE_ROUTE_COUNT,
     });
   }
-  const visibleCount = sigCurrent ? pagination.visible : PAGINATION_STRIDE;
+  const visibleCount = sigCurrent ? pagination.visible : restoredPageSize;
   const coldPricedCount = sigCurrent
     ? pagination.cold
     : INITIAL_COLD_PRICE_ROUTE_COUNT;
   const updatePagination = useCallback(
     (patch: (cur: { visible: number; cold: number }) => { visible?: number; cold?: number }) =>
       setPagination((p) => {
+        const fallbackVisible =
+          parsePageSizeParam(searchParams.get("n")) ??
+          readStoredPageSize(paginationContextSig) ??
+          PAGINATION_STRIDE;
         const cur =
           p.sig === paginationContextSig
             ? p
             : {
                 sig: paginationContextSig,
-                visible: PAGINATION_STRIDE,
+                visible: fallbackVisible,
                 cold: INITIAL_COLD_PRICE_ROUTE_COUNT,
               };
         return { ...cur, ...patch(cur) };
       }),
-    [paginationContextSig],
+    [paginationContextSig, searchParams],
   );
   const setVisibleCount = useCallback(
     (next: number | ((n: number) => number)) =>
@@ -373,6 +526,20 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         visible: typeof next === "function" ? next(cur.visible) : next,
       })),
     [updatePagination],
+  );
+  // Keep URL `n=` and sessionStorage in sync with visibleCount so remount /
+  // Back restore the expanded page without a scroll jump from router.push.
+  const persistVisibleCount = useCallback(
+    (next: number) => {
+      setVisibleCount(next);
+      writeStoredPageSize(paginationContextSig, next);
+      const params = toURLSearchParams(pageSearchParams);
+      if (next <= PAGINATION_STRIDE) params.delete("n");
+      else params.set("n", String(next));
+      const qs = params.toString();
+      router.replace(qs ? `/deals?${qs}` : "/deals", { scroll: false });
+    },
+    [setVisibleCount, paginationContextSig, pageSearchParams, router],
   );
   const setColdPricedCount = useCallback(
     (next: number | ((n: number) => number)) =>
@@ -1916,40 +2083,89 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
 
   const selectionScopeSig = `${pricingCohortSig}|${visibleCount}`;
   const fixedSelectionSig = `${selectionScopeSig}|${windRankingSig}`;
-  const cachedFixedIds =
-    windRankingReady && windRankingSig !== "pending"
-      ? fixedDealSelections.get(fixedSelectionSig) ??
-        fixedDealSelections.get(selectionScopeSig) ??
-        []
-      : [];
+  // Prefer module cache even before wind settles so Back-from-/flights remount
+  // can paint the previous frozen ids immediately (no empty-list scroll jump).
+  const cachedFixedIds = lookupCachedFixedIds(
+    selectionScopeSig,
+    pricingCohortSig,
+  );
   const [fixedSelection, setFixedSelection] = useState<{
     sig: string;
     ids: string[];
     ready: boolean;
   }>({
-    sig: fixedSelectionSig,
+    sig: cachedFixedIds.length > 0 ? selectionScopeSig : fixedSelectionSig,
     ids: cachedFixedIds,
     ready: cachedFixedIds.length > 0,
   });
   useEffect(() => {
     if (!pricingCohortReady || !windRankingReady) return;
 
-    // Already frozen for this search scope — keep ids stable through live
-    // fare refresh and price-driven rank reshuffles.
-    const scopePrefix = `${selectionScopeSig}|`;
+    const cohortIds = new Set(pricingCohort.ids);
+    const pool = filteredDestinations.filter((ranked) =>
+      cohortIds.has(ranked.destination.id),
+    );
+
+    const cacheIds = (ids: string[]) => {
+      // Scope (page size) + cohort (any page of this search) + rank sig (debug).
+      fixedDealSelections.set(selectionScopeSig, ids);
+      fixedDealSelections.set(pricingCohortSig, ids);
+      fixedDealSelections.set(fixedSelectionSig, ids);
+    };
+
+    // Same cohort already frozen — APPEND-ONLY growth on Load more.
+    // Never re-select or reorder the first N; never clear ready while the
+    // next scope (visibleCount bump) computes.
     if (
       fixedSelection.ready &&
       fixedSelection.ids.length > 0 &&
-      (fixedSelection.sig === selectionScopeSig ||
-        fixedSelection.sig.startsWith(scopePrefix))
+      isSameCohortFixedSig(
+        fixedSelection.sig,
+        pricingCohortSig,
+        selectionScopeSig,
+      )
     ) {
+      if (fixedSelection.ids.length >= visibleCount) {
+        if (fixedSelection.sig !== selectionScopeSig) {
+          cacheIds(fixedSelection.ids);
+          setFixedSelection({
+            sig: selectionScopeSig,
+            ids: fixedSelection.ids,
+            ready: true,
+          });
+        }
+        return;
+      }
+      const existing = new Set(fixedSelection.ids);
+      const need = visibleCount - fixedSelection.ids.length;
+      const more = selectFixedDeals(
+        pool.filter((ranked) => !existing.has(ranked.destination.id)),
+        need,
+      ).map((ranked) => ranked.destination.id);
+      const ids = [...fixedSelection.ids, ...more];
+      cacheIds(ids);
+      setFixedSelection({ sig: selectionScopeSig, ids, ready: true });
+      console.log(
+        `[deals] searchId=${selectionScopeSig} append ${more.length} → ${ids.length} shown (kept first ${fixedSelection.ids.length})`,
+      );
       return;
     }
 
     const restored =
       fixedDealSelections.get(fixedSelectionSig) ??
-      fixedDealSelections.get(selectionScopeSig);
+      lookupCachedFixedIds(selectionScopeSig, pricingCohortSig);
     if (restored?.length) {
+      // Grow a shorter cached list up to the requested page size without
+      // reordering the prefix (Back with n=20 after a prior n=10 freeze).
+      let ids = restored;
+      if (ids.length < visibleCount) {
+        const existing = new Set(ids);
+        const more = selectFixedDeals(
+          pool.filter((ranked) => !existing.has(ranked.destination.id)),
+          visibleCount - ids.length,
+        ).map((ranked) => ranked.destination.id);
+        ids = [...ids, ...more];
+      }
       // Several of this effect's own dependencies (filteredDestinations,
       // windowForDestination) are rebuilt with new references on every render
       // regardless of content, so this effect refires every render even when
@@ -1957,34 +2173,35 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       // ids are already current breaks that render -> effect -> setState ->
       // render cycle instead of feeding it — without this guard the page
       // hits React's "Maximum update depth exceeded" and re-renders forever.
-      setFixedSelection((prev) =>
-        prev.ready &&
-        (prev.sig === selectionScopeSig || prev.sig.startsWith(scopePrefix)) &&
-        prev.ids === restored
-          ? prev
-          : { sig: selectionScopeSig, ids: restored, ready: true },
-      );
+      setFixedSelection((prev) => {
+        const sameIds =
+          prev.ids.length === ids.length &&
+          prev.ids.every((id, i) => id === ids[i]);
+        if (
+          prev.ready &&
+          prev.sig === selectionScopeSig &&
+          sameIds
+        ) {
+          return prev;
+        }
+        cacheIds(ids);
+        return { sig: selectionScopeSig, ids, ready: true };
+      });
       return;
     }
-    const cohortIds = new Set(pricingCohort.ids);
-    const pool = filteredDestinations.filter((ranked) =>
-      cohortIds.has(ranked.destination.id),
-    );
     const ids = selectFixedDeals(pool, visibleCount).map(
       (ranked) => ranked.destination.id,
     );
     setFixedSelection((prev) => {
       if (
         prev.ready &&
-        (prev.sig === selectionScopeSig || prev.sig.startsWith(scopePrefix)) &&
+        prev.sig === selectionScopeSig &&
         prev.ids.length === ids.length &&
         prev.ids.every((id, i) => id === ids[i])
       ) {
         return prev;
       }
-      // Cache under both scope (stable restore) and full rank sig (debug).
-      fixedDealSelections.set(selectionScopeSig, ids);
-      fixedDealSelections.set(fixedSelectionSig, ids);
+      cacheIds(ids);
       return { sig: selectionScopeSig, ids, ready: true };
     });
     console.log(
@@ -2012,6 +2229,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     pricingCohortReady,
     windRankingReady,
     pricingCohort.ids,
+    pricingCohortSig,
     origin,
     fixedSelectionSig,
     selectionScopeSig,
@@ -2025,13 +2243,17 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     flexTripLen,
     tripDays,
   ]);
-  // Stay ready for the current search scope even when windRankingSig drifts
-  // (price sort / loading flicker). Exact rank-sig match was the abort loop.
+  // Stay ready for the current cohort even while visibleCount grows (Load more)
+  // and when windRankingSig drifts (price sort / loading flicker). Unreadying
+  // on a scope growth emptied displayDestinations and jumped scroll to top.
   const fixedSelectionReady =
     fixedSelection.ready &&
     fixedSelection.ids.length > 0 &&
-    (fixedSelection.sig === selectionScopeSig ||
-      fixedSelection.sig.startsWith(`${selectionScopeSig}|`));
+    isSameCohortFixedSig(
+      fixedSelection.sig,
+      pricingCohortSig,
+      selectionScopeSig,
+    );
 
   const selectedPriceRoutes = useMemo(() => {
     if (!origin || !fixedSelectionReady) return [];
@@ -2120,10 +2342,14 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const displayDestinations = useMemo(() => {
     if (!origin) return filteredDestinations;
     if (!fixedSelectionReady) return [];
-    const frozen = new Set(fixedSelection.ids);
-    return filteredDestinations.filter((ranked) =>
-      frozen.has(ranked.destination.id),
+    // Preserve frozen id order (append-only Load more). Filtering the live
+    // rank list would reshuffle the first N when prices mid-refresh.
+    const byId = new Map(
+      filteredDestinations.map((ranked) => [ranked.destination.id, ranked]),
     );
+    return fixedSelection.ids
+      .map((id) => byId.get(id))
+      .filter((ranked): ranked is (typeof filteredDestinations)[number] => !!ranked);
   }, [
     filteredDestinations,
     origin,
@@ -2328,14 +2554,93 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   };
   const rawShow = shouldBlockInitialDeals(initialLoadState);
   const initialLoadValue = initialDealsLoadProgress(initialLoadState);
-  const [hasRevealed, setHasRevealed] = useState(false);
+  // Restore reveal latch across /flights soft-nav remount so skeletons never
+  // replace an already-shown card list (which also wiped scroll restoration).
+  const [hasRevealed, setHasRevealed] = useState(() =>
+    wasTripRevealed(tripContextSig),
+  );
   useEffect(() => {
-    setHasRevealed(false);
+    setHasRevealed(wasTripRevealed(tripContextSig));
   }, [tripContextSig]);
   useEffect(() => {
-    if (!hasRevealed && !rawShow) setHasRevealed(true);
-  }, [hasRevealed, rawShow]);
+    if (!hasRevealed && !rawShow) {
+      markTripRevealed(tripContextSig);
+      setHasRevealed(true);
+    }
+  }, [hasRevealed, rawShow, tripContextSig]);
   const showLoader = useMinDuration(!hasRevealed && rawShow, 400);
+
+  // Save scroll (and nearest card rank) before leaving for /flights; restore
+  // after cards are back. Prefer tripContextSig — paginationContextSig also
+  // includes sort/filters that can drift on remount before state settles.
+  const scrollStorageSig = tripContextSig;
+  useEffect(() => {
+    if (typeof history !== "undefined" && "scrollRestoration" in history) {
+      history.scrollRestoration = "manual";
+    }
+    const persist = (event?: Event) => {
+      const target = (event?.target as Element | null) ?? null;
+      const flightLink = target?.closest?.('a[href^="/flights"]');
+      if (event && event.type === "click" && !flightLink) return;
+      const rankAttr = flightLink
+        ?.closest?.("[data-deal-rank]")
+        ?.getAttribute("data-deal-rank");
+      const anchorRank = rankAttr ? Number(rankAttr) : null;
+      writeStoredScroll(
+        scrollStorageSig,
+        window.scrollY,
+        Number.isFinite(anchorRank) ? anchorRank : null,
+      );
+    };
+    document.addEventListener("click", persist, true);
+    window.addEventListener("pagehide", persist);
+    return () => {
+      document.removeEventListener("click", persist, true);
+      window.removeEventListener("pagehide", persist);
+    };
+  }, [scrollStorageSig]);
+
+  useEffect(() => {
+    if (showLoader) return;
+    const cardCount = isSingleSpotFlex
+      ? singleSpotCardsToRender.length
+      : cardsToRender.length;
+    if (cardCount === 0) return;
+    const saved = readStoredScroll(scrollStorageSig);
+    if (saved == null) return;
+    // Wait until the restored page (or at least the anchor card) is painted so
+    // scrollIntoView / scrollTo land on real layout height.
+    const need = saved.anchorRank ?? Math.min(visibleCount, PAGINATION_STRIDE);
+    if (cardCount < need && cardCount < visibleCount) return;
+
+    let cancelled = false;
+    const restore = () => {
+      if (cancelled) return;
+      applyStoredScroll(saved);
+    };
+    restore();
+    const raf = requestAnimationFrame(() => requestAnimationFrame(restore));
+    const t1 = window.setTimeout(restore, 50);
+    const t2 = window.setTimeout(restore, 250);
+    const t3 = window.setTimeout(() => {
+      restore();
+      clearStoredScroll(scrollStorageSig);
+    }, 600);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
+  }, [
+    showLoader,
+    isSingleSpotFlex,
+    singleSpotCardsToRender.length,
+    cardsToRender.length,
+    scrollStorageSig,
+    visibleCount,
+  ]);
 
   // Cold-window wave advance: release the next COLD_PRICE_WAVE destinations to
   // the live path once the current wave is done, then wait a cooldown so
@@ -3119,24 +3424,25 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                 // denominator as climatologySpots / Wind by Month.
                 const pct = climatologyRideablePct(opt.hoursPerDay);
                 return (
-                  <DestinationCard
-                    key={opt.departISO}
-                    ranked={filteredDestinations[0]}
-                    tripDays={flexTripLen}
-                    rank={i + 1}
-                    sortMode={sortMode}
-                    origin={origin}
-                    depart={opt.departISO}
-                    returnDate={opt.returnISO}
-                    maxStops={maxStops}
-                    injectedPrice={injected}
-                    pricedAirport={hit?.airport}
-                    inBatch={!!origin}
-                    liveFarePending={!!origin && !refreshSettled}
-                    ridePctOverride={pct}
-                    minWindKts={rideableThreshold}
-                    currency={currency}
-                  />
+                  <div key={opt.departISO} data-deal-rank={i + 1}>
+                    <DestinationCard
+                      ranked={filteredDestinations[0]}
+                      tripDays={flexTripLen}
+                      rank={i + 1}
+                      sortMode={sortMode}
+                      origin={origin}
+                      depart={opt.departISO}
+                      returnDate={opt.returnISO}
+                      maxStops={maxStops}
+                      injectedPrice={injected}
+                      pricedAirport={hit?.airport}
+                      inBatch={!!origin}
+                      liveFarePending={!!origin && !refreshSettled}
+                      ridePctOverride={pct}
+                      minWindKts={rideableThreshold}
+                      currency={currency}
+                    />
+                  </div>
                 );
               })
             ) : (
@@ -3165,26 +3471,27 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                 return entries.map(({ ranked, w, hit }, i) => {
                 const injected = hit ? hit.price : undefined;
                 return (
-                  <DestinationCard
-                    key={ranked.destination.id}
-                    ranked={ranked}
-                    tripDays={isFlexMode ? flexTripLen : tripDays}
-                    rank={i + 1}
-                    sortMode={sortMode}
-                    origin={origin}
-                    depart={w.depart}
-                    returnDate={w.returnDate}
-                    maxStops={maxStops}
-                    injectedPrice={injected}
-                    pricedAirport={hit?.airport}
-                    inBatch={!!origin}
-                    liveFarePending={!!origin && !refreshSettled}
-                    riderThreshold={riderThreshold}
-                    ridePctOverride={ridePctOf(ranked.best)}
-                    minWindKts={rideableThreshold}
-                    windValueOverride={windValueByDestId.get(ranked.destination.id)}
-                    currency={currency}
-                  />
+                  <div key={ranked.destination.id} data-deal-rank={i + 1}>
+                    <DestinationCard
+                      ranked={ranked}
+                      tripDays={isFlexMode ? flexTripLen : tripDays}
+                      rank={i + 1}
+                      sortMode={sortMode}
+                      origin={origin}
+                      depart={w.depart}
+                      returnDate={w.returnDate}
+                      maxStops={maxStops}
+                      injectedPrice={injected}
+                      pricedAirport={hit?.airport}
+                      inBatch={!!origin}
+                      liveFarePending={!!origin && !refreshSettled}
+                      riderThreshold={riderThreshold}
+                      ridePctOverride={ridePctOf(ranked.best)}
+                      minWindKts={rideableThreshold}
+                      windValueOverride={windValueByDestId.get(ranked.destination.id)}
+                      currency={currency}
+                    />
+                  </div>
                 );
                 });
               })()
@@ -3255,18 +3562,24 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             return (
               <div className="flex flex-col items-center gap-2 mt-8">
                 <button
-                  onClick={() =>
-                    setVisibleCount((n) => {
-                      const nextPage = n + PAGINATION_STRIDE;
-                      // If the next page is larger than the results currently
-                      // ranked, also advance beyond the present candidate pool
-                      // so the click always discovers new worldwide spots
-                      // instead of producing an empty/no-op page.
-                      return hasUnfetchedCandidates && nextPage > total
-                        ? Math.max(nextPage, liveCandidates.length + PAGINATION_STRIDE)
+                  type="button"
+                  onClick={() => {
+                    const nextPage = visibleCount + PAGINATION_STRIDE;
+                    // If the next page is larger than the results currently
+                    // ranked, also advance beyond the present candidate pool
+                    // so the click always discovers new worldwide spots
+                    // instead of producing an empty/no-op page.
+                    const next =
+                      hasUnfetchedCandidates && nextPage > total
+                        ? Math.max(
+                            nextPage,
+                            liveCandidates.length + PAGINATION_STRIDE,
+                          )
                         : nextPage;
-                    })
-                  }
+                    // Persist via URL n= + sessionStorage (scroll: false) so
+                    // Load more never jumps to top and Back keeps the page size.
+                    persistVisibleCount(next);
+                  }}
                   className="px-8 py-3 rounded-xl bg-primary/10 border-2 border-primary text-primary font-bold text-[11px] tracking-widest uppercase hover:bg-primary/20 transition-colors flex items-center gap-2"
                 >
                   <span className="material-symbols-outlined text-base">expand_more</span>
