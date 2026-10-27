@@ -5,8 +5,9 @@ export interface DealSortMetrics {
   name: string;
   ridePct: number;
   // Displayed Wind Value on the card — calculateWindDealScore().displayStars
-  // (one decimal). Best Value ranks on this descending so list order matches
-  // the number users see; equal stars fall through to cheapest-fare tie-break.
+  // (same number, no extra rounding). Best Value ranks on this descending so
+  // list order matches the number users see; equal stars fall through to
+  // cheapest-fare tie-break.
   windValueSort: number;
   // Discount off this route's own 90-day typical fare, in percent. 0 when the
   // typical is unknown or the current fare isn't below it. Deal badges only.
@@ -247,6 +248,66 @@ export function sortRowsByDisplayedWindValue<T>(
   return [...rows].sort((a, b) =>
     compareDealMetrics("windValue", metric(a), metric(b)),
   );
+}
+
+/**
+ * Page membership after flight filters. Filter (hide no-flight) FIRST, then
+ * take `pageSize`. Slicing the ranked prefix and then dropping hidden cards
+ * is what left /deals with 8 results instead of 10.
+ */
+export function takeVisibleDealPage<T>(
+  rankedVisible: readonly T[],
+  pageSize: number,
+): T[] {
+  const limit = Math.max(0, Math.floor(pageSize));
+  return rankedVisible.slice(0, limit);
+}
+
+/**
+ * Stable discovery page, then one fare-final re-rank.
+ *
+ * - First paint / fares still streaming: keep the previous order (estimate
+ *   rank), drop ids that disappeared (no-flight), backfill from `rankedIds`
+ *   so the page stays full without reshuffling.
+ * - Fares final: replace with the ranked prefix (one atomic re-rank).
+ * - Load more: freeze the previous prefix and append the next ranked ids.
+ */
+export function publishDealPage(input: {
+  previousIds: readonly string[];
+  previousPageSize: number;
+  rankedIds: readonly string[];
+  pageSize: number;
+  faresFinal: boolean;
+}): string[] {
+  const pageSize = Math.max(0, Math.floor(input.pageSize));
+  const previousPageSize = Math.max(0, Math.floor(input.previousPageSize));
+  const ranked = input.rankedIds;
+  const next = ranked.slice(0, pageSize);
+  const expanded =
+    pageSize > previousPageSize && input.previousIds.length > 0;
+
+  if (expanded) {
+    const prefix = input.previousIds.slice(0, previousPageSize);
+    const prefixSet = new Set(prefix);
+    const more = ranked.filter((id) => !prefixSet.has(id));
+    const need = pageSize - prefix.length;
+    return [...prefix, ...more.slice(0, Math.max(0, need))];
+  }
+
+  if (!input.faresFinal && input.previousIds.length > 0) {
+    const allowed = new Set(ranked);
+    const kept = input.previousIds.filter((id) => allowed.has(id));
+    const seen = new Set(kept);
+    for (const id of ranked) {
+      if (kept.length >= pageSize) break;
+      if (seen.has(id)) continue;
+      kept.push(id);
+      seen.add(id);
+    }
+    return kept.slice(0, pageSize);
+  }
+
+  return next;
 }
 
 /**
