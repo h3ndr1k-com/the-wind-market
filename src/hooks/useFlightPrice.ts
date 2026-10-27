@@ -144,7 +144,10 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
         url.searchParams.set("adults", String(opts.adults ?? 1));
         url.searchParams.set("currency", effectiveCurrency);
         if (opts.maxStops != null) url.searchParams.set("max_stops", String(opts.maxStops));
-        if (opts.live) url.searchParams.set("live", "1");
+        if (opts.live) {
+          url.searchParams.set("live", "1");
+          url.searchParams.set("fast", "1");
+        }
 
         const res = await fetch(url.toString());
         if (cancelled) return;

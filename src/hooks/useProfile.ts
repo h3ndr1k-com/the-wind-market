@@ -344,6 +344,9 @@ function useProfileController() {
 
         setProfileState(loaded);
         profileRef.current = loaded;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+        } catch {}
       } else {
         // Existing Supabase profile — Supabase wins for DB fields
         const dbRow = data as ProfileRow;
@@ -364,6 +367,9 @@ function useProfileController() {
 
         setProfileState(loaded);
         profileRef.current = loaded;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+        } catch {}
       }
 
       markMounted();
@@ -444,6 +450,14 @@ function useProfileController() {
     }
 
     const browser = supabase;
+
+    // Paint cached profile immediately so reload does not flash empty state
+    // or a false "complete your profile" nag while cookie auth resolves.
+    const cachedProfile = readLocalProfile();
+    if (hasLocalData(cachedProfile)) {
+      setProfileState(cachedProfile);
+      profileRef.current = cachedProfile;
+    }
 
     let cleanupRealtime: (() => void) | undefined;
     // Set on unmount. Checked after every await in the async resolution paths
@@ -613,10 +627,13 @@ function useProfileController() {
       authedUserRef.current = user;
       setUser(user);  // <-- keep state in sync with ref
 
-      if (event === "SIGNED_OUT" || !user) {
+      if (event === "SIGNED_OUT") {
         applySignedOutLocalProfile();
         return;
       }
+      // Ignore stray null-session events (refresh races, lock contention).
+      // Only SIGNED_OUT above clears an established session.
+      if (!user) return;
 
       // INITIAL_SESSION already returned early above; SIGNED_IN is the only
       // remaining authed-event we react to here (TOKEN_REFRESHED keeps the
