@@ -254,6 +254,24 @@ describe("calculateWindDealScore", () => {
     expect(mexico.sortValue).toBeGreaterThan(huttRiver.sortValue);
   });
 
+  it("ranks high-wind expensive above low-wind cheap (Barbados vs Madeleine)", () => {
+    // ~1★ wind (ridePct at the 30% floor) + steal fare must not beat ~4.6★
+    // wind with a dear fare. Additive 0.6/0.4 let price fill the gap; the
+    // multiplicative blend keeps wind as the ceiling.
+    const barbados = calculateWindDealScore({ ridePct: 30, flightCost: 520 });
+    const madeleine = calculateWindDealScore({ ridePct: 66, flightCost: 2000 });
+    expect(madeleine.displayStars).toBeGreaterThan(barbados.displayStars);
+    expect(madeleine.sortValue).toBeGreaterThan(barbados.sortValue);
+  });
+
+  it("keeps sub-2★ wind below 4★+ wind even when the weak spot is a steal", () => {
+    // Edge around the 2★ / 4★ product gate: worst-case price on strong wind
+    // still outranks best-case price on weak wind.
+    const weakSteal = calculateWindDealScore({ ridePct: 35, flightCost: 200 }); // ~1.5★ wind
+    const strongDear = calculateWindDealScore({ ridePct: 60, flightCost: 2500 }); // 4★ wind
+    expect(strongDear.displayStars).toBeGreaterThan(weakSteal.displayStars);
+  });
+
   it("scores higher absolute fare lower for the same wind ($679 vs $1109)", () => {
     const cheap = calculateWindDealScore({ ridePct: 85, flightCost: 679 });
     const dear = calculateWindDealScore({ ridePct: 85, flightCost: 1109 });
@@ -280,13 +298,13 @@ describe("calculateWindDealScore", () => {
   });
 
   it("collapses near-equal blends to the same one-decimal Wind Value", () => {
-    // Pre-round 2.93 vs 2.87 both display as 2.9 — ranking must treat them as
-    // equal stars so cheaper fare can win the tie-break.
-    const aruba = calculateWindDealScore({ ridePct: 58, flightCost: 1131 });
-    const antigua = calculateWindDealScore({ ridePct: 56, flightCost: 1000 });
-    expect(aruba.displayStars).toBe(2.9);
-    expect(antigua.displayStars).toBe(2.9);
-    expect(aruba.sortValue).toBe(antigua.sortValue);
+    // Under the multiplicative blend these round to the same card stars so
+    // #159's cheapest-fare tie-break can decide order.
+    const a = calculateWindDealScore({ ridePct: 47, flightCost: 400 });
+    const b = calculateWindDealScore({ ridePct: 49, flightCost: 550 });
+    expect(a.displayStars).toBe(2.5);
+    expect(b.displayStars).toBe(2.5);
+    expect(a.sortValue).toBe(b.sortValue);
   });
 
   it("is wind-only when price is unknown (no price penalty)", () => {
@@ -294,6 +312,12 @@ describe("calculateWindDealScore", () => {
     // 70% saturates the kiteable curve to 5★; wind-only base = displayStars = sortValue.
     expect(noPrice.displayStars).toBe(5);
     expect(noPrice.sortValue).toBe(5);
+  });
+
+  it("never lets a priced score exceed pure wind quality", () => {
+    const windOnly = calculateWindDealScore({ ridePct: 50, flightCost: null });
+    const steal = calculateWindDealScore({ ridePct: 50, flightCost: 150 });
+    expect(steal.displayStars).toBeLessThanOrEqual(windOnly.displayStars);
   });
 
   it("coerces non-finite inputs to finite so the comparator can't be poisoned", () => {

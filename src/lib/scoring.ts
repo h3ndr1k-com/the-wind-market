@@ -1460,9 +1460,16 @@ export function calculateWindValueScore(input: WindValueInput): WindValueScore {
 // always bites: same wind + higher $ → lower stars. Deal-vs-typical discount
 // is already reflected in a lower absolute fare — a multiplicative boost was
 // clamping both a $679 and a $1109 "deal" to 5★ for the same wind.
+//
+// Product rule (wind-dominant): Wind Value = windQuality × affordabilityFactor.
+// Price scales wind quality; it never replaces it. Affordability factor ranges
+// from WIND_DEAL_WIND_WEIGHT (worst fare) to 1.0 (best fare), so a weak-wind
+// spot cannot outrank a strong-wind spot via a cheap ticket (e.g. ~1★ Barbados
+// stays below ~4★+ Îles-de-la-Madeleine even when Madeleine is much dearer).
 
-// Match calculateWindValueScore so deals cards and spot detail speak the same
-// language. Tunable.
+// Floor of the affordability factor (worst fare) and the share price can add
+// back toward 1.0 (best fare). Tunable; sum must stay 1 so a steal never
+// exceeds pure wind quality.
 export const WIND_DEAL_WIND_WEIGHT = 0.6;
 export const WIND_DEAL_AFFORD_WEIGHT = 0.4;
 
@@ -1485,16 +1492,20 @@ export interface WindDealScore {
 }
 
 /**
- * Wind + absolute-fare value score for the deals page. Wind quality
- * (daylight kiteable-hours %) is the main driver; flight affordability is
- * 40% so more dollars for the same wind always scores lower. When
- * `flightCost` is unknown the score is wind-only (no price penalty).
+ * Wind-dominant value score for the deals page.
+ *
+ * Blend (multiplicative):
+ *   windQualityStars × (WIND_DEAL_WIND_WEIGHT + WIND_DEAL_AFFORD_WEIGHT × flightNorm)
+ * where `flightNorm` is absolute-fare flight-value stars / 5 (0–1). Price only
+ * scales wind quality down from a perfect-fare ceiling of `windQualityStars`;
+ * it cannot lift a sub-2★ wind spot above a 4★+ wind spot. When `flightCost`
+ * is unknown the score is wind-only (no price penalty).
  *
  * `displayStars` and `sortValue` are the same one-decimal value so Best Value
  * list order matches the Wind Value users see. Cards that round to the same
- * stars (e.g. 2.93 and 2.87 → 2.9) tie on Wind Value; `compareDealMetrics`
- * then breaks ties by cheapest stop-adjusted fare. `discountPct` is accepted
- * but ignored — a below-typical fare already lowers `flightCost`.
+ * stars tie on Wind Value; `compareDealMetrics` then breaks ties by cheapest
+ * stop-adjusted fare (#159). `discountPct` is accepted but ignored — a
+ * below-typical fare already lowers `flightCost`.
  *
  * Inputs are coerced to finite values up front: a NaN from an upstream parse
  * would otherwise propagate into the comparator (which subtracts windValueSort /
@@ -1509,11 +1520,14 @@ export function calculateWindDealScore(input: WindDealInput): WindDealScore {
     input.flightCost > 0 &&
     Number.isFinite(input.flightCost);
 
-  const blended = hasPrice
-    ? windQualityStars * WIND_DEAL_WIND_WEIGHT +
-      clamp(priceToFlightValueStars(input.flightCost as number), 0, 5) *
-        WIND_DEAL_AFFORD_WEIGHT
-    : windQualityStars;
+  let blended = windQualityStars;
+  if (hasPrice) {
+    const flightNorm =
+      clamp(priceToFlightValueStars(input.flightCost as number), 0, 5) / 5;
+    const affordabilityFactor =
+      WIND_DEAL_WIND_WEIGHT + WIND_DEAL_AFFORD_WEIGHT * flightNorm;
+    blended = windQualityStars * affordabilityFactor;
+  }
 
   const stars = Math.round(clamp(blended, 0, 5) * 10) / 10;
   return {
