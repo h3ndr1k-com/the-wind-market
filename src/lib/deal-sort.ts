@@ -239,6 +239,16 @@ function windValueTieBreak(a: DealSortMetrics, b: DealSortMetrics): number {
   return byName !== 0 ? byName : a.id.localeCompare(b.id);
 }
 
+/** Re-sort a fixed discovery page by the Wind Value users see on cards. */
+export function sortRowsByDisplayedWindValue<T>(
+  rows: readonly T[],
+  metric: (row: T) => DealSortMetrics,
+): T[] {
+  return [...rows].sort((a, b) =>
+    compareDealMetrics("windValue", metric(a), metric(b)),
+  );
+}
+
 export function compareDealMetrics(
   mode: DealSortMode,
   a: DealSortMetrics,

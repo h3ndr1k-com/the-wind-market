@@ -54,6 +54,7 @@ import {
   rankAdjustedFare,
   rankBestValueTwoStage,
   selectBestValueCandidates,
+  sortRowsByDisplayedWindValue,
   type DealSortMetrics,
 } from "@/lib/deal-sort";
 import { worstStops } from "@/lib/flight-stops";
@@ -86,13 +87,20 @@ import { DealCardSkeleton } from "@/components/destinations/deal-card-skeleton";
 import {
   aggregateSpotsByDestination,
   representativeAirport,
+  destinationDedupeKey,
   destinationDisplayName,
 } from "@/lib/destinations";
 import { pricingAirportsForDestination, pricingAirportsForSpot } from "@/lib/spot-airports";
 import { cheapestDealPrice } from "@/lib/cheapest-deal-price";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { addMonths, format, startOfMonth } from "date-fns";
-import { monthAbbrevToIdx, monthIdxToAbbrev, findNearestAirport, ymdLocal } from "@/lib/utils";
+import {
+  monthAbbrevToIdx,
+  monthIdxToAbbrev,
+  findNearestAirport,
+  ymdLocal,
+  haversineDistance,
+} from "@/lib/utils";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
@@ -1869,16 +1877,31 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // YUL→AUA flight). Keep the higher-ranked (wind-first) one.
     const seenHub = new Set<string>();
     const seenDisplay = new Set<string>();
+    const seenGeo: Array<{ lat: number; lon: number; country: string }> = [];
+    const GEO_DEDUPE_KM = 5;
     return aggregated.filter((d) => {
       const hub = representativeAirport(d.destination);
       if (seenHub.has(hub)) return false;
-      // Second tier: two different hubs can still resolve to the same user-
-      // facing title + country (e.g. multiple destinationIds for one city
-      // cluster). The card shows one of them twice — collapse here.
-      const displayKey = `${destinationDisplayName(d.destination).toLowerCase()}|${d.destination.country.toLowerCase()}`;
+      // Second tier: alias-normalized title + country (Cap-aux-Meules vs
+      // Îles-de-la-Madeleine share one dedupe key).
+      const displayKey = destinationDedupeKey(d.destination);
       if (seenDisplay.has(displayKey)) return false;
+      const c = d.destination.centroid;
+      for (const g of seenGeo) {
+        if (g.country !== d.destination.country) continue;
+        if (
+          haversineDistance(c.lat, c.lon, g.lat, g.lon) <= GEO_DEDUPE_KM
+        ) {
+          return false;
+        }
+      }
       seenHub.add(hub);
       seenDisplay.add(displayKey);
+      seenGeo.push({
+        lat: c.lat,
+        lon: c.lon,
+        country: d.destination.country,
+      });
       return true;
     });
   }, [sortedSpots]);
@@ -2463,18 +2486,46 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     displayDestinations.length === 0 &&
     filteredDestinations.length > 0;
   const cardsToRender = useMemo(() => {
+    let list: typeof filteredDestinations = [];
     if (displayDestinations.length > 0) {
-      return displayDestinations.slice(0, pageLimit);
+      list = displayDestinations;
+    } else if (showWindPriceFallback) {
+      list = filteredDestinations;
     }
-    if (showWindPriceFallback) {
-      return filteredDestinations.slice(0, pageLimit);
+    if (list.length > 1 && sortMode === "windValue") {
+      list = sortRowsByDisplayedWindValue(list, (ranked) => {
+        const ridePct = ridePctOf(ranked.best);
+        const windValueSort =
+          windValueByDestId.get(ranked.destination.id) ??
+          calculateWindDealScore({
+            ridePct,
+            flightCost: null,
+            discountPct: 0,
+          }).displayStars;
+        return {
+          id: ranked.destination.id,
+          name: ranked.best.spot.name,
+          ridePct,
+          windValueSort,
+          discountPct: 0,
+          price: null,
+          stops: null,
+          proximityScore: userLocation
+            ? scoreProximity(ranked.best.spot, userLocation)
+            : undefined,
+        };
+      });
     }
-    return [];
+    return list.slice(0, pageLimit);
   }, [
     displayDestinations,
     showWindPriceFallback,
     filteredDestinations,
     pageLimit,
+    sortMode,
+    ridePctOf,
+    windValueByDestId,
+    userLocation,
   ]);
   const singleSpotCardsToRender = useMemo(() => {
     const confirmed = confirmedSingleSpotOptions.slice(0, visibleCount);

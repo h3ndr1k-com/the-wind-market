@@ -37,7 +37,7 @@ export function resolveDestinationFlightCta(input: {
     return { mode: "check_flight", attachQuoted: true };
   }
   if (input.fare?.kind === "estimate") {
-    return { mode: "skyscanner", attachQuoted: false };
+    return { mode: "check_flight", attachQuoted: false };
   }
   return { mode: "check_flight", attachQuoted: false };
 }
