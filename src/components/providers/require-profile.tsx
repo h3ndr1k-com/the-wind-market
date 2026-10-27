@@ -29,16 +29,21 @@ export function shouldShowProfileBanner(input: {
   mounted: boolean;
   exempt: boolean;
   completedAt: string | null;
+  signedIn: boolean;
+  name: string;
 }): boolean {
   if (!input.mounted || input.exempt) return false;
-  return !Boolean(input.completedAt);
+  if (input.completedAt) return false;
+  // Accounts filled in on /profile before Save stamped completedAt.
+  if (input.signedIn && input.name.trim()) return false;
+  return true;
 }
 
 export function RequireProfile({ children }: { children: React.ReactNode }) {
   // useProfile.user is the source of truth (resolves via /api/profile/load).
   // mounted=true means resolution is complete (either user authed and profile
   // loaded, or 3s timeout fired with no user — both definitive states).
-  const { profile, mounted } = useProfile();
+  const { profile, mounted, user } = useProfile();
   const pathname = usePathname();
 
   const exempt = isExemptPath(pathname);
@@ -46,6 +51,8 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
     mounted,
     exempt,
     completedAt: profile.completedAt,
+    signedIn: !!user,
+    name: profile.name ?? "",
   });
 
   useEffect(() => {

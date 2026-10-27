@@ -117,7 +117,7 @@ const themeScript = `
   }
   try {
     var path = window.location.pathname;
-    var exempt = ['/welcome', '/auth', '/privacy', '/terms', '/safety', '/support', '/api'];
+    var exempt = ['/profile', '/login', '/welcome', '/auth', '/privacy', '/terms', '/safety', '/support', '/api'];
     for (var i = 0; i < exempt.length; i++) {
       if (path === exempt[i] || path.indexOf(exempt[i] + '/') === 0) return;
     }
