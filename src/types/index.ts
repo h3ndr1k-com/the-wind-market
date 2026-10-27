@@ -41,6 +41,10 @@ export interface KiteSpot {
   skillLevels: SkillLevel[];
   bestMonths: number[];
   nearestAirport: string;
+  // Optional nearby commercial airports (≤150 km) priced alongside
+  // nearestAirport — deals/Check flight take the cheapest of the set.
+  // Example: Punta Penne nearest BDS + alt BRI.
+  altAirports?: string[];
   description?: string;
   // Authoritative-list passthrough (from kitespots/Liste de Spots.xlsx).
   closestCity?: string;
@@ -363,6 +367,14 @@ export interface FlightPrice {
   // Set when /api/flights/price?live=1 could not re-quote (spend gate / Duffel
   // error) and returned the L2 discovery cache instead of a hard error.
   liveDegraded?: boolean;
+  // When Travelpayouts/Aviasales has a meaningfully cheaper month/cached fare
+  // for the same route than the Duffel (or Duffel-seeded) headline price.
+  // UI: "seen from $X on other sites" — not the bookable headline.
+  elsewhereFrom?: {
+    amount: string;
+    currency: string;
+    deepLinkUrl: string;
+  };
 }
 
 // --- User Profile Types ---

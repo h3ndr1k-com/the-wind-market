@@ -88,6 +88,8 @@ import {
   representativeAirport,
   destinationDisplayName,
 } from "@/lib/destinations";
+import { pricingAirportsForDestination, pricingAirportsForSpot } from "@/lib/spot-airports";
+import { cheapestDealPrice } from "@/lib/cheapest-deal-price";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { addMonths, format, startOfMonth } from "date-fns";
 import { monthAbbrevToIdx, monthIdxToAbbrev, findNearestAirport, ymdLocal } from "@/lib/utils";
@@ -1606,19 +1608,20 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       opt: SpotBestMonth,
     ): { amount: number | null; discountPct: number; stops: number | null } => {
       if (!origin) return { amount: estimateUsd, discountPct: 0, stops: null };
-      const k = routeKey({
+      const hit = cheapestDealPrice({
         origin,
-        destination: singleSpotForFlex.nearestAirport,
+        primaryAirport: singleSpotForFlex.nearestAirport,
+        spots: [singleSpotForFlex],
         depart: opt.departISO,
         returnDate: opt.returnISO,
         maxStops,
+        cardPrices,
       });
-      const v = cardPrices.get(k);
-      if (!v) return { amount: estimateUsd, discountPct: 0, stops: null };
+      if (!hit.price) return { amount: estimateUsd, discountPct: 0, stops: null };
       return {
-        amount: quotedFareUsd(v) ?? estimateUsd,
-        discountPct: v.discountPct ?? 0,
-        stops: worstStops(v.outboundStops, v.returnStops),
+        amount: quotedFareUsd(hit.price) ?? estimateUsd,
+        discountPct: hit.price.discountPct ?? 0,
+        stops: worstStops(hit.price.outboundStops, hit.price.returnStops),
       };
     };
     const metricsFor = (o: SpotBestMonth): DealSortMetrics => {
@@ -1731,18 +1734,19 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       const destAirport = representativeAirport(r.destination);
       const w = windowForDestination(r.destination.id);
       if (origin) {
-        const key = routeKey({
+        const hit = cheapestDealPrice({
           origin,
-          destination: destAirport,
+          primaryAirport: destAirport,
+          spots: r.destination.spots,
           depart: w.depart,
           returnDate: w.returnDate,
           maxStops,
+          cardPrices,
         });
-        const quote = cardPrices.get(key);
-        if (quote) {
-          price = quotedFareUsd(quote);
-          discountPct = quote.discountPct ?? 0;
-          stops = worstStops(quote.outboundStops, quote.returnStops);
+        if (hit.price) {
+          price = quotedFareUsd(hit.price);
+          discountPct = hit.price.discountPct ?? 0;
+          stops = worstStops(hit.price.outboundStops, hit.price.returnStops);
         }
       }
       if (price == null && origin) {
@@ -1865,14 +1869,16 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     return sortedDestinations.filter((ranked) => {
       if (!origin) return true;
       const w = windowForDestination(ranked.destination.id);
-      const key = routeKey({
+      const hit = cheapestDealPrice({
         origin,
-        destination: representativeAirport(ranked.destination),
+        primaryAirport: representativeAirport(ranked.destination),
+        spots: ranked.destination.spots,
         depart: w.depart,
         returnDate: w.returnDate,
         maxStops,
+        cardPrices,
       });
-      return passesFlightResultFilters(cardPrices.has(key), cardPrices.get(key), {
+      return passesFlightResultFilters(hit.price !== undefined, hit.price, {
         maxPriceUsd,
         maxDurationHrs,
       });
@@ -2086,14 +2092,16 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       pricingDestinations.map((ranked) => {
         if (!origin) return false;
         const window = windowForDestination(ranked.destination.id);
-        const key = routeKey({
+        const hit = cheapestDealPrice({
           origin,
-          destination: representativeAirport(ranked.destination),
+          primaryAirport: representativeAirport(ranked.destination),
+          spots: ranked.destination.spots,
           depart: window.depart,
           returnDate: window.returnDate,
           maxStops,
+          cardPrices,
         });
-        const quote = cardPrices.get(key);
+        const quote = hit.price;
         return quote != null && passesFlightResultFilters(true, quote, {
           maxPriceUsd,
           maxDurationHrs,
@@ -2158,14 +2166,16 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     const confirmed = isSingleSpotFlex
       ? singleSpotFlexOptions.map((option) => {
           if (!origin || !singleSpotForFlex) return false;
-          const key = routeKey({
+          const hit = cheapestDealPrice({
             origin,
-            destination: singleSpotForFlex.nearestAirport,
+            primaryAirport: singleSpotForFlex.nearestAirport,
+            spots: [singleSpotForFlex],
             depart: option.departISO,
             returnDate: option.returnISO,
             maxStops,
+            cardPrices,
           });
-          return cardPrices.get(key) != null;
+          return hit.price != null;
         })
       : confirmedPricingByPriority;
     return requiredColdSearchCount(
@@ -2388,19 +2398,19 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // so each window gets a distinct cache entry.
     let next: PriceRoute[];
     if (isSingleSpotFlex && singleSpotForFlex && singleSpotFlexOptions.length > 0) {
-      // spot.nearestAirport is already the commercial hub (rewritten at
-      // ingest in destinations.ts — see commercialHubFor). No need to
-      // re-derive via representativeAirport for a single spot.
-      const destAirport = singleSpotForFlex.nearestAirport;
+      // Price nearest + altAirports; card picks the cheapest.
+      const destAirports = pricingAirportsForSpot(singleSpotForFlex);
       next = singleSpotFlexOptions
-        .map((opt, index) => ({
-          origin,
-          destination: destAirport,
-          depart: opt.departISO,
-          returnDate: opt.returnISO,
-          livePriority: index,
-        }))
-        .sort((a, b) => a.depart.localeCompare(b.depart));
+        .flatMap((opt, index) =>
+          destAirports.map((destination) => ({
+            origin,
+            destination,
+            depart: opt.departISO,
+            returnDate: opt.returnISO,
+            livePriority: index,
+          })),
+        )
+        .sort((a, b) => a.depart.localeCompare(b.depart) || a.destination.localeCompare(b.destination));
     } else if (isMonthFlex && !tpMonthReady) {
       // Month-flex: hold the fan-out until the TP month sweep resolves.
       // Pricing the placeholder Saturday anchors first would double-fetch —
@@ -2417,34 +2427,29 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       // exhausting the observed 10-15/minute budget before the first page was
       // covered. Alternate weeks remain available to the cheap month-window
       // lookup, but do not multiply the live fallback fan-out.
+      //
+      // PR D: also fan out altAirports (≤150 km) so the card can take the
+      // cheapest of nearest + alts (e.g. Punta Penne BDS/BRI).
       next = pricingDestinations
         .flatMap((r, index) => {
-          const destination = representativeAirport(r.destination);
+          const airports = pricingAirportsForDestination(
+            representativeAirport(r.destination),
+            r.destination.spots,
+          );
           const livePriority = index;
           const candidates = candidateWindowsByDestination.get(r.destination.id);
-          if (candidates && candidates.length > 0) {
-            const c = candidates[0];
-            return [{
-              origin,
-              destination,
-              depart: c.depart,
-              returnDate: c.returnDate,
-              livePriority,
-              spot: r.best.spot.name,
-              candidateRank: index + 1,
-            }];
-          }
-          return [
-            {
-              origin,
-              destination,
-              depart: effectiveDepart,
-              returnDate: effectiveReturn,
-              livePriority,
-              spot: r.best.spot.name,
-              candidateRank: index + 1,
-            },
-          ];
+          const window = candidates && candidates.length > 0
+            ? { depart: candidates[0].depart, returnDate: candidates[0].returnDate }
+            : { depart: effectiveDepart, returnDate: effectiveReturn };
+          return airports.map((destination) => ({
+            origin,
+            destination,
+            depart: window.depart,
+            returnDate: window.returnDate,
+            livePriority,
+            spot: r.best.spot.name,
+            candidateRank: index + 1,
+          }));
         })
         .sort(
           (a, b) =>
@@ -3097,16 +3102,18 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
               // (no "Best in" prefix — every card IS a candidate, the
               // sort order is the "best" signal).
               singleSpotCardsToRender.map((opt, i) => {
-                const k = origin
-                  ? routeKey({
+                const hit = origin
+                  ? cheapestDealPrice({
                       origin,
-                      destination: singleSpotForFlex.nearestAirport,
+                      primaryAirport: singleSpotForFlex.nearestAirport,
+                      spots: [singleSpotForFlex],
                       depart: opt.departISO,
                       returnDate: opt.returnISO,
                       maxStops,
+                      cardPrices,
                     })
                   : null;
-                const injected = k ? cardPrices.get(k) : undefined;
+                const injected = hit ? hit.price : undefined;
                 // Per-window ride pct: each card displays its OWN month's
                 // climatology, not a global average. Same 10-hour daylight
                 // denominator as climatologySpots / Wind by Month.
@@ -3123,6 +3130,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     returnDate={opt.returnISO}
                     maxStops={maxStops}
                     injectedPrice={injected}
+                    pricedAirport={hit?.airport}
                     inBatch={!!origin}
                     liveFarePending={!!origin && !refreshSettled}
                     ridePctOverride={pct}
@@ -3140,23 +3148,22 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                 // injected price never resolves.
                 const entries = cardsToRender.map((ranked) => {
                     const w = windowForDestination(ranked.destination.id);
-                    const k = origin
-                      ? routeKey({
+                    const hit = origin
+                      ? cheapestDealPrice({
                           origin,
-                          destination: representativeAirport(ranked.destination),
+                          primaryAirport: representativeAirport(ranked.destination),
+                          spots: ranked.destination.spots,
                           depart: w.depart,
                           returnDate: w.returnDate,
                           maxStops,
+                          cardPrices,
+                          settled: pricesSettled,
                         })
                       : null;
-                    return { ranked, w, k };
+                    return { ranked, w, hit };
                   });
-                return entries.map(({ ranked, w, k }, i) => {
-                const injected = k
-                  ? pricesSettled
-                    ? (cardPrices.get(k) ?? null)
-                    : cardPrices.get(k)
-                  : undefined;
+                return entries.map(({ ranked, w, hit }, i) => {
+                const injected = hit ? hit.price : undefined;
                 return (
                   <DestinationCard
                     key={ranked.destination.id}
@@ -3169,6 +3176,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     returnDate={w.returnDate}
                     maxStops={maxStops}
                     injectedPrice={injected}
+                    pricedAirport={hit?.airport}
                     inBatch={!!origin}
                     liveFarePending={!!origin && !refreshSettled}
                     riderThreshold={riderThreshold}

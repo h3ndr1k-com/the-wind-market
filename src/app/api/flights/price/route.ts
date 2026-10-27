@@ -22,6 +22,7 @@ import {
   findTravelpayoutsQuote,
 } from "@/lib/flight-live-degrade";
 import { isFreshLiveQuote } from "@/lib/live-quote-reuse";
+import { findCheaperElsewhereHint } from "@/lib/elsewhere-fare";
 import type { FlightPrice } from "@/types";
 
 /** Build the standard success body from a canonical-USD FlightPrice (L2 / live). */
@@ -38,6 +39,14 @@ async function priceSuccessBody(
     reason?: string;
     liveDegraded?: boolean;
     maxStops?: number | null;
+    /** Headline already came from Travelpayouts — skip "seen cheaper elsewhere". */
+    fromTravelpayouts?: boolean;
+    /**
+     * Opt-in: compare Travelpayouts for a "seen from $X on other sites" hint.
+     * Kept off for plain L2 cache hits so /deals refresh doesn't fan out TP.
+     * Set on live Duffel quotes and Check-flight degrade paths.
+     */
+    includeElsewhereHint?: boolean;
   },
 ) {
   const parsedAmount = parseFloat(price.amount);
@@ -61,6 +70,20 @@ async function priceSuccessBody(
     returnDate,
     extras.maxStops === 0,
   );
+  const elsewhereFrom =
+    extras.includeElsewhereHint &&
+    extras.reason !== "mock" &&
+    Number.isFinite(parsedAmount)
+      ? await findCheaperElsewhereHint({
+          origin,
+          destination,
+          depart,
+          returnDate,
+          headlineAmountUsd: parsedAmount,
+          currency,
+          headlineFromTravelpayouts: extras.fromTravelpayouts === true,
+        })
+      : null;
   return {
     amount: display.amount,
     currency: display.currency,
@@ -89,6 +112,7 @@ async function priceSuccessBody(
     typicalSource: deal.typicalSource,
     ...(extras.reason === "mock" ? { reason: "mock" as const } : {}),
     ...(extras.liveDegraded ? { liveDegraded: true as const } : {}),
+    ...(elsewhereFrom ? { elsewhereFrom } : {}),
   };
 }
 
@@ -118,6 +142,8 @@ async function liveDegradedResponse(
         stale: true,
         liveDegraded: true,
         maxStops: routeKeyInput.maxStops,
+        fromTravelpayouts: hit.source === "travelpayouts",
+        includeElsewhereHint: hit.source !== "travelpayouts",
       },
     ),
     { status: 200 },
@@ -237,6 +263,7 @@ export async function GET(request: Request): Promise<NextResponse> {
             {
               cachedAt: new Date(l1Fresh.fetchedAt).toISOString(),
               stale: false,
+              maxStops: maxStops ?? null,
             },
           ),
           { status: 200 },
@@ -255,6 +282,7 @@ export async function GET(request: Request): Promise<NextResponse> {
             {
               cachedAt: l2Fresh.priceCheckedAt ?? new Date().toISOString(),
               stale: false,
+              maxStops: maxStops ?? null,
             },
           ),
           { status: 200 },
@@ -421,6 +449,8 @@ export async function GET(request: Request): Promise<NextResponse> {
         stale,
         reason,
         maxStops: maxStops ?? null,
+        // Duffel (and live) headlines: check TP for a cheaper-elsewhere hint.
+        includeElsewhereHint: reason !== "mock" && forceLive,
       }),
       { status: 200 },
     );
