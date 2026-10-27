@@ -202,11 +202,13 @@ export async function priceRouteCore(
     deepLink: current?.deepLink ?? null,
     numConnections: current?.numConnections ?? null,
     priceUnavailable: currentValue == null,
-    // Final rung: every provider missed → modeled fare so the card is never
-    // blank. Round-trip calibration; scaled for one-way requests.
+    // Final rung when every live provider missed: prefer the Travelpayouts
+    // month baseline (typical) over the distance curve when one exists.
     estimateUsd:
       currentValue == null
-        ? estimateRouteFareUsd(originIata, destIata, { oneWay: !returnDate })
+        ? typical != null && typical > 0
+          ? Math.round(typical)
+          : estimateRouteFareUsd(originIata, destIata, { oneWay: !returnDate })
         : null,
   };
 }

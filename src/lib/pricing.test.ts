@@ -272,6 +272,18 @@ describe("estimate fallback — providers miss on a real route", () => {
     expect(r.currentValue).toBe(480);
     expect(r.estimateUsd).toBeNull();
   });
+
+  it("prefers Travelpayouts month baseline over the distance curve for estimateUsd", async () => {
+    tp.__setBaseline("YUL", "SID", MONTH, {
+      typicalValue: 2100,
+      cheapestSeen: 1800,
+      currency: "USD",
+    });
+    const r = await priceRouteCore("YUL", "SID", DEPART, RETURN, MONTH);
+    expect(r.priceUnavailable).toBe(true);
+    expect(r.currentValue).toBeNull();
+    expect(r.estimateUsd).toBe(2100);
+  });
 });
 
 describe("paid-provider budget", () => {
