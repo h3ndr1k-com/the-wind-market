@@ -1,0 +1,141 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** Beyond the live-forecast horizon so climatology fills a full page. */
+function farTripDates() {
+  const departDate = new Date();
+  departDate.setUTCDate(departDate.getUTCDate() + 45);
+  const returnDate = new Date(departDate);
+  returnDate.setUTCDate(returnDate.getUTCDate() + 7);
+  return {
+    depart: departDate.toISOString().slice(0, 10),
+    returning: returnDate.toISOString().slice(0, 10),
+  };
+}
+
+async function mockFareBatch(page: Page) {
+  await page.route("**/api/flights/prices/batch", async (route) => {
+    const body = route.request().postDataJSON() as {
+      routes: Array<{
+        origin: string;
+        destination: string;
+        depart: string;
+        returnDate?: string;
+        adults?: number;
+      }>;
+      currency: string;
+      maxStops?: number;
+    };
+    const stopsSuffix =
+      body.maxStops === 0
+        ? ":NS"
+        : body.maxStops === 1 || body.maxStops === 2
+          ? `:CAP${body.maxStops}`
+          : "";
+    const prices = Object.fromEntries(
+      body.routes.map((pricedRoute, index) => {
+        const key =
+          [
+            pricedRoute.origin.toUpperCase(),
+            pricedRoute.destination.toUpperCase(),
+            pricedRoute.depart,
+            pricedRoute.returnDate ?? "",
+            pricedRoute.adults ?? 1,
+            "",
+          ].join(":") + stopsSuffix;
+        return [
+          key,
+          {
+            amount: String(450 + index * 10),
+            amountUsd: 450 + index * 10,
+            currency: body.currency,
+            isRoundTrip: true,
+            deepLinkUrl: "https://www.skyscanner.com/",
+            flightOfferId: `test-${index}`,
+            lastTicketingDate: null,
+            outboundStops: 1,
+            returnStops: 1,
+          },
+        ];
+      }),
+    );
+    await route.fulfill({ json: { prices, source: "l2" } });
+  });
+}
+
+test("load more keeps card 10 in view; back from flights keeps 20 cards + scroll", async ({
+  page,
+}) => {
+  await mockFareBatch(page);
+  const { depart, returning } = farTripDates();
+
+  await page.goto(
+    `/deals?from=YUL&date_mode=fixed&depart=${depart}&return=${returning}`,
+    { waitUntil: "domcontentloaded" },
+  );
+
+  const card10 = page.getByText("#10", { exact: true });
+  await expect(card10).toBeVisible({ timeout: 90_000 });
+
+  await card10.scrollIntoViewIfNeeded();
+  const before = await card10.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { top: rect.top, scrollY: window.scrollY };
+  });
+  expect(before.top).toBeGreaterThanOrEqual(0);
+  expect(before.top).toBeLessThan(page.viewportSize()!.height);
+
+  const loadMore = page.getByRole("button", { name: /load more/i });
+  await expect(loadMore).toBeVisible({ timeout: 30_000 });
+  // Click without Playwright scrolling the button into view — on mobile that
+  // alone moves #10 above the fold and falsely fails the stay-in-view check.
+  await loadMore.evaluate((el: HTMLButtonElement) => el.click());
+
+  await expect(page).toHaveURL(/[?&]n=20(?:&|$)/, { timeout: 15_000 });
+  await expect(page.getByText("#20", { exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+
+  // Card 10 must stay on screen — the old bug collapsed the list and jumped
+  // scroll to the top so #10 left the viewport. Allow modest scroll drift from
+  // appended-row layout; forbidding a jump-to-top is the contract.
+  await expect
+    .poll(async () =>
+      card10.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.bottom > 0 && rect.top < window.innerHeight;
+      }),
+    )
+    .toBe(true);
+  const afterScrollY = await page.evaluate(() => window.scrollY);
+  expect(afterScrollY).toBeGreaterThan(Math.max(0, before.scrollY - 80));
+
+  // Click Check flight on a mid-list card so scroll restore has an anchor.
+  const midCard = page.locator('[data-deal-rank="10"]');
+  await midCard.scrollIntoViewIfNeeded();
+  const checkFlight = midCard.getByRole("link", { name: /check flight/i });
+  await expect(checkFlight).toBeVisible({ timeout: 30_000 });
+  await checkFlight.click();
+  await expect(page).toHaveURL(/\/flights\?/, { timeout: 30_000 });
+
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/deals\?/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/[?&]n=20(?:&|$)/);
+
+  await expect(page.getByText("#20", { exact: true })).toBeVisible({
+    timeout: 90_000,
+  });
+  await expect(page.getByText("#10", { exact: true })).toBeVisible();
+
+  // Anchor card #10 back in the viewport (scrollY alone is flaky while images
+  // and fare chips finish laying out after remount).
+  await expect
+    .poll(
+      async () =>
+        page.locator('[data-deal-rank="10"]').evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.bottom > 0 && rect.top < window.innerHeight;
+        }),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+});
