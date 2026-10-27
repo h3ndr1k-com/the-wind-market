@@ -3,6 +3,7 @@
 import React from "react";
 import { FlightPrice } from "@/types";
 import { formatCurrencyAmount } from "@/lib/currencies";
+import { isAllowedBookingUrl } from "@/lib/booking-links";
 
 type ChipStatus = "loading" | "unavailable" | "price";
 
@@ -25,10 +26,6 @@ interface FlightPriceChipProps {
   // is present) instead of the bare CTA/em-dash. Never a bookable quote.
   estimateUsd?: number | null;
 }
-
-const ALLOWED_DOMAINS = [
-  "https://www.skyscanner.net",
-];
 
 export function FlightPriceChip({
   status,
@@ -55,9 +52,7 @@ export function FlightPriceChip({
   // missing IATA, etc) — same as before.
   if (status === "unavailable") {
     const sizeClass = size === "sm" ? "text-xs" : "text-sm";
-    const isSafeUrl =
-      unavailableDeepLink &&
-      ALLOWED_DOMAINS.some((d) => unavailableDeepLink.startsWith(d));
+    const isSafeUrl = isAllowedBookingUrl(unavailableDeepLink);
 
     // Modeled fallback fare. It is a planning signal, not a live quote.
     // Amounts are USD from the estimate model; label keeps an explicit US$
@@ -124,9 +119,7 @@ export function FlightPriceChip({
     ) : null;
 
     // Validate deep link URL before rendering as href (T-2.2-03)
-    const isSafeUrl =
-      price.deepLinkUrl &&
-      ALLOWED_DOMAINS.some((d) => price.deepLinkUrl.startsWith(d));
+    const isSafeUrl = isAllowedBookingUrl(price.deepLinkUrl);
 
     if (isSafeUrl && !noLink) {
       return (

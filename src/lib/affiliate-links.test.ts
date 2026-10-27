@@ -27,19 +27,21 @@ describe("buildTrendingFlightUrl", () => {
     expect(url).toBe(
       buildSkyscannerUrl("YUL", "SVD", "2026-11-01", "2026-11-08"),
     );
+    expect(url).toContain("skyscanner.ca");
+    expect(url).toContain("currency=CAD");
   });
 
   it("falls back to destination hub when origin is missing", () => {
     const url = buildTrendingFlightUrl({ destination: "SVD" });
-    expect(url).toBe(
-      "https://www.skyscanner.net/transport/flights/svd/",
-    );
+    expect(url).toContain("/transport/flights/svd/");
+    expect(url).not.toContain("flights-to");
   });
 
   it("buildSkyscannerSearchUrl avoids deprecated flights-to path", () => {
-    expect(buildSkyscannerSearchUrl("LPA")).toBe(
-      "https://www.skyscanner.net/transport/flights/lpa/",
+    expect(buildSkyscannerSearchUrl("LPA")).toContain(
+      "/transport/flights/lpa/",
     );
+    expect(buildSkyscannerSearchUrl("LPA")).not.toContain("flights-to");
   });
 
   it("uses Skyscanner referrals API when media partner id is set", () => {
@@ -54,5 +56,7 @@ describe("buildTrendingFlightUrl", () => {
     expect(url).toContain("mediaPartnerId=1234567");
     expect(url).toContain("origin=yul");
     expect(url).toContain("destination=svd");
+    expect(url).toContain("market=CA");
+    expect(url).toContain("currency=CAD");
   });
 });

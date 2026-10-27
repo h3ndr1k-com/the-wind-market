@@ -10,6 +10,10 @@ import { cacheTtlMs } from "@/lib/flight-cache";
 import { DUFFEL_MAX_CONNECTIONS } from "@/lib/flight-connections";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { l1RouteKey } from "@/lib/route-key";
+import { buildSkyscannerUrl } from "@/lib/booking-links";
+
+/** Re-export for callers that import from flight-api (price route, warm-prices). */
+export { buildSkyscannerUrl };
 
 // --- Config ---
 const DUFFEL_BASE_URL = "https://api.duffel.com";
@@ -128,27 +132,6 @@ function parseDurationToMinutes(iso: string | undefined): number | undefined {
   const hours = m[1] ? Number(m[1]) : 0;
   const minutes = m[2] ? Number(m[2]) : 0;
   return hours * 60 + minutes;
-}
-
-// --- Skyscanner deep-link builder ---
-// Duffel doesn't provide booking links — we deep-link out to Skyscanner.
-// URL format: https://www.skyscanner.net/transport/flights/{from}/{to}/{YYMMDD}/{YYMMDD}/
-//
-// nonstopOnly appends ?preferdirects=true so the clicked-through Skyscanner
-// search matches a nonstop in-app selection. Skyscanner has no "max 1 stop"
-// param — nonstop is the only enforceable tier; for 1/2/any we leave the link
-// unfiltered and let the in-app data stay the source of truth.
-export function buildSkyscannerUrl(
-  origin: string,
-  destination: string,
-  depart: string,
-  returnDate: string | undefined,
-  nonstopOnly?: boolean,
-): string {
-  const fmt = (d: string) => d.slice(2).replace(/-/g, ""); // "2026-06-01" → "260601"
-  const base = `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${destination.toLowerCase()}/${fmt(depart)}`;
-  const path = returnDate ? `${base}/${fmt(returnDate)}/` : `${base}/`;
-  return nonstopOnly ? `${path}?preferdirects=true` : path;
 }
 
 // Stops on a single Duffel slice = segments - 1. Returns undefined for an
