@@ -198,6 +198,8 @@ export function FlightsClient() {
       <main className="pt-20 pb-16 min-h-screen">
         <div className="px-6 md:px-12 py-8 max-w-3xl mx-auto">
           <button
+            type="button"
+            data-scroll-anchor
             onClick={() => {
               if (typeof window !== "undefined" && window.history.length > 1) {
                 router.back();
@@ -261,6 +263,10 @@ export function FlightsClient() {
             <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 p-6 space-y-4" aria-live="polite">
               <p className="text-sm font-semibold text-on-surface">
                 Checking latest fare…
+              </p>
+              <p className="text-xs text-on-surface-variant">
+                This usually takes a few seconds. We check cache first, then live
+                airlines if needed.
               </p>
               <div className="space-y-4 animate-pulse">
               <div className="h-8 w-32 bg-surface-container rounded" />

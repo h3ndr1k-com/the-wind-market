@@ -24,22 +24,29 @@ function isExemptPath(pathname: string | null): boolean {
   return EXEMPT_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+/** Shared rule for the inline head script and RequireProfile — keep in sync. */
+export function shouldShowProfileBanner(input: {
+  mounted: boolean;
+  exempt: boolean;
+  completedAt: string | null;
+}): boolean {
+  if (!input.mounted || input.exempt) return false;
+  return !Boolean(input.completedAt);
+}
+
 export function RequireProfile({ children }: { children: React.ReactNode }) {
   // useProfile.user is the source of truth (resolves via /api/profile/load).
   // mounted=true means resolution is complete (either user authed and profile
   // loaded, or 3s timeout fired with no user — both definitive states).
-  const { profile, mounted, user } = useProfile();
+  const { profile, mounted } = useProfile();
   const pathname = usePathname();
 
   const exempt = isExemptPath(pathname);
-  // Show the banner when:
-  //   • anonymous user who hasn't completed onboarding (no completedAt)
-  //   • authenticated user who hasn't set a display name yet (just signed up)
-  const hasCompleted = Boolean(profile.completedAt);
-  const showBanner =
-    mounted &&
-    !exempt &&
-    ((!user && !hasCompleted) || (!!user && !profile.name));
+  const showBanner = shouldShowProfileBanner({
+    mounted,
+    exempt,
+    completedAt: profile.completedAt,
+  });
 
   useEffect(() => {
     // Until profile resolution completes, leave the attribute alone: the

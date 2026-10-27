@@ -3,6 +3,9 @@
 
 :root {
   --profile-banner-h: 0px;
+  /* Fixed TopNav height (matches pt-16 / pt-20 main offsets). */
+  --site-nav-h: 4rem;
+  --site-header-offset: calc(var(--profile-banner-h) + var(--site-nav-h));
 }
 html[data-profile-banner="true"] {
   --profile-banner-h: 44px;
@@ -11,6 +14,16 @@ html[data-profile-banner="true"] {
    pt-24) — that previously jumped /deals from 4rem to 6rem+44px. */
 #main-content {
   padding-top: var(--profile-banner-h);
+}
+
+html {
+  scroll-padding-top: var(--site-header-offset);
+}
+
+/* Back links, hash targets, and deal cards restored via scrollIntoView. */
+main [data-scroll-anchor],
+[data-deal-rank] {
+  scroll-margin-top: var(--site-header-offset);
 }
 
 @theme {

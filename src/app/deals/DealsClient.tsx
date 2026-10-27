@@ -298,6 +298,10 @@ function isSameCohortFixedSig(
   if (frozenSig === cohortSig || frozenSig.startsWith(`${cohortSig}|`)) return true;
   return false;
 }
+
+function sameIdList(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
+}
 // Pool selection floor: spots below these thresholds are guaranteed off-season
 // for the trip month — not worth a live-forecast fetch. Replaces the old
 // slot-cap that left global-discovery spots (Cancun, Tarifa, Brazil, Cape
@@ -2018,9 +2022,14 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         rankedDestinations.length,
       );
       if (baseIds.length >= target) {
-        return current.sig === pricingCohortSig && current.ready
-          ? current
-          : { sig: pricingCohortSig, ids: baseIds, ready: true };
+        if (current.sig === pricingCohortSig && current.ready) return current;
+        if (
+          current.sig === pricingCohortSig &&
+          sameIdList(current.ids, baseIds)
+        ) {
+          return current.ready ? current : { ...current, ready: true };
+        }
+        return { sig: pricingCohortSig, ids: baseIds, ready: true };
       }
       const seen = new Set(baseIds);
       const ids = [...baseIds];
@@ -2031,6 +2040,13 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           ids.push(id);
         }
         if (ids.length >= target) break;
+      }
+      if (
+        current.sig === pricingCohortSig &&
+        current.ready &&
+        sameIdList(current.ids, ids)
+      ) {
+        return current;
       }
       return { sig: pricingCohortSig, ids, ready: true };
     });
@@ -2165,12 +2181,26 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         pool.filter((ranked) => !existing.has(ranked.destination.id)),
         need,
       ).map((ranked) => ranked.destination.id);
-      const ids = [...fixedSelection.ids, ...more];
-      cacheIds(ids);
-      setFixedSelection({ sig: selectionScopeSig, ids, ready: true });
-      console.log(
-        `[deals] searchId=${selectionScopeSig} append ${more.length} → ${ids.length} shown (kept first ${fixedSelection.ids.length})`,
-      );
+      setFixedSelection((prev) => {
+        const ids = [...prev.ids, ...more];
+        const unchanged = sameIdList(prev.ids, ids);
+        if (prev.ready && prev.sig === selectionScopeSig && unchanged) {
+          return prev;
+        }
+        // Pool exhausted before visibleCount — latch ready without setState churn.
+        if (unchanged) {
+          if (prev.sig === selectionScopeSig && prev.ready) return prev;
+          cacheIds(ids);
+          return { sig: selectionScopeSig, ids, ready: true };
+        }
+        cacheIds(ids);
+        return { sig: selectionScopeSig, ids, ready: true };
+      });
+      if (more.length > 0) {
+        console.log(
+          `[deals] searchId=${selectionScopeSig} append ${more.length} → ${fixedSelection.ids.length + more.length} shown (kept first ${fixedSelection.ids.length})`,
+        );
+      }
       return;
     }
 
@@ -2951,6 +2981,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             {/* Back link sits self-aligned left so it doesn't fight with
                 the centered heading below. */}
             <button
+              type="button"
+              data-scroll-anchor
               onClick={() => router.push("/")}
               className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary transition-colors mb-6"
             >

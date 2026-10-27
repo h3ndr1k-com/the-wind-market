@@ -8,6 +8,7 @@ describe("profile banner offset", () => {
   it("adds banner height on #main-content instead of overriding main padding", () => {
     expect(src).toContain("#main-content");
     expect(src).toContain("padding-top: var(--profile-banner-h)");
+    expect(src).toContain("scroll-padding-top: var(--site-header-offset)");
     expect(src).not.toMatch(/html\[data-profile-banner="true"\] main/);
     expect(src).not.toContain("calc(6rem + var(--profile-banner-h))");
   });
