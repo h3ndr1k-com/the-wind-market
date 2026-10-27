@@ -101,7 +101,7 @@ export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {
     const key = routeKey(r);
     const { data, error } = await supabase
       .from(TABLE)
-      .select("payload, expires_at")
+      .select("payload, expires_at, fetched_at")
       .eq("route_key", key)
       .maybeSingle();
 
@@ -120,7 +120,16 @@ export async function getCachedPrice(r: RouteKey): Promise<FlightPrice | null> {
       return null;
     }
     if ("unavailable" in parsed.data) return null;
-    return parsed.data;
+    // Stamp priceCheckedAt from the row's fetched_at so live=1 can honour a
+    // quote younger than LIVE_QUOTE_REUSE_TTL without a second Duffel spend.
+    const fetchedAt =
+      typeof (data as { fetched_at?: string }).fetched_at === "string"
+        ? (data as { fetched_at: string }).fetched_at
+        : undefined;
+    return {
+      ...parsed.data,
+      priceCheckedAt: parsed.data.priceCheckedAt ?? fetchedAt,
+    };
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
     console.warn(`[flight-cache] read_exception msg=${msg}`);

@@ -7,7 +7,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { guardProviderRequest } from "@/lib/provider-budget";
-import { fetchCheapestPrice, buildSkyscannerUrl } from "@/lib/flight-api";
+import {
+  fetchCheapestPrice,
+  buildSkyscannerUrl,
+  peekL1CachedPrice,
+} from "@/lib/flight-api";
 import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
 import { convertFlightPrice } from "@/lib/fx-rates";
 import { resolveRouteTypical } from "@/lib/route-typical";
@@ -17,6 +21,7 @@ import {
   findLiveDegradedQuote,
   findTravelpayoutsQuote,
 } from "@/lib/flight-live-degrade";
+import { isFreshLiveQuote } from "@/lib/live-quote-reuse";
 import type { FlightPrice } from "@/types";
 
 /** Build the standard success body from a canonical-USD FlightPrice (L2 / live). */
@@ -195,10 +200,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       maxStops: maxStops ?? null,
     };
 
-    // L2 read-through (skipped on live=1 so commitment surfaces re-quote).
-    // Discovery serves cache before the paid-provider budget gate — cached
-    // quotes are not outbound spend; gating them (#144) left deals cards on
-    // "est." forever whenever the durable limiter was unavailable.
+    // L2 read-through for discovery. On live=1, still honour a Duffel quote
+    // younger than ~15 min (same route/dates/stops/adults) from L1 or L2 so
+    // a second Check flight click is instant and does not re-spend budget.
     if (!forceLive) {
       const l2 = await getCachedPrice(routeKeyInput);
       if (l2) {
@@ -211,14 +215,58 @@ export async function GET(request: Request): Promise<NextResponse> {
           { status: 200 },
         );
       }
+    } else {
+      const l1Fresh = peekL1CachedPrice(
+        origin,
+        destination,
+        depart,
+        returnDate,
+        adults,
+        "USD",
+        maxStops ?? null,
+      );
+      if (l1Fresh && isFreshLiveQuote(l1Fresh.fetchedAt)) {
+        return NextResponse.json(
+          await priceSuccessBody(
+            l1Fresh.price,
+            origin,
+            destination,
+            depart,
+            returnDate,
+            currency,
+            {
+              cachedAt: new Date(l1Fresh.fetchedAt).toISOString(),
+              stale: false,
+            },
+          ),
+          { status: 200 },
+        );
+      }
+      const l2Fresh = await getCachedPrice(routeKeyInput);
+      if (l2Fresh && isFreshLiveQuote(l2Fresh.priceCheckedAt)) {
+        return NextResponse.json(
+          await priceSuccessBody(
+            l2Fresh,
+            origin,
+            destination,
+            depart,
+            returnDate,
+            currency,
+            {
+              cachedAt: l2Fresh.priceCheckedAt ?? new Date().toISOString(),
+              stale: false,
+            },
+          ),
+          { status: 200 },
+        );
+      }
     }
 
     // Rate limit / durable budget — only before Travelpayouts or Duffel spend.
     const budgetError = await guardProviderRequest(request, "flights");
     if (budgetError) {
-      // Check flight / spot-detail use live=1 and skip L2 above. When the
-      // durable spend gate is closed (Supabase RPC down or client quota),
-      // degrade to the same quote the deals card already showed rather
+      // Check flight / spot-detail use live=1. When the durable spend gate is
+      // closed, degrade to the same quote the deals card already showed rather
       // than hard-failing with provider_budget_unavailable.
       if (forceLive) {
         const degraded = await liveDegradedResponse(routeKeyInput, currency);
@@ -326,6 +374,28 @@ export async function GET(request: Request): Promise<NextResponse> {
         reason === "api_error"
           ? null
           : buildSkyscannerUrl(origin, destination, depart, returnDate, maxStops === 0);
+      // Prefer a Travelpayouts / L2 month fare over the distance curve when
+      // the live Duffel path came up empty (non-transient).
+      let estimateUsd: number | null = null;
+      if (reason !== "api_error") {
+        const monthFare = await findTravelpayoutsQuote(
+          origin,
+          destination,
+          depart,
+          returnDate,
+          maxStops ?? null,
+        );
+        if (monthFare?.price) {
+          const amt =
+            monthFare.price.amountUsd ?? parseFloat(monthFare.price.amount);
+          if (Number.isFinite(amt) && amt > 0) estimateUsd = Math.round(amt);
+        }
+        if (estimateUsd == null) {
+          estimateUsd = estimateRouteFareUsd(origin, destination, {
+            oneWay: !returnDate,
+          });
+        }
+      }
       return NextResponse.json(
         {
           amount: null,
@@ -334,14 +404,10 @@ export async function GET(request: Request): Promise<NextResponse> {
           cachedAt,
           stale: false,
           reason: reason ?? "no_results",
-          // Modeled fallback fare (USD) so the card can render "≈ $X" next to
-          // the Skyscanner CTA instead of a blank. Null only when coords are
-          // unknown. Never a bookable quote; skip on transient api_error so a
-          // Duffel hiccup doesn't demote a real route to an estimate display.
-          estimateUsd:
-            reason === "api_error"
-              ? null
-              : estimateRouteFareUsd(origin, destination, { oneWay: !returnDate }),
+          // Modeled / month-cache fallback fare (USD) so the card can render
+          // "≈ $X" next to the Skyscanner CTA instead of a blank. Null only
+          // when coords are unknown or on transient api_error.
+          estimateUsd,
         },
         { status: 200 }
       );

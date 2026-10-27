@@ -5,6 +5,11 @@ import { FlightPrice } from "@/types";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { mapPriceResponse } from "@/lib/flight-price-response";
+import {
+  liveQuoteSessionKey,
+  readLiveQuoteSession,
+  writeLiveQuoteSession,
+} from "@/lib/live-quote-reuse";
 
 interface UseFlightPriceOptions {
   origin: string | null | undefined;
@@ -42,6 +47,32 @@ interface UseFlightPriceResult {
 
 const DEBOUNCE_MS = 600;
 
+function applyPriceJson(
+  json: {
+    amount?: number | string | null;
+    deepLinkUrl?: string | null;
+    error?: string;
+    cachedAt?: string;
+  },
+  isRoundTrip: boolean,
+  setPrice: (p: FlightPrice | null) => void,
+  setUnavailable: (v: boolean) => void,
+  setUnavailableDeepLink: (v: string | null) => void,
+  setError: (v: string | null) => void,
+): void {
+  if (json.amount === null || json.amount === undefined) {
+    setPrice(null);
+    setUnavailable(true);
+    setUnavailableDeepLink(json.deepLinkUrl ?? null);
+    setError(null);
+    return;
+  }
+  setPrice(mapPriceResponse(json as Parameters<typeof mapPriceResponse>[0], isRoundTrip));
+  setUnavailable(false);
+  setUnavailableDeepLink(null);
+  setError(null);
+}
+
 export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResult {
   const [price, setPrice] = useState<FlightPrice | null>(null);
   const [loading, setLoading] = useState(false);
@@ -71,6 +102,40 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
 
     const timeoutId = setTimeout(async () => {
       try {
+        const isRoundTrip = !!opts.returnDate;
+        // live=1: honour a sessionStorage quote younger than ~15 min for the
+        // same route/dates/stops/adults so a second Check flight click is
+        // instant (mirrors server L1/L2 reuse TTL).
+        if (opts.live) {
+          const key = liveQuoteSessionKey({
+            origin: opts.origin!,
+            destination: opts.destination,
+            depart: opts.depart!,
+            returnDate: opts.returnDate,
+            adults: opts.adults,
+            maxStops: opts.maxStops,
+            currency: effectiveCurrency,
+          });
+          const hit = readLiveQuoteSession(key);
+          if (hit) {
+            if (cancelled) return;
+            applyPriceJson(
+              hit.body as {
+                amount?: number | string | null;
+                deepLinkUrl?: string | null;
+                cachedAt?: string;
+              },
+              isRoundTrip,
+              setPrice,
+              setUnavailable,
+              setUnavailableDeepLink,
+              setError,
+            );
+            setLoading(false);
+            return;
+          }
+        }
+
         const url = new URL("/api/flights/price", window.location.origin);
         url.searchParams.set("origin", opts.origin!.toUpperCase());
         url.searchParams.set("destination", opts.destination.toUpperCase());
@@ -94,19 +159,36 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
           return;
         }
 
-        if (json.amount === null || json.amount === undefined) {
-          // API returned 200 but no results. Preserve the Skyscanner deep-link
-          // (if the server provided one) so the chip can render a CTA instead
-          // of a dead em-dash.
-          setPrice(null);
-          setUnavailable(true);
-          setUnavailableDeepLink(json.deepLinkUrl ?? null);
-          setError(null);
-        } else {
-          setPrice(mapPriceResponse(json, !!opts.returnDate));
-          setUnavailable(false);
-          setUnavailableDeepLink(null);
-          setError(null);
+        applyPriceJson(
+          json,
+          isRoundTrip,
+          setPrice,
+          setUnavailable,
+          setUnavailableDeepLink,
+          setError,
+        );
+
+        // Cache successful live quotes for the reuse TTL.
+        if (
+          opts.live &&
+          json.amount !== null &&
+          json.amount !== undefined
+        ) {
+          writeLiveQuoteSession(
+            liveQuoteSessionKey({
+              origin: opts.origin!,
+              destination: opts.destination,
+              depart: opts.depart!,
+              returnDate: opts.returnDate,
+              adults: opts.adults,
+              maxStops: opts.maxStops,
+              currency: effectiveCurrency,
+            }),
+            json,
+            typeof json.cachedAt === "string"
+              ? json.cachedAt
+              : new Date().toISOString(),
+          );
         }
       } catch (err) {
         if (cancelled) return;

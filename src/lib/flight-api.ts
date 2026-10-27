@@ -11,6 +11,7 @@ import { DUFFEL_MAX_CONNECTIONS } from "@/lib/flight-connections";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import { l1RouteKey } from "@/lib/route-key";
 import { buildSkyscannerUrl } from "@/lib/booking-links";
+import { isFreshLiveQuote } from "@/lib/live-quote-reuse";
 
 /** Re-export for callers that import from flight-api (price route, warm-prices). */
 export { buildSkyscannerUrl };
@@ -48,11 +49,12 @@ const FLIGHT_CACHE = new Map<string, CachedEntry>();
 // same trip-planning session.
 const FLIGHT_CACHE_NULL_TTL = 24 * 60 * 60 * 1000; // 24h — no inventory won't change
 const FLIGHT_CACHE_NEAR_TERM_NULL_TTL = 10 * 60 * 1000; // 10m — near-term inventory changes
-// Null result with reason="api_error" → 5min TTL. Duffel 503s and similar
-// upstream failures are transient — caching them for 24h means a single
-// hiccup blanks the deals page for the rest of the day. 5min lets the
-// circuit breaker absorb a burst without trapping the user past recovery.
-const FLIGHT_CACHE_ERROR_TTL = 5 * 60 * 1000; //  5m — transient; retry quickly
+// Null result with reason="api_error" → 60s TTL. Duffel 503s and similar
+// upstream failures are transient — a long negative cache blanks Check flight
+// after one burst. 60s absorbs the burst without trapping the user past
+// recovery (was 5 min; plan: shorter negative-cache for api_error).
+export const FLIGHT_CACHE_ERROR_TTL_MS = 60 * 1000; // 60s — transient; retry quickly
+const FLIGHT_CACHE_ERROR_TTL = FLIGHT_CACHE_ERROR_TTL_MS;
 // Null result with reason="rate_limited" → 45s TTL. A 429 means Duffel is
 // throttling us, not that the route has no inventory — blanking it for 5 min
 // (api_error) left the whole deals page priceless after one burst. 45s lets the
@@ -81,6 +83,63 @@ function ttlFor(entry: CachedEntry, departDate: string): number {
   if (entry.reason === "api_error") return FLIGHT_CACHE_ERROR_TTL;
   if (entry.reason === "no_results") return noResultsCacheTtlMs(departDate);
   return FLIGHT_CACHE_NULL_TTL;
+}
+
+/** Negative-cache TTL for a given L1 miss reason (unit-test surface). */
+export function negativeCacheTtlMs(
+  reason: string | undefined,
+  departDate: string,
+): number {
+  if (reason === "rate_limited") return FLIGHT_CACHE_RATELIMIT_TTL;
+  if (reason === "api_error") return FLIGHT_CACHE_ERROR_TTL;
+  if (reason === "no_results") return noResultsCacheTtlMs(departDate);
+  return FLIGHT_CACHE_NULL_TTL;
+}
+
+/**
+ * Peek the per-instance L1 cache for a positive fare (no network). Used by
+ * live=1 to honour a quote younger than LIVE_QUOTE_REUSE_TTL before spending
+ * Duffel budget.
+ */
+export function peekL1CachedPrice(
+  origin: string,
+  destination: string,
+  depart: string,
+  returnDate: string | undefined,
+  adults: number,
+  currency: string,
+  maxStops: number | null = null,
+): { price: FlightPrice; fetchedAt: number } | null {
+  const effectiveCap =
+    maxStops == null ? undefined : Math.max(0, Math.min(DUFFEL_MAX_CONNECTIONS, maxStops));
+  const cacheKey = l1RouteKey(
+    origin,
+    destination,
+    depart,
+    returnDate,
+    adults,
+    currency,
+    effectiveCap,
+  );
+  const cached = FLIGHT_CACHE.get(cacheKey);
+  if (!cached?.result) return null;
+  return { price: cached.result, fetchedAt: cached.fetchedAt };
+}
+
+/** Test helper — seed / clear the per-instance L1 map. */
+export function __setL1CacheForTests(
+  entries: Iterable<
+    [
+      string,
+      { result: FlightPrice | null; reason?: string; fetchedAt: number },
+    ]
+  > | null,
+): void {
+  FLIGHT_CACHE.clear();
+  if (!entries) return;
+  for (const [key, entry] of entries) {
+    FLIGHT_CACHE.set(key, entry);
+  }
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -390,8 +449,8 @@ export function shouldCompareSplitFare({
 export interface FetchPriceOptions {
   fast?: boolean;
   bypassRateLimitedCache?: boolean;
-  // Commitment/background-refresh path: skip the per-instance L1 cache and
-  // ask the provider for a genuinely current offer.
+  // Commitment/background-refresh path: skip stale L1 and re-quote, but still
+  // reuse a positive live quote younger than LIVE_QUOTE_REUSE_TTL (~15 min).
   forceLive?: boolean;
 }
 
@@ -442,6 +501,24 @@ export async function fetchCheapestPrice(
     cached.reason === "rate_limited"
   ) {
     cached = undefined; // retry pass: go back to Duffel despite the 45s hold
+  }
+
+  // live=1 still reuses a positive Duffel quote younger than ~15 min for the
+  // same route/dates/stops/adults — avoids burning budget on a second click.
+  if (
+    opts.forceLive &&
+    cached?.result &&
+    isFreshLiveQuote(cached.fetchedAt, now)
+  ) {
+    console.log(
+      `[flight-api] live_reuse origin=${origin} dest=${destination} depart=${depart} age_s=${Math.round((now - cached.fetchedAt) / 1000)}`,
+    );
+    return {
+      price: cached.result,
+      reason: cached.reason,
+      cachedAt: new Date(cached.fetchedAt).toISOString(),
+      stale: false,
+    };
   }
 
   if (!opts.forceLive && cached && now - cached.fetchedAt < ttlFor(cached, depart)) {
