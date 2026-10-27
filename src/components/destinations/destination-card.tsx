@@ -26,6 +26,9 @@ import {
   resolveCardFare,
   quotedFareUsd,
   shouldShowEstimateLabel,
+  usableQuoteAmount,
+  resolveDestinationFlightCta,
+  appendQuotedHandoffParams,
 } from "@/lib/destination-card-fare";
 import { rankAdjustedFare } from "@/lib/deal-sort";
 import { formatStopsLabel, worstStops } from "@/lib/flight-stops";
@@ -290,7 +293,9 @@ export function DestinationCard({
 
   const dateRange = formatDateRange(depart, returnDate);
   const priceCurrency = price?.currency ?? displayCurrency ?? "USD";
-  const priceAmount = fare?.kind === "live" ? Math.round(fare.amount) : null;
+  // Prefer the quote object amount (batch/refresh/TP/Duffel), not fare.kind alone.
+  const quoteAmount = usableQuoteAmount(price);
+  const priceAmount = quoteAmount != null ? Math.round(quoteAmount) : null;
   // Live Duffel / sample fares must never wear the "est." chip — only the
   // distance-model placeholder (and only while a live quote may still land).
   const showEstimate = shouldShowEstimateLabel({
@@ -299,6 +304,7 @@ export function DestinationCard({
   });
   const estimateAwaitingLive =
     liveFarePending && showEstimate && (injectedPrice === null || injectedPrice === undefined);
+  const flightCta = resolveDestinationFlightCta({ price, fare });
 
   const checkedLabel = priceAgeLabel(price?.priceCheckedAt);
 
@@ -320,22 +326,11 @@ export function DestinationCard({
     if (returnDate) params.set("return", returnDate);
     if (maxStops != null) params.set("max_stops", String(maxStops));
     params.set("spot", best.spot.id);
-    // Hand the card's real quote to /flights so Check flight can still show
-    // details when live Duffel returns empty (thin routes) and L2/TP miss.
-    // Never pass distance-model estimates — those are not bookable itineraries.
-    if (fare?.kind === "live" && priceAmount != null && Number.isFinite(priceAmount)) {
-      params.set("quoted_amount", String(priceAmount));
-      params.set("quoted_currency", priceCurrency);
-      if (price?.outboundStops != null) params.set("quoted_out_stops", String(price.outboundStops));
-      if (price?.returnStops != null) params.set("quoted_ret_stops", String(price.returnStops));
-      if (price?.outboundDurationMin != null) {
-        params.set("quoted_out_dur", String(price.outboundDurationMin));
-      }
-      if (price?.returnDurationMin != null) {
-        params.set("quoted_ret_dur", String(price.returnDurationMin));
-      }
-      if (price?.carrier) params.set("quoted_carrier", price.carrier);
-      if (price?.deepLinkUrl) params.set("quoted_link", price.deepLinkUrl);
+    // Real FlightPrice (injected or live) → hand quoted_* so Check flight can
+    // still show details when Duffel returns empty. Never pass distance-model
+    // estimates — those are not bookable itineraries.
+    if (flightCta.attachQuoted && price && quoteAmount != null) {
+      appendQuotedHandoffParams(params, price, quoteAmount);
     }
     return `/flights?${params.toString()}`;
   })();
@@ -396,6 +391,13 @@ export function DestinationCard({
         return returnDate ? `${base}/${fmt(returnDate)}/${suffix}` : `${base}/${suffix}`;
       })()
     : null;
+
+  // Pure distance estimates must not promise Check flight → empty /flights.
+  // Real quotes keep /flights + quoted_*; estimates deep-link Skyscanner.
+  const zone3UsesSkyscanner =
+    flightCta.mode === "skyscanner" && skyscannerHref != null;
+  const zone3Href = zone3UsesSkyscanner ? skyscannerHref : flightHref;
+  const zone3Label = zone3UsesSkyscanner ? "Search Skyscanner" : "Check flight";
 
   const constituentLabel =
     spotCount === 1 ? "" : `${spotCount} spots`;
@@ -563,7 +565,10 @@ export function DestinationCard({
 
           {/* Zone 3 — FLIGHT */}
           <Link
-            href={flightHref}
+            href={zone3Href}
+            {...(zone3UsesSkyscanner
+              ? { target: "_blank" as const, rel: "noopener noreferrer" }
+              : {})}
             className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "bestPrice"
                 ? "bg-tertiary/10 border-tertiary/80 shadow-md"
@@ -724,7 +729,7 @@ export function DestinationCard({
                 )}
                 {origin && (
                   <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
-                    Check flight
+                    {zone3Label}
                     <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
                       arrow_forward
                     </span>

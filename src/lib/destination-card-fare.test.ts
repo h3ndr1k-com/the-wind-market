@@ -5,6 +5,9 @@ import {
   shouldPulseFareChip,
   shouldShowEstimateLabel,
   quotedFareUsd,
+  usableQuoteAmount,
+  resolveDestinationFlightCta,
+  appendQuotedHandoffParams,
 } from "./destination-card-fare";
 
 describe("destination card fare while batch pending", () => {
@@ -83,5 +86,72 @@ describe("canonical fare for scoring", () => {
     expect(quotedFareUsd({ ...base, amount: "400", currency: "USD" })).toBe(400);
     expect(quotedFareUsd({ ...base, amount: "400", currency: "USD", amountUsd: NaN })).toBe(400);
     expect(quotedFareUsd(null)).toBeNull();
+  });
+});
+
+describe("Check flight handoff / Zone 3 CTA gating", () => {
+  const base = {
+    isRoundTrip: true,
+    deepLinkUrl: "https://duffel.example/offer",
+    flightOfferId: "off_1",
+    lastTicketingDate: null as string | null,
+    outboundStops: 1,
+    returnStops: 0,
+    outboundDurationMin: 420,
+    returnDurationMin: 390,
+    carrier: "EasyJet",
+  };
+
+  it("attaches quoted_* when a real FlightPrice quote exists", () => {
+    const price = { ...base, amount: "412.40", currency: "USD" };
+    const fare = resolveCardFare({
+      liveAmount: usableQuoteAmount(price),
+      estimateUsd: 810,
+      hasQuote: true,
+    });
+    const cta = resolveDestinationFlightCta({ price, fare });
+    expect(cta).toEqual({ mode: "check_flight", attachQuoted: true });
+
+    const params = new URLSearchParams();
+    appendQuotedHandoffParams(params, price, usableQuoteAmount(price)!);
+    expect(params.get("quoted_amount")).toBe("412");
+    expect(params.get("quoted_currency")).toBe("USD");
+    expect(params.get("quoted_out_stops")).toBe("1");
+    expect(params.get("quoted_ret_stops")).toBe("0");
+    expect(params.get("quoted_out_dur")).toBe("420");
+    expect(params.get("quoted_ret_dur")).toBe("390");
+    expect(params.get("quoted_carrier")).toBe("EasyJet");
+    expect(params.get("quoted_link")).toBe("https://duffel.example/offer");
+  });
+
+  it("routes pure distance estimates to Skyscanner without quoted_*", () => {
+    const fare = resolveCardFare({ liveAmount: null, estimateUsd: 720 });
+    expect(fare?.kind).toBe("estimate");
+    const cta = resolveDestinationFlightCta({ price: null, fare });
+    expect(cta).toEqual({ mode: "skyscanner", attachQuoted: false });
+  });
+
+  it("keeps Check flight without quoted_* when there is no fare yet", () => {
+    const cta = resolveDestinationFlightCta({
+      price: null,
+      fare: resolveCardFare({ liveAmount: null, estimateUsd: null }),
+    });
+    expect(cta).toEqual({ mode: "check_flight", attachQuoted: false });
+  });
+
+  it("does not treat a quote object with unusable amount as handoff", () => {
+    const price = { ...base, amount: "NaN", currency: "USD" };
+    expect(usableQuoteAmount(price)).toBeNull();
+    const fare = resolveCardFare({
+      liveAmount: null,
+      estimateUsd: 810,
+      hasQuote: true,
+    });
+    // hasQuote blocks estimate fallback; no usable amount → no Skyscanner gate
+    expect(fare).toBeNull();
+    expect(resolveDestinationFlightCta({ price, fare })).toEqual({
+      mode: "check_flight",
+      attachQuoted: false,
+    });
   });
 });
