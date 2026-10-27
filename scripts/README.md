@@ -51,11 +51,35 @@ A backup is written next to the original with the date in the filename. Slug col
 
 Fills missing spot hero images from Wikimedia Commons (CC0 / Public Domain / CC BY / CC BY-SA). Keys by `KiteSpot.id`. Existing Notion-cover entries are not overwritten unless `--force`.
 
+Skips maps/flags/portraits plus medical/children/hospital/TBC titles, and permanently rejects the known-bad Apelviken Commons file. Prefer place/coast/island titles over rider close-ups.
+
 ```bash
 node scripts/fetch-spot-images.mjs
 node scripts/fetch-spot-images.mjs --limit 20
 node scripts/fetch-spot-images.mjs --ids kalpitiya-lagoon,baie-de-sakalava
 ```
+
+### Spot hero quality + review queue
+
+**Ideal hero publish target:** ~**1600×900** (16:9) JPEG/WebP at ~**150–400 KB**.
+
+Audit fail floors (auto-placeholder): width &lt; **1200px** (`narrow`) or file &lt; **80 KB** (`tiny-file`). Soft fails (`low-quality`, `wrong-subject`, `missing-license`, …) go to a manual keep|placeholder queue.
+
+```bash
+# 1) Rules audit (OCR optional)
+npm run spots:audit -- --no-ocr
+# 2) Vision scores (needs OPENAI_API_KEY or ANTHROPIC_API_KEY)
+npm run spots:score -- --limit 20
+# 3) Build CSV + HTML gallery; optionally apply hard fails
+npm run spots:review
+npm run spots:review -- --apply-auto
+# 4) After marking action=keep|placeholder in the CSV:
+npm run spots:apply -- --csv scripts/out/spot-image-review.csv
+```
+
+Artifacts land in `scripts/out/` (gitignored): `spot-image-audit.json`, `spot-image-vision.json`, `spot-image-review.csv`, `spot-image-review.html`, `spot-image-decisions.json`.
+
+Approved **keep** of remotes downloads into `/images/spots/<spot-id>.jpg` for SEO filenames. Local Notion orphans with mismatched basenames are renamed the same way.
 
 ## Dependencies
 
