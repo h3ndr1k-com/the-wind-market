@@ -12,6 +12,9 @@ describe("isPublicRoute", () => {
     expect(isPublicRoute("/guides")).toBe(true);
     expect(isPublicRoute("/guides/top-kite-spots-aruba")).toBe(true);
     expect(isPublicRoute("/blog")).toBe(true);
+    expect(isPublicRoute("/deals")).toBe(true);
+    expect(isPublicRoute("/wind")).toBe(true);
+    expect(isPublicRoute("/flights")).toBe(true);
     expect(isPublicRoute("/privacy")).toBe(true);
     expect(isPublicRoute("/sitemap.xml")).toBe(true);
   });
@@ -23,7 +26,6 @@ describe("shouldLoginRedirect", () => {
     expect(shouldLoginRedirect("/favorites")).toBe(true);
     expect(shouldLoginRedirect("/alerts")).toBe(true);
     expect(shouldLoginRedirect("/messages/abc")).toBe(true);
-    expect(shouldLoginRedirect("/flights")).toBe(true);
   });
 
   it("does not loginwall unknown or marketing URLs", () => {
@@ -34,6 +36,9 @@ describe("shouldLoginRedirect", () => {
     expect(shouldLoginRedirect("/definitely-not-a-page-xyz")).toBe(false);
     expect(shouldLoginRedirect("/guides")).toBe(false);
     expect(shouldLoginRedirect("/guides/top-kite-spots-aruba")).toBe(false);
+    expect(shouldLoginRedirect("/deals")).toBe(false);
+    expect(shouldLoginRedirect("/wind")).toBe(false);
+    expect(shouldLoginRedirect("/flights")).toBe(false);
   });
 
   it("keeps auth entry and public APIs reachable", () => {
@@ -58,6 +63,7 @@ describe("skipAuthLookup", () => {
     expect(skipAuthLookup("/spots")).toBe(true);
     expect(skipAuthLookup("/about")).toBe(true);
     expect(skipAuthLookup("/guides")).toBe(true);
+    expect(skipAuthLookup("/flights")).toBe(true);
     expect(skipAuthLookup("/api/fx")).toBe(true);
   });
 

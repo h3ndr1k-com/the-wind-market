@@ -11,6 +11,57 @@ export function quotedFareUsd(price: FlightPrice | null | undefined): number | n
     : null;
 }
 
+/** Display/handoff amount from a real FlightPrice quote object (any currency). */
+export function usableQuoteAmount(price: FlightPrice | null | undefined): number | null {
+  if (!price) return null;
+  const amount = Number(price.amount);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return amount;
+}
+
+/**
+ * Zone 3 CTA on deals cards.
+ * - Real quote object → Check flight + quoted_* handoff to /flights.
+ * - Pure distance estimate → Skyscanner only (never promise empty Check flight).
+ */
+export type DestinationFlightCta =
+  | { mode: "check_flight"; attachQuoted: boolean }
+  | { mode: "skyscanner"; attachQuoted: false };
+
+export function resolveDestinationFlightCta(input: {
+  price: FlightPrice | null | undefined;
+  fare: ReturnType<typeof resolveCardFare>;
+}): DestinationFlightCta {
+  const amount = usableQuoteAmount(input.price);
+  if (amount != null) {
+    return { mode: "check_flight", attachQuoted: true };
+  }
+  if (input.fare?.kind === "estimate") {
+    return { mode: "skyscanner", attachQuoted: false };
+  }
+  return { mode: "check_flight", attachQuoted: false };
+}
+
+/** Attach card quote fields so /flights can render when live Duffel is empty. */
+export function appendQuotedHandoffParams(
+  params: URLSearchParams,
+  price: FlightPrice,
+  amount: number,
+): void {
+  params.set("quoted_amount", String(Math.round(amount)));
+  params.set("quoted_currency", price.currency || "USD");
+  if (price.outboundStops != null) params.set("quoted_out_stops", String(price.outboundStops));
+  if (price.returnStops != null) params.set("quoted_ret_stops", String(price.returnStops));
+  if (price.outboundDurationMin != null) {
+    params.set("quoted_out_dur", String(price.outboundDurationMin));
+  }
+  if (price.returnDurationMin != null) {
+    params.set("quoted_ret_dur", String(price.returnDurationMin));
+  }
+  if (price.carrier) params.set("quoted_carrier", price.carrier);
+  if (price.deepLinkUrl) params.set("quoted_link", price.deepLinkUrl);
+}
+
 /**
  * Visible fare on a deals card.
  *
