@@ -3,9 +3,14 @@
 
 :root {
   --profile-banner-h: 0px;
-  /* Fixed TopNav height (matches pt-16 / pt-20 main offsets). */
+  /* Fixed TopNav height: py-3 below sm, py-4 from sm (64px / 76px). */
   --site-nav-h: 4rem;
   --site-header-offset: calc(var(--profile-banner-h) + var(--site-nav-h));
+}
+@media (min-width: 40rem) {
+  :root {
+    --site-nav-h: 4.75rem;
+  }
 }
 html[data-profile-banner="true"] {
   --profile-banner-h: 44px;
@@ -16,14 +21,11 @@ html[data-profile-banner="true"] {
   padding-top: var(--profile-banner-h);
 }
 
+/* Keeps scrollIntoView, hash and focus targets clear of the fixed header.
+   Do not also add scroll-margin-top on targets: the two stack, landing
+   targets a full header height too low. */
 html {
   scroll-padding-top: var(--site-header-offset);
-}
-
-/* Back links, hash targets, and deal cards restored via scrollIntoView. */
-main [data-scroll-anchor],
-[data-deal-rank] {
-  scroll-margin-top: var(--site-header-offset);
 }
 
 @theme {

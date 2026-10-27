@@ -2,12 +2,14 @@
 // POST /api/flights/prices/batch
 //
 // Body: { routes: [{ origin, destination, depart, returnDate?, adults? }], currency }
-// Returns: { prices: { [clientRouteKey]: FlightPrice | null }, source: "l2" }
+// Returns: { prices: { [clientRouteKey]: FlightPrice | null }, noFlight: clientRouteKey[], source }
 //
 // CACHE-ONLY discovery read. It never calls a flight provider. Exact-date
 // rows win; otherwise the newest real fare for origin → destination → month →
 // trip length is returned with its actual checked timestamp. Live refresh is
-// a separate, quiet client phase and cannot create/delete/reorder cards.
+// a separate, quiet client phase. `noFlight` lists routes whose exact dates
+// were last quoted with no bookable fare from any provider; /deals hides a
+// destination once every one of its airports is in that list.
 
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -66,7 +68,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     maxStops: maxStops ?? null,
   }));
 
-  const hits = await getDiscoveryPricesBatch(cacheRoutes);
+  const noFlightCacheKeys = new Set<string>();
+  const hits = await getDiscoveryPricesBatch(cacheRoutes, { noFlight: noFlightCacheKeys });
+  const noFlight = routes
+    .filter((r) => noFlightCacheKeys.has(cacheRouteKey({ ...r, maxStops, adults: r.adults })))
+    .map((r) => clientRouteKey({ ...r, maxStops }));
 
   // Build the response keyed by the client's compact routeKey form, converting
   // each cached USD price into the requested display currency at the boundary.
@@ -91,7 +97,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         liveRequestStarted: false,
         liveRequestMs: null,
         liveResult: null,
-        dropReason: null,
+        dropReason: noFlightCacheKeys.has(cacheRouteKey({ ...r, maxStops, adults: r.adults }))
+          ? "no_flight"
+          : null,
       }));
       if (!hit) return [clientRouteKey({ ...r, maxStops }), null];
       const usd = hit.price;
@@ -122,7 +130,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     `[deals] searchId=${searchId} ${routes.length} candidates → ${routes.length} shown cacheHits=${entries.filter(([, price]) => price != null).length} dropReason=none`,
   );
 
-  return NextResponse.json({ prices, source: "discovery-cache", searchId }, {
+  return NextResponse.json({ prices, noFlight, source: "discovery-cache", searchId }, {
     headers: { "Cache-Control": "private, max-age=60" },
   });
 }

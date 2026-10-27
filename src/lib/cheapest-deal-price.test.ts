@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cheapestDealPrice } from "@/lib/cheapest-deal-price";
+import { cheapestDealPrice, destinationHasNoBookableFlight } from "@/lib/cheapest-deal-price";
 import { clientRouteKey } from "@/lib/route-key";
 import type { FlightPrice, KiteSpot } from "@/types";
 
@@ -61,5 +61,48 @@ describe("cheapestDealPrice", () => {
     });
     expect(hit.airport).toBe("BRI");
     expect(hit.price?.amount).toBe("1976.00");
+  });
+});
+
+describe("destinationHasNoBookableFlight", () => {
+  const window = {
+    origin: "YUL",
+    depart: "2026-10-30",
+    returnDate: "2026-11-01",
+  };
+
+  it("hides a destination only when every priced airport has no bookable flight", () => {
+    const keys = new Set([
+      clientRouteKey({ ...window, destination: "BDS" }),
+      clientRouteKey({ ...window, destination: "BRI" }),
+    ]);
+    expect(
+      destinationHasNoBookableFlight({
+        ...window,
+        primaryAirport: "BDS",
+        spots: [spot],
+        noFlightKeys: keys,
+      }),
+    ).toBe(true);
+  });
+
+  it("keeps the card when one airport still has a fare or is unresolved", () => {
+    const onlyBds = new Set([clientRouteKey({ ...window, destination: "BDS" })]);
+    expect(
+      destinationHasNoBookableFlight({
+        ...window,
+        primaryAirport: "BDS",
+        spots: [spot],
+        noFlightKeys: onlyBds,
+      }),
+    ).toBe(false);
+    expect(
+      destinationHasNoBookableFlight({
+        ...window,
+        primaryAirport: "BDS",
+        spots: [spot],
+        noFlightKeys: new Set(),
+      }),
+    ).toBe(false);
   });
 });

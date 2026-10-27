@@ -7,21 +7,18 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { guardProviderRequest } from "@/lib/provider-budget";
-import {
-  fetchCheapestPrice,
-  buildSkyscannerUrl,
-  peekL1CachedPrice,
-} from "@/lib/flight-api";
-import { getCachedPrice, setCachedPrice } from "@/lib/flight-cache";
+import { buildSkyscannerUrl, noResultsCacheTtlMs } from "@/lib/flight-api";
+import { getCachedEntry, setCachedPrice, setCachedPriceMiss } from "@/lib/flight-cache";
 import { convertFlightPrice } from "@/lib/fx-rates";
 import { resolveRouteTypical } from "@/lib/route-typical";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
-import { TRAVELPAYOUTS_CONFIGURED } from "@/lib/travelpayouts";
 import {
   findLiveDegradedQuote,
   findTravelpayoutsQuote,
 } from "@/lib/flight-live-degrade";
 import { isFreshLiveQuote } from "@/lib/live-quote-reuse";
+import { quoteCheapestFare } from "@/lib/fare-quote";
+import { isCurrentFareBasis } from "@/lib/fare-selection";
 import { findCheaperElsewhereHint } from "@/lib/elsewhere-fare";
 import type { FlightPrice } from "@/types";
 
@@ -103,6 +100,7 @@ async function priceSuccessBody(
     flightOfferId: price.flightOfferId,
     lastTicketingDate: price.lastTicketingDate,
     isSplit: price.isSplit,
+    fareSource: price.fareSource,
     cachedAt: extras.cachedAt,
     stale: extras.stale,
     median90d: display.median90d ?? null,
@@ -167,8 +165,8 @@ const FlightQuerySchema = z.object({
     .optional(),
   adults: z.coerce.number().int().min(1).max(9).default(1),
   currency: z.string().length(3).toUpperCase().default("EUR"),
-  // User's Max Stops preference: 0=nonstop, 1, 2, or absent=any (server caps
-  // any/null at ≤1 stop as the anti-junk default — see fetchCheapestPrice).
+  // User's Max Stops preference: 0=nonstop, 1, 2, or absent=any (cheapest
+  // fare across every stop count; see quoteCheapestFare).
   max_stops: z.coerce.number().int().min(0).max(2).optional(),
   // fast=1: cold-cascade lookup with a tight retry budget. It split-checks a
   // missing or implausibly high sparse round-trip quote before returning it.
@@ -226,50 +224,49 @@ export async function GET(request: Request): Promise<NextResponse> {
       maxStops: maxStops ?? null,
     };
 
-    // L2 read-through for discovery. On live=1, still honour a Duffel quote
-    // younger than ~15 min (same route/dates/stops/adults) from L1 or L2 so
-    // a second Check flight click is instant and does not re-spend budget.
+    // L2 read-through. Only rows written by quoteCheapestFare are reused;
+    // legacy rows (Duffel-only, at most two connections, sometimes two
+    // one-ways summed) are re-quoted. live=1 additionally requires the row to
+    // be younger than ~15 min so a second Check flight click is instant.
+    const l2Entry = await getCachedEntry(routeKeyInput);
+    const l2 = l2Entry?.kind === "price" ? l2Entry.price : null;
+    const l2Current = l2 && isCurrentFareBasis(l2) ? l2 : null;
     if (!forceLive) {
-      const l2 = await getCachedPrice(routeKeyInput);
-      if (l2) {
+      if (l2Current) {
         return NextResponse.json(
-          await priceSuccessBody(l2, origin, destination, depart, returnDate, currency, {
-            cachedAt: l2.priceCheckedAt ?? new Date().toISOString(),
+          await priceSuccessBody(l2Current, origin, destination, depart, returnDate, currency, {
+            cachedAt: l2Current.priceCheckedAt ?? new Date().toISOString(),
             stale: false,
             maxStops: maxStops ?? null,
           }),
           { status: 200 },
         );
       }
-    } else {
-      const l1Fresh = peekL1CachedPrice(
-        origin,
-        destination,
-        depart,
-        returnDate,
-        adults,
-        "USD",
-        maxStops ?? null,
-      );
-      if (l1Fresh && isFreshLiveQuote(l1Fresh.fetchedAt)) {
+      // A fresh "no flight" / "unreliable" marker answers the card without
+      // another provider spend. Check flight (live=1) always re-quotes.
+      if (
+        l2Entry?.kind === "miss" &&
+        (l2Entry.reason === "no_results" || l2Entry.reason === "unreliable_quote")
+      ) {
         return NextResponse.json(
-          await priceSuccessBody(
-            l1Fresh.price,
-            origin,
-            destination,
-            depart,
-            returnDate,
+          {
+            amount: null,
             currency,
-            {
-              cachedAt: new Date(l1Fresh.fetchedAt).toISOString(),
-              stale: false,
-              maxStops: maxStops ?? null,
-            },
-          ),
+            deepLinkUrl: buildSkyscannerUrl(origin, destination, depart, returnDate, maxStops === 0),
+            cachedAt: new Date().toISOString(),
+            stale: false,
+            reason: l2Entry.reason,
+            estimateUsd:
+              l2Entry.reason === "unreliable_quote"
+                ? (l2Entry.estimateUsd ??
+                  estimateRouteFareUsd(origin, destination, { oneWay: !returnDate }))
+                : null,
+          },
           { status: 200 },
         );
       }
-      const l2Fresh = await getCachedPrice(routeKeyInput);
+    } else {
+      const l2Fresh = l2Current;
       if (l2Fresh && isFreshLiveQuote(l2Fresh.priceCheckedAt)) {
         return NextResponse.json(
           await priceSuccessBody(
@@ -303,107 +300,90 @@ export async function GET(request: Request): Promise<NextResponse> {
       return budgetError;
     }
 
-    // Travelpayouts cached fares before live Duffel — especially helpful for
-    // far-month /deals searches where L2 is cold but TP's corpus has a price.
-    // live=1 skips this so commitment surfaces try Duffel first; on Duffel
-    // empty they fall through to findLiveDegradedQuote below.
-    if (!forceLive && TRAVELPAYOUTS_CONFIGURED) {
-      const tp = await findTravelpayoutsQuote(
+    // One quote path for the deals card and Check flight: cheapest fare
+    // across Duffel and Travelpayouts (any stop count), same dates, same
+    // party, canonical USD, with the outlier guard applied.
+    const quote = await quoteCheapestFare(
+      {
         origin,
         destination,
         depart,
         returnDate,
-        maxStops ?? null,
-      );
-      if (tp) {
-        setCachedPrice(
-          {
-            origin,
-            destination,
-            depart: tp.depart,
-            returnDate: tp.returnDate,
-            maxStops: maxStops ?? null,
-          },
-          tp.price,
-        ).catch(() => {});
-        const deal = await resolveRouteTypical(origin, destination, parseFloat(tp.price.amount), {
-          departDate: tp.depart,
-          isRoundTrip: !!returnDate,
-        });
-        const display = await convertFlightPrice(
-          { ...tp.price, median90d: deal.median90d ?? undefined },
-          currency,
-        );
-        return NextResponse.json(
-          {
-            amount: display.amount,
-            currency: display.currency,
-            amountUsd: tp.price.amountUsd ?? parseFloat(tp.price.amount),
-            deepLinkUrl: buildSkyscannerUrl(
-              origin,
-              destination,
-              tp.depart,
-              tp.returnDate,
-              maxStops === 0,
-            ),
-            outboundStops: display.outboundStops,
-            returnStops: display.returnStops,
-            outboundDurationMin: display.outboundDurationMin,
-            carrier: display.carrier,
-            carrierIata: display.carrierIata,
-            flightOfferId: tp.price.flightOfferId,
-            lastTicketingDate: tp.price.lastTicketingDate,
-            cachedAt: new Date().toISOString(),
-            stale: false,
-            median90d: display.median90d ?? null,
-            sampleCount: deal.sampleCount,
-            isDeal: deal.isDeal,
-            discountPct: deal.discountPct,
-            typicalSource: deal.typicalSource,
-          },
-          { status: 200 },
-        );
-      }
-    }
-
-    const { price, reason, cachedAt, stale } = await fetchCheapestPrice(
-      origin,
-      destination,
-      depart,
-      returnDate,
-      adults,
-      "USD", // fetch canonical USD; convert to the display `currency` below
-      maxStops ?? null,
+        adults,
+        maxStops: maxStops ?? null,
+      },
       { fast, bypassRateLimitedCache, forceLive },
     );
+    const { price, reason, cachedAt, stale } = quote;
 
-    // L2 write-through. Fire-and-forget — never block the user response on a
-    // cache write. Stores the canonical USD payload (mocks and nulls stay L1-only).
+    // L2 write-through. Fire-and-forget; stores the canonical USD payload
+    // (mocks stay L1-only).
     if (price && reason !== "mock") {
       setCachedPrice(routeKeyInput, price).catch(() => {});
     }
 
     if (!price) {
-      // Check flight showed a card fare but Duffel has nothing for these exact
-      // dates (thin GIB→Caribbean routes, seasonal gaps). Serve the deals-card
-      // source (L2 / discovery / Travelpayouts) with liveDegraded rather than
-      // "No flights found" when we already displayed a price upstream.
+      const deepLinkUrl = buildSkyscannerUrl(
+        origin,
+        destination,
+        depart,
+        returnDate,
+        maxStops === 0,
+      );
+      // No provider has a bookable fare for these dates. Record it so the
+      // deals list can hide the destination, and answer the card and Check
+      // flight the same way.
+      if (reason === "no_results") {
+        setCachedPriceMiss(
+          routeKeyInput,
+          "no_results",
+          noResultsCacheTtlMs(depart),
+        ).catch(() => {});
+        return NextResponse.json(
+          {
+            amount: null,
+            currency,
+            deepLinkUrl,
+            cachedAt,
+            stale: false,
+            reason: "no_results",
+            estimateUsd: null,
+          },
+          { status: 200 },
+        );
+      }
+      // The only fare found was an uncorroborated outlier (for example two
+      // one-way tickets summed on a long-haul route). Neither surface shows
+      // it as a price; both fall back to the labelled estimate.
+      if (reason === "unreliable_quote") {
+        setCachedPriceMiss(
+          routeKeyInput,
+          "unreliable_quote",
+          noResultsCacheTtlMs(depart),
+          { estimateUsd: quote.estimateUsd ?? null },
+        ).catch(() => {});
+        return NextResponse.json(
+          {
+            amount: null,
+            currency,
+            deepLinkUrl,
+            cachedAt,
+            stale: false,
+            reason: "unreliable_quote",
+            estimateUsd: quote.estimateUsd ?? null,
+          },
+          { status: 200 },
+        );
+      }
+      // Transient or unconfigured provider: Check flight shows the fare the
+      // deals card already showed rather than a hard empty state.
       if (forceLive) {
         const degraded = await liveDegradedResponse(routeKeyInput, currency);
         if (degraded) return degraded;
       }
-      // Even with no price, surface a Skyscanner deep-link so the UI can
-      // render "Find flights on Skyscanner →" instead of a dead "—".
-      // Don't send a link on api_error (transient; better to hide and retry).
-      // reason may be: "no_results" | "too_far_out" | "no_source" | "api_error"
-      // All except api_error get a Skyscanner deep-link so the UI shows
-      // "Find flights on Skyscanner →" instead of a dead "—".
-      const fallbackUrl =
-        reason === "api_error"
-          ? null
-          : buildSkyscannerUrl(origin, destination, depart, returnDate, maxStops === 0);
-      // Prefer a Travelpayouts / L2 month fare over the distance curve when
-      // the live Duffel path came up empty (non-transient).
+      // reason may be "too_far_out" | "no_source" | "api_error" |
+      // "rate_limited". All except api_error get a Skyscanner deep-link.
+      const fallbackUrl = reason === "api_error" ? null : deepLinkUrl;
       let estimateUsd: number | null = null;
       if (reason !== "api_error") {
         const monthFare = await findTravelpayoutsQuote(
@@ -451,6 +431,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         maxStops: maxStops ?? null,
         // Duffel (and live) headlines: check TP for a cheaper-elsewhere hint.
         includeElsewhereHint: reason !== "mock" && forceLive,
+        fromTravelpayouts: price.fareSource === "travelpayouts",
       }),
       { status: 200 },
     );

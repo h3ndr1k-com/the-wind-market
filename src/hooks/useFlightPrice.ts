@@ -39,6 +39,8 @@ interface UseFlightPriceResult {
   loading: boolean;
   error: string | null;
   unavailable: boolean;
+  // Quote-path reason when amount is null: "no_results", "unreliable_quote", …
+  unavailableReason: string | null;
   // Skyscanner URL surfaced by the API even when no price is available.
   // Used to render a "Find flights on Skyscanner →" CTA instead of a dead "—"
   // for routes where Duffel has no inventory and the estimate table also misses.
@@ -52,24 +54,28 @@ function applyPriceJson(
     amount?: number | string | null;
     deepLinkUrl?: string | null;
     error?: string;
+    reason?: string;
     cachedAt?: string;
   },
   isRoundTrip: boolean,
   setPrice: (p: FlightPrice | null) => void,
   setUnavailable: (v: boolean) => void,
   setUnavailableDeepLink: (v: string | null) => void,
+  setUnavailableReason: (v: string | null) => void,
   setError: (v: string | null) => void,
 ): void {
   if (json.amount === null || json.amount === undefined) {
     setPrice(null);
     setUnavailable(true);
     setUnavailableDeepLink(json.deepLinkUrl ?? null);
+    setUnavailableReason(typeof json.reason === "string" ? json.reason : null);
     setError(null);
     return;
   }
   setPrice(mapPriceResponse(json as Parameters<typeof mapPriceResponse>[0], isRoundTrip));
   setUnavailable(false);
   setUnavailableDeepLink(null);
+  setUnavailableReason(null);
   setError(null);
 }
 
@@ -78,6 +84,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [unavailableReason, setUnavailableReason] = useState<string | null>(null);
   const [unavailableDeepLink, setUnavailableDeepLink] = useState<string | null>(null);
   // Prefer the trip origin on this fetch so Auto currency follows the route
   // being priced (BER→EUR) rather than a stale localStorage airport.
@@ -93,6 +100,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
       setLoading(false);
       setError(null);
       setUnavailable(false);
+      setUnavailableReason(null);
       setUnavailableDeepLink(null);
       return;
     }
@@ -123,12 +131,14 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
               hit.body as {
                 amount?: number | string | null;
                 deepLinkUrl?: string | null;
+                reason?: string;
                 cachedAt?: string;
               },
               isRoundTrip,
               setPrice,
               setUnavailable,
               setUnavailableDeepLink,
+              setUnavailableReason,
               setError,
             );
             setLoading(false);
@@ -158,6 +168,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
           setError(json.error ?? `API returned ${res.status}`);
           setPrice(null);
           setUnavailable(false);
+          setUnavailableReason(typeof json.reason === "string" ? json.reason : json.error ?? null);
           setUnavailableDeepLink(null);
           return;
         }
@@ -168,6 +179,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
           setPrice,
           setUnavailable,
           setUnavailableDeepLink,
+          setUnavailableReason,
           setError,
         );
 
@@ -198,6 +210,7 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
         setError(err instanceof Error ? err.message : "Failed to fetch price");
         setPrice(null);
         setUnavailable(false);
+        setUnavailableReason(null);
         setUnavailableDeepLink(null);
       } finally {
         if (!cancelled) setLoading(false);
@@ -232,5 +245,5 @@ export function useFlightPrice(opts: UseFlightPriceOptions): UseFlightPriceResul
 
   useRegisterPrice(opts.spotId, priceEur);
 
-  return { price, loading, error, unavailable, unavailableDeepLink };
+  return { price, loading, error, unavailable, unavailableReason, unavailableDeepLink };
 }

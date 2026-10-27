@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FlightPrice } from "@/types";
 import { useCurrency } from "@/hooks/useCurrency";
 import { clientRouteKey, type RouteKeyParts } from "@/lib/route-key";
-import { mapPriceResponse } from "@/lib/flight-price-response";
+import { classifyPriceOutcome, mapPriceResponse } from "@/lib/flight-price-response";
 
 export interface PriceRoute {
   origin: string;
@@ -24,8 +24,10 @@ export function routeKey(r: RouteKeyParts): string {
 }
 
 const spaPriceCache = new Map<string, FlightPrice | null>();
+const spaNoFlight = new Set<string>();
 const refreshedSearches = new Set<string>();
 const EMPTY_REFRESH_UPDATES = new Map<string, FlightPrice>();
+const EMPTY_KEYS: ReadonlySet<string> = new Set<string>();
 
 function spaCacheKey(r: PriceRoute, currency: string, maxStops?: number | null): string {
   return clientRouteKey({ ...r, currency: r.currency ?? currency, maxStops });
@@ -77,6 +79,8 @@ export function prioritizeCacheMissesForRefresh<
 
 interface UseFlightPricesBatchResult {
   prices: Map<string, FlightPrice | null>;
+  // Route keys whose exact dates were last quoted with no bookable fare.
+  noFlight: ReadonlySet<string>;
   deepLinks: Map<string, string | null>;
   // Only the single cache read counts as loading. Provider refresh is quiet.
   loading: boolean;
@@ -104,6 +108,7 @@ export function useFlightPricesBatch(
   const { currency: resolvedCurrency } = useCurrency(tripOrigin);
   const effectiveCurrency = displayCurrency ?? resolvedCurrency;
   const [prices, setPrices] = useState<Map<string, FlightPrice | null>>(() => new Map());
+  const [noFlight, setNoFlight] = useState<ReadonlySet<string>>(EMPTY_KEYS);
   const [loading, setLoading] = useState(false);
   const [settledSig, setSettledSig] = useState<string | null>(null);
   const pricesRef = useRef(prices);
@@ -123,14 +128,18 @@ export function useFlightPricesBatch(
   useEffect(() => {
     const controller = new AbortController();
     const cacheSeed = new Map<string, FlightPrice | null>();
+    const noFlightSeed = new Set<string>();
     for (const r of routes) {
-      const cached = spaPriceCache.get(spaCacheKey(r, effectiveCurrency, maxStops));
+      const spaKey = spaCacheKey(r, effectiveCurrency, maxStops);
+      const cached = spaPriceCache.get(spaKey);
       if (cached !== undefined) {
         cacheSeed.set(routeKey({ ...r, maxStops }), cached);
       }
+      if (spaNoFlight.has(spaKey)) noFlightSeed.add(routeKey({ ...r, maxStops }));
     }
     pricesRef.current = cacheSeed;
     setPrices(new Map(cacheSeed));
+    setNoFlight(noFlightSeed.size > 0 ? noFlightSeed : EMPTY_KEYS);
 
     if (routes.length === 0) {
       setLoading(false);
@@ -166,17 +175,26 @@ export function useFlightPricesBatch(
         if (!response.ok) throw new Error(`cache batch ${response.status}`);
         const json = (await response.json()) as {
           prices: Record<string, FlightPrice | null>;
+          noFlight?: string[];
         };
         if (!active) return;
+        const serverNoFlight = new Set(json.noFlight ?? []);
         const next = new Map<string, FlightPrice | null>();
+        const nextNoFlight = new Set<string>();
         for (const r of routes) {
           const key = routeKey({ ...r, maxStops });
+          const spaKey = spaCacheKey(r, effectiveCurrency, maxStops);
           const value = json.prices[key] ?? null;
           next.set(key, value);
-          spaPriceCache.set(spaCacheKey(r, effectiveCurrency, maxStops), value);
+          spaPriceCache.set(spaKey, value);
+          if (serverNoFlight.has(key) || (value == null && spaNoFlight.has(spaKey))) {
+            nextNoFlight.add(key);
+            spaNoFlight.add(spaKey);
+          }
         }
         pricesRef.current = next;
         setPrices(new Map(next));
+        setNoFlight(nextNoFlight.size > 0 ? nextNoFlight : EMPTY_KEYS);
       } catch {
         // Keep any in-memory fares. A cache outage must not erase cards.
       } finally {
@@ -200,6 +218,7 @@ export function useFlightPricesBatch(
 
   return {
     prices,
+    noFlight,
     deepLinks: new Map(),
     loading,
     settled: settledSig === sig,
@@ -208,6 +227,10 @@ export function useFlightPricesBatch(
 
 export interface UseFlightPricesRefreshResult {
   updates: Map<string, FlightPrice>;
+  // Re-quoted with no bookable fare (hide) or only an outlier fare (show the
+  // labelled estimate). Either way the cached discovery fare is withdrawn.
+  noFlight: ReadonlySet<string>;
+  unreliable: ReadonlySet<string>;
   /** True once every selected route has been attempted (hit or miss). */
   settled: boolean;
 }
@@ -228,6 +251,8 @@ export function useFlightPricesRefresh(
   const { currency: resolvedCurrency } = useCurrency(tripOrigin);
   const effectiveCurrency = displayCurrency ?? resolvedCurrency;
   const [updates, setUpdates] = useState<Map<string, FlightPrice>>(new Map());
+  const [noFlight, setNoFlight] = useState<ReadonlySet<string>>(EMPTY_KEYS);
+  const [unreliable, setUnreliable] = useState<ReadonlySet<string>>(EMPTY_KEYS);
   const [settledSig, setSettledSig] = useState<string | null>(null);
   const updatesRef = useRef(updates);
   const [updatesSig, setUpdatesSig] = useState<string | null>(null);
@@ -261,6 +286,9 @@ export function useFlightPricesRefresh(
     setUpdatesSig(sig);
     updatesRef.current = new Map();
     setUpdates(new Map());
+    const withdrawn = { noFlight: new Set<string>(), unreliable: new Set<string>() };
+    setNoFlight(EMPTY_KEYS);
+    setUnreliable(EMPTY_KEYS);
 
     // Same search already completed this SPA session — do not re-block the
     // page, and do not re-burn provider quota. Settlement is immediate.
@@ -316,7 +344,23 @@ export function useFlightPricesRefresh(
             liveResult,
             dropReason: null,
           }));
-          if (!active || !response.ok || json.amount == null) continue;
+          if (!active) continue;
+          const outcome = classifyPriceOutcome(response.ok, json);
+          if (outcome === "no_flight" || outcome === "unreliable") {
+            const spaKey = spaCacheKey(r, effectiveCurrency, maxStops);
+            spaPriceCache.set(spaKey, null);
+            if (outcome === "no_flight") {
+              spaNoFlight.add(spaKey);
+              withdrawn.noFlight.add(key);
+              setNoFlight(new Set(withdrawn.noFlight));
+            } else {
+              withdrawn.unreliable.add(key);
+              setUnreliable(new Set(withdrawn.unreliable));
+            }
+            continue;
+          }
+          if (outcome !== "price") continue;
+          spaNoFlight.delete(spaCacheKey(r, effectiveCurrency, maxStops));
           const refreshed: FlightPrice = {
             ...mapPriceResponse(json, !!r.returnDate),
             priceCheckedAt: json.cachedAt ?? new Date().toISOString(),
@@ -353,6 +397,8 @@ export function useFlightPricesRefresh(
 
   return {
     updates: updatesSig === sig ? updates : EMPTY_REFRESH_UPDATES,
+    noFlight: updatesSig === sig ? noFlight : EMPTY_KEYS,
+    unreliable: updatesSig === sig ? unreliable : EMPTY_KEYS,
     settled: settledSig === sig,
   };
 }

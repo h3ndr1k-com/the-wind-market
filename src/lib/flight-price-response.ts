@@ -19,6 +19,7 @@ export interface PriceApiJson {
   lastTicketingDate?: string | null;
   reason?: string;
   isSplit?: boolean;
+  fareSource?: FlightPrice["fareSource"];
   outboundStops?: number;
   returnStops?: number;
   stopsExceedFilter?: boolean;
@@ -58,6 +59,7 @@ export function mapPriceResponse(
     flightOfferId: json.flightOfferId ?? "",
     lastTicketingDate: json.lastTicketingDate ?? null,
     isSplit: json.isSplit,
+    fareSource: json.fareSource,
     isMock: json.reason === "mock",
     outboundStops: json.outboundStops,
     returnStops: json.returnStops,
@@ -85,4 +87,24 @@ export function mapPriceResponse(
         }
       : undefined,
   };
+}
+
+export type PriceOutcome = "price" | "no_flight" | "unreliable" | "unknown";
+
+/**
+ * How a deals card should treat an /api/flights/price body.
+ *   price      → show the fare
+ *   no_flight  → no provider has a bookable fare for these dates; hide the card
+ *   unreliable → only an outlier fare exists; show the labelled estimate
+ *   unknown    → transient or unconfigured; keep whatever the card had
+ */
+export function classifyPriceOutcome(
+  ok: boolean,
+  json: { amount?: unknown; reason?: unknown } | null | undefined,
+): PriceOutcome {
+  if (!ok || !json) return "unknown";
+  if (json.amount != null && json.amount !== "") return "price";
+  if (json.reason === "no_results") return "no_flight";
+  if (json.reason === "unreliable_quote") return "unreliable";
+  return "unknown";
 }

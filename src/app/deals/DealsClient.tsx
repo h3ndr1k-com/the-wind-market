@@ -91,7 +91,7 @@ import {
   destinationDedupeKey,
 } from "@/lib/destinations";
 import { pricingAirportsForDestination, pricingAirportsForSpot } from "@/lib/spot-airports";
-import { cheapestDealPrice } from "@/lib/cheapest-deal-price";
+import { cheapestDealPrice, destinationHasNoBookableFlight } from "@/lib/cheapest-deal-price";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { addMonths, format, startOfMonth } from "date-fns";
 import {
@@ -1452,6 +1452,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
   const {
     prices: liftedPrices,
+    noFlight: batchNoFlight,
     loading: pricesLoading,
     settled: pricesSettled,
   } = useFlightPricesBatch(priceRoutes, maxStops, 0, currency);
@@ -1460,14 +1461,26 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const [refreshSnapshot, setRefreshSnapshot] = useState<{
     scope: string;
     prices: Map<string, FlightPrice>;
-  }>({ scope: fareScope, prices: new Map() });
+    noFlight: ReadonlySet<string>;
+    unreliable: ReadonlySet<string>;
+  }>({ scope: fareScope, prices: new Map(), noFlight: new Set(), unreliable: new Set() });
   const cardPrices = useMemo(() => {
     const merged = new Map(liftedPrices);
     if (refreshSnapshot.scope === fareScope) {
       for (const [key, price] of refreshSnapshot.prices) merged.set(key, price);
+      // A re-quote that found no fare, or only an outlier, withdraws the
+      // cached discovery fare so the card cannot disagree with Check flight.
+      for (const key of refreshSnapshot.noFlight) merged.set(key, null);
+      for (const key of refreshSnapshot.unreliable) merged.set(key, null);
     }
     return merged;
   }, [liftedPrices, refreshSnapshot, fareScope]);
+  const noFlightKeys = useMemo(() => {
+    const refreshKeys =
+      refreshSnapshot.scope === fareScope ? refreshSnapshot.noFlight : null;
+    if (!refreshKeys || refreshKeys.size === 0) return batchNoFlight;
+    return new Set([...batchNoFlight, ...refreshKeys]);
+  }, [batchNoFlight, refreshSnapshot, fareScope]);
 
   // destinationId → representative (commercial-hub) IATA. Built once from the
   // pre-filter spot set so the routeKey lookups below resolve even before the
@@ -2071,10 +2084,27 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // pagination describe exactly what is rendered. Unresolved quotes remain in
   // the candidate pool while background pricing continues.
   const filteredDestinations = useMemo(() => {
-    if (maxPriceUsd == null && maxDurationHrs == null) return sortedDestinations;
+    const hideNoFlight = !!origin && noFlightKeys.size > 0;
+    const applyPriceFilters = maxPriceUsd != null || maxDurationHrs != null;
+    if (!hideNoFlight && !applyPriceFilters) return sortedDestinations;
     return sortedDestinations.filter((ranked) => {
       if (!origin) return true;
       const w = windowForDestination(ranked.destination.id);
+      if (
+        hideNoFlight &&
+        destinationHasNoBookableFlight({
+          origin,
+          primaryAirport: representativeAirport(ranked.destination),
+          spots: ranked.destination.spots,
+          depart: w.depart,
+          returnDate: w.returnDate,
+          maxStops,
+          noFlightKeys,
+        })
+      ) {
+        return false;
+      }
+      if (!applyPriceFilters) return true;
       const hit = cheapestDealPrice({
         origin,
         primaryAirport: representativeAirport(ranked.destination),
@@ -2097,6 +2127,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     windowForDestination,
     maxStops,
     cardPrices,
+    noFlightKeys,
   ]);
 
   // Freeze the wind-ranked visible page once live wind (and month-flex trip
@@ -2318,15 +2349,19 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       const ranked = destinationById.get(id);
       if (!ranked) return [];
       const window = windowForDestination(id);
-      return [{
+      const airports = pricingAirportsForDestination(
+        representativeAirport(ranked.destination),
+        ranked.destination.spots,
+      );
+      return airports.map((destination) => ({
         origin,
-        destination: representativeAirport(ranked.destination),
+        destination,
         depart: window.depart,
         returnDate: window.returnDate,
         livePriority: index,
         candidateRank: index + 1,
         spot: ranked.best.spot.name,
-      }];
+      }));
     });
   }, [
     origin,
@@ -2341,15 +2376,25 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
 
   const {
     updates: refreshedPrices,
+    noFlight: refreshedNoFlight,
+    unreliable: refreshedUnreliable,
     settled: refreshSettled,
   } = useFlightPricesRefresh(selectedPriceRoutes, maxStops, currency);
   useEffect(() => {
     setRefreshSnapshot((current) =>
-      current.scope === fareScope && current.prices === refreshedPrices
+      current.scope === fareScope &&
+      current.prices === refreshedPrices &&
+      current.noFlight === refreshedNoFlight &&
+      current.unreliable === refreshedUnreliable
         ? current
-        : { scope: fareScope, prices: refreshedPrices },
+        : {
+            scope: fareScope,
+            prices: refreshedPrices,
+            noFlight: refreshedNoFlight,
+            unreliable: refreshedUnreliable,
+          },
     );
-  }, [refreshedPrices, fareScope]);
+  }, [refreshedPrices, refreshedNoFlight, refreshedUnreliable, fareScope]);
 
   // Warm cache hits skip the live pass for progress metrics. Reveal no longer
   // waits on this — estimates cover chips until a real fare hydrates.
@@ -2982,7 +3027,6 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                 the centered heading below. */}
             <button
               type="button"
-              data-scroll-anchor
               onClick={() => router.push("/")}
               className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary transition-colors mb-6"
             >

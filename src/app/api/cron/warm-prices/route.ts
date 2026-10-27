@@ -21,7 +21,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeCron } from "@/lib/cron-auth";
-import { buildSkyscannerUrl, fetchCheapestPrice } from "@/lib/flight-api";
+import { buildSkyscannerUrl, noResultsCacheTtlMs } from "@/lib/flight-api";
+import { quoteCheapestFare } from "@/lib/fare-quote";
 import {
   setCachedPrice,
   setCachedPriceMiss,
@@ -378,6 +379,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
             lastTicketingDate: null,
             outboundStops: tpWindow.numConnections,
             returnStops: tpWindow.numConnections,
+            fareSource: "travelpayouts",
           };
           await setCachedPrice(
             {
@@ -394,45 +396,41 @@ async function handle(request: NextRequest): Promise<NextResponse> {
           continue;
         }
 
-        // Month cache miss: fall through to the live provider for the planned
-        // exact window. This remains bounded by WARM_CONCURRENCY=2.
-        // No maxStops arg → warms the uncapped tier (the common "no
-        // preference" case), so most /deals visitors hit a cheapest-first
-        // real price instead of an artificially ≤1-stop-capped one.
-        const result = await fetchCheapestPrice(
-          route.origin,
-          route.destination,
-          route.depart,
-          route.returnDate,
-          1,
-          "USD",
-        );
+        // Month cache miss: quote the planned exact window through the same
+        // path the deals card and Check flight use. Bounded by
+        // WARM_CONCURRENCY=2. No maxStops → the uncapped tier (cheapest fare
+        // across every stop count).
+        const result = await quoteCheapestFare({
+          origin: route.origin,
+          destination: route.destination,
+          depart: route.depart,
+          returnDate: route.returnDate,
+          adults: 1,
+          maxStops: null,
+        });
+        const key: RouteKey = {
+          origin: route.origin,
+          destination: route.destination,
+          depart: route.depart,
+          returnDate: route.returnDate,
+          currency: "USD",
+          adults: 1,
+        };
         if (result.price) {
-          const key: RouteKey = {
-            origin: route.origin,
-            destination: route.destination,
-            depart: route.depart,
-            returnDate: route.returnDate,
-            // Cron always warms in USD — must be in the key so reads in USD hit.
-            currency: "USD",
-            adults: 1,
-          };
           await setCachedPrice(key, result.price);
           written += 1;
         } else {
-          // Empty result (no_results, no_source, api_error) — counts as failed
-          // for the summary so we can see how many routes Duffel didn't price.
+          // no_results / unreliable_quote / transient — counts as failed for
+          // the summary. The marker also replaces any legacy fare row for
+          // this exact key; only no_results hides the card.
           failed += 1;
+          const reason = result.reason ?? "no_results";
+          const durable = reason === "no_results" || reason === "unreliable_quote";
           await setCachedPriceMiss(
-            {
-              origin: route.origin,
-              destination: route.destination,
-              depart: route.depart,
-              returnDate: route.returnDate,
-              currency: "USD",
-              adults: 1,
-            },
-            result.reason ?? "no_results",
+            key,
+            reason,
+            durable ? noResultsCacheTtlMs(route.depart) : undefined,
+            { estimateUsd: result.estimateUsd ?? null },
           );
         }
       } catch (err) {

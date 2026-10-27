@@ -98,3 +98,32 @@ export function cheapestDealPrice(opts: {
     airports,
   };
 }
+
+/**
+ * True when every airport we would price for this destination has a confirmed
+ * "no bookable flight" verdict. A destination with even one unpriced airport
+ * stays visible until that quote lands.
+ */
+export function destinationHasNoBookableFlight(opts: {
+  origin: string;
+  primaryAirport: string;
+  spots: readonly KiteSpot[];
+  depart: string;
+  returnDate?: string | null;
+  maxStops?: number | null;
+  noFlightKeys: ReadonlySet<string>;
+}): boolean {
+  const airports = pricingAirportsForDestination(opts.primaryAirport, opts.spots);
+  if (airports.length === 0) return false;
+  return airports.every((destination) =>
+    opts.noFlightKeys.has(
+      clientRouteKey({
+        origin: opts.origin,
+        destination,
+        depart: opts.depart,
+        returnDate: opts.returnDate,
+        maxStops: opts.maxStops,
+      }),
+    ),
+  );
+}

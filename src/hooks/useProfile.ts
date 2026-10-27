@@ -7,8 +7,15 @@ import { FavoriteSpot, UserProfile } from "@/types";
 import { KITE_LOCATIONS, KITE_SPOTS } from "@/lib/spots-data";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { ProfileRow, rowToProfile, profileToRow } from "@/lib/profile-schema";
+import {
+  PROFILE_STORAGE_KEY,
+  hasSupabaseAuthCookie,
+  markProfileCacheOwner,
+  profileCacheOwner,
+  releaseAccountProfileCache,
+} from "@/lib/profile-cache";
 
-const STORAGE_KEY = "kite_user_profile";
+const STORAGE_KEY = PROFILE_STORAGE_KEY;
 const PROFILE_CHANGE_EVENT = "kite:profile-changed";
 const DEBOUNCE_MS = 600;
 
@@ -270,6 +277,8 @@ function useProfileController() {
   // ─── Load profile via server route + merge LS local-only fields ─────────
   const loadAuthedProfile = useCallback(
     async (user: User) => {
+      // Another account's cache must never migrate or merge into this one.
+      try { releaseAccountProfileCache(localStorage, user.id); } catch {}
       const ls = readLocalProfile();
 
       // Server route validates auth via cookies and reads via service role —
@@ -346,6 +355,7 @@ function useProfileController() {
         profileRef.current = loaded;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+          markProfileCacheOwner(localStorage, user.id);
         } catch {}
       } else {
         // Existing Supabase profile — Supabase wins for DB fields
@@ -369,6 +379,7 @@ function useProfileController() {
         profileRef.current = loaded;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+          markProfileCacheOwner(localStorage, user.id);
         } catch {}
       }
 
@@ -453,8 +464,13 @@ function useProfileController() {
 
     // Paint cached profile immediately so reload does not flash empty state
     // or a false "complete your profile" nag while cookie auth resolves.
+    // An account cache without an auth cookie belongs to a session that has
+    // already ended; resolution below clears it, so don't paint it first.
     const cachedProfile = readLocalProfile();
-    if (hasLocalData(cachedProfile)) {
+    const cacheIsStaleAccount =
+      profileCacheOwner(localStorage) !== null &&
+      !hasSupabaseAuthCookie(document.cookie);
+    if (hasLocalData(cachedProfile) && !cacheIsStaleAccount) {
       setProfileState(cachedProfile);
       profileRef.current = cachedProfile;
     }
@@ -586,6 +602,8 @@ function useProfileController() {
 
       // Fall back to LS immediately. markMounted() also flips mountedRef, so
       // the 3s safety net won't later re-fetch and flip the UI back to authed.
+      // The signed-out view must not inherit the previous account's cache.
+      try { releaseAccountProfileCache(localStorage, null); } catch {}
       const ls = readLocalProfile();
       authedUserRef.current = null;
       setUser(null);
@@ -623,17 +641,17 @@ function useProfileController() {
       // loaded via /api/auth/me.
       if (event === "INITIAL_SESSION") return;
 
-      const user = session?.user ?? null;
-      authedUserRef.current = user;
-      setUser(user);  // <-- keep state in sync with ref
-
       if (event === "SIGNED_OUT") {
         applySignedOutLocalProfile();
         return;
       }
       // Ignore stray null-session events (refresh races, lock contention).
-      // Only SIGNED_OUT above clears an established session.
+      // Only SIGNED_OUT above clears an established session, so the user
+      // ref/state must not be touched before this check.
+      const user = session?.user ?? null;
       if (!user) return;
+      authedUserRef.current = user;
+      setUser(user);
 
       // INITIAL_SESSION already returned early above; SIGNED_IN is the only
       // remaining authed-event we react to here (TOKEN_REFRESHED keeps the
@@ -673,6 +691,8 @@ function useProfileController() {
             localStorage.setItem(STORAGE_KEY + ":avatar", next.avatarUrl);
           }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          const uid = authedUserRef.current?.id;
+          if (uid) markProfileCacheOwner(localStorage, uid);
         } catch (err) {
           setNotice(
             err instanceof DOMException && err.name === "QuotaExceededError"
@@ -709,10 +729,21 @@ function useProfileController() {
   // ─── saveNow ─────────────────────────────────────────────────────────────
   const saveNow = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    // Save on /profile is where the "Complete profile" banner sends people, so
+    // it is what marks onboarding complete.
+    if (!profileRef.current.completedAt) {
+      const completedAt = new Date().toISOString();
+      profileRef.current = { ...profileRef.current, completedAt };
+      setProfileState((prev) => ({ ...prev, completedAt: prev.completedAt ?? completedAt }));
+    }
     (async () => {
       const profileToSave = { ...profileRef.current };
       // Always cache locally first so nothing is lost regardless of the result.
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profileToSave)); } catch {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(profileToSave));
+        const uid = authedUserRef.current?.id;
+        if (uid) markProfileCacheOwner(localStorage, uid);
+      } catch {}
 
       // Avatar (data: URL) uploaded server-side via service role — see scheduleSave.
       const uid = authedUserRef.current?.id;

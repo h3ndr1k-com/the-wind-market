@@ -331,6 +331,11 @@ export interface FlightPrice {
   // fallback. flightOfferId then references the outbound leg only; Phase 3
   // booking must re-quote both legs rather than treating it as one offer.
   isSplit?: boolean;
+  // Which selector produced this fare. Card and Check flight only trust cached
+  // rows stamped with the current FARE_BASIS (see lib/fare-selection.ts);
+  // older rows came from a Duffel-only, at-most-2-connection search.
+  fareBasis?: string;
+  fareSource?: "duffel" | "duffel_split" | "travelpayouts";
   // Optional flight detail extracted from the cheapest Duffel offer's outbound
   // slice. Cards use these to show stops/duration/airline beneath the price.
   // All fields are optional so older cached entries and mock data still validate.

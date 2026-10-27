@@ -124,9 +124,22 @@ async function mockLoggedInDeals(page: Page) {
   });
 }
 
+function collectUpdateLoopErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (/Maximum update depth/i.test(msg.text())) errors.push(msg.text());
+  });
+  page.on("pageerror", (err) => {
+    if (/Maximum update depth/i.test(String(err))) errors.push(String(err));
+  });
+  return errors;
+}
+
 test("logged-in deals: Check flight, Back, and Load more stay responsive", async ({
   page,
 }) => {
+  test.setTimeout(240_000);
+  const loopErrors = collectUpdateLoopErrors(page);
   await mockLoggedInDeals(page);
   const { depart, returning } = farTripDates();
 
@@ -167,4 +180,43 @@ test("logged-in deals: Check flight, Back, and Load more stay responsive", async
   await expect(page.getByText("#10", { exact: true })).toBeVisible({
     timeout: 90_000,
   });
+  expect(loopErrors).toEqual([]);
 });
+
+// The freeze needs fewer matching destinations than the page size: the
+// fixed-selection effect then re-set the same ids on every render. A narrow
+// country reproduces it without Load more; the fare cap covers Load more.
+for (const scope of [
+  "dest_type=country&dest=Egypt",
+  "max_price=500",
+]) {
+  test(`deals with fewer results than the page size stay responsive (${scope})`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const loopErrors = collectUpdateLoopErrors(page);
+    await mockLoggedInDeals(page);
+    const { depart, returning } = farTripDates();
+
+    await page.goto(
+      `/deals?from=YUL&date_mode=fixed&depart=${depart}&return=${returning}&${scope}`,
+      { waitUntil: "domcontentloaded" },
+    );
+    await expect(page.locator("[data-deal-rank]").first()).toBeVisible({
+      timeout: 90_000,
+    });
+
+    const loadMore = page.getByRole("button", { name: /load more/i });
+    if (await loadMore.isVisible()) {
+      await loadMore.evaluate((el: HTMLButtonElement) => el.click());
+      await expect(page).toHaveURL(/[?&]n=20(?:&|$)/, { timeout: 15_000 });
+    }
+    // Give a render loop time to trip React's update-depth guard.
+    await page.waitForTimeout(5_000);
+
+    expect(loopErrors).toEqual([]);
+    await expect(
+      page.getByRole("button", { name: /back to search/i }),
+    ).toBeEnabled({ timeout: 5_000 });
+  });
+}

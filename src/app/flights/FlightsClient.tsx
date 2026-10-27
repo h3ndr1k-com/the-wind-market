@@ -8,6 +8,7 @@ import { useCheapestFlightPrice } from "@/hooks/useCheapestFlightPrice";
 import { useProfile } from "@/hooks/useProfile";
 import { resolveFlightsPreviewCurrency } from "@/lib/flights-preview-currency";
 import { pickFlightsPreviewPrice } from "@/lib/flights-preview-price";
+import { flightsEmptyStateCopy } from "@/lib/flights-preview-copy";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { KITE_SPOTS } from "@/lib/spots-data";
@@ -133,6 +134,10 @@ export function FlightsClient() {
   const livePrice = multiAirport ? multi.price : single.price;
   const loading = multiAirport ? multi.loading : single.loading;
   const error = multiAirport ? multi.error : single.error;
+  const unavailableReason = multiAirport
+    ? multi.unavailableReason
+    : single.unavailableReason;
+  const emptyCopy = flightsEmptyStateCopy(error ?? unavailableReason);
   const pricedAirport =
     (multiAirport ? multi.airport : destination) || destination;
 
@@ -199,7 +204,6 @@ export function FlightsClient() {
         <div className="px-6 md:px-12 py-8 max-w-3xl mx-auto">
           <button
             type="button"
-            data-scroll-anchor
             onClick={() => {
               if (typeof window !== "undefined" && window.history.length > 1) {
                 router.back();
@@ -286,16 +290,10 @@ export function FlightsClient() {
                 {error ? "warning" : "flight_class"}
               </span>
               <p className="text-on-surface text-lg mb-2">
-                {error
-                  ? "Couldn't load live prices for this route."
-                  : "No flights found for these dates."}
+                {emptyCopy.title}
               </p>
               <p className="text-sm text-on-surface-variant mb-6 max-w-md mx-auto">
-                {error
-                  ? error === "provider_budget_unavailable" || error === "rate_limited"
-                    ? "Live pricing is temporarily rate-limited. The route may still be flyable — try Skyscanner, or go back and open this trip again in a minute."
-                    : `Live pricing failed (${error}). The route itself may still be flyable — try Skyscanner for availability.`
-                  : "This route might require multiple connections, fly seasonally, or have no scheduled service yet. Skyscanner aggregates from every airline — give it a shot."}
+                {emptyCopy.body}
               </p>
               {skyscannerHref && (
                 <div className="flex flex-col items-center gap-3">
