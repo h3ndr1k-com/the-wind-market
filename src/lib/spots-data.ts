@@ -1,7 +1,7 @@
 // AUTO-GENERATED + merged by scripts/merge_catalog_seeds.py — do not edit by hand.
 // Base: src/lib/spots-data.ts + data/kitespots/tier-a-seeds.json
 // Merged: 2026-09-25
-// Spots: 733 (0 net-new this run)
+// Spots: 732 (0 net-new this run)
 
 import type { KiteSpot, KiteLocation } from "@/types";
 
@@ -921,7 +921,7 @@ export const KITE_SPOTS: KiteSpot[] = [
 {
     id: "iles-de-la-madeleine",
     locationSlug: "cap-aux-meules-iles-de-la-madeleine",
-    name: "Iles de la Madeleine",
+    name: "Îles-de-la-Madeleine",
     country: "Canada",
     lat: 47.42,
     lon: -61.87,
@@ -930,7 +930,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     bestMonths: [1, 2, 3, 11, 12],
     nearestAirport: "YGR",
     destinationId: "ygr",
-    closestCity: "Cap-aux-Meules (\u00celes-de-la-Madeleine)",
+    closestCity: "Cap-aux-Meules",
     continent: "Americas",
     kiteableHoursByMonth: [18.74, 18.92, 16.06, 15.37, 13.38, 12.89, 12.04, 13.02, 14.05, 15.21, 19.57, 19.31],
   },
@@ -11880,23 +11880,6 @@ export const KITE_SPOTS: KiteSpot[] = [
     destinationId: "yxt",
     closestCity: "Kitimat",
     continent: "Americas",
-  },
-{
-    id: "canada-magdalen",
-    locationSlug: "magdalen-islands",
-    name: "\u00celes de la Madeleine",
-    country: "Canada",
-    lat: 47.38,
-    lon: -61.85,
-    conditions: ["chop"],
-    skillLevels: ["intermediate"],
-    bestMonths: [6, 7, 8, 9],
-    nearestAirport: "YGR",
-    catalogTier: "A",
-    destinationId: "ygr",
-    closestCity: "Magdalen Islands",
-    continent: "Americas",
-    kiteableHoursByMonth: [18.74, 18.92, 16.06, 15.37, 13.38, 12.89, 12.04, 13.02, 14.05, 15.21, 19.57, 19.31],
   },
 {
     id: "argentina-necochea",

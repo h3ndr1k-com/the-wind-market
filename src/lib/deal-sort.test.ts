@@ -6,6 +6,7 @@ import {
   HEADLINE_RIDE_PCT,
   rankAdjustedFare,
   rankBestValueTwoStage,
+  sortRowsByDisplayedWindValue,
   rideableHoursPer100,
   STOP_RANK_PENALTY_PER_STOP,
   type DealSortMetrics,
@@ -654,5 +655,17 @@ describe("compareDealMetrics", () => {
     const closer = row({ id: "near", proximityScore: 90 });
     const farther = row({ id: "far", proximityScore: 20 });
     expect(compareDealMetrics("windOnly", closer, farther)).toBeLessThan(0);
+  });
+});
+
+describe("sortRowsByDisplayedWindValue", () => {
+  it("reorders a frozen id list to match displayed Wind Value descending", () => {
+    const frozen = [
+      row({ id: "a", windValueSort: 4.2 }),
+      row({ id: "b", windValueSort: 3.6 }),
+      row({ id: "c", windValueSort: 4.1 }),
+    ];
+    const sorted = sortRowsByDisplayedWindValue(frozen, (r) => r).map((r) => r.id);
+    expect(sorted).toEqual(["a", "c", "b"]);
   });
 });

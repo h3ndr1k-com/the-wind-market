@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { KiteSpot } from "@/types";
-import { buildDestinations, destinationForSpot } from "./destinations";
+import {
+  buildDestinations,
+  destinationDisplayName,
+  destinationForSpot,
+} from "./destinations";
+import { KITE_SPOTS } from "./spots-data";
 
 function spot(overrides: Partial<KiteSpot> & Pick<KiteSpot, "id" | "locationSlug">): KiteSpot {
   return {
@@ -50,5 +55,12 @@ describe("buildDestinations", () => {
     ]);
 
     expect(destinations.flatMap((destination) => destination.spots).map((item) => item.id)).not.toContain("legacy");
+  });
+
+  it("titles Îles-de-la-Madeleine once (Cap-aux-Meules is an alias)", () => {
+    const ygr = buildDestinations(KITE_SPOTS).find((d) => d.id === "ygr");
+    expect(ygr).toBeDefined();
+    expect(destinationDisplayName(ygr!)).toBe("Îles-de-la-Madeleine");
+    expect(ygr!.spots.some((s) => s.id === "canada-magdalen")).toBe(false);
   });
 });

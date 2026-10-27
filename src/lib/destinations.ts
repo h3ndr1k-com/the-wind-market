@@ -248,6 +248,17 @@ const SMALL_ISLAND_COUNTRIES: ReadonlySet<string> = new Set([
 // tagged with either form matches the same small-island entry.
 const DEST_NAME_ALIASES: ReadonlyMap<string, string> = new Map([
   ["cabo verde", "cape verde"],
+  ["iles de la madeleine", "iles-de-la-madeleine"],
+  ["îles de la madeleine", "iles-de-la-madeleine"],
+  ["iles-de-la-madeleine", "iles-de-la-madeleine"],
+  ["cap-aux-meules", "iles-de-la-madeleine"],
+  ["cap aux meules", "iles-de-la-madeleine"],
+  ["magdalen islands", "iles-de-la-madeleine"],
+]);
+
+/** User-facing titles for alias clusters (dedupe keys use normalizeDestName). */
+const CANONICAL_DEST_DISPLAY: ReadonlyMap<string, string> = new Map([
+  ["iles-de-la-madeleine", "Îles-de-la-Madeleine"],
 ]);
 
 function normalizeDestName(s: string): string {
@@ -281,7 +292,27 @@ function isSmallIslandCountry(country: string): boolean {
  * The country is shown separately in the card's subtitle row so the user
  * still sees country + spot count regardless of which rule fired.
  */
+function canonicalDestinationTitle(dest: Destination): string | null {
+  for (const spot of dest.spots) {
+    const keys = [
+      normalizeDestName(spot.name),
+      spot.closestCity ? normalizeDestName(spot.closestCity.split(" (")[0]) : "",
+      spot.closestCity
+        ? normalizeDestName(spot.closestCity.replace(/[()]/g, " "))
+        : "",
+    ].filter(Boolean);
+    for (const key of keys) {
+      const title = CANONICAL_DEST_DISPLAY.get(key);
+      if (title) return title;
+    }
+  }
+  return null;
+}
+
 export function destinationDisplayName(dest: Destination): string {
+  const canonical = canonicalDestinationTitle(dest);
+  if (canonical) return canonical;
+
   if (isSmallIslandCountry(dest.country)) {
     // Most small-island countries have one cluster — country name reads
     // best ("Bonaire", "Aruba"). But multi-island nations like Saint
@@ -329,6 +360,12 @@ export function destinationDisplayName(dest: Destination): string {
     return bestCity;
   }
   return dest.spots[0]?.closestCity?.split(" (")[0].trim() ?? dest.spots[0]?.name ?? "Unknown";
+}
+
+/** Stable key for collapsing duplicate user-facing destination titles. */
+export function destinationDedupeKey(dest: Destination): string {
+  const title = destinationDisplayName(dest);
+  return `${normalizeDestName(title)}|${normalizeDestName(dest.country)}`;
 }
 
 // Canonical commercial airport for the destination. Phase 03.2 patched all

@@ -40,10 +40,7 @@ import {
   routePriceComparison,
   typicalPriceUnavailableReason,
 } from "@/lib/route-price-comparison";
-import {
-  buildBookingUrl,
-  buildGoogleFlightsUrl,
-} from "@/lib/booking-links";
+import { buildBookingUrl } from "@/lib/booking-links";
 import { StarRating } from "@/components/ui/star-rating";
 import { riderSessionLabel, type RiderThreshold } from "@/lib/rider-threshold";
 
@@ -388,8 +385,8 @@ export function DestinationCard({
     return `/wind?${params.toString()}`;
   })();
 
-  // Skyscanner CTA fallback for when Duffel returns no inventory — market-
-  // aware (YUL → skyscanner.ca / CAD). Google Flights is the secondary CTA.
+  // In-site /flights preview for every card tap; Skyscanner opens only from
+  // explicit CTAs inside that preview (affiliate params via buildBookingUrl).
   const skyscannerHref = origin
     ? buildBookingUrl({
         origin,
@@ -399,21 +396,9 @@ export function DestinationCard({
         maxStops,
       })
     : null;
-  const googleFlightsHref = origin
-    ? buildGoogleFlightsUrl({
-        origin,
-        destination: commercialAirport,
-        depart,
-        returnDate,
-      })
-    : null;
 
-  // Pure distance estimates must not promise Check flight → empty /flights.
-  // Real quotes keep /flights + quoted_*; estimates deep-link Skyscanner.
-  const zone3UsesSkyscanner =
-    flightCta.mode === "skyscanner" && skyscannerHref != null;
-  const zone3Href = zone3UsesSkyscanner ? skyscannerHref : flightHref;
-  const zone3Label = zone3UsesSkyscanner ? "Search Skyscanner" : "Check flight";
+  const zone3Href = flightHref;
+  const zone3Label = "Check flight";
 
   const constituentLabel =
     spotCount === 1 ? "" : `${spotCount} spots`;
@@ -579,13 +564,10 @@ export function DestinationCard({
             </div>
           </Link>
 
-          {/* Zone 3 — FLIGHT (Skyscanner primary; Google Flights secondary when estimate CTA) */}
+          {/* Zone 3 — FLIGHT → in-site /flights preview */}
           <div className="min-w-0">
           <Link
             href={zone3Href}
-            {...(zone3UsesSkyscanner
-              ? { target: "_blank" as const, rel: "noopener noreferrer" }
-              : {})}
             className={`rounded-xl p-3 transition-colors block border-2 ${
               sortMode === "bestPrice"
                 ? "bg-tertiary/10 border-tertiary/80 shadow-md"
@@ -634,19 +616,6 @@ export function DestinationCard({
                       >
                         Find on Skyscanner →
                       </button>
-                      {googleFlightsHref && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            window.open(googleFlightsHref, "_blank", "noopener,noreferrer");
-                          }}
-                          className="text-[10px] font-semibold text-on-surface-variant hover:text-primary hover:underline cursor-pointer"
-                        >
-                          Google Flights →
-                        </button>
-                      )}
                     </div>
                   ) : (
                     <span className="text-lg font-headline font-bold tabular-nums">—</span>
@@ -689,19 +658,6 @@ export function DestinationCard({
                         >
                           Find on Skyscanner →
                         </button>
-                        {googleFlightsHref && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              window.open(googleFlightsHref, "_blank", "noopener,noreferrer");
-                            }}
-                            className="text-[10px] font-semibold text-on-surface-variant hover:text-primary hover:underline cursor-pointer text-left"
-                          >
-                            Google Flights →
-                          </button>
-                        )}
                       </div>
                     ) : (
                       <span className="text-xl font-headline font-bold">—</span>
@@ -800,17 +756,6 @@ export function DestinationCard({
               </div>
             )}
           </Link>
-          {zone3UsesSkyscanner && googleFlightsHref && (
-            <a
-              href={googleFlightsHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1.5 inline-flex text-[10px] font-semibold text-on-surface-variant hover:text-primary hover:underline sm:justify-end sm:ml-auto sm:block sm:text-right"
-              onClick={(e) => e.stopPropagation()}
-            >
-              Or Google Flights →
-            </a>
-          )}
           {price?.elsewhereFrom && (
             <p className="mt-1.5 text-[10px] text-on-surface-variant sm:text-right">
               <a

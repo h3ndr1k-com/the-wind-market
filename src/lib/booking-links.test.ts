@@ -115,14 +115,15 @@ describe("buildBookingUrl", () => {
       returnDate: "2026-11-08",
     });
     expect(url).toContain("https://www.skyscanner.ca/g/referrals/v1/flights/day-view/");
-    expect(url).toContain("mediaPartnerId=1234567");
-    expect(url).toContain("origin=yul");
-    expect(url).toContain("destination=svd");
-    expect(url).toContain("outboundDate=2026-11-01");
-    expect(url).toContain("inboundDate=2026-11-08");
-    expect(url).toContain("market=CA");
-    expect(url).toContain("locale=en-CA");
-    expect(url).toContain("currency=CAD");
+    const parsed = new URL(url);
+    expect(parsed.searchParams.get("mediaPartnerId")).toBe("1234567");
+    expect(parsed.searchParams.get("origin")).toBe("yul");
+    expect(parsed.searchParams.get("destination")).toBe("svd");
+    expect(parsed.searchParams.get("outboundDate")).toBe("2026-11-01");
+    expect(parsed.searchParams.get("inboundDate")).toBe("2026-11-08");
+    expect(parsed.searchParams.get("market")).toBe("CA");
+    expect(parsed.searchParams.get("locale")).toBe("en-CA");
+    expect(parsed.searchParams.get("currency")).toBe("CAD");
   });
 
   it("buildSkyscannerUrl wrapper matches buildBookingUrl for nonstop", () => {

@@ -124,11 +124,11 @@ describe("Check flight handoff / Zone 3 CTA gating", () => {
     expect(params.get("quoted_link")).toBe("https://duffel.example/offer");
   });
 
-  it("routes pure distance estimates to Skyscanner without quoted_*", () => {
+  it("routes pure distance estimates to Check flight (/flights preview) without quoted_*", () => {
     const fare = resolveCardFare({ liveAmount: null, estimateUsd: 720 });
     expect(fare?.kind).toBe("estimate");
     const cta = resolveDestinationFlightCta({ price: null, fare });
-    expect(cta).toEqual({ mode: "skyscanner", attachQuoted: false });
+    expect(cta).toEqual({ mode: "check_flight", attachQuoted: false });
   });
 
   it("keeps Check flight without quoted_* when there is no fare yet", () => {

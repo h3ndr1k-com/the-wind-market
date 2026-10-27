@@ -10,11 +10,7 @@ import { Footer } from "@/components/layout/footer";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { countryToFlag } from "@/lib/country-flag";
 import { airportCityLabel } from "@/lib/airports";
-import {
-  buildBookingUrl,
-  buildGoogleFlightsUrl,
-  isAllowedBookingUrl,
-} from "@/lib/booking-links";
+import { buildBookingUrl, isAllowedBookingUrl } from "@/lib/booking-links";
 import {
   formatViaAirportLabel,
   pricingAirportsForSpot,
@@ -176,16 +172,6 @@ export function FlightsClient() {
           currency: price?.currency,
         })
       : null;
-  const googleFlightsHref =
-    origin && destination
-      ? buildGoogleFlightsUrl({
-          origin,
-          destination,
-          depart: depart || null,
-          returnDate: returnDate || null,
-          currency: price?.currency,
-        })
-      : null;
 
   return (
     <>
@@ -296,18 +282,8 @@ export function FlightsClient() {
                     className="inline-flex items-center gap-2 rounded-full bg-primary text-on-primary px-5 py-2.5 text-sm font-bold uppercase tracking-widest shadow-lg hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-[0.98] transition-all"
                   >
                     <span className="material-symbols-outlined text-base">open_in_new</span>
-                    Search on Skyscanner
+                    Search flights
                   </a>
-                  {googleFlightsHref && (
-                    <a
-                      href={googleFlightsHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-semibold text-primary hover:underline"
-                    >
-                      Or search on Google Flights →
-                    </a>
-                  )}
                 </div>
               )}
             </div>
@@ -492,7 +468,6 @@ export function FlightsClient() {
                 </div>
               </div>
 
-              {/* Book CTAs — Skyscanner primary (market-aware); Google Flights secondary (no captcha). */}
               {(skyscannerHref || isSafeBooking) && (
                 <div className="space-y-3">
                   <a
@@ -501,18 +476,8 @@ export function FlightsClient() {
                     rel="noopener noreferrer"
                     className="block w-full text-center bg-gradient-to-r from-primary to-primary-container text-on-primary font-bold px-8 py-4 rounded-xl hover:opacity-90 transition-all text-sm uppercase tracking-wider"
                   >
-                    Book on Skyscanner →
+                    Search flights
                   </a>
-                  {googleFlightsHref && (
-                    <a
-                      href={googleFlightsHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block w-full text-center text-sm font-semibold text-primary hover:underline py-1"
-                    >
-                      Or search on Google Flights →
-                    </a>
-                  )}
                 </div>
               )}
 
