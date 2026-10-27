@@ -2468,10 +2468,12 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const publishedIdsRef = useRef<string[]>([]);
   const publishedPageSizeRef = useRef(visibleCount);
   const publishedTripSigRef = useRef(pricingCohortSig);
+  const publishedFinalRef = useRef(false);
   if (publishedTripSigRef.current !== pricingCohortSig) {
     publishedIdsRef.current = [];
     publishedPageSizeRef.current = visibleCount;
     publishedTripSigRef.current = pricingCohortSig;
+    publishedFinalRef.current = false;
   }
 
   const displayDestinations = useMemo(() => {
@@ -2487,8 +2489,10 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       rankedIds,
       pageSize: visibleCount,
       faresFinal: fareRankReady,
+      alreadyPublishedFinal: publishedFinalRef.current,
     });
     publishedIdsRef.current = ids;
+    if (fareRankReady) publishedFinalRef.current = true;
     const byId = new Map(
       [...filteredEstimateDestinations, ...filteredDestinations].map((ranked) => [
         ranked.destination.id,

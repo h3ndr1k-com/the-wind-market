@@ -278,6 +278,8 @@ export function publishDealPage(input: {
   rankedIds: readonly string[];
   pageSize: number;
   faresFinal: boolean;
+  /** True after the one fare-final re-rank has already been published. */
+  alreadyPublishedFinal?: boolean;
 }): string[] {
   const pageSize = Math.max(0, Math.floor(input.pageSize));
   const previousPageSize = Math.max(0, Math.floor(input.previousPageSize));
@@ -294,7 +296,10 @@ export function publishDealPage(input: {
     return [...prefix, ...more.slice(0, Math.max(0, need))];
   }
 
-  if (!input.faresFinal && input.previousIds.length > 0) {
+  const holdStable =
+    input.previousIds.length > 0 &&
+    (!input.faresFinal || input.alreadyPublishedFinal);
+  if (holdStable) {
     const allowed = new Set(ranked);
     const kept = input.previousIds.filter((id) => allowed.has(id));
     const seen = new Set(kept);

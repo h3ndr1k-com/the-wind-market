@@ -737,6 +737,20 @@ describe("publishDealPage", () => {
         rankedIds: ["e", "a", "c", "d"],
         pageSize: 4,
         faresFinal: true,
+        alreadyPublishedFinal: false,
+      }),
+    ).toEqual(["e", "a", "c", "d"]);
+  });
+
+  it("does not re-sort again after the fare-final page was published", () => {
+    expect(
+      publishDealPage({
+        previousIds: ["e", "a", "c", "d"],
+        previousPageSize: 4,
+        rankedIds: ["d", "c", "a", "e", "x"],
+        pageSize: 4,
+        faresFinal: true,
+        alreadyPublishedFinal: true,
       }),
     ).toEqual(["e", "a", "c", "d"]);
   });
