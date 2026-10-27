@@ -12,6 +12,7 @@ export const PUBLIC_PREFIXES = [
   "/blog",
   "/guides", // SEO content — listed in sitemap; was missing and loginwalled
   "/wind",
+  "/flights", // Check flight details — public handoff from deals/trending cards
   "/api/wind",
   "/api/trending",
   "/api/search",
@@ -46,7 +47,6 @@ export const GATED_PAGE_PREFIXES = [
   "/favorites",
   "/alerts",
   "/messages",
-  "/flights",
 ] as const;
 
 export function matchesPrefix(
