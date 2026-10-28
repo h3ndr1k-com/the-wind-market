@@ -21,11 +21,15 @@ html[data-profile-banner="true"] {
   padding-top: var(--profile-banner-h);
 }
 
-/* Keeps scrollIntoView, hash and focus targets clear of the fixed header.
-   Do not also add scroll-margin-top on targets: the two stack, landing
-   targets a full header height too low. */
-html {
-  scroll-padding-top: var(--site-header-offset);
+/* In-page targets only (deal cards, profile hash sections). Do not set
+   scroll-padding-top on html: Next.js App Router treats a segment whose
+   top is inside that padding as still off-screen after scrollTop=0, then
+   calls scrollIntoView()/focus() which applies the padding again and
+   lands /deals (and Back-to-home) mid-page under the sticky nav. */
+[data-deal-rank],
+#alerts,
+#preferences {
+  scroll-margin-top: var(--site-header-offset);
 }
 
 @theme {
@@ -331,6 +335,8 @@ body {
   overflow-x: hidden;
 }
 
+/* Pair with data-scroll-behavior="smooth" on <html> so Next.js can turn
+   this off during App Router transitions (missing-data-scroll-behavior). */
 html {
   scroll-behavior: smooth;
 }

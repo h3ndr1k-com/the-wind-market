@@ -164,7 +164,9 @@ const revealedTripContexts = new Set<string>();
 const PAGINATION_STRIDE = 10;
 
 const DEALS_PAGE_STORAGE_PREFIX = "twm:deals-page:";
-const DEALS_SCROLL_STORAGE_PREFIX = "twm:deals-scroll:";
+// v2: only written on /flights clicks. v1 was also saved on pagehide, which
+// poisoned the next Find Deals visit with a mid-list scroll position.
+const DEALS_SCROLL_STORAGE_PREFIX = "twm:deals-scroll:v2:";
 const DEALS_REVEALED_STORAGE_PREFIX = "twm:deals-revealed:";
 
 function parsePageSizeParam(raw: string | null | undefined): number | null {
@@ -2780,20 +2782,26 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   }, [hasRevealed, rawShow, tripContextSig]);
   const showLoader = useMinDuration(!hasRevealed && rawShow, 400);
 
-  // Save scroll (and nearest card rank) before leaving for /flights; restore
-  // after cards are back. Prefer tripContextSig — paginationContextSig also
-  // includes sort/filters that can drift on remount before state settles.
+  // Save scroll (and nearest card rank) only when leaving for /flights;
+  // restore after cards are back. Do not persist on pagehide — that fired
+  // on Back-to-home too and made the next Find Deals reopen mid-list.
+  // Prefer tripContextSig — paginationContextSig also includes sort/filters
+  // that can drift on remount before state settles.
   const scrollStorageSig = tripContextSig;
   useEffect(() => {
-    if (typeof history !== "undefined" && "scrollRestoration" in history) {
+    const previousRestoration =
+      typeof history !== "undefined" && "scrollRestoration" in history
+        ? history.scrollRestoration
+        : null;
+    if (previousRestoration != null) {
       history.scrollRestoration = "manual";
     }
-    const persist = (event?: Event) => {
-      const target = (event?.target as Element | null) ?? null;
+    const persist = (event: Event) => {
+      const target = (event.target as Element | null) ?? null;
       const flightLink = target?.closest?.('a[href^="/flights"]');
-      if (event && event.type === "click" && !flightLink) return;
+      if (!flightLink) return;
       const rankAttr = flightLink
-        ?.closest?.("[data-deal-rank]")
+        .closest("[data-deal-rank]")
         ?.getAttribute("data-deal-rank");
       const anchorRank = rankAttr ? Number(rankAttr) : null;
       writeStoredScroll(
@@ -2803,12 +2811,33 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       );
     };
     document.addEventListener("click", persist, true);
-    window.addEventListener("pagehide", persist);
     return () => {
       document.removeEventListener("click", persist, true);
-      window.removeEventListener("pagehide", persist);
+      if (previousRestoration != null) {
+        history.scrollRestoration = previousRestoration;
+      }
     };
   }, [scrollStorageSig]);
+
+  // Fresh Find Deals (no /flights return marker): pin the window at 0 after
+  // Next.js's layout-router scroll/focus pass so the heading stays fully
+  // below the sticky header instead of inheriting a mid-page offset.
+  useEffect(() => {
+    if (showLoader) return;
+    if (readStoredScroll(scrollStorageSig) != null) return;
+    let cancelled = false;
+    const toTop = () => {
+      if (!cancelled) window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    };
+    toTop();
+    const raf = requestAnimationFrame(() => requestAnimationFrame(toTop));
+    const t = window.setTimeout(toTop, 0);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+    };
+  }, [showLoader, scrollStorageSig]);
 
   useEffect(() => {
     if (showLoader) return;

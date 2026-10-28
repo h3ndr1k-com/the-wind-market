@@ -151,6 +151,7 @@ export default function RootLayout({
     <html
       lang="en"
       className="dark"
+      data-scroll-behavior="smooth"
       style={{ colorScheme: "dark", background: "#0e131e" }}
       suppressHydrationWarning
     >
