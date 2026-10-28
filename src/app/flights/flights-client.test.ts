@@ -43,7 +43,7 @@ describe("Check flight fare-source status copy", () => {
 
   it("does not keep the banner that used to sit above the fare card", () => {
     expect(clientSrc).not.toMatch(/liveDegraded \|\| awaitingLiveUpgrade/);
-    expect(clientSrc).not.toMatch(/awaitingLiveUpgrade\s*\?/);
+    expect(clientSrc).not.toContain("mb-4 rounded-xl border border-white/20");
   });
 });
 

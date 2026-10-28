@@ -20,14 +20,16 @@ export function isFlightsPreviewAwaitingLiveUpgrade(opts: {
 
 /**
  * Transient fare-source / "fresher quote" copy on Check flight.
- * Always null: the deals handoff must not flash a sentence while the live
- * quote loads, and must not swap in a second sentence if the live quote
+ * Every branch is null: the deals handoff must not flash a sentence while
+ * the live quote loads, and must not swap in a second sentence if it
  * never lands. Quiet spinner / skeleton only.
  */
-export function flightsFareSourceStatusCopy(_state: {
+export function flightsFareSourceStatusCopy(state: {
   awaitingLiveUpgrade: boolean;
   liveDegraded: boolean;
 }): string | null {
+  if (state.awaitingLiveUpgrade) return null;
+  if (state.liveDegraded) return null;
   return null;
 }
 
