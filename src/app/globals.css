@@ -748,16 +748,16 @@ html.light .bg-\[\#0c162a\] {
     container-type: inline-size;
     container-name: deal-zones;
     --spot-card-heading-size: clamp(0.5625rem, 3.1cqi, 0.75rem);
-    --spot-card-icon-size: clamp(0.7rem, 4.4cqi, 1.125rem);
-    --spot-card-icon-gap: clamp(0.05rem, 0.35cqi, 0.15rem);
-    --spot-card-metric-size: clamp(0.75rem, 4.8cqi, 1.25rem);
+    --spot-card-icon-size: clamp(0.65rem, 4.2cqi, 1.125rem);
+    --spot-card-icon-gap: clamp(0.02rem, 0.3cqi, 0.15rem);
+    --spot-card-metric-size: clamp(0.7rem, 4.6cqi, 1.25rem);
     --spot-card-meta-size: clamp(0.5rem, 2.7cqi, 0.75rem);
-    --spot-card-zone-pad: clamp(0.35rem, 1.8cqi, 0.75rem);
+    --spot-card-zone-pad: clamp(0.3rem, 1.8cqi, 0.75rem);
     --spot-card-zone-gap: clamp(0.25rem, 1.6cqi, 1rem);
     --spot-card-row-gap: clamp(0.15rem, 1cqi, 0.35rem);
     --spot-cta-size: clamp(0.5rem, 2.5cqi, 0.625rem);
     --spot-cta-height: clamp(1.25rem, 5.5cqi, 1.75rem);
-    --spot-cta-icon: clamp(0.7rem, 3cqi, 0.875rem);
+    --spot-cta-icon: clamp(0.65rem, 2.8cqi, 0.875rem);
 
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -791,8 +791,6 @@ html.light .bg-\[\#0c162a\] {
     line-height: 1.2;
     color: var(--color-on-surface-variant);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     min-width: 0;
   }
 
@@ -838,7 +836,6 @@ html.light .bg-\[\#0c162a\] {
     font-size: var(--spot-card-metric-size);
     line-height: 1.15;
     white-space: nowrap;
-    overflow: hidden;
     font-variant-numeric: tabular-nums;
   }
 
@@ -879,7 +876,6 @@ html.light .bg-\[\#0c162a\] {
   .deal-zone-body {
     min-width: 0;
     min-height: 0;
-    overflow: hidden;
     font-size: var(--spot-card-meta-size);
     line-height: 1.35;
     color: var(--color-on-surface-variant);
@@ -888,29 +884,37 @@ html.light .bg-\[\#0c162a\] {
   .deal-zone-line {
     display: block;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  }
+
+  .deal-zone-extra {
+    display: none;
+  }
+
+  .deal-zone-sub-roomy {
+    display: none;
   }
 
   .deal-zone-chips {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem;
     margin-top: 0.15rem;
-    overflow: hidden;
   }
 
-  .deal-zone-chips-narrow {
-    display: none;
-  }
-
-  @container deal-zones (max-width: 52rem) {
-    .deal-zone-chips-wide {
+  /* Phone + tablet: one short subline. Desktop (48cqi ≈ 1024 viewport): extra copy. */
+  @container deal-zones (min-width: 48rem) {
+    .deal-zone-sub-compact {
       display: none;
     }
-    .deal-zone-chips-narrow {
+    .deal-zone-sub-roomy {
       display: block;
+    }
+    .deal-zone-extra {
+      display: block;
+    }
+    .deal-zone-extra .deal-zone-line {
+      white-space: normal;
     }
   }
 
@@ -920,6 +924,7 @@ html.light .bg-\[\#0c162a\] {
     justify-content: flex-end;
     align-self: end;
     justify-self: end;
+    position: relative;
     gap: 0.15em;
     height: var(--spot-cta-height);
     font-size: var(--spot-cta-size);
@@ -929,6 +934,32 @@ html.light .bg-\[\#0c162a\] {
     white-space: nowrap;
     color: var(--color-primary);
     flex-shrink: 0;
+    max-width: 100%;
+  }
+
+  .deal-zone-cta-short {
+    display: none;
+  }
+
+  /* ~430px viewport and below: SPOT / WIND / FLIGHT so the label fits at 375. */
+  @container deal-zones (max-width: 23rem) {
+    .deal-zone-cta-full {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .deal-zone-cta-short {
+      display: inline;
+    }
+    .deal-zone-est {
+      display: none;
+    }
   }
 
   .deal-zone-cta-icon {

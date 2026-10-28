@@ -479,7 +479,16 @@ export function DestinationCard({
             }
             body={
               <>
-                <span className="deal-zone-line">
+                <span className="deal-zone-line deal-zone-sub-compact">
+                  {priceAmount != null
+                    ? "Wind + fare"
+                    : estimateAwaitingLive
+                      ? "Checking fare"
+                      : showEstimate
+                        ? "Est. fare"
+                        : "Fare pending"}
+                </span>
+                <span className="deal-zone-line deal-zone-sub-roomy">
                   {priceAmount != null
                     ? "Wind and flight value"
                     : estimateAwaitingLive
@@ -490,7 +499,7 @@ export function DestinationCard({
                 </span>
                 {sessionLabel && (
                   <span
-                    className="deal-zone-line font-semibold text-primary"
+                    className="deal-zone-line deal-zone-extra font-semibold text-primary"
                     title="Estimated from your gear and rider weight; local conditions also matter."
                   >
                     {sessionLabel}
@@ -499,6 +508,7 @@ export function DestinationCard({
               </>
             }
             cta="Go to spot"
+            ctaShort="Spot"
           />
 
           <DealZone
@@ -516,10 +526,15 @@ export function DestinationCard({
             }
             body={
               <>
-                <span className="deal-zone-line">
+                <span className="deal-zone-line deal-zone-sub-compact">
+                  {best.avgWindSpeedKts > 0 || best.peakWindSpeedKts > 0
+                    ? `avg ${Math.round(best.avgWindSpeedKts)}-${Math.round(best.peakWindSpeedKts)} kts`
+                    : "avg kts: -"}
+                </span>
+                <span className="deal-zone-line deal-zone-sub-roomy">
                   {climatologyMonth ? "of a 10h day" : "of daylight hours"}
                 </span>
-                <span className="deal-zone-line">
+                <span className="deal-zone-line deal-zone-extra">
                   {best.avgWindSpeedKts > 0 || best.peakWindSpeedKts > 0
                     ? `avg ${Math.round(best.avgWindSpeedKts)}-${Math.round(best.peakWindSpeedKts)} kts`
                     : "avg kts: -"}
@@ -529,6 +544,7 @@ export function DestinationCard({
               </>
             }
             cta="Check wind"
+            ctaShort="Wind"
           />
 
           <DealZone
@@ -569,33 +585,36 @@ export function DestinationCard({
             body={
               origin ? (
                 <>
-                  {price?.isMock && (
-                    <span className="deal-zone-line">Sample price</span>
-                  )}
-                  <span className="deal-zone-line">
-                    {airportCityLabel(origin)} → {airportCityLabel(commercialAirport)}
-                  </span>
-                  <span
-                    className="deal-zone-line"
-                    title="90-day median of observed route prices; dates and trip lengths vary"
-                  >
-                    {priceComparison
-                      ? priceComparison.prefix === "Typical observed route price"
-                        ? `Typical ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`
-                        : `${priceComparison.prefix}: ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`
-                      : typicalUnavailableLabel}
-                  </span>
-                  {priceComparison && (
-                    <span className="deal-zone-line font-semibold">
-                      {priceComparison.label}
-                    </span>
-                  )}
-                  <span className="deal-zone-line">
+                  <span className="deal-zone-line deal-zone-sub-compact">
                     {origin} → {commercialAirport} · {tripDays}n
                   </span>
-                  {price && (
-                    <>
-                      <span className="deal-zone-chips deal-zone-chips-wide">
+                  <span className="deal-zone-line deal-zone-sub-roomy">
+                    {airportCityLabel(origin)} → {airportCityLabel(commercialAirport)}
+                  </span>
+                  <div className="deal-zone-extra">
+                    {price?.isMock && (
+                      <span className="deal-zone-line">Sample price</span>
+                    )}
+                    <span
+                      className="deal-zone-line"
+                      title="90-day median of observed route prices; dates and trip lengths vary"
+                    >
+                      {priceComparison
+                        ? priceComparison.prefix === "Typical observed route price"
+                          ? `Typical ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`
+                          : `${priceComparison.prefix}: ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`
+                        : typicalUnavailableLabel}
+                    </span>
+                    {priceComparison && (
+                      <span className="deal-zone-line font-semibold">
+                        {priceComparison.label}
+                      </span>
+                    )}
+                    <span className="deal-zone-line">
+                      {origin} → {commercialAirport} · {tripDays}n
+                    </span>
+                    {price && (
+                      <span className="deal-zone-chips">
                         {stopsLabel && (
                           <span
                             className={`inline-flex items-center px-1.5 py-0.5 rounded-full border text-[9px] font-bold uppercase tracking-widest leading-none shrink-0 ${
@@ -611,47 +630,48 @@ export function DestinationCard({
                           {price.isRoundTrip ? "Round-trip" : "One-way"}
                         </span>
                       </span>
-                      <span className="deal-zone-line deal-zone-chips-narrow">
-                        {[stopsLabel, price.isRoundTrip ? "Round-trip" : "One-way"]
-                          .filter(Boolean)
-                          .join(" · ")}
+                    )}
+                    {price?.stopsExceedFilter && (
+                      <span className="deal-zone-line italic">
+                        no nonstop available
                       </span>
-                    </>
-                  )}
-                  {price?.stopsExceedFilter && (
-                    <span className="deal-zone-line italic">
-                      no nonstop available
-                    </span>
-                  )}
-                  {checkedLabel && (
-                    <span className="deal-zone-line">{checkedLabel}</span>
-                  )}
-                  {dateRange && (
-                    <span className="deal-zone-line">{dateRange}</span>
-                  )}
-                  {viaLabel && (
-                    <span className="deal-zone-chips">
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-dim/60 border border-outline-variant/40 text-[9px] font-bold uppercase tracking-widest text-on-surface-variant leading-none whitespace-nowrap">
-                        <span className="material-symbols-outlined text-[10px] leading-none">
-                          directions_car
+                    )}
+                    {checkedLabel && (
+                      <span className="deal-zone-line">{checkedLabel}</span>
+                    )}
+                    {dateRange && (
+                      <span className="deal-zone-line">{dateRange}</span>
+                    )}
+                    {viaLabel && (
+                      <span className="deal-zone-chips">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-dim/60 border border-outline-variant/40 text-[9px] font-bold uppercase tracking-widest text-on-surface-variant leading-none whitespace-nowrap">
+                          <span className="material-symbols-outlined text-[10px] leading-none">
+                            directions_car
+                          </span>
+                          {viaLabel}
                         </span>
-                        {viaLabel}
                       </span>
-                    </span>
-                  )}
-                  {!viaLabel && transferSpot?.transfer && (
-                    <span className="deal-zone-chips">
-                      <TransferBadge transfer={transferSpot.transfer} />
-                    </span>
-                  )}
+                    )}
+                    {!viaLabel && transferSpot?.transfer && (
+                      <span className="deal-zone-chips">
+                        <TransferBadge transfer={transferSpot.transfer} />
+                      </span>
+                    )}
+                  </div>
                 </>
               ) : (
-                <span className="deal-zone-line">
-                  Enter airport · {tripDays} nights
-                </span>
+                <>
+                  <span className="deal-zone-line deal-zone-sub-compact">
+                    Add origin
+                  </span>
+                  <span className="deal-zone-line deal-zone-sub-roomy">
+                    Enter airport · {tripDays} nights
+                  </span>
+                </>
               )
             }
             cta={origin ? zone3Label : ""}
+            ctaShort={origin ? "Flight" : ""}
           />
         </div>
         {price?.elsewhereFrom && (
@@ -701,6 +721,7 @@ function DealZone({
   metric,
   body,
   cta,
+  ctaShort,
 }: {
   href: string;
   zone: "wind-value" | "wind" | "flight";
@@ -710,6 +731,7 @@ function DealZone({
   metric: ReactNode;
   body: ReactNode;
   cta: string;
+  ctaShort?: string;
 }) {
   return (
     <Link href={href} data-deal-zone={zone} className={`deal-zone ${className}`}>
@@ -724,7 +746,12 @@ function DealZone({
       </div>
       <div className="deal-zone-body">{body}</div>
       <span className="deal-zone-cta" data-deal-zone-cta="">
-        {cta}
+        {cta ? <span className="deal-zone-cta-full">{cta}</span> : null}
+        {ctaShort ? (
+          <span className="deal-zone-cta-short" aria-hidden="true">
+            {ctaShort}
+          </span>
+        ) : null}
         {cta ? (
           <span className="material-symbols-outlined deal-zone-cta-icon">
             arrow_forward
