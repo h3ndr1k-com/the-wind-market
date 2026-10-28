@@ -31,4 +31,16 @@ describe("destination card zone layout", () => {
     expect(cardSrc).toContain("deal-glyph");
     expect(cardSrc).toContain("deal-zone-cta");
   });
+
+  it("drops extra copy and shortens CTAs at narrow widths instead of ellipsizing", () => {
+    expect(cardSrc).toContain("deal-zone-sub-compact");
+    expect(cardSrc).toContain("deal-zone-extra");
+    expect(cardSrc).toContain('ctaShort="Spot"');
+    expect(cardSrc).toContain('ctaShort="Wind"');
+    expect(cardSrc).toContain('ctaShort={origin ? "Flight" : ""}');
+    expect(cssSrc).toContain(".deal-zone-cta-short");
+    expect(cssSrc).toContain("max-width: 23rem");
+    expect(cssSrc).toContain("min-width: 48rem");
+    expect(cssSrc).not.toMatch(/\.deal-zone-line\s*\{[^}]*text-overflow:\s*ellipsis/);
+  });
 });

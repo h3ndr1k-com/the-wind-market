@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const WIDTHS = [390, 820] as const;
+const WIDTHS = [375, 390, 430, 768, 820] as const;
 const ALIGN_TOL_PX = 2;
 
 test.describe("deal card zone alignment", () => {
-  test("three inner boxes and CTAs share height and bottom edge at mobile and tablet", async ({
+  test("three inner boxes align and do not overflow at mobile and tablet", async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -168,4 +168,30 @@ async function assertZonesAlign(page: Page, width: number) {
   // Side by side, not stacked.
   expect(b.left).toBeGreaterThan(a.left + 8);
   expect(c.left).toBeGreaterThan(b.left + 8);
+
+  const overflows = await zones.evaluateAll((els) => {
+    const hidden = (node: Element) => {
+      const style = getComputedStyle(node);
+      if (style.display === "none" || style.visibility === "hidden") return true;
+      if (node.clientWidth <= 1 && node.clientHeight <= 1) return true;
+      return false;
+    };
+    const bad: string[] = [];
+    for (const root of els) {
+      const nodes = [root, ...Array.from(root.querySelectorAll("*"))];
+      for (const node of nodes) {
+        if (!(node instanceof HTMLElement)) continue;
+        if (hidden(node)) continue;
+        if (node.scrollWidth > node.clientWidth + 1) {
+          bad.push(
+            `${root.getAttribute("data-deal-zone")} ${node.tagName.toLowerCase()}.${String(node.className).slice(0, 48)} sw=${node.scrollWidth} cw=${node.clientWidth} [${(node.textContent ?? "").trim().slice(0, 32)}]`,
+          );
+        }
+      }
+    }
+    return bad;
+  });
+  expect(overflows, `overflow at ${width}px:\n${overflows.join("\n")}`).toEqual(
+    [],
+  );
 }
