@@ -8,7 +8,10 @@ import { useCheapestFlightPrice } from "@/hooks/useCheapestFlightPrice";
 import { useProfile } from "@/hooks/useProfile";
 import { resolveFlightsPreviewCurrency } from "@/lib/flights-preview-currency";
 import { pickFlightsPreviewPrice } from "@/lib/flights-preview-price";
-import { flightsEmptyStateCopy } from "@/lib/flights-preview-copy";
+import {
+  flightsEmptyStateCopy,
+  isFlightsPreviewAwaitingLiveUpgrade,
+} from "@/lib/flights-preview-copy";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
 import { KITE_SPOTS } from "@/lib/spots-data";
@@ -144,8 +147,12 @@ export function FlightsClient() {
   // Prefer live when it matches trip currency; otherwise keep the Find Deals
   // handoff so CAD never flickers to USD after a mismatched live fetch.
   const price = pickFlightsPreviewPrice(livePrice, quotedFromCard, tripCurrency);
-  const awaitingLiveUpgrade =
-    loading && !!quotedFromCard && (!livePrice || livePrice.currency.toUpperCase() !== tripCurrency);
+  const awaitingLiveUpgrade = isFlightsPreviewAwaitingLiveUpgrade({
+    loading,
+    hasQuotedHandoff: !!quotedFromCard,
+    liveCurrency: livePrice?.currency,
+    tripCurrency,
+  });
 
   const nearest = spot?.nearestAirport?.toUpperCase() ?? "";
   const viaLabel =
@@ -262,20 +269,17 @@ export function FlightsClient() {
             )}
           </div>
 
-          {/* Loading skeleton — only when we have nothing to show yet. */}
+          {/* Quiet loading skeleton — only when we have nothing to show yet. */}
           {loading && !price && (
-            <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 p-6 space-y-4" aria-live="polite">
-              <p className="text-sm font-semibold text-on-surface">
-                Checking latest fare…
-              </p>
-              <p className="text-xs text-on-surface-variant">
-                This usually takes a few seconds. We check cache first, then live
-                airlines if needed.
-              </p>
+            <div
+              className="bg-surface-container-low rounded-2xl border-2 border-white/25 p-6"
+              aria-busy="true"
+              aria-label="Loading"
+            >
               <div className="space-y-4 animate-pulse">
-              <div className="h-8 w-32 bg-surface-container rounded" />
-              <div className="h-4 w-48 bg-surface-container rounded" />
-              <div className="h-4 w-40 bg-surface-container rounded" />
+                <div className="h-8 w-32 bg-surface-container rounded" />
+                <div className="h-4 w-48 bg-surface-container rounded" />
+                <div className="h-4 w-40 bg-surface-container rounded" />
               </div>
             </div>
           )}
@@ -314,14 +318,10 @@ export function FlightsClient() {
           {/* Loaded flight (live, server-degraded, or card-handed quote). */}
           {price && (
             <>
-              {(price.liveDegraded || awaitingLiveUpgrade) && (
-                <p className="text-sm text-on-surface-variant mb-4 rounded-xl border border-white/20 bg-surface-container-low px-4 py-3">
-                  {awaitingLiveUpgrade
-                    ? "Showing the fare from Find Deals while we check for a fresher live quote…"
-                    : "Showing the fare from Find Deals — a fresh live quote was not available for these exact dates. Confirm times and price on Skyscanner before booking."}
-                </p>
-              )}
-              <div className="bg-surface-container-low rounded-2xl border-2 border-white/25 overflow-hidden mb-6">
+              <div
+                className="bg-surface-container-low rounded-2xl border-2 border-white/25 overflow-hidden mb-6"
+                aria-busy={awaitingLiveUpgrade}
+              >
                 <div className="h-1 bg-gradient-to-r from-primary to-tertiary opacity-80" />
 
                 <div className="p-6 space-y-6">
@@ -330,11 +330,22 @@ export function FlightsClient() {
                     <div>
                       <span className="text-xs uppercase tracking-widest font-bold text-on-surface-variant block mb-1">
                         {price.isRoundTrip ? "Cheapest Round-Trip" : "Cheapest One-Way"}
-                        {price.liveDegraded ? " · cached" : ""}
+                        {price.liveDegraded && !awaitingLiveUpgrade
+                          ? " · cached"
+                          : ""}
                       </span>
                       <div className="flex items-baseline gap-2">
-                        <span className="text-4xl md:text-5xl font-headline font-bold text-primary">
+                        <span className="text-4xl md:text-5xl font-headline font-bold text-primary tabular-nums">
                           {price.currency} {totalAmount}
+                        </span>
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center self-center">
+                          {awaitingLiveUpgrade ? (
+                            <span
+                              className="h-4 w-4 rounded-full border-2 border-primary/30 border-t-primary animate-spin"
+                              role="status"
+                              aria-label="Loading"
+                            />
+                          ) : null}
                         </span>
                         {price.isMock && (
                           <span
