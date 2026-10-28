@@ -23,6 +23,46 @@ describe("spot image fetch filters", () => {
     expect(isRelevant(APELDAL, TBC_TITLE)).toBe(false);
   });
 
+  it("permanently skips eye-reviewed wrong Commons files by title and URL", () => {
+    const cases = [
+      {
+        title: "File:Zinemakopa Barren Elgoibar 01.jpg",
+        url: "https://upload.wikimedia.org/wikipedia/commons/f/fd/Zinemakopa_Barren_Elgoibar_01.jpg",
+      },
+      {
+        title: "File:GB Virgin Islands.png",
+        url: "https://upload.wikimedia.org/wikipedia/commons/b/be/GB_Virgin_Islands.png",
+      },
+      {
+        title: "File:Hotel Riu 1 (Sal, Cabo Verde).JPG",
+        url: "https://upload.wikimedia.org/wikipedia/commons/9/94/Hotel_Riu_1_%28Sal%2C_Cabo_Verde%29.JPG",
+      },
+      {
+        title: "File:Itoshima in Fukuoka Prefecture.png",
+        url: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Itoshima_in_Fukuoka_Prefecture.png",
+      },
+      {
+        title: "File:Takapuna Grammar School.jpg",
+        url: "https://upload.wikimedia.org/wikipedia/commons/e/eb/Takapuna_Grammar_School.jpg",
+      },
+    ];
+    for (const row of cases) {
+      expect(isPermanentlySkipped(row), row.title).toBe(true);
+      expect(isRealPhotoTitle(row.title), row.title).toBe(false);
+    }
+    expect(
+      isPermanentlySkipped({
+        url: "https://lh3.googleusercontent.com/p/AF1QipM1r-0HHBdXCQLYP9GgJR6IzMpzYCyfW9P_NOpO=w1920-h1080-k-no",
+      }),
+    ).toBe(true);
+    expect(
+      isPermanentlySkipped({
+        title: "File:Seacliff Beach.jpg",
+        url: "https://upload.wikimedia.org/wikipedia/commons/3/33/Seacliff_Beach.jpg",
+      }),
+    ).toBe(false);
+  });
+
   it("rejects medical / children / hospital titles", () => {
     for (const title of [
       "File:Children bathing at hospital beach.jpg",
