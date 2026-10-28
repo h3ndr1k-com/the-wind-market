@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { FlightPrice, KiteSpot } from "@/types";
 import {
   calculateWindDealScore,
@@ -154,7 +154,7 @@ function EstimatedFare({
           : "Estimated fare, not a live quote"
       }
     >
-      <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mr-1">
+      <span className="deal-zone-est mr-1">
         est.
       </span>
       {loading ? (
@@ -458,282 +458,238 @@ export function DestinationCard({
           )}
         </Link>
 
-        <div className="flex flex-col gap-2 sm:grid sm:grid-cols-3 sm:gap-4 mb-3 sm:mb-4">
-          {/* Zone 1 — WIND VALUE → spot detail page (skips cluster level) */}
-          <Link
+        <div className="deal-zones" data-deal-zones="">
+          <DealZone
             href={spotHref}
-            className={`rounded-xl p-3 transition-colors block border-2 ${
+            zone="wind-value"
+            className={
               sortMode === "windValue"
                 ? "bg-primary/10 border-primary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-3 sm:block">
-              <div className="flex items-center gap-2 sm:block">
-                <span className="text-lg sm:text-xs text-on-surface sm:text-on-surface-variant font-headline font-bold sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
-                  Wind value
+            }
+            heading="Wind value"
+            icons={<StarRating score={windValueStars} size="fluid" />}
+            metric={
+              <>
+                <span className="deal-zone-metric-value deal-zone-metric-accent">
+                  {windValueLabel}
                 </span>
-                <div className="sm:mb-1">
-                  <StarRating score={windValueStars} size="sm" />
-                </div>
-              </div>
-            </div>
-            <div className="flex items-baseline gap-1 mt-1 sm:mt-0">
-              <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
-                {windValueLabel}
-              </span>
-              <span className="text-xs text-on-surface-variant">/ 5</span>
-            </div>
-            <span className="text-xs text-on-surface-variant block mt-0.5">
-              {priceAmount != null
-                ? "Wind and flight value"
-                : estimateAwaitingLive
-                  ? "Wind value · checking fare"
-                  : showEstimate
-                    ? "Wind value · estimated fare"
-                    : "Wind value · fare pending"}
-            </span>
-            {sessionLabel && (
-              <span className="text-[10px] font-semibold text-primary block mt-1" title="Estimated from your gear and rider weight; local conditions also matter.">
-                {sessionLabel}
-              </span>
-            )}
-            <div className="flex items-baseline justify-end mt-1 sm:mt-0">
-              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
-                Go to spot
-                <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
-                  arrow_forward
+                <span className="deal-zone-metric-suffix">/ 5</span>
+              </>
+            }
+            body={
+              <>
+                <span className="deal-zone-line deal-zone-sub-compact">
+                  {priceAmount != null
+                    ? "Wind + fare"
+                    : estimateAwaitingLive
+                      ? "Checking fare"
+                      : showEstimate
+                        ? "Est. fare"
+                        : "Fare pending"}
                 </span>
-              </span>
-            </div>
-          </Link>
+                <span className="deal-zone-line deal-zone-sub-roomy">
+                  {priceAmount != null
+                    ? "Wind and flight value"
+                    : estimateAwaitingLive
+                      ? "Wind value · checking fare"
+                      : showEstimate
+                        ? "Wind value · estimated fare"
+                        : "Wind value · fare pending"}
+                </span>
+                {sessionLabel && (
+                  <span
+                    className="deal-zone-line deal-zone-extra font-semibold text-primary"
+                    title="Estimated from your gear and rider weight; local conditions also matter."
+                  >
+                    {sessionLabel}
+                  </span>
+                )}
+              </>
+            }
+            cta="Go to spot"
+            ctaShort="Spot"
+          />
 
-          {/* Zone 2 — WIND */}
-          <Link
+          <DealZone
             href={windHref}
-            className={`rounded-xl p-3 transition-colors block border-2 ${
+            zone="wind"
+            className={
               sortMode === "windOnly"
                 ? "bg-primary/10 border-primary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-3 sm:block">
-              <div className="flex items-center gap-2 sm:block">
-                <span className="text-lg sm:text-xs text-on-surface sm:text-on-surface-variant font-headline font-bold sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
-                  Wind
+            }
+            heading="Wind"
+            icons={<RidingTimeIcons pct={ridePct} />}
+            metric={
+              <span className="deal-zone-metric-value">{ridePctDisplay}%</span>
+            }
+            body={
+              <>
+                <span className="deal-zone-line deal-zone-sub-compact">
+                  {best.avgWindSpeedKts > 0 || best.peakWindSpeedKts > 0
+                    ? `avg ${Math.round(best.avgWindSpeedKts)}-${Math.round(best.peakWindSpeedKts)} kts`
+                    : "avg kts: -"}
                 </span>
-                <div className="sm:mb-1">
-                  <RidingTimeIcons pct={ridePct} />
-                </div>
-              </div>
-              <div className="flex items-baseline gap-1 shrink-0">
-                <span className="text-lg sm:text-xl font-headline font-bold tabular-nums">
-                  {ridePctDisplay}%
-                </span>
-                <span className="hidden sm:inline text-[10px] text-on-surface-variant">
+                <span className="deal-zone-line deal-zone-sub-roomy">
                   {climatologyMonth ? "of a 10h day" : "of daylight hours"}
                 </span>
-              </div>
-            </div>
-            <span className="text-xs text-on-surface-variant block mt-1 sm:mt-0">
-              {best.avgWindSpeedKts > 0 || best.peakWindSpeedKts > 0
-                ? `avg ${Math.round(best.avgWindSpeedKts)}–${Math.round(best.peakWindSpeedKts)} kts`
-                : "avg kts: —"}
-              {windDir ? ` · ${windDir}` : ""}
-              {flag ? ` ${flag}` : ""}
-            </span>
-            <div className="flex items-baseline justify-end mt-1 sm:mt-0">
-              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
-                Check wind
-                <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
-                  arrow_forward
+                <span className="deal-zone-line deal-zone-extra">
+                  {best.avgWindSpeedKts > 0 || best.peakWindSpeedKts > 0
+                    ? `avg ${Math.round(best.avgWindSpeedKts)}-${Math.round(best.peakWindSpeedKts)} kts`
+                    : "avg kts: -"}
+                  {windDir ? ` · ${windDir}` : ""}
+                  {flag ? ` ${flag}` : ""}
                 </span>
-              </span>
-            </div>
-          </Link>
+              </>
+            }
+            cta="Check wind"
+            ctaShort="Wind"
+          />
 
-          {/* Zone 3 — FLIGHT → in-site /flights preview */}
-          <div className="min-w-0">
-          <Link
+          <DealZone
             href={zone3Href}
-            className={`rounded-xl p-3 transition-colors block border-2 ${
+            zone="flight"
+            className={`${
               sortMode === "bestPrice"
                 ? "bg-tertiary/10 border-tertiary/80 shadow-md"
                 : "bg-surface-container-high/60 border-transparent hover:border-outline-variant/30 hover:bg-surface-container-high"
             } ${price?.isDeal ? "!border-primary/80" : ""}`}
-          >
-            <div className="flex items-center justify-between gap-3 sm:block">
-              <div className="flex items-center gap-2 sm:block">
-                <span className="text-lg sm:text-xs text-on-surface sm:text-on-surface-variant font-headline font-bold sm:block sm:mb-1 shrink-0 w-[96px] sm:w-auto">
-                  Flight
-                </span>
-                <div className="sm:mb-1">
-                  <PriceValueIcons stars={flightValue} />
-                </div>
-              </div>
-              {origin && (
-                <div className="flex items-baseline gap-1 shrink-0 sm:hidden">
-                  {priceAmount != null ? (
-                    <div className="text-right">
-                      {price?.isMock && (
-                        <span className="block text-[10px] text-on-surface-variant">Sample price</span>
-                      )}
-                      <span className="text-lg font-headline font-bold tabular-nums whitespace-nowrap">
-                        {formatCurrencyAmount(priceAmount, priceCurrency)}
-                      </span>
-                    </div>
-                  ) : showEstimate && fare ? (
-                    <EstimatedFare
-                      usd={fare.amount}
-                      currency={priceCurrency}
-                      pendingLive={estimateAwaitingLive}
-                      className="text-lg font-headline font-bold tabular-nums whitespace-nowrap text-on-surface-variant"
-                    />
-                  ) : loading ? (
-                    <span className="inline-block h-5 w-20 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
-                  ) : (
-                    <span className="text-lg font-headline font-bold tabular-nums">—</span>
-                  )}
-                </div>
-              )}
-            </div>
-            {origin ? (
-              <>
-                <div className="hidden sm:flex items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-1 shrink-0">
-                    {priceAmount != null ? (
-                      <div className="shrink-0">
-                        {price?.isMock && (
-                          <span className="block text-[10px] text-on-surface-variant">Sample price</span>
-                        )}
-                        <span className="text-xl font-headline font-bold tabular-nums whitespace-nowrap">
-                          {formatCurrencyAmount(priceAmount, priceCurrency)}
-                        </span>
-                      </div>
-                    ) : showEstimate && fare ? (
-                      <EstimatedFare
-                        usd={fare.amount}
-                        currency={priceCurrency}
-                        pendingLive={estimateAwaitingLive}
-                        className="text-xl font-headline font-bold tabular-nums whitespace-nowrap text-on-surface-variant"
-                      />
-                    ) : loading ? (
-                      <span className="inline-block h-6 w-24 rounded bg-surface-container animate-pulse" aria-label="Loading fare" />
-                    ) : (
-                      <span className="text-xl font-headline font-bold">—</span>
-                    )}
-                  </div>
-                  <span className="text-lg font-headline font-bold text-on-surface leading-none truncate min-w-0">
-                    {airportCityLabel(origin)} → {airportCityLabel(commercialAirport)}
+            heading="Flight"
+            icons={<PriceValueIcons stars={flightValue} />}
+            metric={
+              origin ? (
+                priceAmount != null ? (
+                  <span className="deal-zone-metric-value">
+                    {formatCurrencyAmount(priceAmount, priceCurrency)}
                   </span>
-                </div>
-                <div
-                  className="text-[10px] text-on-surface-variant mt-1"
-                  title="90-day median of observed route prices; dates and trip lengths vary"
-                >
-                  {priceComparison ? (
-                    <>
-                      <span className="block whitespace-nowrap">
-                        {priceComparison.prefix === "Typical observed route price"
-                          ? `Typical ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`
-                          : `${priceComparison.prefix}: ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`}
-                      </span>
-                      <span className="block font-semibold">{priceComparison.label}</span>
-                    </>
-                  ) : typicalUnavailableLabel ? (
-                    typicalUnavailableLabel
-                  ) : null}
-                </div>
-                <div className="text-on-surface-variant leading-tight tabular-nums text-[10px] sm:text-[9px] mt-1 sm:mt-0 sm:text-right flex items-center gap-1.5 sm:justify-end flex-wrap">
-                  <span>
+                ) : showEstimate && fare ? (
+                  <EstimatedFare
+                    usd={fare.amount}
+                    currency={priceCurrency}
+                    pendingLive={estimateAwaitingLive}
+                    className="deal-zone-metric-value text-on-surface-variant"
+                  />
+                ) : loading ? (
+                  <span
+                    className="deal-zone-metric-skeleton"
+                    aria-label="Loading fare"
+                  />
+                ) : (
+                  <span className="deal-zone-metric-value">-</span>
+                )
+              ) : (
+                <span className="deal-zone-metric-value">-</span>
+              )
+            }
+            body={
+              origin ? (
+                <>
+                  <span className="deal-zone-line deal-zone-sub-compact">
                     {origin} → {commercialAirport} · {tripDays}n
                   </span>
-                  {price && stopsLabel && (
+                  <span className="deal-zone-line deal-zone-sub-roomy">
+                    {airportCityLabel(origin)} → {airportCityLabel(commercialAirport)}
+                  </span>
+                  <div className="deal-zone-extra">
+                    {price?.isMock && (
+                      <span className="deal-zone-line">Sample price</span>
+                    )}
                     <span
-                      className={`inline-flex items-center px-1.5 py-0.5 rounded-full border text-[9px] font-bold uppercase tracking-widest leading-none ${
-                        stopsLabel === "Nonstop"
-                          ? "bg-primary/15 border-primary/40 text-primary"
-                          : "bg-surface-dim/60 border-outline-variant/40 text-on-surface-variant"
-                      }`}
+                      className="deal-zone-line"
+                      title="90-day median of observed route prices; dates and trip lengths vary"
                     >
-                      {stopsLabel}
+                      {priceComparison
+                        ? priceComparison.prefix === "Typical observed route price"
+                          ? `Typical ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`
+                          : `${priceComparison.prefix}: ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`
+                        : typicalUnavailableLabel}
                     </span>
-                  )}
-                  {price && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-primary/15 border border-primary/40 text-[9px] font-bold uppercase tracking-widest text-primary leading-none">
-                      {price.isRoundTrip ? "Round-trip" : "One-way"}
+                    {priceComparison && (
+                      <span className="deal-zone-line font-semibold">
+                        {priceComparison.label}
+                      </span>
+                    )}
+                    <span className="deal-zone-line">
+                      {origin} → {commercialAirport} · {tripDays}n
                     </span>
-                  )}
-                </div>
-                {price?.stopsExceedFilter && (
-                  <span className="block text-[9px] text-on-surface-variant/70 italic mt-0.5 sm:text-right">
-                    no nonstop available
+                    {price && (
+                      <span className="deal-zone-chips">
+                        {stopsLabel && (
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded-full border text-[9px] font-bold uppercase tracking-widest leading-none shrink-0 ${
+                              stopsLabel === "Nonstop"
+                                ? "bg-primary/15 border-primary/40 text-primary"
+                                : "bg-surface-dim/60 border-outline-variant/40 text-on-surface-variant"
+                            }`}
+                          >
+                            {stopsLabel}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-primary/15 border border-primary/40 text-[9px] font-bold uppercase tracking-widest text-primary leading-none shrink-0">
+                          {price.isRoundTrip ? "Round-trip" : "One-way"}
+                        </span>
+                      </span>
+                    )}
+                    {price?.stopsExceedFilter && (
+                      <span className="deal-zone-line italic">
+                        no nonstop available
+                      </span>
+                    )}
+                    {checkedLabel && (
+                      <span className="deal-zone-line">{checkedLabel}</span>
+                    )}
+                    {dateRange && (
+                      <span className="deal-zone-line">{dateRange}</span>
+                    )}
+                    {viaLabel && (
+                      <span className="deal-zone-chips">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-dim/60 border border-outline-variant/40 text-[9px] font-bold uppercase tracking-widest text-on-surface-variant leading-none whitespace-nowrap">
+                          <span className="material-symbols-outlined text-[10px] leading-none">
+                            directions_car
+                          </span>
+                          {viaLabel}
+                        </span>
+                      </span>
+                    )}
+                    {!viaLabel && transferSpot?.transfer && (
+                      <span className="deal-zone-chips">
+                        <TransferBadge transfer={transferSpot.transfer} />
+                      </span>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="deal-zone-line deal-zone-sub-compact">
+                    Add origin
                   </span>
-                )}
-                {checkedLabel && (
-                  <span className="block text-[9px] text-on-surface-variant mt-0.5 sm:text-right">
-                    {checkedLabel}
+                  <span className="deal-zone-line deal-zone-sub-roomy">
+                    Enter airport · {tripDays} nights
                   </span>
-                )}
-              </>
-            ) : (
-              <span className="text-[10px] text-on-surface-variant block mt-1 sm:mt-0">
-                Enter airport · {tripDays} nights
-              </span>
-            )}
-            {(dateRange || origin) && (
-              <div className="flex items-baseline justify-between gap-2 mt-1 sm:mt-0">
-                {dateRange ? (
-                  <span className="text-[10px] text-on-surface-variant truncate">
-                    {dateRange}
-                  </span>
-                ) : (
-                  <span />
-                )}
-                {origin && (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-primary whitespace-nowrap shrink-0">
-                    {zone3Label}
-                    <span className="material-symbols-outlined text-[14px] leading-none transition-transform duration-200 group-hover:translate-x-0.5">
-                      arrow_forward
-                    </span>
-                  </span>
-                )}
-              </div>
-            )}
-            {viaLabel && (
-              <div className="mt-1.5 flex justify-start sm:justify-end">
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-dim/60 border border-outline-variant/40 text-[9px] font-bold uppercase tracking-widest text-on-surface-variant leading-none whitespace-nowrap">
-                  <span className="material-symbols-outlined text-[10px] leading-none">
-                    directions_car
-                  </span>
-                  {viaLabel}
-                </span>
-              </div>
-            )}
-            {!viaLabel && transferSpot?.transfer && (
-              <div className="mt-1.5 flex justify-start sm:justify-end">
-                <TransferBadge transfer={transferSpot.transfer} />
-              </div>
-            )}
-          </Link>
-          {price?.elsewhereFrom && (
-            <p className="mt-1.5 text-[10px] text-on-surface-variant sm:text-right">
-              <a
-                href={price.elsewhereFrom.deepLinkUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-2 hover:text-primary"
-              >
-                seen from {formatCurrencyAmount(
-                  parseFloat(price.elsewhereFrom.amount),
-                  price.elsewhereFrom.currency,
-                )}{" "}
-                on other sites
-              </a>
-            </p>
-          )}
-          </div>
+                </>
+              )
+            }
+            cta={origin ? zone3Label : ""}
+            ctaShort={origin ? "Flight" : ""}
+          />
         </div>
+        {price?.elsewhereFrom && (
+          <p className="deal-zone-elsewhere">
+            <a
+              href={price.elsewhereFrom.deepLinkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-primary"
+            >
+              seen from {formatCurrencyAmount(
+                parseFloat(price.elsewhereFrom.amount),
+                price.elsewhereFrom.currency,
+              )}{" "}
+              on other sites
+            </a>
+          </p>
+        )}
 
         {spotCount > 1 && (
           <div className="border-t border-outline-variant/30 pt-3 mt-1 flex flex-wrap gap-1.5">
@@ -756,16 +712,65 @@ export function DestinationCard({
   );
 }
 
+function DealZone({
+  href,
+  zone,
+  className,
+  heading,
+  icons,
+  metric,
+  body,
+  cta,
+  ctaShort,
+}: {
+  href: string;
+  zone: "wind-value" | "wind" | "flight";
+  className: string;
+  heading: string;
+  icons: ReactNode;
+  metric: ReactNode;
+  body: ReactNode;
+  cta: string;
+  ctaShort?: string;
+}) {
+  return (
+    <Link href={href} data-deal-zone={zone} className={`deal-zone ${className}`}>
+      <div className="deal-zone-heading" data-deal-zone-heading="">
+        {heading}
+      </div>
+      <div className="deal-zone-icons" data-deal-zone-icons="">
+        {icons}
+      </div>
+      <div className="deal-zone-metric" data-deal-zone-metric="">
+        {metric}
+      </div>
+      <div className="deal-zone-body">{body}</div>
+      <span className="deal-zone-cta" data-deal-zone-cta="">
+        {cta ? <span className="deal-zone-cta-full">{cta}</span> : null}
+        {ctaShort ? (
+          <span className="deal-zone-cta-short" aria-hidden="true">
+            {ctaShort}
+          </span>
+        ) : null}
+        {cta ? (
+          <span className="material-symbols-outlined deal-zone-cta-icon">
+            arrow_forward
+          </span>
+        ) : null}
+      </span>
+    </Link>
+  );
+}
+
 // ── Visual primitives (card-local, mirror SpotDealCard) ────────────────
 
 function PriceValueIcons({ stars }: { stars: number | null }) {
-  const base =
-    "flex items-center gap-0.5 font-headline font-bold text-lg sm:text-xl leading-none";
+  const base = "deal-glyph-row font-headline font-bold";
   if (stars == null) {
     return (
       <div className={base} aria-label="Flight value unknown">
         {Array.from({ length: 5 }).map((_, i) => (
-          <span key={i} className="text-on-surface-variant/35">
+          <span key={i} className="deal-glyph text-on-surface-variant/35">
             $
           </span>
         ))}
@@ -781,7 +786,7 @@ function PriceValueIcons({ stars }: { stars: number | null }) {
       {Array.from({ length: 5 }).map((_, i) => {
         if (i < full) {
           return (
-            <span key={i} className="text-primary">
+            <span key={i} className="deal-glyph text-primary">
               $
             </span>
           );
@@ -790,7 +795,7 @@ function PriceValueIcons({ stars }: { stars: number | null }) {
           return (
             <span
               key={i}
-              className="relative inline-block text-on-surface-variant/35"
+              className="deal-glyph relative text-on-surface-variant/35"
             >
               $
               <span className="absolute inset-0 w-1/2 overflow-hidden text-primary">
@@ -800,7 +805,7 @@ function PriceValueIcons({ stars }: { stars: number | null }) {
           );
         }
         return (
-          <span key={i} className="text-on-surface-variant/35">
+          <span key={i} className="deal-glyph text-on-surface-variant/35">
             $
           </span>
         );
@@ -813,14 +818,14 @@ function RidingTimeIcons({ pct }: { pct: number }) {
   const filled = Math.max(0, Math.min(5, Math.round(pct / 20)));
   return (
     <div
-      className="flex items-center gap-0.5"
+      className="deal-glyph-row"
       aria-label={`${filled} of 5 wind tier`}
       role="img"
     >
       {Array.from({ length: 5 }).map((_, i) => (
         <span
           key={i}
-          className={`material-symbols-outlined text-[12px] sm:text-[18px] leading-none ${
+          className={`material-symbols-outlined deal-glyph ${
             i < filled ? "text-primary" : "text-on-surface-variant/35"
           }`}
           style={i < filled ? { fontVariationSettings: "'FILL' 1" } : undefined}

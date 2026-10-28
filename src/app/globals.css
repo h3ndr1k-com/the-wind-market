@@ -730,4 +730,281 @@ html.light .bg-\[\#0c162a\] {
     color: #0b1220;
     background-color: #ffffff;
   }
+
+  /*
+   * Shared spot-card sizing. DestinationCard (deals + any reuse) scopes
+   * fluid clamp() tokens to the 3-zone row via container query units so
+   * stars, kite icons, $ glyphs, type and CTAs scale together instead of
+   * wrapping. Trending photo-cards use the same CTA tokens at the :root
+   * fallback size.
+   */
+  :root {
+    --spot-cta-size: 0.625rem;
+    --spot-cta-height: 1.75rem;
+    --spot-cta-icon: 0.875rem;
+  }
+
+  .deal-zones {
+    container-type: inline-size;
+    container-name: deal-zones;
+    --spot-card-heading-size: clamp(0.5625rem, 3.1cqi, 0.75rem);
+    --spot-card-icon-size: clamp(0.65rem, 4.2cqi, 1.125rem);
+    --spot-card-icon-gap: clamp(0.02rem, 0.3cqi, 0.15rem);
+    --spot-card-metric-size: clamp(0.7rem, 4.6cqi, 1.25rem);
+    --spot-card-meta-size: clamp(0.5rem, 2.7cqi, 0.75rem);
+    --spot-card-zone-pad: clamp(0.3rem, 1.8cqi, 0.75rem);
+    --spot-card-zone-gap: clamp(0.25rem, 1.6cqi, 1rem);
+    --spot-card-row-gap: clamp(0.15rem, 1cqi, 0.35rem);
+    --spot-cta-size: clamp(0.5rem, 2.5cqi, 0.625rem);
+    --spot-cta-height: clamp(1.25rem, 5.5cqi, 1.75rem);
+    --spot-cta-icon: clamp(0.65rem, 2.8cqi, 0.875rem);
+
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    column-gap: var(--spot-card-zone-gap);
+    row-gap: var(--spot-card-row-gap);
+    align-items: stretch;
+    margin-bottom: var(--spot-card-zone-gap);
+  }
+
+  .deal-zone {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 5;
+    min-width: 0;
+    min-height: 0;
+    padding: var(--spot-card-zone-pad);
+    border-radius: 0.75rem;
+    border-width: 2px;
+    border-style: solid;
+    text-decoration: none;
+    color: inherit;
+    overflow: hidden;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .deal-zone-heading {
+    font-family: var(--font-headline);
+    font-weight: 700;
+    font-size: var(--spot-card-heading-size);
+    line-height: 1.2;
+    color: var(--color-on-surface-variant);
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .deal-zone-icons {
+    display: flex;
+    align-items: center;
+    height: var(--spot-card-icon-size);
+    min-height: var(--spot-card-icon-size);
+    overflow: hidden;
+  }
+
+  .deal-glyph-row {
+    display: flex;
+    align-items: center;
+    gap: var(--spot-card-icon-gap);
+    line-height: 1;
+  }
+
+  .deal-glyph {
+    font-size: var(--spot-card-icon-size) !important;
+    line-height: 1 !important;
+    width: 1em;
+    height: 1em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* $ glyphs are wider than material-symbol stars/kites at the same em. */
+  .deal-glyph:not(.material-symbols-outlined) {
+    width: 0.62em;
+  }
+
+  .deal-zone-metric {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25em;
+    min-width: 0;
+    min-height: calc(var(--spot-card-metric-size) * 1.15);
+    font-family: var(--font-headline);
+    font-weight: 700;
+    font-size: var(--spot-card-metric-size);
+    line-height: 1.15;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .deal-zone-metric-accent {
+    color: var(--color-primary);
+  }
+
+  .deal-zone-metric-value {
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .deal-zone-metric-suffix,
+  .deal-zone-est {
+    font-size: var(--spot-card-meta-size);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+
+  .deal-zone-metric-skeleton {
+    display: inline-block;
+    height: 0.85em;
+    width: 4.5em;
+    border-radius: 0.25rem;
+    background: var(--color-surface-container);
+    animation: deal-pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  @keyframes deal-pulse {
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  .deal-zone-body {
+    min-width: 0;
+    min-height: 0;
+    font-size: var(--spot-card-meta-size);
+    line-height: 1.35;
+    color: var(--color-on-surface-variant);
+  }
+
+  .deal-zone-line {
+    display: block;
+    white-space: nowrap;
+  }
+
+  .deal-zone-extra {
+    display: none;
+  }
+
+  .deal-zone-sub-roomy {
+    display: none;
+  }
+
+  .deal-zone-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.15rem;
+  }
+
+  /* Phone + tablet: one short subline. Desktop (48cqi ≈ 1024 viewport): extra copy. */
+  @container deal-zones (min-width: 48rem) {
+    .deal-zone-sub-compact {
+      display: none;
+    }
+    .deal-zone-sub-roomy {
+      display: block;
+    }
+    .deal-zone-extra {
+      display: block;
+    }
+    .deal-zone-extra .deal-zone-line {
+      white-space: normal;
+    }
+  }
+
+  .deal-zone-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    align-self: end;
+    justify-self: end;
+    position: relative;
+    gap: 0.15em;
+    height: var(--spot-cta-height);
+    font-size: var(--spot-cta-size);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-primary);
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+
+  .deal-zone-cta-short {
+    display: none;
+  }
+
+  /* ~430px viewport and below: SPOT / WIND / FLIGHT so the label fits at 375. */
+  @container deal-zones (max-width: 23rem) {
+    .deal-zone-cta-full {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .deal-zone-cta-short {
+      display: inline;
+    }
+    .deal-zone-est {
+      display: none;
+    }
+  }
+
+  .deal-zone-cta-icon {
+    font-size: var(--spot-cta-icon) !important;
+    line-height: 1 !important;
+    width: 1em;
+    height: 1em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 200ms ease;
+  }
+
+  .group:hover .deal-zone-cta-icon {
+    transform: translateX(2px);
+  }
+
+  .deal-zone-elsewhere {
+    margin-top: 0.35rem;
+    font-size: var(--spot-card-meta-size, 0.625rem);
+    color: var(--color-on-surface-variant);
+    text-align: right;
+  }
+
+  .spot-cta {
+    height: var(--spot-cta-height);
+    font-size: var(--spot-cta-size);
+    box-sizing: border-box;
+  }
+
+  @supports not (grid-template-rows: subgrid) {
+    .deal-zones {
+      grid-template-rows: none;
+    }
+    .deal-zone {
+      display: flex;
+      flex-direction: column;
+      grid-row: auto;
+      height: 100%;
+    }
+    .deal-zone-body {
+      flex: 1 1 auto;
+    }
+    .deal-zone-cta {
+      margin-top: auto;
+    }
+  }
 }
