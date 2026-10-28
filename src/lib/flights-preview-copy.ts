@@ -1,5 +1,36 @@
 /** Empty-state copy for Check flight. No em dashes. */
 
+/**
+ * True while Check flight is showing the deals handoff fare and a live
+ * re-quote is still in flight. Used only for a quiet loading indicator.
+ */
+export function isFlightsPreviewAwaitingLiveUpgrade(opts: {
+  loading: boolean;
+  hasQuotedHandoff: boolean;
+  liveCurrency: string | null | undefined;
+  tripCurrency: string;
+}): boolean {
+  if (!opts.loading || !opts.hasQuotedHandoff) return false;
+  if (!opts.liveCurrency) return true;
+  return (
+    opts.liveCurrency.trim().toUpperCase() !==
+    opts.tripCurrency.trim().toUpperCase()
+  );
+}
+
+/**
+ * Transient fare-source / "fresher quote" copy on Check flight.
+ * Always null: the deals handoff must not flash a sentence while the live
+ * quote loads, and must not swap in a second sentence if the live quote
+ * never lands. Quiet spinner / skeleton only.
+ */
+export function flightsFareSourceStatusCopy(_state: {
+  awaitingLiveUpgrade: boolean;
+  liveDegraded: boolean;
+}): string | null {
+  return null;
+}
+
 export function flightsEmptyStateCopy(reason: string | null | undefined): {
   title: string;
   body: string;
