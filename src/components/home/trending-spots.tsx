@@ -133,7 +133,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
         <Link
           href={`/spots/${card.spotId}`}
           prefetch={false}
-          className="flex items-center justify-center gap-1 w-full h-[28px] rounded-full border border-outline-variant/40 bg-surface-container/40 px-2 text-[10px] font-bold uppercase tracking-wide text-on-surface hover:bg-surface-container-high transition-colors"
+          className="spot-cta flex items-center justify-center gap-1 w-full rounded-full border border-outline-variant/40 bg-surface-container/40 px-2 font-bold uppercase tracking-wide text-on-surface hover:bg-surface-container-high transition-colors"
         >
           Check spot
         </Link>
@@ -142,7 +142,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
           target="_blank"
           rel="nofollow noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="flex items-center justify-center gap-1 w-full h-[28px] rounded-full border border-primary/40 bg-primary/10 px-2 text-[10px] font-bold uppercase tracking-wide text-primary hover:bg-primary/20 transition-colors"
+          className="spot-cta flex items-center justify-center gap-1 w-full rounded-full border border-primary/40 bg-primary/10 px-2 font-bold uppercase tracking-wide text-primary hover:bg-primary/20 transition-colors"
         >
           <span className="material-symbols-outlined text-[14px]">flight</span>
           Check flights
