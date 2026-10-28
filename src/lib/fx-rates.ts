@@ -134,6 +134,14 @@ export async function convertFlightPrice(
 
   const dp = decimalPlacesFor(to);
   const next: FlightPrice = { ...price, amount: converted.toFixed(dp), currency: to };
+  // Keep the USD principal so Wind Value can score the same fare the card shows
+  // after a CAD/EUR convert (quotedFareUsd prefers amountUsd).
+  if (
+    from === "USD" &&
+    (next.amountUsd == null || !Number.isFinite(next.amountUsd) || next.amountUsd <= 0)
+  ) {
+    next.amountUsd = amt;
+  }
 
   if (price.median90d != null && Number.isFinite(price.median90d)) {
     const m = await convertAmount(price.median90d, from, to);

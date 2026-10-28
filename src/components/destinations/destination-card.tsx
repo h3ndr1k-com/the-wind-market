@@ -6,6 +6,7 @@ import type { FlightPrice, KiteSpot } from "@/types";
 import {
   calculateWindDealScore,
   flightValueStars,
+  formatWindDealStars,
   kiteableHoursPct,
 } from "@/lib/scoring";
 import { useUsdConversion } from "@/hooks/useUsdConversion";
@@ -28,14 +29,14 @@ import { formatCurrencyAmount } from "@/lib/currencies";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import {
   resolveCardFare,
-  quotedFareUsd,
+  displayedFareForScore,
   shouldShowEstimateLabel,
   usableQuoteAmount,
   resolveDestinationFlightCta,
   appendQuotedHandoffParams,
 } from "@/lib/destination-card-fare";
 import { rankAdjustedFare } from "@/lib/deal-sort";
-import { formatStopsLabel, worstStops } from "@/lib/flight-stops";
+import { formatStopsLabel } from "@/lib/flight-stops";
 import {
   routePriceComparison,
   typicalPriceUnavailableReason,
@@ -66,6 +67,8 @@ interface DestinationCardProps {
   // renders this exact value instead of recomputing — guarantees monotonic
   // top-to-bottom Wind Values even as fares refresh out of band.
   windValueOverride?: number;
+  /** Sibling scores so formatWindDealStars can add decimals if two collide. */
+  windValuePeers?: readonly number[];
   riderThreshold?: RiderThreshold;
   // Parent-injected price (batch). undefined = card fetches; null = parent
   // confirms unavailable; FlightPrice = use this.
@@ -175,6 +178,7 @@ export function DestinationCard({
   ridePctOverride,
   minWindKts = 12,
   windValueOverride,
+  windValuePeers,
   riderThreshold,
   injectedPrice,
   pricedAirport,
@@ -288,25 +292,21 @@ export function DestinationCard({
   // aren't degraded — only round at the rendering site.
   const ridePctDisplay = ridePct.toFixed(1);
 
-  // Wind-deal rating on the card. Best Value list order ranks on this same
-  // displayStars value so #1 matches the highest Wind Value users see.
-  // Live quotes use a stop-adjusted fare (same rule as /deals sort) so a
-  // cheap multi-stop does not inflate Wind Value vs shorter itineraries.
-  const rawFare = quotedFareUsd(price) ?? estimateUsd;
-  const quoteStops = price
-    ? worstStops(price.outboundStops, price.returnStops)
-    : null;
+  // Wind-deal rating on the card. Same fare the chip shows, same number the
+  // parent sorted on (override) so #1 is the highest Wind Value users see.
+  const fareForScore = displayedFareForScore(price, estimateUsd);
   const windDealScore = calculateWindDealScore({
     ridePct,
-    flightCost: price
-      ? (rankAdjustedFare(rawFare, quoteStops) ?? rawFare)
-      : rawFare,
+    flightCost:
+      rankAdjustedFare(fareForScore.flightCost, fareForScore.stops) ??
+      fareForScore.flightCost,
     discountPct: fare?.kind === "live" ? (price?.discountPct ?? 0) : 0,
   });
   const windValueStars =
     windValueOverride != null && Number.isFinite(windValueOverride)
       ? windValueOverride
       : windDealScore.displayStars;
+  const windValueLabel = formatWindDealStars(windValueStars, windValuePeers);
   const isEpic = ridePct >= 80;
 
   const dateRange = formatDateRange(depart, returnDate);
@@ -368,7 +368,7 @@ export function DestinationCard({
     if (priceAmount != null) params.set("price", String(priceAmount));
     // Preserve the exact displayed score. The detail page has a different
     // forecast aggregation window, so recomputing there caused 4.7 → 3.1.
-    params.set("wind_value", windValueStars.toFixed(1));
+    params.set("wind_value", windValueLabel);
     const qs = params.toString();
     return qs ? `/spots/${best.spot.id}?${qs}` : `/spots/${best.spot.id}`;
   })();
@@ -480,7 +480,7 @@ export function DestinationCard({
             </div>
             <div className="flex items-baseline gap-1 mt-1 sm:mt-0">
               <span className="text-lg sm:text-xl font-headline font-bold text-primary tabular-nums">
-                {windValueStars.toFixed(1)}
+                {windValueLabel}
               </span>
               <span className="text-xs text-on-surface-variant">/ 5</span>
             </div>

@@ -1486,9 +1486,45 @@ export interface WindDealInput {
 }
 
 export interface WindDealScore {
-  displayStars: number;        // 0–5, one decimal — value-per-dollar rating shown on the card
-  sortValue: number;           // identical to displayStars so Best Value order matches the card
+  displayStars: number;        // 0–5, same number the list sorts on
+  sortValue: number;           // identical to displayStars
   ridePct: number;             // echoed (finite) for the comparator's wind tiebreak
+}
+
+/** Default decimals for a Wind Value label; formatWindDealStars may use more. */
+export const WIND_DEAL_SCORE_MIN_DECIMALS = 2;
+export const WIND_DEAL_SCORE_MAX_DECIMALS = 4;
+
+/**
+ * Stringify a Wind Value so two different scores never share a label.
+ * Starts at two decimals (3.58 vs 3.51) and adds places until every distinct
+ * peer keeps a distinct string.
+ */
+export function formatWindDealStars(
+  score: number,
+  peers: readonly number[] = [],
+): string {
+  const values = peers.length > 0 ? [...peers] : [score];
+  const safe = values.map((v) =>
+    Number.isFinite(v) ? clamp(v, 0, 5) : 0,
+  );
+  const self = Number.isFinite(score) ? clamp(score, 0, 5) : 0;
+  for (let d = WIND_DEAL_SCORE_MIN_DECIMALS; d <= WIND_DEAL_SCORE_MAX_DECIMALS; d++) {
+    const labels = safe.map((v) => v.toFixed(d));
+    const byLabel = new Map<string, number>();
+    let collision = false;
+    for (let i = 0; i < safe.length; i++) {
+      const label = labels[i]!;
+      const prev = byLabel.get(label);
+      if (prev != null && prev !== safe[i]) {
+        collision = true;
+        break;
+      }
+      byLabel.set(label, safe[i]!);
+    }
+    if (!collision) return self.toFixed(d);
+  }
+  return self.toFixed(WIND_DEAL_SCORE_MAX_DECIMALS);
 }
 
 /**
@@ -1501,11 +1537,12 @@ export interface WindDealScore {
  * it cannot lift a sub-2★ wind spot above a 4★+ wind spot. When `flightCost`
  * is unknown the score is wind-only (no price penalty).
  *
- * `displayStars` and `sortValue` are the same one-decimal value so Best Value
- * list order matches the Wind Value users see. Cards that round to the same
- * stars tie on Wind Value; `compareDealMetrics` then breaks ties by cheapest
- * stop-adjusted fare (#159). `discountPct` is accepted but ignored — a
- * below-typical fare already lowers `flightCost`.
+ * `displayStars` and `sortValue` are the same unrounded blend so Best Value
+ * order is the number on the card. Equal wind + a cheaper fare is always a
+ * strictly higher score (`priceToFlightValueStars` is strictly decreasing).
+ * Do not 1-decimal-round here — that hid $1,302 vs $1,448 behind a shared 3.5.
+ * `formatWindDealStars` is the only rounding, at render. `discountPct` is
+ * accepted but ignored — a below-typical fare already lowers `flightCost`.
  *
  * Inputs are coerced to finite values up front: a NaN from an upstream parse
  * would otherwise propagate into the comparator (which subtracts windValueSort /
@@ -1529,7 +1566,7 @@ export function calculateWindDealScore(input: WindDealInput): WindDealScore {
     blended = windQualityStars * affordabilityFactor;
   }
 
-  const stars = Math.round(clamp(blended, 0, 5) * 10) / 10;
+  const stars = clamp(blended, 0, 5);
   return {
     displayStars: stars,
     sortValue: stars,

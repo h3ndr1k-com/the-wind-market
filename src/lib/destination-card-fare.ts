@@ -1,4 +1,5 @@
 import type { FlightPrice } from "@/types";
+import { worstStops } from "@/lib/flight-stops";
 
 export function quotedFareUsd(price: FlightPrice | null | undefined): number | null {
   if (!price) return null;
@@ -17,6 +18,44 @@ export function usableQuoteAmount(price: FlightPrice | null | undefined): number
   const amount = Number(price.amount);
   if (!Number.isFinite(amount) || amount <= 0) return null;
   return amount;
+}
+
+export interface DisplayedFareForScore {
+  /** USD (or display-currency fallback) passed into calculateWindDealScore. */
+  flightCost: number | null;
+  stops: number | null;
+  /** True when the number came from the quote on the card, not the distance model. */
+  fromQuote: boolean;
+}
+
+/**
+ * Fare used for Wind Value. Must be the same quote the card chips — never a
+ * distance estimate once a live/cached FlightPrice is on the card. Prefers
+ * amountUsd so CAD $1,448 and USD $1,040 of the same offer score identically.
+ * If amountUsd is missing, uses the displayed amount rather than swapping in
+ * a different modeled fare (that is what made Tortola and Anguilla both 3.5).
+ */
+export function displayedFareForScore(
+  price: FlightPrice | null | undefined,
+  estimateUsd: number | null,
+): DisplayedFareForScore {
+  if (price) {
+    const usd = quotedFareUsd(price);
+    const shown = usableQuoteAmount(price);
+    const flightCost = usd ?? shown;
+    if (flightCost != null) {
+      return {
+        flightCost,
+        stops: worstStops(price.outboundStops, price.returnStops),
+        fromQuote: true,
+      };
+    }
+  }
+  const estimate =
+    estimateUsd != null && Number.isFinite(estimateUsd) && estimateUsd > 0
+      ? estimateUsd
+      : null;
+  return { flightCost: estimate, stops: null, fromQuote: false };
 }
 
 /**

@@ -66,15 +66,16 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     // prices under the wind-dominant multiplicative blend. Keep CAD-first.
     await expect(first.getByText("CAD $350").filter({ visible: true })).toBeVisible();
     await expect(first.getByText("50.0%", { exact: true })).toBeVisible();
-    // 50% ride → 3★ wind × (0.6 + 0.4 × 4.75/5) at $250 USD → 2.9★
-    await expect(first.getByText("2.9", { exact: true })).toBeVisible();
+    // 50% ride → 3★ wind × (0.6 + 0.4 × 4.75/5) at $250 USD → 2.94
+    // (formatWindDealStars, two decimals; the old 1-decimal round printed 2.9).
+    await expect(first.getByText("2.94", { exact: true })).toBeVisible();
     // Ambiguous-$ currencies use "CAD $N" (not Intl's "CA$N").
     await expect(first.getByText("Typical CAD $500")).toBeVisible();
     await expect(first.getByText("30% below typical")).toBeVisible();
     releaseRefresh();
     await expect(first.getByText("CAD $840").filter({ visible: true })).toBeVisible();
-    // Refreshed $600 USD → flightNorm 3/5 → 3 × 0.84 → 2.5★
-    await expect(first.getByText("2.5", { exact: true })).toBeVisible();
+    // Refreshed $600 USD → flightNorm 3/5 → 3 × 0.84 → 2.52
+    await expect(first.getByText("2.52", { exact: true })).toBeVisible();
     await expect(first.getByText("Typical CAD $1,000")).toBeVisible();
     await expect(first.getByText("16% below typical")).toBeVisible();
 
@@ -89,7 +90,7 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     await expect(first.getByText(/Current price/)).toHaveCount(0);
     await expect(first.getByText(/^\$[\d,]+$/).filter({ visible: true }).first()).toBeVisible();
     await expect(first.getByText(/^Typical \$[\d,]+$/)).toBeVisible();
-    await expect(first.getByText("2.5", { exact: true })).toBeVisible();
+    await expect(first.getByText("2.52", { exact: true })).toBeVisible();
     const spotHref = await first.getByRole("link", { name: /Go to spot/ }).getAttribute("href");
     await page.goto(spotHref!, { waitUntil: "domcontentloaded" });
     // #148 renames live Riding Time heading to "daylight hours" (was "8-hour day").

@@ -6,6 +6,7 @@ import {
   shouldShowEstimateLabel,
   quotedFareUsd,
   usableQuoteAmount,
+  displayedFareForScore,
   resolveDestinationFlightCta,
   appendQuotedHandoffParams,
 } from "./destination-card-fare";
@@ -86,6 +87,36 @@ describe("canonical fare for scoring", () => {
     expect(quotedFareUsd({ ...base, amount: "400", currency: "USD" })).toBe(400);
     expect(quotedFareUsd({ ...base, amount: "400", currency: "USD", amountUsd: NaN })).toBe(400);
     expect(quotedFareUsd(null)).toBeNull();
+  });
+
+  it("scores the quote on the card, never a distance estimate once a fare exists", () => {
+    const quote = {
+      ...base,
+      amount: "1448",
+      currency: "CAD",
+      amountUsd: 1046,
+      outboundStops: 1,
+      returnStops: 1,
+    };
+    const fromQuote = displayedFareForScore(quote, 1600);
+    expect(fromQuote).toEqual({
+      flightCost: 1046,
+      stops: 1,
+      fromQuote: true,
+    });
+    const cadOnly = displayedFareForScore(
+      { ...base, amount: "1302", currency: "CAD" },
+      1600,
+    );
+    expect(cadOnly.fromQuote).toBe(true);
+    expect(cadOnly.flightCost).toBe(1302);
+    expect(cadOnly.flightCost).not.toBe(1600);
+    const estimateOnly = displayedFareForScore(null, 1600);
+    expect(estimateOnly).toEqual({
+      flightCost: 1600,
+      stops: null,
+      fromQuote: false,
+    });
   });
 });
 
