@@ -22,7 +22,7 @@ import { formatCurrencyAmount } from "@/lib/currencies";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import {
   resolveCardFare,
-  displayedFareForScore,
+  fareForDealSorting,
   shouldShowEstimateLabel,
   usableQuoteAmount,
   resolveDestinationFlightCta,
@@ -78,6 +78,8 @@ interface DestinationCardProps {
   // stay visible in the trip currency; this flag softens "fare pending" copy
   // so users know a Duffel quote may still land without clicking through.
   liveFarePending?: boolean;
+  /** Parent confirmed no bookable fare for this window (not still loading). */
+  fareConfirmedUnavailable?: boolean;
 }
 
 function formatDateRange(
@@ -161,6 +163,7 @@ export function DestinationCard({
   inBatch = false,
   currency: displayCurrency,
   liveFarePending = false,
+  fareConfirmedUnavailable = false,
 }: DestinationCardProps) {
 
   const { destination, best, spots, spotCount } = ranked;
@@ -239,7 +242,10 @@ export function DestinationCard({
 
   // Wind-deal rating on the card. Same fare the chip shows, same number the
   // parent sorted on (override) so #1 is the highest Wind Value users see.
-  const fareForScore = displayedFareForScore(price, estimateUsd);
+  const fareForScore = fareForDealSorting(
+    hasInjected ? injectedPrice : price,
+    estimateUsd,
+  );
   const windDealScore = calculateWindDealScore({
     ridePct,
     flightCost:
@@ -482,6 +488,10 @@ export function DestinationCard({
                     className="deal-zone-metric-skeleton"
                     aria-label="Loading fare"
                   />
+                ) : fareConfirmedUnavailable ? (
+                  <span className="deal-zone-metric-value text-on-surface-variant text-sm">
+                    No fare yet
+                  </span>
                 ) : (
                   <span className="deal-zone-metric-value">-</span>
                 )
@@ -508,6 +518,11 @@ export function DestinationCard({
                   ) : null}
                   {cardStopsLabel ? (
                     <span className="deal-zone-line">{cardStopsLabel}</span>
+                  ) : null}
+                  {fareConfirmedUnavailable ? (
+                    <span className="deal-zone-line text-on-surface-variant">
+                      No fare found yet. Check flight or try Skyscanner.
+                    </span>
                   ) : null}
                 </>
               ) : (

@@ -7,6 +7,7 @@ import {
   quotedFareUsd,
   usableQuoteAmount,
   displayedFareForScore,
+  fareForDealSorting,
   resolveDestinationFlightCta,
   appendQuotedHandoffParams,
 } from "./destination-card-fare";
@@ -114,6 +115,19 @@ describe("canonical fare for scoring", () => {
     const estimateOnly = displayedFareForScore(null, 1600);
     expect(estimateOnly).toEqual({
       flightCost: 1600,
+      stops: null,
+      fromQuote: false,
+    });
+  });
+
+  it("fareForDealSorting uses wind-only when quote settled null, estimate while pending", () => {
+    expect(fareForDealSorting(undefined, 900)).toEqual({
+      flightCost: 900,
+      stops: null,
+      fromQuote: false,
+    });
+    expect(fareForDealSorting(null, 900)).toEqual({
+      flightCost: null,
       stops: null,
       fromQuote: false,
     });

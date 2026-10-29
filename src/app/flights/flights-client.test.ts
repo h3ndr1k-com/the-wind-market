@@ -41,6 +41,12 @@ describe("Check flight fare-source status copy", () => {
     expect(clientSrc).toContain("aria-busy={awaitingLiveUpgrade}");
   });
 
+  it("shows an explicit loading panel before the first fare lands", () => {
+    expect(clientSrc).toContain("Searching flights...");
+    expect(clientSrc).toContain('aria-label="Searching flights"');
+    expect(clientSrc).toMatch(/loading && !price/);
+  });
+
   it("does not keep the banner that used to sit above the fare card", () => {
     expect(clientSrc).not.toMatch(/liveDegraded \|\| awaitingLiveUpgrade/);
     expect(clientSrc).not.toContain("mb-4 rounded-xl border border-white/20");

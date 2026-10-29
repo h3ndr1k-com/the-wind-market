@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-08T16:08:41.231Z",
+  "generatedAt": "2026-10-29T19:15:03.555Z",
   "version": 1,
   "byMonth": {
     "1": [
@@ -195,11 +195,11 @@
         "meanWindKts": 18
       },
       {
-        "destinationId": "pmy_1",
+        "destinationId": "eze_velas",
         "headlineSpotId": "puerto-velas",
         "name": "Puerto Velas",
         "country": "Argentina",
-        "nearestAirport": "BRC",
+        "nearestAirport": "EZE",
         "siblingNames": [],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.59,
@@ -832,11 +832,11 @@
         "meanWindKts": 17
       },
       {
-        "destinationId": "pmy_1",
+        "destinationId": "eze_velas",
         "headlineSpotId": "puerto-velas",
         "name": "Puerto Velas",
         "country": "Argentina",
-        "nearestAirport": "BRC",
+        "nearestAirport": "EZE",
         "siblingNames": [],
         "windValueStars": 4.3,
         "kiteableHoursPerDay": 8.26,
@@ -3447,11 +3447,11 @@
         "meanWindKts": 17.8
       },
       {
-        "destinationId": "pmy_1",
+        "destinationId": "eze_velas",
         "headlineSpotId": "puerto-velas",
         "name": "Puerto Velas",
         "country": "Argentina",
-        "nearestAirport": "BRC",
+        "nearestAirport": "EZE",
         "siblingNames": [],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.44,
@@ -4091,11 +4091,11 @@
         "meanWindKts": 17
       },
       {
-        "destinationId": "pmy_1",
+        "destinationId": "eze_velas",
         "headlineSpotId": "puerto-velas",
         "name": "Puerto Velas",
         "country": "Argentina",
-        "nearestAirport": "BRC",
+        "nearestAirport": "EZE",
         "siblingNames": [],
         "windValueStars": 4.3,
         "kiteableHoursPerDay": 8.11,
@@ -4170,11 +4170,11 @@
         "meanWindKts": 18
       },
       {
-        "destinationId": "pmy_1",
+        "destinationId": "eze_velas",
         "headlineSpotId": "puerto-velas",
         "name": "Puerto Velas",
         "country": "Argentina",
-        "nearestAirport": "BRC",
+        "nearestAirport": "EZE",
         "siblingNames": [],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9.24,
@@ -4639,11 +4639,11 @@
         "meanWindKts": 18
       },
       {
-        "destinationId": "pmy_1",
+        "destinationId": "eze_velas",
         "headlineSpotId": "puerto-velas",
         "name": "Puerto Velas",
         "country": "Argentina",
-        "nearestAirport": "BRC",
+        "nearestAirport": "EZE",
         "siblingNames": [],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 9.2,
@@ -5301,11 +5301,11 @@
         "meanWindKts": 18
       },
       {
-        "destinationId": "pmy_1",
+        "destinationId": "eze_velas",
         "headlineSpotId": "puerto-velas",
         "name": "Puerto Velas",
         "country": "Argentina",
-        "nearestAirport": "BRC",
+        "nearestAirport": "EZE",
         "siblingNames": [],
         "windValueStars": 4.3,
         "kiteableHoursPerDay": 8.29,
