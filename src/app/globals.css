@@ -886,6 +886,30 @@ html.light .bg-\[\#0c162a\] {
     white-space: nowrap;
   }
 
+  /* City pair may wrap to two lines (origin then destination). Never clip
+     mid-word: each city is a wrap unit; ellipsis only if one name is wider
+     than the zone. */
+  .deal-zone-route {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.3em;
+    row-gap: 0;
+    min-width: 0;
+    max-height: calc(var(--spot-card-meta-size) * 1.35 * 2);
+  }
+
+  .deal-zone-city {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .deal-zone-route-sep {
+    flex: 0 0 auto;
+  }
+
   .deal-zone-cta {
     display: inline-flex;
     align-items: center;

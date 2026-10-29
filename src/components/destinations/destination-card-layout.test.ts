@@ -46,5 +46,8 @@ describe("destination card zone layout", () => {
     expect(cssSrc).toContain(".deal-zone-cta-short");
     expect(cssSrc).toContain("max-width: 23rem");
     expect(cssSrc).not.toMatch(/\.deal-zone-line\s*\{[^}]*text-overflow:\s*ellipsis/);
+    expect(cardSrc).toContain("data-deal-route");
+    expect(cssSrc).toMatch(/\.deal-zone-route[\s\S]*flex-wrap:\s*wrap/);
+    expect(cssSrc).toMatch(/\.deal-zone-city[\s\S]*overflow-wrap:\s*break-word/);
   });
 });

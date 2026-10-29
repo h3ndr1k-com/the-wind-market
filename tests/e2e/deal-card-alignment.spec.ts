@@ -30,6 +30,29 @@ test.describe("deal card zone alignment", () => {
       await assertZonesAlign(page, width);
     }
   });
+
+  test("flight route keeps long city names intact at phone widths", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop-chromium",
+      "viewport loop covers mobile widths on one project",
+    );
+    await stubDealsApis(page);
+    const { depart, returning } = futureTrip();
+    await page.goto(
+      `/deals?from=YUL&date_mode=fixed&depart=${depart}&return=${returning}`,
+      { waitUntil: "domcontentloaded" },
+    );
+    const route = page.locator("[data-deal-route]").first();
+    await expect(route).toBeVisible({ timeout: 30_000 });
+
+    for (const width of [375, 390, 430] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(route).toBeVisible();
+      await assertLongCityRouteVisible(route, width);
+    }
+  });
 });
 
 function futureTrip() {
@@ -195,4 +218,66 @@ async function assertZonesAlign(page: Page, width: number) {
   expect(overflows, `overflow at ${width}px:\n${overflows.join("\n")}`).toEqual(
     [],
   );
+}
+
+async function assertLongCityRouteVisible(
+  route: ReturnType<Page["locator"]>,
+  width: number,
+) {
+  const result = await route.evaluate((el) => {
+    const from = el.querySelector("[data-deal-city='from']");
+    const to = el.querySelector("[data-deal-city='to']");
+    if (!(from instanceof HTMLElement) || !(to instanceof HTMLElement)) {
+      return { ok: false as const, reason: "missing city spans" };
+    }
+    from.textContent = "Montreal";
+    to.textContent = "Fuerteventura";
+    const parent = el.getBoundingClientRect();
+    const wordBox = (node: HTMLElement, word: string) => {
+      const textNode = node.firstChild;
+      if (!textNode || textNode.nodeType !== Node.TEXT_NODE) {
+        return { visible: false, sw: node.scrollWidth, cw: node.clientWidth };
+      }
+      const range = document.createRange();
+      range.setStart(textNode, 0);
+      range.setEnd(textNode, word.length);
+      const rects = [...range.getClientRects()];
+      const fullyInside = rects.every(
+        (r) =>
+          r.width > 0 &&
+          r.left >= parent.left - 1 &&
+          r.right <= parent.right + 1 &&
+          r.top >= parent.top - 1 &&
+          r.bottom <= parent.bottom + 1,
+      );
+      return {
+        visible: fullyInside && rects.length > 0,
+        sw: node.scrollWidth,
+        cw: node.clientWidth,
+        lines: rects.length,
+      };
+    };
+    const fromBox = wordBox(from, "Montreal");
+    const toBox = wordBox(to, "Fuerteventura");
+    return {
+      ok: true as const,
+      from: fromBox,
+      to: toBox,
+      wrap: getComputedStyle(el).flexWrap,
+      routeSw: el.scrollWidth,
+      routeCw: el.clientWidth,
+    };
+  });
+
+  expect(result.ok, `route markup at ${width}px`).toBe(true);
+  if (!result.ok) return;
+  expect(result.wrap, `route wraps at ${width}px`).toBe("wrap");
+  expect(
+    result.routeSw,
+    `route overflow at ${width}px sw=${result.routeSw} cw=${result.routeCw}`,
+  ).toBeLessThanOrEqual(result.routeCw + 1);
+  expect(result.from.visible, `Montreal clipped at ${width}px`).toBe(true);
+  expect(result.to.visible, `Fuerteventura clipped at ${width}px`).toBe(true);
+  expect(result.from.sw).toBeLessThanOrEqual(result.from.cw + 1);
+  expect(result.to.sw).toBeLessThanOrEqual(result.to.cw + 1);
 }

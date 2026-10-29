@@ -491,8 +491,16 @@ export function DestinationCard({
             body={
               origin ? (
                 <>
-                  <span className="deal-zone-line">
-                    {airportCityLabel(origin)} → {airportCityLabel(commercialAirport)}
+                  <span className="deal-zone-route" data-deal-route="">
+                    <span className="deal-zone-city" data-deal-city="from">
+                      {airportCityLabel(origin)}
+                    </span>
+                    <span className="deal-zone-route-sep" aria-hidden="true">
+                      →
+                    </span>
+                    <span className="deal-zone-city" data-deal-city="to">
+                      {airportCityLabel(commercialAirport)}
+                    </span>
                   </span>
                   {dateRange ? (
                     <span className="deal-zone-line">{dateRange}</span>
