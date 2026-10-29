@@ -1,3 +1,5 @@
+import { formatWindScoreDisplay } from "@/lib/format-wind-score";
+
 // Shared UX strings. Kept here so product copy tweaks don't require hunting
 // through components.
 
@@ -21,7 +23,7 @@ export interface DealNotificationCopy {
 
 export function renderDealNotification(input: DealNotificationCopy): string[] {
   return [
-    `🌬️ ${input.spotName} · ${input.stars.toFixed(1)}★ Wind Value`,
+    `🌬️ ${input.spotName} · ${formatWindScoreDisplay(input.stars)}★ Wind Value`,
     `Flight dropped to ${input.flightPrice} (usually ${input.typicalPrice})`,
     `${input.rideableDays} rideable days in your window`,
     `→ Book now`,

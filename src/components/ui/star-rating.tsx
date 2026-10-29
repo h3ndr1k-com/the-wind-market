@@ -1,5 +1,7 @@
 "use client";
 
+import { formatWindScoreDisplay } from "@/lib/format-wind-score";
+
 interface StarRatingProps {
   score: number; // 0-5
   size?: "xs" | "sm" | "md" | "fluid";
@@ -100,7 +102,7 @@ export function StarRating({ score, size = "sm", showNumeric = false }: StarRati
       <div className={tokens.row}>{stars}</div>
       {showNumeric && (
         <span className={`${tokens.numeric} text-on-surface font-semibold`}>
-          {clamped.toFixed(1)}
+          {formatWindScoreDisplay(clamped)}
         </span>
       )}
     </div>

@@ -3,6 +3,7 @@
 import { StarRating } from "@/components/ui/star-rating";
 import { WindValueScore } from "@/lib/scoring";
 import { WIND_VALUE_LABEL } from "@/lib/copy";
+import { formatWindScoreDisplay } from "@/lib/format-wind-score";
 
 interface WindValueBlockProps {
   score: WindValueScore;
@@ -43,7 +44,7 @@ export function WindValueBlock({
         <div className="flex items-center gap-2 mt-0.5">
           <StarRating score={score.stars} size="md" />
           <span className="text-2xl font-headline font-bold text-on-surface">
-            {score.stars.toFixed(1)}
+            {formatWindScoreDisplay(score.stars)}
           </span>
         </div>
       </div>

@@ -7,6 +7,7 @@ import { directionVerdict, directionMultiplier } from "@/lib/direction";
 import { regionForCountry } from "@/lib/regions";
 import type { Destination, RankedDestination } from "@/lib/destinations";
 import { hourFromTime, haversineDistance, clamp, degreesToCardinal, ymdLocal } from "@/lib/utils";
+import { formatWindScoreDisplay } from "@/lib/format-wind-score";
 
 export interface DayForecast {
   date: string; // "YYYY-MM-DD"
@@ -1491,40 +1492,16 @@ export interface WindDealScore {
   ridePct: number;             // echoed (finite) for the comparator's wind tiebreak
 }
 
-/** Default decimals for a Wind Value label; formatWindDealStars may use more. */
-export const WIND_DEAL_SCORE_MIN_DECIMALS = 2;
-export const WIND_DEAL_SCORE_MAX_DECIMALS = 4;
-
 /**
- * Stringify a Wind Value so two different scores never share a label.
- * Starts at two decimals (3.58 vs 3.51) and adds places until every distinct
- * peer keeps a distinct string.
+ * Display-only Wind Value label (one decimal). `peers` is ignored; kept for
+ * call-site compatibility. Sorting uses unrounded `displayStars`.
  */
 export function formatWindDealStars(
   score: number,
   peers: readonly number[] = [],
 ): string {
-  const values = peers.length > 0 ? [...peers] : [score];
-  const safe = values.map((v) =>
-    Number.isFinite(v) ? clamp(v, 0, 5) : 0,
-  );
-  const self = Number.isFinite(score) ? clamp(score, 0, 5) : 0;
-  for (let d = WIND_DEAL_SCORE_MIN_DECIMALS; d <= WIND_DEAL_SCORE_MAX_DECIMALS; d++) {
-    const labels = safe.map((v) => v.toFixed(d));
-    const byLabel = new Map<string, number>();
-    let collision = false;
-    for (let i = 0; i < safe.length; i++) {
-      const label = labels[i]!;
-      const prev = byLabel.get(label);
-      if (prev != null && prev !== safe[i]) {
-        collision = true;
-        break;
-      }
-      byLabel.set(label, safe[i]!);
-    }
-    if (!collision) return self.toFixed(d);
-  }
-  return self.toFixed(WIND_DEAL_SCORE_MAX_DECIMALS);
+  void peers;
+  return formatWindScoreDisplay(score);
 }
 
 /**

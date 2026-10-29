@@ -31,6 +31,7 @@ import {
 import { rankAdjustedFare } from "@/lib/deal-sort";
 import { formatCardStopsLabel } from "@/lib/flight-stops";
 import { StarRating } from "@/components/ui/star-rating";
+import { formatWindScoreDisplay } from "@/lib/format-wind-score";
 import type { RiderThreshold } from "@/lib/rider-threshold";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
@@ -56,7 +57,7 @@ interface DestinationCardProps {
   // renders this exact value instead of recomputing — guarantees monotonic
   // top-to-bottom Wind Values even as fares refresh out of band.
   windValueOverride?: number;
-  /** Sibling scores so formatWindDealStars can add decimals if two collide. */
+  /** Sibling scores on the page (legacy prop; display uses one decimal). */
   windValuePeers?: readonly number[];
   riderThreshold?: RiderThreshold;
   // Parent-injected price (batch). undefined = card fetches; null = parent
@@ -630,7 +631,7 @@ function PriceValueIcons({ stars }: { stars: number | null }) {
   const full = Math.floor(rounded);
   const hasHalf = rounded - full >= 0.5;
   return (
-    <div className={base} aria-label={`Flight value ${clamped.toFixed(1)} of 5`}>
+    <div className={base} aria-label={`Flight value ${formatWindScoreDisplay(clamped)} of 5`}>
       {Array.from({ length: 5 }).map((_, i) => {
         if (i < full) {
           return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatWindScoreDisplay } from "@/lib/format-wind-score";
 import { NotificationChannel, UserProfile } from "@/types";
 
 interface Props {
@@ -212,7 +213,7 @@ export function ProfileNotifications({ profile, onChange }: Props) {
               className="flex-1 accent-primary cursor-grab active:cursor-grabbing"
             />
             <span className="text-sm font-bold text-primary w-16 text-right">
-              {notifications.minWindValueStars.toFixed(1)} ★
+              {formatWindScoreDisplay(notifications.minWindValueStars)} ★
             </span>
           </div>
         </label>
