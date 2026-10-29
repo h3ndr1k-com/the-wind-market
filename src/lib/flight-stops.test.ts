@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatStopsLabel, stopWord, worstStops } from "./flight-stops";
+import {
+  formatCardStopsLabel,
+  formatStopsLabel,
+  stopWord,
+  worstStops,
+} from "./flight-stops";
 
 describe("stopWord", () => {
   it("singularizes one stop", () => {
@@ -42,5 +47,14 @@ describe("worstStops", () => {
   it("takes the worse leg", () => {
     expect(worstStops(0, 2)).toBe(2);
     expect(worstStops(1, undefined)).toBe(1);
+  });
+});
+
+describe("formatCardStopsLabel", () => {
+  it("uses the worse leg as Nonstop / 1 stop / 2 stops", () => {
+    expect(formatCardStopsLabel(undefined, undefined)).toBeNull();
+    expect(formatCardStopsLabel(0, 0)).toBe("Nonstop");
+    expect(formatCardStopsLabel(0, 1)).toBe("1 stop");
+    expect(formatCardStopsLabel(1, 2)).toBe("2 stops");
   });
 });

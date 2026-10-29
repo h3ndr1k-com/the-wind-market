@@ -54,3 +54,17 @@ export function worstStops(
   if (known.length === 0) return null;
   return Math.max(...known);
 }
+
+/**
+ * Deal-card Flight box: Nonstop / 1 stop / 2 stops from the worse leg.
+ * Per-leg detail stays on Check flight via formatStopsLabel.
+ */
+export function formatCardStopsLabel(
+  outboundStops: number | null | undefined,
+  returnStops: number | null | undefined,
+): string | null {
+  const n = worstStops(outboundStops, returnStops);
+  if (n == null) return null;
+  if (n === 0) return "Nonstop";
+  return stopWord(n);
+}

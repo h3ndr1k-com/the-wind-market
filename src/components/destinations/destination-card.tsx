@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
-import type { FlightPrice, KiteSpot } from "@/types";
+import type { FlightPrice } from "@/types";
 import {
   calculateWindDealScore,
   flightValueStars,
@@ -10,19 +10,12 @@ import {
   kiteableHoursPct,
 } from "@/lib/scoring";
 import { useUsdConversion } from "@/hooks/useUsdConversion";
-import { degreesToCardinal } from "@/lib/utils";
-import { countryToFlag } from "@/lib/country-flag";
 import { airportCityLabel } from "@/lib/airports";
 import {
   destinationDisplayName,
-  formatTransferLabel,
   representativeAirport,
   type RankedDestination,
 } from "@/lib/destinations";
-import {
-  formatViaAirportLabel,
-  spotAirportDistanceKm,
-} from "@/lib/spot-airports";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
@@ -36,13 +29,9 @@ import {
   appendQuotedHandoffParams,
 } from "@/lib/destination-card-fare";
 import { rankAdjustedFare } from "@/lib/deal-sort";
-import { formatStopsLabel } from "@/lib/flight-stops";
-import {
-  routePriceComparison,
-  typicalPriceUnavailableReason,
-} from "@/lib/route-price-comparison";
+import { formatCardStopsLabel } from "@/lib/flight-stops";
 import { StarRating } from "@/components/ui/star-rating";
-import { riderSessionLabel, type RiderThreshold } from "@/lib/rider-threshold";
+import type { RiderThreshold } from "@/lib/rider-threshold";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
 
@@ -111,18 +100,6 @@ function parseISO(iso: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function priceAgeLabel(checkedAt: string | undefined): string | null {
-  if (!checkedAt) return null;
-  const ageMs = Date.now() - new Date(checkedAt).getTime();
-  if (!Number.isFinite(ageMs)) return null;
-  const minutes = Math.max(0, Math.round(ageMs / 60_000));
-  if (minutes < 2) return "Price checked just now";
-  if (minutes < 60) return `Price checked ${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 48) return `Price checked ${hours}h ago`;
-  return `Price checked ${Math.round(hours / 24)}d ago`;
-}
-
 // Display title for the card. Small-island countries (Aruba, Bonaire, Cape
 // Verde, etc.) use the country name; everywhere else uses the most common
 // `closestCity` among constituent spots, parentheticals stripped. See
@@ -150,7 +127,7 @@ function EstimatedFare({
       className={className}
       title={
         pendingLive
-          ? "Estimated fare — checking live quote"
+          ? "Estimated fare, checking live quote"
           : "Estimated fare, not a live quote"
       }
     >
@@ -169,7 +146,6 @@ function EstimatedFare({
 export function DestinationCard({
   ranked,
   rank,
-  tripDays,
   origin,
   depart,
   returnDate,
@@ -179,7 +155,6 @@ export function DestinationCard({
   minWindKts = 12,
   windValueOverride,
   windValuePeers,
-  riderThreshold,
   injectedPrice,
   pricedAirport,
   inBatch = false,
@@ -187,23 +162,10 @@ export function DestinationCard({
   liveFarePending = false,
 }: DestinationCardProps) {
 
-  const { destination, best, spots, hasTransfer, spotCount } = ranked;
+  const { destination, best, spots, spotCount } = ranked;
   const primaryAirport = representativeAirport(destination);
   // Prefer the airport the batch picked as cheapest when alts were priced.
   const commercialAirport = (pricedAirport || primaryAirport).toUpperCase();
-  const viaLabel =
-    pricedAirport &&
-    pricedAirport.toUpperCase() !== primaryAirport.toUpperCase()
-      ? formatViaAirportLabel(
-          pricedAirport,
-          spotAirportDistanceKm(best.spot, pricedAirport),
-        )
-      : null;
-  const flag = countryToFlag(destination.country);
-  const windDir = degreesToCardinal(best.dominantDirection);
-  const sessionLabel = riderThreshold
-    ? riderSessionLabel(riderThreshold, best.forecast.length > 0 ? best.avgWindSpeedKts : null)
-    : null;
 
   // Same injected-price short-circuit as SpotDealCard. Extended with `inBatch`:
   // when the parent batch already covers this route, short-circuit the per-card
@@ -263,24 +225,6 @@ export function DestinationCard({
         )
       : null;
 
-  const priceComparison = fare?.kind === "live" && price
-    ? routePriceComparison({
-        amount: fare.amount,
-        median90d: price.median90d,
-        sampleCount: price.sampleCount,
-        isMock: price.isMock,
-        typicalSource: price.typicalSource,
-      })
-    : null;
-  const typicalUnavailableLabel =
-    fare?.kind === "live" && price && !priceComparison
-      ? typicalPriceUnavailableReason({
-          isMock: price.isMock,
-          median90d: price.median90d,
-          sampleCount: price.sampleCount,
-        })
-      : null;
-
   const computedRidePct = useMemo(
     () => kiteableHoursPct(best.forecast, minWindKts, best.spot.id),
     [best.forecast, best.spot.id, minWindKts],
@@ -324,17 +268,10 @@ export function DestinationCard({
     liveFarePending && showEstimate && (injectedPrice === null || injectedPrice === undefined);
   const flightCta = resolveDestinationFlightCta({ price, fare });
 
-  const checkedLabel = priceAgeLabel(price?.priceCheckedAt);
-
-  // Per-leg stops label. "Nonstop" only when BOTH legs are nonstop; otherwise
-  // spell out each leg (omitting a leg whose stops we don't know). A round-trip
-  // showing only outbound=0 must NOT read "Nonstop" when the return has stops.
-  const stopsLabel = formatStopsLabel(price?.outboundStops, price?.returnStops);
-
-  // First constituent spot with a transfer drives the badge.
-  const transferSpot: KiteSpot | undefined = hasTransfer
-    ? spots.find((r) => r.spot.transfer != null)?.spot
-    : undefined;
+  const cardStopsLabel = formatCardStopsLabel(
+    price?.outboundStops,
+    price?.returnStops,
+  );
 
   const flightHref = (() => {
     const params = new URLSearchParams();
@@ -478,34 +415,15 @@ export function DestinationCard({
               </>
             }
             body={
-              <>
-                <span className="deal-zone-line deal-zone-sub-compact">
-                  {priceAmount != null
-                    ? "Wind + fare"
-                    : estimateAwaitingLive
-                      ? "Checking fare"
-                      : showEstimate
-                        ? "Est. fare"
-                        : "Fare pending"}
-                </span>
-                <span className="deal-zone-line deal-zone-sub-roomy">
-                  {priceAmount != null
-                    ? "Wind and flight value"
-                    : estimateAwaitingLive
-                      ? "Wind value · checking fare"
-                      : showEstimate
-                        ? "Wind value · estimated fare"
-                        : "Wind value · fare pending"}
-                </span>
-                {sessionLabel && (
-                  <span
-                    className="deal-zone-line deal-zone-extra font-semibold text-primary"
-                    title="Estimated from your gear and rider weight; local conditions also matter."
-                  >
-                    {sessionLabel}
-                  </span>
-                )}
-              </>
+              <span className="deal-zone-line">
+                {priceAmount != null
+                  ? "Wind + fare"
+                  : estimateAwaitingLive
+                    ? "Checking fare"
+                    : showEstimate
+                      ? "Est. fare"
+                      : "Fare pending"}
+              </span>
             }
             cta="Go to spot"
             ctaShort="Spot"
@@ -525,23 +443,11 @@ export function DestinationCard({
               <span className="deal-zone-metric-value">{ridePctDisplay}%</span>
             }
             body={
-              <>
-                <span className="deal-zone-line deal-zone-sub-compact">
-                  {best.avgWindSpeedKts > 0 || best.peakWindSpeedKts > 0
-                    ? `avg ${Math.round(best.avgWindSpeedKts)}-${Math.round(best.peakWindSpeedKts)} kts`
-                    : "avg kts: -"}
-                </span>
-                <span className="deal-zone-line deal-zone-sub-roomy">
-                  {climatologyMonth ? "of a 10h day" : "of daylight hours"}
-                </span>
-                <span className="deal-zone-line deal-zone-extra">
-                  {best.avgWindSpeedKts > 0 || best.peakWindSpeedKts > 0
-                    ? `avg ${Math.round(best.avgWindSpeedKts)}-${Math.round(best.peakWindSpeedKts)} kts`
-                    : "avg kts: -"}
-                  {windDir ? ` · ${windDir}` : ""}
-                  {flag ? ` ${flag}` : ""}
-                </span>
-              </>
+              <span className="deal-zone-line">
+                {best.avgWindSpeedKts > 0 || best.peakWindSpeedKts > 0
+                  ? `avg ${Math.round(best.avgWindSpeedKts)}-${Math.round(best.peakWindSpeedKts)} kts`
+                  : "avg kts: -"}
+              </span>
             }
             cta="Check wind"
             ctaShort="Wind"
@@ -585,89 +491,26 @@ export function DestinationCard({
             body={
               origin ? (
                 <>
-                  <span className="deal-zone-line deal-zone-sub-compact">
-                    {origin} → {commercialAirport} · {tripDays}n
-                  </span>
-                  <span className="deal-zone-line deal-zone-sub-roomy">
-                    {airportCityLabel(origin)} → {airportCityLabel(commercialAirport)}
-                  </span>
-                  <div className="deal-zone-extra">
-                    {price?.isMock && (
-                      <span className="deal-zone-line">Sample price</span>
-                    )}
-                    <span
-                      className="deal-zone-line"
-                      title="90-day median of observed route prices; dates and trip lengths vary"
-                    >
-                      {priceComparison
-                        ? priceComparison.prefix === "Typical observed route price"
-                          ? `Typical ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`
-                          : `${priceComparison.prefix}: ${formatCurrencyAmount(priceComparison.typicalAmount, priceCurrency)}`
-                        : typicalUnavailableLabel}
+                  <span className="deal-zone-route" data-deal-route="">
+                    <span className="deal-zone-city" data-deal-city="from">
+                      {airportCityLabel(origin)}
                     </span>
-                    {priceComparison && (
-                      <span className="deal-zone-line font-semibold">
-                        {priceComparison.label}
-                      </span>
-                    )}
-                    <span className="deal-zone-line">
-                      {origin} → {commercialAirport} · {tripDays}n
+                    <span className="deal-zone-route-sep" aria-hidden="true">
+                      →
                     </span>
-                    {price && (
-                      <span className="deal-zone-chips">
-                        {stopsLabel && (
-                          <span
-                            className={`inline-flex items-center px-1.5 py-0.5 rounded-full border text-[9px] font-bold uppercase tracking-widest leading-none shrink-0 ${
-                              stopsLabel === "Nonstop"
-                                ? "bg-primary/15 border-primary/40 text-primary"
-                                : "bg-surface-dim/60 border-outline-variant/40 text-on-surface-variant"
-                            }`}
-                          >
-                            {stopsLabel}
-                          </span>
-                        )}
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-primary/15 border border-primary/40 text-[9px] font-bold uppercase tracking-widest text-primary leading-none shrink-0">
-                          {price.isRoundTrip ? "Round-trip" : "One-way"}
-                        </span>
-                      </span>
-                    )}
-                    {price?.stopsExceedFilter && (
-                      <span className="deal-zone-line italic">
-                        no nonstop available
-                      </span>
-                    )}
-                    {checkedLabel && (
-                      <span className="deal-zone-line">{checkedLabel}</span>
-                    )}
-                    {dateRange && (
-                      <span className="deal-zone-line">{dateRange}</span>
-                    )}
-                    {viaLabel && (
-                      <span className="deal-zone-chips">
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-dim/60 border border-outline-variant/40 text-[9px] font-bold uppercase tracking-widest text-on-surface-variant leading-none whitespace-nowrap">
-                          <span className="material-symbols-outlined text-[10px] leading-none">
-                            directions_car
-                          </span>
-                          {viaLabel}
-                        </span>
-                      </span>
-                    )}
-                    {!viaLabel && transferSpot?.transfer && (
-                      <span className="deal-zone-chips">
-                        <TransferBadge transfer={transferSpot.transfer} />
-                      </span>
-                    )}
-                  </div>
+                    <span className="deal-zone-city" data-deal-city="to">
+                      {airportCityLabel(commercialAirport)}
+                    </span>
+                  </span>
+                  {dateRange ? (
+                    <span className="deal-zone-line">{dateRange}</span>
+                  ) : null}
+                  {cardStopsLabel ? (
+                    <span className="deal-zone-line">{cardStopsLabel}</span>
+                  ) : null}
                 </>
               ) : (
-                <>
-                  <span className="deal-zone-line deal-zone-sub-compact">
-                    Add origin
-                  </span>
-                  <span className="deal-zone-line deal-zone-sub-roomy">
-                    Enter airport · {tripDays} nights
-                  </span>
-                </>
+                <span className="deal-zone-line">Add origin</span>
               )
             }
             cta={origin ? zone3Label : ""}
@@ -842,34 +685,3 @@ function RidingTimeIcons({ pct }: { pct: number }) {
   );
 }
 
-function TransferBadge({
-  transfer,
-}: {
-  transfer: NonNullable<KiteSpot["transfer"]>;
-}) {
-  const label = formatTransferLabel(transfer);
-  return (
-    <span
-      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-surface-dim/60 border border-outline-variant/40 text-[9px] font-bold uppercase tracking-widest text-on-surface-variant leading-none whitespace-nowrap"
-      title={
-        transfer.notes
-          ? `From ${transfer.fromAirport}: ${transfer.notes}`
-          : `From ${transfer.fromAirport}`
-      }
-    >
-      <span className="material-symbols-outlined text-[10px] leading-none">
-        {transfer.mode === "ferry" || transfer.mode === "boat"
-          ? "directions_boat"
-          : transfer.mode === "small-plane"
-            ? "flight"
-            : transfer.mode === "shuttle"
-              ? "directions_bus"
-              : "directions_car"}
-      </span>
-      {label}
-      {transfer.approxCostUsd != null && (
-        <span className="opacity-70">·~${transfer.approxCostUsd}</span>
-      )}
-    </span>
-  );
-}

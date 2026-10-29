@@ -155,6 +155,26 @@ describe("Check flight handoff / Zone 3 CTA gating", () => {
     expect(params.get("quoted_link")).toBe("https://duffel.example/offer");
   });
 
+  it("hands typical-price and sample-fare fields to Check flight", () => {
+    const price = {
+      ...base,
+      amount: "350",
+      currency: "CAD",
+      median90d: 500,
+      sampleCount: 12,
+      typicalSource: "history" as const,
+      priceCheckedAt: "2026-10-29T12:00:00.000Z",
+      isMock: true,
+    };
+    const params = new URLSearchParams();
+    appendQuotedHandoffParams(params, price, 350);
+    expect(params.get("quoted_median")).toBe("500");
+    expect(params.get("quoted_samples")).toBe("12");
+    expect(params.get("quoted_typical_source")).toBe("history");
+    expect(params.get("quoted_checked_at")).toBe("2026-10-29T12:00:00.000Z");
+    expect(params.get("quoted_mock")).toBe("1");
+  });
+
   it("routes pure distance estimates to Check flight (/flights preview) without quoted_*", () => {
     const fare = resolveCardFare({ liveAmount: null, estimateUsd: 720 });
     expect(fare?.kind).toBe("estimate");

@@ -55,6 +55,7 @@ describe("loadHomepageTrendingCards", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
   });
 
   it("prefers warm-wind today list over forecast scan", async () => {
@@ -211,5 +212,17 @@ describe("loadHomepageTrendingCards", () => {
     );
     expect(second.length).toBeGreaterThan(0);
     expect(second.map((c) => c.spotId)).toEqual(first.map((c) => c.spotId));
+  });
+
+  it("serves snapshot fixtures in development when L2 is empty", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.mocked(fetchCachedWindForecasts).mockResolvedValue(new Map());
+
+    const cards = await loadHomepageTrendingCards(
+      new Date(Date.UTC(2026, 9, 29)),
+    );
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.every((c) => c.avgWindSpeedKts >= 10)).toBe(true);
+    vi.unstubAllEnvs();
   });
 });
