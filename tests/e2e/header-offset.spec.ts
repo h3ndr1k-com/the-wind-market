@@ -38,19 +38,32 @@ for (const withBanner of [false, true]) {
       await expect(html).not.toHaveAttribute("data-profile-banner", "true");
     }
 
-    const { headerBottom, cardTop } = await card.evaluate(async (el) => {
-      el.scrollIntoView({ block: "start", behavior: "instant" });
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const nav = document.querySelector("nav.fixed");
-      return {
-        headerBottom: nav ? nav.getBoundingClientRect().bottom : 0,
-        cardTop: el.getBoundingClientRect().top,
-      };
-    });
-
+    const headerBottom = await page.locator("nav.fixed").first().evaluate((nav) =>
+      nav.getBoundingClientRect().bottom,
+    );
     expect(headerBottom).toBeGreaterThan(0);
-    // Not hidden under the nav, and not pushed down by a doubled offset.
-    expect(cardTop).toBeGreaterThanOrEqual(headerBottom - 1);
-    expect(cardTop).toBeLessThanOrEqual(headerBottom + 2);
+
+    // html { scroll-behavior: smooth } makes behavior:"auto" animate, and
+    // "instant" is ignored on some Chromium builds. Force auto, re-scroll
+    // until scroll-margin has parked the card under the sticky header.
+    await expect
+      .poll(
+        async () => {
+          return card.evaluate((el) => {
+            const html = document.documentElement;
+            const previous = html.style.scrollBehavior;
+            html.style.scrollBehavior = "auto";
+            el.scrollIntoView({ block: "start", behavior: "instant" });
+            el.scrollIntoView({ block: "start", behavior: "auto" });
+            const nav = document.querySelector("nav.fixed");
+            const header = nav ? nav.getBoundingClientRect().bottom : 0;
+            const top = el.getBoundingClientRect().top;
+            html.style.scrollBehavior = previous;
+            return Math.abs(top - header);
+          });
+        },
+        { timeout: 5_000 },
+      )
+      .toBeLessThanOrEqual(2);
   });
 }

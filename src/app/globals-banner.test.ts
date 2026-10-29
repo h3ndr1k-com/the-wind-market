@@ -13,4 +13,9 @@ describe("profile banner offset", () => {
     expect(src).not.toMatch(/html\[data-profile-banner="true"\] main/);
     expect(src).not.toContain("calc(6rem + var(--profile-banner-h))");
   });
+
+  it("clips horizontal overflow without creating a second vertical scroller", () => {
+    expect(src).toMatch(/html,\s*body\s*\{[^}]*overflow-x:\s*clip/);
+    expect(src).not.toMatch(/html,\s*body\s*\{[^}]*overflow-x:\s*hidden/);
+  });
 });
