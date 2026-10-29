@@ -12,6 +12,7 @@ import {
   TRENDING_CARD_HEIGHT_CLASS,
   TRENDING_CARD_PHOTO_HEIGHT_CLASS,
   TRENDING_CARD_SCROLL_PX,
+  TRENDING_CARD_SKELETON_CLASS,
   TRENDING_CARD_WIDTH_CLASS,
   TRENDING_ROW_MIN_HEIGHT_CLASS,
 } from "@/components/home/trending-card-layout";
@@ -41,14 +42,15 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
 
   return (
     <div
-      className={`spotlight-hover ${TRENDING_CARD_WIDTH_CLASS} ${TRENDING_CARD_HEIGHT_CLASS} glass-card rounded-2xl overflow-hidden group hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col`}
+      className={`trending-card spotlight-hover ${TRENDING_CARD_WIDTH_CLASS} ${TRENDING_CARD_HEIGHT_CLASS} glass-card rounded-2xl overflow-hidden group hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col`}
+      data-trending-card=""
       data-trending-kts={Math.round(card.avgWindSpeedKts)}
       data-trending-stars={card.windValueStars}
     >
       <Link
         href={`/spots/${card.spotId}`}
         prefetch={false}
-        className="flex flex-col"
+        className="flex flex-col min-w-0"
         aria-label={`Check spot: ${card.name}`}
       >
         <div
@@ -63,21 +65,24 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
             className="object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10" />
-          <div className="absolute top-1.5 right-1.5 left-1.5 flex justify-end">
-            <div className="px-1.5 py-1 rounded-full bg-surface-container/80 backdrop-blur-sm shrink-0">
-              <StarRating score={card.windValueStars} size="xs" showNumeric />
+          <div className="absolute top-1.5 right-1.5 left-1.5 flex justify-end min-w-0">
+            <div
+              className="px-1.5 py-1 rounded-full bg-surface-container/80 backdrop-blur-sm shrink-0"
+              data-trending-stars-row=""
+            >
+              <StarRating score={card.windValueStars} size="fluid" showNumeric />
             </div>
           </div>
         </div>
 
-        <div className="px-3 pt-2 pb-1.5 flex flex-col gap-0.5 text-left">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] text-on-surface-variant font-semibold truncate">
+        <div className="px-3 pt-2 pb-1.5 flex flex-col gap-0.5 text-left min-w-0">
+          <div className="trending-meta">
+            <span className="font-semibold text-on-surface-variant shrink-0">
               {card.country}
             </span>
             <span className="w-1 h-1 bg-outline-variant rounded-full shrink-0" />
             <span
-              className={`text-[10px] uppercase font-bold shrink-0 ${
+              className={`uppercase font-bold shrink-0 ${
                 skillLabel === "Expert"
                   ? "text-tertiary"
                   : skillLabel === "Beginner"
@@ -87,53 +92,46 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
             >
               {skillLabel}
             </span>
-            {card.beginnerFriendly && skillLabel !== "Beginner" && (
-              <>
-                <span className="w-1 h-1 bg-outline-variant rounded-full shrink-0" />
-                <span className="text-[10px] uppercase font-bold text-primary shrink-0">
-                  Beginner-friendly
-                </span>
-              </>
-            )}
           </div>
 
-          <h4 className="text-[16px] font-headline font-bold tracking-tight line-clamp-2 leading-tight">
+          <h4 className="trending-title font-headline font-bold tracking-tight">
             {card.name}
           </h4>
 
-          <div className="text-[10px] text-on-surface-variant uppercase tracking-widest truncate leading-tight">
+          <div className="trending-meta text-on-surface-variant uppercase tracking-widest">
             Water:{" "}
             {card.conditions
               .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
               .join(" & ")}
           </div>
 
-          <div className="flex items-center justify-between pt-0.5">
+          <div className="flex items-center pt-0.5">
             {card.avgWindSpeedKts > 0 ? (
               <div className="flex items-baseline gap-0.5">
-                <span className="text-lg font-bold font-headline leading-none">
+                <span className="trending-kts font-bold font-headline">
                   {Math.round(card.avgWindSpeedKts)}
                 </span>
-                <span className="text-[11px] text-on-surface-variant">kts</span>
+                <span className="trending-meta text-on-surface-variant">kts</span>
               </div>
             ) : (
-              <span className="text-[11px] text-on-surface-variant">—</span>
+              <span className="trending-meta text-on-surface-variant">-</span>
             )}
           </div>
 
           {siblingLine ? (
-            <div className="text-[10px] text-primary font-medium truncate">
+            <div className="trending-meta text-primary font-medium">
               {siblingLine}
             </div>
           ) : null}
         </div>
       </Link>
 
-      <div className="mt-auto px-3 pb-2 pt-1 shrink-0 flex flex-col gap-1">
+      <div className="trending-card-actions mt-auto shrink-0">
         <Link
           href={`/spots/${card.spotId}`}
           prefetch={false}
-          className="spot-cta flex items-center justify-center gap-1 w-full rounded-full border border-outline-variant/40 bg-surface-container/40 px-2 font-bold uppercase tracking-wide text-on-surface hover:bg-surface-container-high transition-colors"
+          data-trending-cta="spot"
+          className="spot-cta trending-cta flex items-center justify-center gap-1 w-full rounded-full border border-outline-variant/40 bg-surface-container/40 px-2 font-bold uppercase tracking-wide text-on-surface hover:bg-surface-container-high transition-colors"
         >
           Check spot
         </Link>
@@ -142,9 +140,10 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
           target="_blank"
           rel="nofollow noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="spot-cta flex items-center justify-center gap-1 w-full rounded-full border border-primary/40 bg-primary/10 px-2 font-bold uppercase tracking-wide text-primary hover:bg-primary/20 transition-colors"
+          data-trending-cta="flights"
+          className="spot-cta trending-cta flex items-center justify-center gap-1 w-full rounded-full border border-primary/40 bg-primary/10 px-2 font-bold uppercase tracking-wide text-primary hover:bg-primary/20 transition-colors"
         >
-          <span className="material-symbols-outlined text-[14px]">flight</span>
+          <span className="material-symbols-outlined trending-cta-icon">flight</span>
           Check flights
         </a>
       </div>
@@ -192,6 +191,25 @@ export function TrendingSpotsHeader({
         </button>
       </div>
     </div>
+  );
+}
+
+/** Placeholder boxes while today's live rank streams in. Never says empty. */
+export function TrendingSpotsSkeleton() {
+  return (
+    <section className="mb-24" data-trending-source="today" data-trending-loading="">
+      <TrendingSpotsHeader />
+      <div
+        className={`flex items-stretch overflow-x-auto gap-3 px-6 md:px-12 no-scrollbar pb-4 ${TRENDING_ROW_MIN_HEIGHT_CLASS}`}
+      >
+        {Array.from({ length: 6 }, (_, i) => (
+          <div
+            key={i}
+            className={`${TRENDING_CARD_SKELETON_CLASS} rounded-2xl bg-surface-container-low animate-pulse`}
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 

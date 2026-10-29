@@ -90,7 +90,7 @@ export function StarRating({ score, size = "sm", showNumeric = false }: StarRati
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1 flex-nowrap shrink-0">
       <div className={tokens.row}>{stars}</div>
       {showNumeric && (
         <span className={`${tokens.numeric} text-on-surface font-semibold`}>

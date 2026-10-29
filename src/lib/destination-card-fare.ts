@@ -99,6 +99,23 @@ export function appendQuotedHandoffParams(
   }
   if (price.carrier) params.set("quoted_carrier", price.carrier);
   if (price.deepLinkUrl) params.set("quoted_link", price.deepLinkUrl);
+  if (
+    price.median90d != null &&
+    Number.isFinite(price.median90d) &&
+    price.median90d > 0
+  ) {
+    params.set("quoted_median", String(Math.round(price.median90d)));
+  }
+  if (price.sampleCount != null && Number.isFinite(price.sampleCount)) {
+    params.set("quoted_samples", String(price.sampleCount));
+  }
+  if (price.typicalSource) {
+    params.set("quoted_typical_source", price.typicalSource);
+  }
+  if (price.priceCheckedAt) {
+    params.set("quoted_checked_at", price.priceCheckedAt);
+  }
+  if (price.isMock) params.set("quoted_mock", "1");
 }
 
 /**

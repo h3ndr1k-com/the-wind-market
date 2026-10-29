@@ -37,6 +37,11 @@ function checkFlightUrl(depart: string, returning: string) {
     quoted_ret_dur: "250",
     quoted_carrier: "Air Canada",
     quoted_link: "https://www.skyscanner.com/",
+    quoted_median: "900",
+    quoted_samples: "12",
+    quoted_typical_source: "history",
+    quoted_mock: "1",
+    quoted_checked_at: new Date().toISOString(),
   });
   return `/flights?${params.toString()}`;
 }
@@ -83,6 +88,10 @@ test("Check flight does not flash fare-source copy while the live quote loads", 
   });
   await expect(page.getByText(/CAD\s+612/)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/cheapest round-trip/i)).toBeVisible();
+  await expect(page.getByText("Sample price")).toBeVisible();
+  await expect(page.getByText("Typical CAD $900")).toBeVisible();
+  await expect(page.getByText("32% below typical")).toBeVisible();
+  await expect(page.getByText("Price checked just now")).toBeVisible();
 
   const before = await priceCard.boundingBox();
   expect(before).not.toBeNull();

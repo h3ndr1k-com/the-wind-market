@@ -15,6 +15,10 @@ import {
   type TrendingLiveCard,
 } from "@/lib/trending-rank";
 import { readTrendingWarmBundle } from "@/lib/trending-warm-cache";
+import {
+  shouldServeTrendingFixture,
+  trendingFixtureCards,
+} from "@/lib/trending-fixture";
 import { TRENDING_COUNT, TRENDING_MIN_DISPLAY } from "@/lib/trending-window";
 
 /** Full TTL when ranking found a full-enough worldwide set. */
@@ -84,17 +88,22 @@ export async function loadHomepageTrendingCards(
     { backgroundRefresh: false },
   );
 
-  if (
-    looksLikeReadFailure(spots.length, forecasts.size) &&
-    lastGood &&
-    lastGood.day === day &&
-    lastGood.cards.length > 0
-  ) {
-    console.warn(
-      `[homepage-trending] serve_last_good reason=empty_forecasts spots=${spots.length}`,
-    );
-    mem = { day, at: Date.now(), cards: lastGood.cards };
-    return lastGood.cards;
+  if (looksLikeReadFailure(spots.length, forecasts.size)) {
+    if (lastGood && lastGood.day === day && lastGood.cards.length > 0) {
+      console.warn(
+        `[homepage-trending] serve_last_good reason=empty_forecasts spots=${spots.length}`,
+      );
+      mem = { day, at: Date.now(), cards: lastGood.cards };
+      return lastGood.cards;
+    }
+    if (shouldServeTrendingFixture()) {
+      const fixture = trendingFixtureCards(today);
+      console.info(
+        `[homepage-trending] serve_fixture reason=empty_l2 count=${fixture.length}`,
+      );
+      mem = { day, at: Date.now(), cards: fixture };
+      return fixture;
+    }
   }
 
   const cards = rankTrendingToday(spots, forecasts, TRENDING_COUNT);

@@ -24,7 +24,17 @@ import {
   spotAirportDistanceKm,
 } from "@/lib/spot-airports";
 import { formatCurrencyAmount } from "@/lib/currencies";
+import { routePriceComparison } from "@/lib/route-price-comparison";
+import { priceAgeLabel } from "@/lib/price-checked";
+import type { TypicalSource } from "@/lib/route-typical-source";
 import type { FlightPrice } from "@/types";
+
+function parseTypicalSource(value: string | null): TypicalSource | undefined {
+  if (value === "history" || value === "baseline" || value === "estimate") {
+    return value;
+  }
+  return undefined;
+}
 
 function formatDuration(min: number | undefined): string | null {
   if (!min || min <= 0) return null;
@@ -85,6 +95,10 @@ export function FlightsClient() {
     const retStops = searchParams.get("quoted_ret_stops");
     const outDur = searchParams.get("quoted_out_dur");
     const retDur = searchParams.get("quoted_ret_dur");
+    const median = searchParams.get("quoted_median");
+    const samples = searchParams.get("quoted_samples");
+    const medianN = median != null ? Number(median) : NaN;
+    const samplesN = samples != null ? Number(samples) : NaN;
     return {
       amount: String(n),
       currency,
@@ -98,6 +112,11 @@ export function FlightsClient() {
       returnDurationMin: retDur != null ? Number(retDur) : undefined,
       carrier: searchParams.get("quoted_carrier") || undefined,
       liveDegraded: true,
+      median90d: Number.isFinite(medianN) && medianN > 0 ? medianN : undefined,
+      sampleCount: Number.isFinite(samplesN) ? samplesN : undefined,
+      typicalSource: parseTypicalSource(searchParams.get("quoted_typical_source")),
+      priceCheckedAt: searchParams.get("quoted_checked_at") || undefined,
+      isMock: searchParams.get("quoted_mock") === "1",
     };
   }, [searchParams, returnDate]);
 
@@ -190,6 +209,23 @@ export function FlightsClient() {
   const returnDayLabel = formatDate(returnDate);
 
   const isSafeBooking = isAllowedBookingUrl(price?.deepLinkUrl);
+  const priceComparison =
+    price && Number.isFinite(Number(price.amount))
+      ? routePriceComparison({
+          amount: Number(price.amount),
+          median90d: price.median90d,
+          sampleCount: price.sampleCount,
+          isMock: price.isMock,
+          typicalSource: price.typicalSource,
+        })
+      : null;
+  const checkedLabel = priceAgeLabel(price?.priceCheckedAt);
+  const typicalLine =
+    price && priceComparison
+      ? priceComparison.prefix === "Typical observed route price"
+        ? `Typical ${formatCurrencyAmount(priceComparison.typicalAmount, price.currency)}`
+        : `${priceComparison.prefix}: ${formatCurrencyAmount(priceComparison.typicalAmount, price.currency)}`
+      : null;
 
   const skyscannerHref =
     origin && destination && depart
@@ -348,14 +384,29 @@ export function FlightsClient() {
                           ) : null}
                         </span>
                         {price.isMock && (
-                          <span
-                            className="text-amber-600 dark:text-amber-400 text-xs"
-                            title="Demo prices — not real flights."
-                          >
-                            · demo
+                          <span className="text-amber-600 dark:text-amber-400 text-xs">
+                            Sample price
                           </span>
                         )}
                       </div>
+                      {typicalLine && (
+                        <p
+                          className="mt-2 text-sm text-on-surface-variant"
+                          title="90-day median of observed route prices; dates and trip lengths vary"
+                        >
+                          {typicalLine}
+                        </p>
+                      )}
+                      {priceComparison && (
+                        <p className="text-sm font-semibold text-on-surface">
+                          {priceComparison.label}
+                        </p>
+                      )}
+                      {checkedLabel && (
+                        <p className="mt-1 text-xs text-on-surface-variant">
+                          {checkedLabel}
+                        </p>
+                      )}
                       {price.elsewhereFrom && (
                         <p className="mt-2 text-sm text-on-surface-variant">
                           <a

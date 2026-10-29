@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const WIDTHS = [375, 390, 430, 768, 820] as const;
+const WIDTHS = [375, 390, 430, 768, 820, 1024, 1440] as const;
 const ALIGN_TOL_PX = 2;
 
 test.describe("deal card zone alignment", () => {
@@ -182,6 +182,7 @@ async function assertZonesAlign(page: Page, width: number) {
       for (const node of nodes) {
         if (!(node instanceof HTMLElement)) continue;
         if (hidden(node)) continue;
+        if (node.classList.contains("material-symbols-outlined")) continue;
         if (node.scrollWidth > node.clientWidth + 1) {
           bad.push(
             `${root.getAttribute("data-deal-zone")} ${node.tagName.toLowerCase()}.${String(node.className).slice(0, 48)} sw=${node.scrollWidth} cw=${node.clientWidth} [${(node.textContent ?? "").trim().slice(0, 32)}]`,

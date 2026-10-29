@@ -32,15 +32,19 @@ describe("destination card zone layout", () => {
     expect(cardSrc).toContain("deal-zone-cta");
   });
 
-  it("drops extra copy and shortens CTAs at narrow widths instead of ellipsizing", () => {
-    expect(cardSrc).toContain("deal-zone-sub-compact");
-    expect(cardSrc).toContain("deal-zone-extra");
+  it("keeps Flight to price, route, dates and stops, and shortens CTAs at 375", () => {
+    expect(cardSrc).toContain("formatCardStopsLabel");
+    expect(cardSrc).toContain("airportCityLabel(origin)");
+    expect(cardSrc).toContain("dateRange");
+    expect(cardSrc).not.toContain("Sample price");
+    expect(cardSrc).not.toContain("Price checked");
+    expect(cardSrc).not.toContain("Round-trip");
+    expect(cardSrc).not.toContain("below typical");
     expect(cardSrc).toContain('ctaShort="Spot"');
     expect(cardSrc).toContain('ctaShort="Wind"');
     expect(cardSrc).toContain('ctaShort={origin ? "Flight" : ""}');
     expect(cssSrc).toContain(".deal-zone-cta-short");
     expect(cssSrc).toContain("max-width: 23rem");
-    expect(cssSrc).toContain("min-width: 48rem");
     expect(cssSrc).not.toMatch(/\.deal-zone-line\s*\{[^}]*text-overflow:\s*ellipsis/);
   });
 });

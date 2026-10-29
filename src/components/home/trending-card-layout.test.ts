@@ -13,6 +13,17 @@ describe("trending card layout", () => {
       0.4,
     );
   });
+
+  it("scales stars and CTAs with card-container clamp instead of wrapping", () => {
+    const cssSrc = readFileSync(
+      resolve(__dirname, "../../app/globals.css"),
+      "utf8",
+    );
+    expect(cssSrc).toContain(".trending-card");
+    expect(cssSrc).toMatch(/\.trending-card[\s\S]*--spot-card-icon-size:\s*clamp\(/);
+    expect(cssSrc).toMatch(/\.trending-card[\s\S]*--spot-cta-size:\s*clamp\(/);
+    expect(cssSrc).toContain("flex-wrap: nowrap");
+  });
 });
 
 describe("trending spots source", () => {

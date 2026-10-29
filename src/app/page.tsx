@@ -1,8 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { getAllSpots } from "@/lib/spots-db";
-import { TrendingSeedRow } from "@/components/home/trending-seed-row";
-import { TrendingSpots } from "@/components/home/trending-spots";
+import { TrendingSpots, TrendingSpotsSkeleton } from "@/components/home/trending-spots";
 import { loadHomepageTrendingCards } from "@/lib/homepage-trending";
 import { HomeClient } from "./HomeClient";
 
@@ -22,7 +21,7 @@ async function HomepageTrending() {
 }
 
 function TrendingFallback() {
-  return <TrendingSeedRow cards={[]} />;
+  return <TrendingSpotsSkeleton />;
 }
 
 export default async function HomePage() {
@@ -30,7 +29,7 @@ export default async function HomePage() {
   // the Suspense child streams cards when the memo / Open-Meteo fill finishes.
   const spots = await getAllSpots();
   const trending: ReactNode = (
-    <Suspense fallback={<TrendingFallback />}>
+    <Suspense key="homepage-trending" fallback={<TrendingFallback />}>
       <HomepageTrending />
     </Suspense>
   );
