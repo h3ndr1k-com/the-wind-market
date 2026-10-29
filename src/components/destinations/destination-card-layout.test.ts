@@ -44,7 +44,7 @@ describe("destination card zone layout", () => {
     expect(cardSrc).toContain('ctaShort="Wind"');
     expect(cardSrc).toContain('ctaShort={origin ? "Flight" : ""}');
     expect(cssSrc).toContain(".deal-zone-cta-short");
-    expect(cssSrc).toContain("max-width: 23rem");
+    expect(cssSrc).toContain("max-width: 768px");
     expect(cssSrc).not.toMatch(/\.deal-zone-line\s*\{[^}]*text-overflow:\s*ellipsis/);
     expect(cardSrc).toContain("data-deal-route");
     expect(cssSrc).toMatch(/\.deal-zone-route[\s\S]*flex-wrap:\s*wrap/);

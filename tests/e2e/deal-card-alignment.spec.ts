@@ -26,6 +26,7 @@ test.describe("deal card zone alignment", () => {
         width,
         height: width < 500 ? 844 : 1180,
       });
+      await page.evaluate(() => document.fonts.ready);
       await expect(page.locator("[data-deal-zones]").first()).toBeVisible();
       await assertZonesAlign(page, width);
     }

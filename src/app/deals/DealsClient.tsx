@@ -2777,12 +2777,16 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // Fresh Find Deals (no /flights return marker): pin the window at 0 after
   // Next.js's layout-router scroll/focus pass so the heading stays fully
   // below the sticky header instead of inheriting a mid-page offset.
+  // Skip once the user (or a card scroll-margin target) has moved into the
+  // list — Next's bad offset is a small header-sized jump, not a full card.
   useEffect(() => {
     if (showLoader) return;
     if (readStoredScroll(scrollStorageSig) != null) return;
     let cancelled = false;
     const toTop = () => {
-      if (!cancelled) window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      if (cancelled) return;
+      if (window.scrollY > window.innerHeight) return;
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     };
     toTop();
     const raf = requestAnimationFrame(() => requestAnimationFrame(toTop));

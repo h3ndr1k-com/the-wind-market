@@ -95,7 +95,12 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     // Currency code labels are gone; amounts keep a `$` symbol (batch may
     // return the initial USD fixture or the post-refresh quote).
     await expect(card().getByText(/Current price/)).toHaveCount(0);
-    await expect(card().getByText(/^\$[\d,]+$/).filter({ visible: true }).first()).toBeVisible();
+    await expect(
+      card().locator("[data-deal-zone='flight'] [data-deal-zone-metric]"),
+    ).toHaveText(/\$[\d,]+/);
+    await expect(
+      card().locator("[data-deal-zone='flight'] [data-deal-zone-metric]"),
+    ).not.toHaveText(/CAD/);
     await expect(card().getByText("2.52", { exact: true })).toBeVisible();
     await card().getByRole("link", { name: /Check flight/ }).click();
     await expect(page.getByText(/Typical (CAD )?\$[\d,]+/)).toBeVisible();

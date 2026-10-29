@@ -577,7 +577,12 @@ function DealZone({
   ctaShort?: string;
 }) {
   return (
-    <Link href={href} data-deal-zone={zone} className={`deal-zone ${className}`}>
+    <Link
+      href={href}
+      data-deal-zone={zone}
+      aria-label={cta || undefined}
+      className={`deal-zone ${className}`}
+    >
       <div className="deal-zone-heading" data-deal-zone-heading="">
         {heading}
       </div>
