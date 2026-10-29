@@ -72,9 +72,8 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     // prices under the wind-dominant multiplicative blend. Keep CAD-first.
     await expect(first.getByText("CAD $350").filter({ visible: true })).toBeVisible();
     await expect(first.getByText("50.0%", { exact: true })).toBeVisible();
-    // 50% ride → 3★ wind × (0.6 + 0.4 × 4.75/5) at $250 USD → 2.94
-    // (formatWindDealStars, two decimals; the old 1-decimal round printed 2.9).
-    await expect(first.getByText("2.94", { exact: true })).toBeVisible();
+    // 50% ride → 3★ wind × (0.6 + 0.4 × 4.75/5) at $250 USD → 2.94 → 2.9
+    await expect(first.getByText("2.9", { exact: true })).toBeVisible();
     await expect(first.getByText("Typical CAD $500")).toHaveCount(0);
     await first.getByRole("link", { name: /Check flight/ }).click();
     await expect(page.getByText("Typical CAD $500")).toBeVisible();
@@ -83,8 +82,8 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     await expect(card()).toBeVisible();
     releaseRefresh();
     await expect(card().getByText("CAD $840").filter({ visible: true })).toBeVisible();
-    // Refreshed $600 USD → flightNorm 3/5 → 3 × 0.84 → 2.52
-    await expect(card().getByText("2.52", { exact: true })).toBeVisible();
+    // Refreshed $600 USD → flightNorm 3/5 → 3 × 0.84 → 2.52 → 2.5
+    await expect(card().getByText("2.5", { exact: true })).toBeVisible();
 
     await page.evaluate(() => {
       const profile = JSON.parse(localStorage.getItem("kite_user_profile")!);
@@ -101,7 +100,7 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     await expect(
       card().locator("[data-deal-zone='flight'] [data-deal-zone-metric]"),
     ).not.toHaveText(/CAD/);
-    await expect(card().getByText("2.52", { exact: true })).toBeVisible();
+    await expect(card().getByText("2.5", { exact: true })).toBeVisible();
     await card().getByRole("link", { name: /Check flight/ }).click();
     await expect(page.getByText(/Typical (CAD )?\$[\d,]+/)).toBeVisible();
     await expect(page.getByText(/below typical/)).toBeVisible();

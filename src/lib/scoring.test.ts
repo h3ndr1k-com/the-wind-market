@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { formatWindScoreDisplay } from "@/lib/format-wind-score";
 import {
   groupForecastByDay, isDayKiteable, MIN_KITEABLE_HOURS,
   prefilterByMonth, monthsInRange, rankSpotsByClimatology,
@@ -305,14 +306,9 @@ describe("calculateWindDealScore", () => {
     expect(tortola.displayStars).toBeGreaterThan(anguilla.displayStars);
     expect(tortola.sortValue).toBe(tortola.displayStars);
     expect(anguilla.sortValue).toBe(anguilla.displayStars);
-    expect(formatWindDealStars(tortola.displayStars, [
-      tortola.displayStars,
-      anguilla.displayStars,
-    ])).not.toBe(
-      formatWindDealStars(anguilla.displayStars, [
-        tortola.displayStars,
-        anguilla.displayStars,
-      ]),
+    // Display may share one-decimal labels; sort still uses full displayStars.
+    expect(formatWindDealStars(tortola.displayStars)).toBe(
+      formatWindScoreDisplay(tortola.displayStars),
     );
   });
 
@@ -357,11 +353,13 @@ describe("calculateWindDealScore", () => {
     expect(calculateWindDealScore({ ridePct: 91, flightCost: 1300 }).displayStars).toBeGreaterThan(3.5);
   });
 
-  it("formats distinct Wind Values with enough decimals to stay unique", () => {
-    expect(formatWindDealStars(3.5755)).toBe("3.58");
-    expect(formatWindDealStars(3.5101)).toBe("3.51");
+  it("formats Wind Values for display with one decimal", () => {
+    expect(formatWindDealStars(3.5755)).toBe("3.6");
+    expect(formatWindDealStars(3.5101)).toBe("3.5");
+    expect(formatWindDealStars(4.66)).toBe("4.7");
     const close = [3.581, 3.582];
-    expect(formatWindDealStars(3.581, close)).not.toBe(formatWindDealStars(3.582, close));
+    expect(formatWindDealStars(3.581, close)).toBe("3.6");
+    expect(formatWindDealStars(3.582, close)).toBe("3.6");
   });
 
   it("still ranks much cheaper fares above much dearer ones at the same wind", () => {

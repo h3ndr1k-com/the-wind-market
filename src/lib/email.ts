@@ -4,6 +4,7 @@
 //
 // Docs: https://resend.com/docs/api-reference/emails/send-email
 
+import { formatWindScoreDisplay } from "@/lib/format-wind-score";
 import { firstName, requesterLabel } from "@/lib/requester-display-name";
 
 export { firstName, requesterLabel } from "@/lib/requester-display-name";
@@ -114,7 +115,7 @@ export function renderAlertEmail(p: AlertFiredEmailParams): { subject: string; h
       ? `${p.spotName}: price dropped AND wind is firing`
       : priceHit
         ? `${p.spotName}: flight dropped to $${Math.round(p.priceUsd!)}`
-        : `${p.spotName}: wind hit ${p.windValueStars?.toFixed(1)}★`;
+        : `${p.spotName}: wind hit ${formatWindScoreDisplay(p.windValueStars ?? 0)}★`;
 
   const subject = `🪁 ${headline}`;
 
@@ -129,12 +130,12 @@ export function renderAlertEmail(p: AlertFiredEmailParams): { subject: string; h
       : "";
 
   const windLine = windHit
-    ? `<p style="margin:0 0 8px;"><strong>Wind Value:</strong> ${p.windValueStars?.toFixed(
-        1
+    ? `<p style="margin:0 0 8px;"><strong>Wind Value:</strong> ${formatWindScoreDisplay(
+        p.windValueStars ?? 0,
       )}★ (your target: ${p.minWindValueStars}★)</p>`
     : p.windValueStars != null
-      ? `<p style="margin:0 0 8px;color:#666;"><strong>Wind Value:</strong> ${p.windValueStars.toFixed(
-          1
+      ? `<p style="margin:0 0 8px;color:#666;"><strong>Wind Value:</strong> ${formatWindScoreDisplay(
+          p.windValueStars,
         )}★</p>`
       : "";
 
@@ -167,7 +168,7 @@ export function renderAlertEmail(p: AlertFiredEmailParams): { subject: string; h
       ? `Flight: $${Math.round(p.priceUsd)} (target: $${p.priceThresholdUsd})`
       : "",
     windHit && p.windValueStars != null
-      ? `Wind Value: ${p.windValueStars.toFixed(1)}★ (target: ${p.minWindValueStars}★)`
+      ? `Wind Value: ${formatWindScoreDisplay(p.windValueStars)}★ (target: ${p.minWindValueStars}★)`
       : "",
     `Book: ${p.bookUrl}`,
     `Spot: ${p.spotUrl}`,
