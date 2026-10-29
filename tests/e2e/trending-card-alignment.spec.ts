@@ -25,6 +25,84 @@ test.describe("home trending card alignment", () => {
       await assertTrendingAlign(page, width);
     }
   });
+
+  test("CTAs stay bottom-aligned when cards carry extra sibling lines", async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop-chromium",
+      "viewport loop covers mobile and tablet on one project",
+    );
+    // Inject only after hydration: lines added to SSR HTML before React
+    // hydrates cause a mismatch and get thrown away with the regenerated tree.
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator("[data-trending-card]").first()).toBeVisible({
+      timeout: 30_000,
+    });
+
+    for (const width of [390, 768, 1280, 1920] as const) {
+      await page.setViewportSize({
+        width,
+        height: width < 500 ? 844 : width < 900 ? 1180 : 900,
+      });
+      // Live data decides which cards have "+ N more spots" / "+ Name"
+      // lines, so give cards 0, 1 and 2 extra lines to pin the layout.
+      await page.evaluate(() => {
+        const cards = Array.from(
+          document.querySelectorAll("[data-trending-card]"),
+        );
+        cards.forEach((card, i) => {
+          card.querySelectorAll("[data-e2e-extra-line]").forEach((n) => n.remove());
+          const body = card.querySelector("[data-trending-body]");
+          for (let k = 0; k < i % 3; k++) {
+            const line = document.createElement("div");
+            line.className = "trending-meta text-primary font-medium";
+            line.dataset.e2eExtraLine = "";
+            line.textContent = k === 0 ? "+ 5 more spots" : "+ Takapuna";
+            body?.appendChild(line);
+          }
+        });
+      });
+      const cardCount = await page.locator("[data-trending-card]").count();
+      const expectedExtra = Array.from({ length: cardCount }, (_, i) => i % 3)
+        .reduce((a, b) => a + b, 0);
+      await assertTrendingAlign(page, width);
+      // Guard against the injected lines being dropped (test would pass vacuously).
+      await expect(page.locator("[data-e2e-extra-line]")).toHaveCount(
+        expectedExtra,
+      );
+
+      const ctaRows = await page
+        .locator("[data-trending-card]")
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const box = el.getBoundingClientRect();
+            const spot = el
+              .querySelector("[data-trending-cta='spot']")!
+              .getBoundingClientRect();
+            const flights = el
+              .querySelector("[data-trending-cta='flights']")!
+              .getBoundingClientRect();
+            return {
+              spotOffset: spot.top - box.top,
+              bottomGap: box.bottom - flights.bottom,
+            };
+          }),
+        );
+      const first = ctaRows[0];
+      ctaRows.forEach((row, i) => {
+        expect(
+          Math.abs(row.spotOffset - first.spotOffset),
+          `cta offset ${width} #${i}`,
+        ).toBeLessThanOrEqual(ALIGN_TOL_PX);
+        expect(row.bottomGap, `cta clipped ${width} #${i}`).toBeGreaterThan(0);
+        expect(
+          Math.abs(row.bottomGap - first.bottomGap),
+          `cta bottom gap ${width} #${i}`,
+        ).toBeLessThanOrEqual(ALIGN_TOL_PX);
+      });
+    }
+  });
 });
 
 async function assertTrendingAlign(page: Page, width: number) {

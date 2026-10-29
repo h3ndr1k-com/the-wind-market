@@ -2,14 +2,14 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  TRENDING_CARD_HEIGHT_PX,
+  TRENDING_CARD_MIN_HEIGHT_PX,
   TRENDING_CARD_PHOTO_HEIGHT_PX,
 } from "./trending-card-layout";
 
 describe("trending card layout", () => {
   it("gives the photo a larger share of the card than the old 88px band", () => {
     expect(TRENDING_CARD_PHOTO_HEIGHT_PX).toBeGreaterThanOrEqual(140);
-    expect(TRENDING_CARD_PHOTO_HEIGHT_PX / TRENDING_CARD_HEIGHT_PX).toBeGreaterThan(
+    expect(TRENDING_CARD_PHOTO_HEIGHT_PX / TRENDING_CARD_MIN_HEIGHT_PX).toBeGreaterThan(
       0.4,
     );
   });

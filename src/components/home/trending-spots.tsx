@@ -9,7 +9,7 @@ import { useResolvedOrigin } from "@/hooks/useResolvedOrigin";
 import { buildTrendingFlightUrl } from "@/lib/affiliate-links";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
 import {
-  TRENDING_CARD_HEIGHT_CLASS,
+  TRENDING_CARD_MIN_HEIGHT_CLASS,
   TRENDING_CARD_PHOTO_HEIGHT_CLASS,
   TRENDING_CARD_SCROLL_PX,
   TRENDING_CARD_SKELETON_CLASS,
@@ -42,7 +42,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
 
   return (
     <div
-      className={`trending-card spotlight-hover ${TRENDING_CARD_WIDTH_CLASS} ${TRENDING_CARD_HEIGHT_CLASS} glass-card rounded-2xl overflow-hidden group hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col`}
+      className={`trending-card spotlight-hover ${TRENDING_CARD_WIDTH_CLASS} ${TRENDING_CARD_MIN_HEIGHT_CLASS} glass-card rounded-2xl overflow-hidden group hover:bg-surface-container-high/50 transition-all duration-300 flex flex-col`}
       data-trending-card=""
       data-trending-kts={Math.round(card.avgWindSpeedKts)}
       data-trending-stars={card.windValueStars}
@@ -75,7 +75,10 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
           </div>
         </div>
 
-        <div className="px-3 pt-2 pb-1.5 flex flex-col gap-0.5 text-left min-w-0">
+        <div
+          className="px-3 pt-2 pb-1.5 flex flex-col gap-0.5 text-left min-w-0"
+          data-trending-body=""
+        >
           <div className="trending-meta">
             <span className="font-semibold text-on-surface-variant shrink-0">
               {card.country}
