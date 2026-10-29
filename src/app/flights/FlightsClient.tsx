@@ -308,15 +308,27 @@ export function FlightsClient() {
           {/* Quiet loading skeleton — only when we have nothing to show yet. */}
           {loading && !price && (
             <div
-              className="bg-surface-container-low rounded-2xl border-2 border-white/25 p-6"
+              className="bg-surface-container-low rounded-2xl border-2 border-white/25 p-8 text-center"
               aria-busy="true"
-              aria-label="Loading"
+              aria-label="Searching flights"
             >
-              <div className="space-y-4 animate-pulse">
-                <div className="h-8 w-32 bg-surface-container rounded" />
-                <div className="h-4 w-48 bg-surface-container rounded" />
-                <div className="h-4 w-40 bg-surface-container rounded" />
-              </div>
+              <span
+                className="material-symbols-outlined text-4xl text-primary mb-3 block animate-pulse"
+                aria-hidden="true"
+              >
+                travel
+              </span>
+              <span
+                className="inline-block h-8 w-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin mb-4"
+                role="status"
+                aria-hidden="true"
+              />
+              <p className="text-on-surface text-lg font-semibold">
+                Searching flights...
+              </p>
+              <p className="text-sm text-on-surface-variant mt-2 max-w-md mx-auto">
+                Checking live fares for your dates.
+              </p>
             </div>
           )}
 

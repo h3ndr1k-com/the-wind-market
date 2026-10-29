@@ -35,6 +35,21 @@ export interface DisplayedFareForScore {
  * If amountUsd is missing, uses the displayed amount rather than swapping in
  * a different modeled fare (that is what made Tortola and Anguilla both 3.5).
  */
+/**
+ * Fare input for Wind Value ranking and card override. Pending quotes
+ * (undefined) still use the distance estimate; a settled null means no
+ * bookable fare and the score is wind-only (no silent estimate penalty).
+ */
+export function fareForDealSorting(
+  quote: FlightPrice | null | undefined,
+  estimateUsd: number | null,
+): DisplayedFareForScore {
+  if (quote === null) {
+    return { flightCost: null, stops: null, fromQuote: false };
+  }
+  return displayedFareForScore(quote, estimateUsd);
+}
+
 export function displayedFareForScore(
   price: FlightPrice | null | undefined,
   estimateUsd: number | null,

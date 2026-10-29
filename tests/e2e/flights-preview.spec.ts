@@ -141,9 +141,12 @@ test("Check flight with no deals handoff uses a quiet skeleton, not a sentence",
     waitUntil: "domcontentloaded",
   });
 
-  await expect(page.locator('[aria-busy="true"][aria-label="Loading"]')).toBeVisible({
+  await expect(
+    page.locator('[aria-busy="true"][aria-label="Searching flights"]'),
+  ).toBeVisible({
     timeout: 15_000,
   });
+  await expect(page.getByText("Searching flights...")).toBeVisible();
   for (const pattern of FARE_SOURCE_FLASH) {
     await expect(page.getByText(pattern)).toHaveCount(0);
   }

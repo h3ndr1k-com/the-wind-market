@@ -54,11 +54,11 @@ import {
   rankAdjustedFare,
   rankBestValueTwoStage,
   selectBestValueCandidates,
-  publishDealPage,
   type DealSortMetrics,
 } from "@/lib/deal-sort";
+import { orderVisibleDealRows } from "@/lib/deal-display-order";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
-import { displayedFareForScore } from "@/lib/destination-card-fare";
+import { fareForDealSorting } from "@/lib/destination-card-fare";
 import { selectFixedDeals } from "@/lib/deal-cache-selection";
 import {
   FORECAST_HORIZON_DAYS,
@@ -89,7 +89,7 @@ import {
   destinationDedupeKey,
 } from "@/lib/destinations";
 import { pricingAirportsForDestination, pricingAirportsForSpot } from "@/lib/spot-airports";
-import { cheapestDealPrice, destinationHasNoBookableFlight } from "@/lib/cheapest-deal-price";
+import { cheapestDealPrice } from "@/lib/cheapest-deal-price";
 import { CITY_AIRPORTS } from "@/lib/city-airports";
 import { addMonths, format, startOfMonth } from "date-fns";
 import {
@@ -1475,12 +1475,6 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     }
     return merged;
   }, [liftedPrices, refreshSnapshot, fareScope]);
-  const noFlightKeys = useMemo(() => {
-    const refreshKeys =
-      refreshSnapshot.scope === fareScope ? refreshSnapshot.noFlight : null;
-    if (!refreshKeys || refreshKeys.size === 0) return batchNoFlight;
-    return new Set([...batchNoFlight, ...refreshKeys]);
-  }, [batchNoFlight, refreshSnapshot, fareScope]);
 
   // destinationId → representative (commercial-hub) IATA. Built once from the
   // pre-filter spot set so the routeKey lookups below resolve even before the
@@ -1810,7 +1804,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         cardPrices,
       });
       if (!hit.price) return { amount: estimateUsd, discountPct: 0, stops: null };
-      const fare = displayedFareForScore(hit.price, estimateUsd);
+      const fare = fareForDealSorting(hit.price, estimateUsd);
       return {
         amount: fare.flightCost,
         discountPct: hit.price.discountPct ?? 0,
@@ -1924,57 +1918,74 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     });
   }, [sortedSpots]);
 
-  // Rank with one score function. Estimates first (stable first paint); live
-  // quotes are applied in a later publish step so cards do not reshuffle as
-  // each fare lands. The number stored in windValueByDestId is the same
-  // displayStars the card renders.
+  const destinationDealMetrics = useCallback(
+    (
+      r: (typeof dedupedDestinations)[number],
+      prices: Map<string, FlightPrice | null> | null,
+    ): DealSortMetrics => {
+      const ridePct = ridePctOf(r.best);
+      const destAirport = representativeAirport(r.destination);
+      const w = windowForDestination(r.destination.id);
+      let quote: FlightPrice | null | undefined;
+      if (prices && origin) {
+        const hit = cheapestDealPrice({
+          origin,
+          primaryAirport: destAirport,
+          spots: r.destination.spots,
+          depart: w.depart,
+          returnDate: w.returnDate,
+          maxStops,
+          cardPrices: prices,
+        });
+        quote = hit.price ?? undefined;
+      }
+      const estimate = origin
+        ? estimateRouteFareUsd(origin, destAirport, {
+            oneWay: !w.returnDate,
+          })
+        : null;
+      const fare = fareForDealSorting(quote, estimate);
+      const score = calculateWindDealScore({
+        ridePct,
+        flightCost:
+          rankAdjustedFare(fare.flightCost, fare.stops) ?? fare.flightCost,
+        discountPct:
+          quote && typeof quote === "object" ? (quote.discountPct ?? 0) : 0,
+      });
+      return {
+        id: r.destination.id,
+        name: r.best.spot.name,
+        ridePct,
+        windValueSort: score.displayStars,
+        discountPct:
+          quote && typeof quote === "object" ? (quote.discountPct ?? 0) : 0,
+        price: fare.flightCost,
+        stops: fare.stops,
+        proximityScore: userLocation
+          ? scoreProximity(r.best.spot, userLocation)
+          : undefined,
+      };
+    },
+    [
+      ridePctOf,
+      origin,
+      windowForDestination,
+      maxStops,
+      userLocation,
+    ],
+  );
+
+  // Rank with one score function. List order and card Wind Value both read
+  // destinationDealMetrics so displayed stars stay monotonic as fares stream in.
   const rankDestinationsByDealScore = useCallback(
     (prices: Map<string, FlightPrice | null> | null) => {
       const metrics = new Map<string, number>();
       const metricFor = (
         r: (typeof dedupedDestinations)[number],
       ): DealSortMetrics => {
-        const ridePct = ridePctOf(r.best);
-        const destAirport = representativeAirport(r.destination);
-        const w = windowForDestination(r.destination.id);
-        let quote: FlightPrice | null | undefined;
-        if (prices && origin) {
-          const hit = cheapestDealPrice({
-            origin,
-            primaryAirport: destAirport,
-            spots: r.destination.spots,
-            depart: w.depart,
-            returnDate: w.returnDate,
-            maxStops,
-            cardPrices: prices,
-          });
-          quote = hit.price ?? undefined;
-        }
-        const estimate = origin
-          ? estimateRouteFareUsd(origin, destAirport, {
-              oneWay: !w.returnDate,
-            })
-          : null;
-        const fare = displayedFareForScore(quote, estimate);
-        const score = calculateWindDealScore({
-          ridePct,
-          flightCost:
-            rankAdjustedFare(fare.flightCost, fare.stops) ?? fare.flightCost,
-          discountPct: quote?.discountPct ?? 0,
-        });
-        metrics.set(r.destination.id, score.displayStars);
-        return {
-          id: r.destination.id,
-          name: r.best.spot.name,
-          ridePct,
-          windValueSort: score.displayStars,
-          discountPct: quote?.discountPct ?? 0,
-          price: fare.flightCost,
-          stops: fare.stops,
-          proximityScore: userLocation
-            ? scoreProximity(r.best.spot, userLocation)
-            : undefined,
-        };
+        const m = destinationDealMetrics(r, prices);
+        metrics.set(r.destination.id, m.windValueSort);
+        return m;
       };
       const candidates =
         sortMode === "windValue" && userLocation
@@ -1998,12 +2009,10 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     [
       dedupedDestinations,
       sortMode,
-      ridePctOf,
-      origin,
-      windowForDestination,
-      maxStops,
+      destinationDealMetrics,
       userLocation,
       visibleCount,
+      ridePctOf,
     ],
   );
   const estimateRanked = useMemo(
@@ -2087,31 +2096,15 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const sortedDestinations = rankedDestinations;
 
   // Flight-dependent filters live at the list level so ranks, counts, and
-  // pagination describe exactly what is rendered. Filter first, then take
-  // pageSize — hiding no-flight cards must backfill from the next ranked spot.
+  // pagination describe exactly what is rendered. Price/duration caps only;
+  // confirmed no-fare routes stay visible with a clear empty fare state.
   const filterDealRows = useCallback(
     (rows: typeof sortedDestinations) => {
-      const hideNoFlight = !!origin && noFlightKeys.size > 0;
       const applyPriceFilters = maxPriceUsd != null || maxDurationHrs != null;
-      if (!hideNoFlight && !applyPriceFilters) return rows;
+      if (!applyPriceFilters) return rows;
       return rows.filter((ranked) => {
         if (!origin) return true;
         const w = windowForDestination(ranked.destination.id);
-        if (
-          hideNoFlight &&
-          destinationHasNoBookableFlight({
-            origin,
-            primaryAirport: representativeAirport(ranked.destination),
-            spots: ranked.destination.spots,
-            depart: w.depart,
-            returnDate: w.returnDate,
-            maxStops,
-            noFlightKeys,
-          })
-        ) {
-          return false;
-        }
-        if (!applyPriceFilters) return true;
         const hit = cheapestDealPrice({
           origin,
           primaryAirport: representativeAirport(ranked.destination),
@@ -2134,7 +2127,6 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       windowForDestination,
       maxStops,
       cardPrices,
-      noFlightKeys,
     ],
   );
   const filteredDestinations = useMemo(
@@ -2465,57 +2457,50 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       maxDurationHrs,
     ],
   );
-  const fareRankReady =
-    !origin || refreshSettled || selectedRoutesHaveCachedFares;
-  const publishedIdsRef = useRef<string[]>([]);
-  const publishedPageSizeRef = useRef(visibleCount);
-  const publishedTripSigRef = useRef(pricingCohortSig);
-  const publishedFinalRef = useRef(false);
-  if (publishedTripSigRef.current !== pricingCohortSig) {
-    publishedIdsRef.current = [];
-    publishedPageSizeRef.current = visibleCount;
-    publishedTripSigRef.current = pricingCohortSig;
-    publishedFinalRef.current = false;
-  }
-
   const displayDestinations = useMemo(() => {
-    if (!origin) return filteredDestinations;
+    const metrics = (r: (typeof filteredDestinations)[number]) =>
+      destinationDealMetrics(r, cardPrices);
+
+    if (!origin) {
+      return orderVisibleDealRows({
+        cohortRows: filteredDestinations,
+        sortMode,
+        rankedOrder: filteredDestinations,
+        metrics,
+        pageSize: visibleCount,
+      });
+    }
     if (!fixedSelectionReady) return [];
-    const working = fareRankReady
-      ? filteredDestinations
-      : filteredEstimateDestinations;
-    const rankedIds = working.map((ranked) => ranked.destination.id);
-    const ids = publishDealPage({
-      previousIds: publishedIdsRef.current,
-      previousPageSize: publishedPageSizeRef.current,
-      rankedIds,
-      pageSize: visibleCount,
-      faresFinal: fareRankReady,
-      alreadyPublishedFinal: publishedFinalRef.current,
-    });
-    publishedIdsRef.current = ids;
-    if (fareRankReady) publishedFinalRef.current = true;
+
     const byId = new Map(
-      [...filteredEstimateDestinations, ...filteredDestinations].map((ranked) => [
-        ranked.destination.id,
-        ranked,
-      ]),
+      [...filteredEstimateDestinations, ...filteredDestinations].map(
+        (ranked) => [ranked.destination.id, ranked],
+      ),
     );
-    return ids
+    const cohortRows = fixedSelection.ids
       .map((id) => byId.get(id))
-      .filter((ranked): ranked is (typeof filteredDestinations)[number] => !!ranked);
+      .filter(
+        (ranked): ranked is (typeof filteredDestinations)[number] => !!ranked,
+      );
+
+    return orderVisibleDealRows({
+      cohortRows,
+      sortMode,
+      rankedOrder: filteredDestinations,
+      metrics,
+      pageSize: visibleCount,
+    });
   }, [
     filteredDestinations,
     filteredEstimateDestinations,
     origin,
     fixedSelectionReady,
-    fareRankReady,
+    fixedSelection.ids,
+    sortMode,
+    destinationDealMetrics,
+    cardPrices,
     visibleCount,
   ]);
-
-  useEffect(() => {
-    publishedPageSizeRef.current = visibleCount;
-  }, [visibleCount, displayDestinations]);
 
   // OBS-02: log the top-3 of the list the page actually RENDERS, with the
   // same ridePct the cards display. Logging any upstream pool here makes the
@@ -2625,9 +2610,16 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
 
   // Published score map matches published order: estimates until fares
   // settle, then the live blend — so the number on the card is the sort key.
-  const publishedWindValueByDestId = fareRankReady
-    ? liveRanked.windValueByDestId
-    : estimateRanked.windValueByDestId;
+  const publishedWindValueByDestId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const ranked of dedupedDestinations) {
+      map.set(
+        ranked.destination.id,
+        destinationDealMetrics(ranked, cardPrices).windValueSort,
+      );
+    }
+    return map;
+  }, [dedupedDestinations, destinationDealMetrics, cardPrices]);
 
   const cardsToRender = useMemo(() => {
     const list =
@@ -3674,6 +3666,11 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                   .filter((n): n is number => n != null && Number.isFinite(n));
                 return entries.map(({ ranked, w, hit }, i) => {
                 const injected = hit ? hit.price : undefined;
+                const fareConfirmedUnavailable =
+                  !!origin &&
+                  hit != null &&
+                  hit.price === null &&
+                  cardPrices.has(hit.key);
                 return (
                   <div key={ranked.destination.id} data-deal-rank={i + 1}>
                     <DestinationCard
@@ -3689,6 +3686,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                       pricedAirport={hit?.airport}
                       inBatch={!!origin}
                       liveFarePending={!!origin && !refreshSettled}
+                      fareConfirmedUnavailable={fareConfirmedUnavailable}
                       riderThreshold={riderThreshold}
                       ridePctOverride={ridePctOf(ranked.best)}
                       minWindKts={rideableThreshold}

@@ -16,11 +16,13 @@ describe("deals page SSR", () => {
 describe("deals ranked list wiring", () => {
   const src = readFileSync(resolve(__dirname, "./DealsClient.tsx"), "utf8");
 
-  it("scores and publishes from one fare, then fills the page after hides", () => {
-    expect(src).toContain("displayedFareForScore");
-    expect(src).toContain("publishDealPage");
+  it("scores, sorts, and publishes Wind Value from one metrics path", () => {
+    expect(src).toContain("fareForDealSorting");
+    expect(src).toContain("destinationDealMetrics");
+    expect(src).toContain("orderVisibleDealRows");
     expect(src).toContain("publishedWindValueByDestId");
-    expect(src).toContain("fareRankReady");
     expect(src).toContain("windValuePeers");
+    expect(src).toContain("fareConfirmedUnavailable");
+    expect(src).not.toContain("destinationHasNoBookableFlight");
   });
 });
