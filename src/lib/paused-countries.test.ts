@@ -3,7 +3,9 @@ import type { KiteSpot } from "@/types";
 import {
   isCountryPaused,
   isRecommendableSpot,
+  isSpotPaused,
   MANUAL_PAUSED_COUNTRIES,
+  MANUAL_PAUSED_SPOT_IDS,
 } from "./paused-countries";
 import { YUL_DRIVE_FROM_SPOT_IDS } from "./fly-to-spots";
 
@@ -23,9 +25,12 @@ const base = (overrides: Partial<KiteSpot>): KiteSpot =>
   }) as KiteSpot;
 
 describe("paused-countries", () => {
-  it("lists Cuba in the manual pause set", () => {
+  it("lists Cuba and other paused countries", () => {
     expect(MANUAL_PAUSED_COUNTRIES.has("Cuba")).toBe(true);
     expect(isCountryPaused("Cuba")).toBe(true);
+    expect(isCountryPaused("Venezuela")).toBe(true);
+    expect(isCountryPaused("Israel")).toBe(true);
+    expect(isCountryPaused("Oman")).toBe(true);
     expect(isCountryPaused("Dominican Republic")).toBe(false);
   });
 
@@ -40,6 +45,66 @@ describe("paused-countries", () => {
         }),
       ),
     ).toBe(false);
+  });
+
+  it("rejects other paused-country fly-to spots", () => {
+    expect(
+      isRecommendableSpot(
+        base({
+          id: "el-yaque",
+          country: "Venezuela",
+          nearestAirport: "PMV",
+          destinationId: "pmv",
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isRecommendableSpot(
+        base({
+          id: "haifa",
+          country: "Israel",
+          nearestAirport: "HFA",
+          destinationId: "hfa",
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("pauses Dakhla by spot id even though country is Morocco", () => {
+    expect(MANUAL_PAUSED_SPOT_IDS.has("dakhla-morocco")).toBe(true);
+    expect(MANUAL_PAUSED_SPOT_IDS.has("dakhla-lagoon-morocco")).toBe(true);
+    expect(isSpotPaused("dakhla-lagoon-morocco")).toBe(true);
+    expect(
+      isRecommendableSpot(
+        base({
+          id: "dakhla-lagoon-morocco",
+          country: "Morocco",
+          nearestAirport: "VIL",
+          destinationId: "vil",
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isRecommendableSpot(
+        base({
+          id: "dakhla-morocco",
+          country: "Morocco",
+          nearestAirport: "CMN",
+          destinationId: "vil",
+        }),
+      ),
+    ).toBe(false);
+    // Other Morocco fly-to spots stay recommendable.
+    expect(
+      isRecommendableSpot(
+        base({
+          id: "essaouira",
+          country: "Morocco",
+          nearestAirport: "ESU",
+          destinationId: "esu",
+        }),
+      ),
+    ).toBe(true);
   });
 
   it("accepts non-paused world fly-to destinations", () => {
