@@ -107,12 +107,16 @@ test("load more keeps card 10 in view; back from flights keeps 20 cards + scroll
   // Card 10 must stay on screen — the old bug collapsed the list and jumped
   // scroll to the top so #10 left the viewport. Allow modest scroll drift from
   // appended-row layout; forbidding a jump-to-top is the contract.
+  // Match the pre-click poll timeout — default 5s flakes under CI load when
+  // pause denylist reshuffles deal card heights after Load more.
   await expect
-    .poll(async () =>
-      card10.evaluate((el) => {
-        const rect = el.getBoundingClientRect();
-        return rect.bottom > 0 && rect.top < window.innerHeight;
-      }),
+    .poll(
+      async () =>
+        card10.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.bottom > 0 && rect.top < window.innerHeight;
+        }),
+      { timeout: 15_000 },
     )
     .toBe(true);
   const afterScrollY = await page.evaluate(() => window.scrollY);

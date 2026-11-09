@@ -46,4 +46,9 @@ describe("trending spots source", () => {
     expect(src).toContain("StarRating");
     expect(src).not.toMatch(/getSpotIcon|icons = \["air"/);
   });
+
+  it("truncates long country names inside trending-meta", () => {
+    expect(src).toMatch(/card\.country[\s\S]{0,80}truncate|truncate[\s\S]{0,80}card\.country/);
+    expect(src).toContain("min-w-0 truncate");
+  });
 });
