@@ -1,4 +1,4 @@
-import { filterFlyToDestinations } from "@/lib/fly-to-spots";
+import { filterRecommendableSpots } from "@/lib/paused-countries";
 import {
   TRENDING_PRIORITY_SPOT_IDS,
   filterTierASpots,
@@ -19,7 +19,7 @@ export function buildTrendingPollOrder(
   spots: KiteSpot[],
   today: Date = new Date(),
 ): KiteSpot[] {
-  const flyTo = filterFlyToDestinations(spots);
+  const flyTo = filterRecommendableSpots(spots);
   const tierA = filterTierASpots(flyTo);
   const flyById = new Map(flyTo.map((s) => [s.id, s]));
 

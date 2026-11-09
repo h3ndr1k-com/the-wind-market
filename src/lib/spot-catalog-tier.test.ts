@@ -36,6 +36,19 @@ describe("getCatalogTier", () => {
     ).toBe(true);
   });
 
+  it("demotes paused-country fly-to spots to Tier B", () => {
+    expect(
+      getCatalogTier(
+        base({
+          id: "varadero",
+          country: "Cuba",
+          nearestAirport: "VRA",
+          destinationId: "vra",
+        }),
+      ),
+    ).toBe("B");
+  });
+
   it("marks missing airport as Tier C", () => {
     expect(getCatalogTier(base({ nearestAirport: "" }))).toBe("C");
   });

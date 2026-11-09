@@ -1,5 +1,6 @@
 import type { CatalogTier, KiteSpot } from "@/types";
-import { YUL_DRIVE_FROM_SPOT_IDS, isFlyToKiteDestination } from "@/lib/fly-to-spots";
+import { YUL_DRIVE_FROM_SPOT_IDS } from "@/lib/fly-to-spots";
+import { isRecommendableSpot } from "@/lib/paused-countries";
 
 /** Famous windy fly-to spots — polled early (before climatology-only ordering). */
 export const TRENDING_PRIORITY_SPOT_IDS: readonly string[] = [
@@ -30,7 +31,7 @@ export function getCatalogTier(spot: KiteSpot): CatalogTier {
   if (YUL_DRIVE_FROM_SPOT_IDS.has(spot.id)) return "B";
   const iata = spot.nearestAirport?.trim().toUpperCase();
   if (!iata || iata.length !== 3) return "C";
-  if (!isFlyToKiteDestination(spot)) return "B";
+  if (!isRecommendableSpot(spot)) return "B";
   return "A";
 }
 
