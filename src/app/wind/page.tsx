@@ -1,7 +1,18 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { WindClient } from "./WindClient";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
+
+// Tool / deep-link page: query params (spot, dates, origin) create many URL
+// variants that overlap /spots/{id}. Keep them out of the index and declare a
+// single base canonical so GSC does not report "Duplicate without user-selected canonical".
+export const metadata: Metadata = {
+  title: "Wind forecast",
+  description: "Spot wind forecast for your trip dates.",
+  robots: { index: false, follow: true },
+  alternates: { canonical: "/wind" },
+};
 
 function WindShell() {
   return (

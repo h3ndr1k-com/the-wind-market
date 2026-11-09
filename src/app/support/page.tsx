@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/footer";
 export const metadata = {
   title: "Support",
   description: "Get in touch with the team.",
+  alternates: { canonical: "/support" },
 };
 
 const SUPPORT_FORM_URL = "https://tally.so/r/EkvX7r";

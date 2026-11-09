@@ -24,6 +24,7 @@ describe("buildSitemapEntries completeness", () => {
 
     expect(urls.has(`${SITE_URL}/blog`)).toBe(true);
     expect(urls.has(`${SITE_URL}/spots`)).toBe(true);
+    expect(urls.has(`${SITE_URL}/welcome`)).toBe(false);
     expect(postSlugs.length).toBeGreaterThan(0);
     for (const slug of postSlugs) {
       expect(urls.has(`${SITE_URL}/blog/${slug}`)).toBe(true);

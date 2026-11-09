@@ -6,6 +6,10 @@ export const metadata: Metadata = {
   title: "Create your profile",
   description:
     "Set up your trip profile so we can show you the best wind for your money.",
+  // Auth onboarding — not a discovery page. GSC previously indexed this with
+  // no declared canonical ("Duplicate without user-selected canonical" risk).
+  robots: { index: false, follow: false },
+  alternates: { canonical: "/welcome" },
 };
 
 export default async function WelcomePage({
