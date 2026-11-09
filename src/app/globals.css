@@ -344,6 +344,13 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Deals Load more appends cards below the fold. Chromium scroll anchoring
+   otherwise shifts window.scrollY (up or to the bottom) and knocks mid-list
+   ranks out of view. data-deals-page is set on DealsClient <main>. */
+html:has([data-deals-page]) {
+  overflow-anchor: none;
+}
+
 .skip-link {
   position: fixed;
   top: 0.75rem;

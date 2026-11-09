@@ -2996,7 +2996,9 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     <>
       <TopNav activeTab="explore" />
 
-      <main className="pt-16 pb-16 min-h-screen relative">
+      {/* data-deals-page: pairs with globals.html:has rule to disable scroll
+          anchoring while Load more appends cards (otherwise Chromium jumps). */}
+      <main className="pt-16 pb-16 min-h-screen relative" data-deals-page="">
         {/* Hero — sits on top of the page-wide wash. No own background,
             no border-bottom, so it dissolves into the body instead of
             slamming a horizontal line across the page. */}
