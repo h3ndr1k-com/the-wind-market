@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { KITE_SPOTS, KITE_LOCATIONS } from "@/lib/spots-data";
 import { getAllGuides } from "@/lib/guides";
 import { getAllPosts } from "@/lib/blog";
+import { isLocationNearDuplicateOfSpot } from "@/lib/locations-data-helpers";
 import { SITE_URL } from "@/lib/site-url";
 import { buildSitemapEntries } from "@/lib/sitemap-entries";
 
@@ -48,7 +49,10 @@ function buildSitemap(): MetadataRoute.Sitemap {
     siteUrl: SITE_URL,
     now,
     spots: KITE_SPOTS.map((s) => ({ id: s.id })),
-    locations: KITE_LOCATIONS.map((l) => ({ slug: l.slug })),
+    // Drop single-spot hubs that share the spot id — they canonicalize to /spots/{slug}.
+    locations: KITE_LOCATIONS.filter((l) => !isLocationNearDuplicateOfSpot(l.slug)).map(
+      (l) => ({ slug: l.slug }),
+    ),
     guides,
     posts,
   });

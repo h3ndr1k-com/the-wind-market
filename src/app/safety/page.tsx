@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/footer";
 export const metadata = {
   title: "Safety",
   description: "Kite, wing, and windsurf safety basics.",
+  alternates: { canonical: "/safety" },
 };
 
 export default function SafetyPage() {

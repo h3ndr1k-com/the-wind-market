@@ -11,6 +11,14 @@ describe("canonical document redirects", () => {
     });
   });
 
+  it("301s legacy /explore to the homepage", () => {
+    expect(DOCUMENT_REDIRECTS).toContainEqual({
+      source: "/explore",
+      destination: "/",
+      permanent: true,
+    });
+  });
+
   it("301s confirmed misspelled spot slugs to the corrected ids", () => {
     const bySource = Object.fromEntries(
       DOCUMENT_REDIRECTS.map((r) => [r.source, r.destination]),
