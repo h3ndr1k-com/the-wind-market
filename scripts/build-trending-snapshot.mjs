@@ -16,14 +16,14 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 import { KITE_SPOTS } from "../src/lib/spots-data.ts";
-import { filterFlyToDestinations } from "../src/lib/fly-to-spots.ts";
+import { filterRecommendableSpots } from "../src/lib/paused-countries.ts";
 import {
   rankSpotsByClimatology,
   calculateWindValueScore,
   isClimatologyKiteable,
 } from "../src/lib/scoring.ts";
 
-const FLY_TO_SPOTS = filterFlyToDestinations(KITE_SPOTS);
+const FLY_TO_SPOTS = filterRecommendableSpots(KITE_SPOTS);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(__dirname, "../src/lib/trending-snapshot.json");

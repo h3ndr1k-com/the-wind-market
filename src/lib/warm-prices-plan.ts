@@ -15,10 +15,16 @@
 import { routeKey } from "@/lib/flight-cache";
 import { buildDestinations, representativeAirport } from "@/lib/destinations";
 import { dealsFirstPaintWindows, type DestWarmWindow } from "@/lib/warm-windows";
+import { filterRecommendableSpots } from "@/lib/paused-countries";
 import { regionForCountry } from "@/lib/regions";
+import { KITE_SPOTS } from "@/lib/spots-data";
 import { ymdLocal } from "@/lib/utils";
 import { trendingEntries, trendingTripWindow } from "@/lib/trending-window";
 import { isClimatologyKiteable } from "@/lib/scoring";
+
+function recommendableDestinations() {
+  return buildDestinations(filterRecommendableSpots(KITE_SPOTS));
+}
 
 export interface RoutePlan {
   origin: string;
@@ -80,7 +86,7 @@ export function popularRegionMonthWarmWindows(
   monthsAhead = POPULAR_MONTHS_AHEAD,
   topN = POPULAR_REGION_TOP_N,
 ): DestWarmWindow[] {
-  const destinations = buildDestinations();
+  const destinations = recommendableDestinations();
   const regions = [
     "Caribbean",
     "Central America",
@@ -209,7 +215,7 @@ export function homepageWarmTargets(today: Date): {
 // because the expanded mode has no per-spot climatology context.
 function buildExpandedPlan(origins: string[], today: Date): RoutePlan[] {
   const destAirports = new Set<string>();
-  for (const dest of buildDestinations()) {
+  for (const dest of recommendableDestinations()) {
     const iata = representativeAirport(dest)?.toUpperCase().trim();
     if (iata) destAirports.add(iata);
   }
