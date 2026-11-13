@@ -288,7 +288,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
 
     // Rate limit / durable budget — only before Travelpayouts or Duffel spend.
-    const budgetError = await guardProviderRequest(request, "flights");
+    const budgetError = await guardProviderRequest(request, "flights", {
+      live: forceLive,
+    });
     if (budgetError) {
       // Check flight / spot-detail use live=1. When the durable spend gate is
       // closed, degrade to the same quote the deals card already showed rather

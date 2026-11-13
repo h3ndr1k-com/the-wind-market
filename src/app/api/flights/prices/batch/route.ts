@@ -19,6 +19,8 @@ import { getDiscoveryPricesBatch, type RouteKey } from "@/lib/flight-cache";
 import { cacheRouteKey, clientRouteKey } from "@/lib/route-key";
 import { convertFlightPrice } from "@/lib/fx-rates";
 import { resolveRouteTypical } from "@/lib/route-typical";
+import { trustedClientIdentity } from "@/lib/client-identity";
+import { consumeRateLimit } from "@/lib/durable-rate-limit";
 import type { FlightPrice } from "@/types";
 
 const RouteSchema = z.object({
@@ -40,7 +42,32 @@ const BodySchema = z.object({
   searchId: z.string().max(100).optional(),
 });
 
+// No provider spend here, but each call is an unauthenticated service-role
+// read of up to 100 routes across a whole month. A deals search makes a
+// handful per minute; untrusted callers share one bucket, so it is wider.
+const BATCH_PER_MINUTE = 60;
+const BATCH_UNTRUSTED_PER_MINUTE = 240;
+
 export async function POST(request: NextRequest): Promise<NextResponse> {
+  const identity = trustedClientIdentity(request);
+  const rate = await consumeRateLimit(
+    `flights:batch:${identity.key}`,
+    identity.trusted ? BATCH_PER_MINUTE : BATCH_UNTRUSTED_PER_MINUTE,
+    60_000,
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited" },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rate.retryAfterSec),
+          "Cache-Control": "no-store",
+        },
+      },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

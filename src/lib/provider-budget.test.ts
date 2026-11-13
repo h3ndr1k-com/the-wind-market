@@ -24,6 +24,37 @@ describe("provider spend controls", () => {
     expect(await Promise.all(Array.from({ length: 5 }, () => consumeProviderCall("duffel")))).toEqual([true, true, false, false, false]);
     expect(consume.mock.calls.every(c => c[3].requireDurable)).toBe(true);
   });
+  it("caps a trusted client per day and holds live requests to a tighter burst", async () => {
+    vi.stubEnv("VERCEL", "1");
+    const req = () => new Request("https://example.test", { headers: { "x-vercel-forwarded-for": "203.0.113.7" } });
+    expect(await guardProviderRequest(req(), "flights")).toBeNull();
+    expect(consume.mock.calls.map(c => [c[0], c[1], c[2]])).toEqual([
+      ["provider:flights:client:ip:203.0.113.7", 120, 60000],
+      ["provider:flights:daily:ip:203.0.113.7", 1500, 86400000],
+    ]);
+    consume.mockClear();
+    expect(await guardProviderRequest(req(), "flights", { live: true })).toBeNull();
+    expect(consume.mock.calls.map(c => [c[0], c[1], c[2]])).toEqual([
+      ["provider:flights:client:ip:203.0.113.7", 120, 60000],
+      ["provider:flights:live:ip:203.0.113.7", 20, 60000],
+      ["provider:flights:daily:ip:203.0.113.7", 1500, 86400000],
+    ]);
+  });
+  it("rejects with 429 once the daily or live ceiling is spent", async () => {
+    vi.stubEnv("VERCEL", "1");
+    const req = () => new Request("https://example.test", { headers: { "x-vercel-forwarded-for": "203.0.113.7" } });
+    consume.mockImplementation(async (key: string) => ({ allowed: !key.includes(":daily:"), backend: "durable", retryAfterSec: 3600 }));
+    const daily = await guardProviderRequest(req(), "flights");
+    expect(daily?.status).toBe(429);
+    expect(daily?.headers.get("Retry-After")).toBe("3600");
+    consume.mockImplementation(async (key: string) => ({ allowed: !key.includes(":live:"), backend: "durable", retryAfterSec: 30 }));
+    expect((await guardProviderRequest(req(), "flights", { live: true }))?.status).toBe(429);
+    expect(await guardProviderRequest(req(), "flights")).toBeNull();
+  });
+  it("keeps the shared untrusted bucket on the burst limit only", async () => {
+    await guardProviderRequest(new Request("https://example.test"), "flights", { live: true });
+    expect(consume.mock.calls.map(c => c[0])).toEqual(["provider:flights:client:untrusted"]);
+  });
   it("allows a normal 40-card burst and keeps separate AI daily limits", async () => {
     for (let i = 0; i < 40; i++) expect(await guardProviderRequest(new Request("https://example.test"), "flights")).toBeNull();
     await guardProviderRequest(new Request("https://example.test"), "ai");
