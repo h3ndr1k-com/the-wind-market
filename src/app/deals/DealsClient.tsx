@@ -162,9 +162,13 @@ const revealedTripContexts = new Set<string>();
 const PAGINATION_STRIDE = 10;
 
 const DEALS_PAGE_STORAGE_PREFIX = "twm:deals-page:";
-// v2: only written on /flights clicks. v1 was also saved on pagehide, which
-// poisoned the next Find Deals visit with a mid-list scroll position.
-const DEALS_SCROLL_STORAGE_PREFIX = "twm:deals-scroll:v2:";
+// v3: written when a card link is clicked (spot, destination, wind or
+// /flights) and tagged with a token that is also stamped on the /deals
+// history entry. Only a Back/Forward return to that same entry restores, so a
+// fresh Find Deals visit never reopens mid-list (v1 saved on pagehide and did;
+// v2 only covered /flights clicks, so returning from a spot page reset to #1).
+const DEALS_SCROLL_STORAGE_PREFIX = "twm:deals-scroll:v3:";
+const DEALS_SCROLL_HISTORY_KEY = "twmDealsScroll";
 const DEALS_REVEALED_STORAGE_PREFIX = "twm:deals-revealed:";
 
 function parsePageSizeParam(raw: string | null | undefined): number | null {
@@ -192,25 +196,61 @@ function writeStoredPageSize(sig: string, n: number): void {
   }
 }
 
-type StoredScroll = { y: number; anchorRank: number | null };
+type StoredScroll = {
+  y: number;
+  anchorRank: number | null;
+  /** Identity of the clicked card (`data-deal-id`); survives re-sorting. */
+  anchorId: string | null;
+  token: string;
+};
+
+/** Token stamped on the current history entry by a card click, if any. */
+function readHistoryScrollToken(): string | null {
+  try {
+    const state = window.history.state as Record<string, unknown> | null;
+    const token = state?.[DEALS_SCROLL_HISTORY_KEY];
+    return typeof token === "string" && token ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Stamp the current /deals history entry so Back can prove it came from it. */
+function stampHistoryScrollToken(token: string): void {
+  try {
+    window.history.replaceState(
+      { ...(window.history.state ?? {}), [DEALS_SCROLL_HISTORY_KEY]: token },
+      "",
+    );
+  } catch {
+    /* history unavailable */
+  }
+}
 
 function readStoredScroll(sig: string): StoredScroll | null {
   try {
     const raw = sessionStorage.getItem(`${DEALS_SCROLL_STORAGE_PREFIX}${sig}`);
     if (raw == null) return null;
-    if (raw.startsWith("{")) {
-      const parsed = JSON.parse(raw) as StoredScroll;
-      if (!Number.isFinite(parsed.y) || parsed.y < 0) return null;
-      return {
-        y: parsed.y,
-        anchorRank:
-          parsed.anchorRank != null && Number.isFinite(parsed.anchorRank)
-            ? parsed.anchorRank
-            : null,
-      };
+    const parsed = JSON.parse(raw) as Partial<StoredScroll> | null;
+    if (!parsed || typeof parsed !== "object") return null;
+    if (typeof parsed.y !== "number" || !Number.isFinite(parsed.y) || parsed.y < 0) {
+      return null;
     }
-    const y = Number(raw);
-    return Number.isFinite(y) && y >= 0 ? { y, anchorRank: null } : null;
+    if (typeof parsed.token !== "string" || !parsed.token) return null;
+    return {
+      y: parsed.y,
+      anchorRank:
+        typeof parsed.anchorRank === "number" &&
+        Number.isInteger(parsed.anchorRank) &&
+        parsed.anchorRank > 0
+          ? parsed.anchorRank
+          : null,
+      anchorId:
+        typeof parsed.anchorId === "string" && parsed.anchorId
+          ? parsed.anchorId
+          : null,
+      token: parsed.token,
+    };
   } catch {
     return null;
   }
@@ -219,12 +259,16 @@ function readStoredScroll(sig: string): StoredScroll | null {
 function writeStoredScroll(
   sig: string,
   y: number,
-  anchorRank: number | null = null,
+  anchorRank: number | null,
+  anchorId: string | null,
+  token: string,
 ): void {
   try {
     const payload: StoredScroll = {
       y: Math.max(0, Math.round(y)),
       anchorRank,
+      anchorId,
+      token,
     };
     sessionStorage.setItem(
       `${DEALS_SCROLL_STORAGE_PREFIX}${sig}`,
@@ -243,17 +287,29 @@ function clearStoredScroll(sig: string): void {
   }
 }
 
+// "instant", not "auto": html has scroll-behavior: smooth, which turns "auto"
+// into an animation that a later restore pass (or a slow device) cuts short.
 function applyStoredScroll(saved: StoredScroll): void {
-  if (saved.anchorRank != null) {
-    const anchor = document.querySelector(
-      `[data-deal-rank="${saved.anchorRank}"]`,
-    );
-    if (anchor instanceof HTMLElement) {
-      anchor.scrollIntoView({ block: "center", behavior: "auto" });
-      return;
+  // Prefer the card the reader clicked. On remount the list first paints in
+  // pre-fare order and re-sorts as fares hydrate, so the same rank is briefly
+  // a different card; restoring by rank left the reader on the wrong one.
+  let anchor: Element | null = null;
+  if (saved.anchorId != null) {
+    for (const card of document.querySelectorAll("[data-deal-id]")) {
+      if (card.getAttribute("data-deal-id") === saved.anchorId) {
+        anchor = card;
+        break;
+      }
     }
   }
-  window.scrollTo({ top: saved.y, left: 0, behavior: "auto" });
+  if (!anchor && saved.anchorRank != null) {
+    anchor = document.querySelector(`[data-deal-rank="${saved.anchorRank}"]`);
+  }
+  if (anchor instanceof HTMLElement) {
+    anchor.scrollIntoView({ block: "center", behavior: "instant" });
+    return;
+  }
+  window.scrollTo({ top: saved.y, left: 0, behavior: "instant" });
 }
 
 function wasTripRevealed(sig: string): boolean {
@@ -2483,12 +2539,16 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         (ranked): ranked is (typeof filteredDestinations)[number] => !!ranked,
       );
 
+    // fixedSelection.ids grows append-only in PAGINATION_STRIDE pages, so
+    // ordering page by page keeps Load more from interleaving the new cards
+    // among the ones the reader has already scrolled past.
     return orderVisibleDealRows({
       cohortRows,
       sortMode,
       rankedOrder: filteredDestinations,
       metrics,
       pageSize: visibleCount,
+      pageStride: PAGINATION_STRIDE,
     });
   }, [
     filteredDestinations,
@@ -2729,12 +2789,28 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   }, [hasRevealed, rawShow, tripContextSig]);
   const showLoader = useMinDuration(!hasRevealed && rawShow, 400);
 
-  // Save scroll (and nearest card rank) only when leaving for /flights;
-  // restore after cards are back. Do not persist on pagehide — that fired
-  // on Back-to-home too and made the next Find Deals reopen mid-list.
+  // Save scroll (and the clicked card's rank) when leaving through any card
+  // link — spot, destination, wind or /flights — and restore after cards are
+  // back. Do not persist on pagehide — that fired on Back-to-home too and
+  // made the next Find Deals reopen mid-list. The saved position is only
+  // honoured when this history entry carries the matching token, i.e. the
+  // user came Back to the entry they left from.
   // Prefer tripContextSig — paginationContextSig also includes sort/filters
   // that can drift on remount before state settles.
   const scrollStorageSig = tripContextSig;
+  // Captured once per mount: later router.replace calls (Load more → `n=`)
+  // rewrite history.state and drop the stamp.
+  const returnScrollTokenRef = useRef<string | null>(null);
+  const returnScrollTokenReadRef = useRef(false);
+  const readReturnScroll = useCallback((sig: string): StoredScroll | null => {
+    if (!returnScrollTokenReadRef.current) {
+      returnScrollTokenReadRef.current = true;
+      returnScrollTokenRef.current = readHistoryScrollToken();
+    }
+    const saved = readStoredScroll(sig);
+    if (saved == null) return null;
+    return saved.token === returnScrollTokenRef.current ? saved : null;
+  }, []);
   useEffect(() => {
     const previousRestoration =
       typeof history !== "undefined" && "scrollRestoration" in history
@@ -2745,17 +2821,25 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     }
     const persist = (event: Event) => {
       const target = (event.target as Element | null) ?? null;
-      const flightLink = target?.closest?.('a[href^="/flights"]');
-      if (!flightLink) return;
-      const rankAttr = flightLink
-        .closest("[data-deal-rank]")
-        ?.getAttribute("data-deal-rank");
-      const anchorRank = rankAttr ? Number(rankAttr) : null;
+      const card = target?.closest?.("[data-deal-rank]");
+      if (!card) return;
+      // Same-origin card links only; external fare deep links open elsewhere.
+      const link = target?.closest?.('a[href^="/"]');
+      if (!link || !card.contains(link)) return;
+      const anchorRank = Number(card.getAttribute("data-deal-rank"));
+      const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       writeStoredScroll(
         scrollStorageSig,
         window.scrollY,
-        Number.isFinite(anchorRank) ? anchorRank : null,
+        Number.isInteger(anchorRank) && anchorRank > 0 ? anchorRank : null,
+        card.getAttribute("data-deal-id") || null,
+        token,
       );
+      stampHistoryScrollToken(token);
+      // A later return in this same mount (bfcache-less soft nav remounts,
+      // but be explicit) should honour the newest stamp.
+      returnScrollTokenRef.current = token;
+      returnScrollTokenReadRef.current = true;
     };
     document.addEventListener("click", persist, true);
     return () => {
@@ -2766,14 +2850,14 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     };
   }, [scrollStorageSig]);
 
-  // Fresh Find Deals (no /flights return marker): pin the window at 0 after
+  // Fresh Find Deals (no card-return marker): pin the window at 0 after
   // Next.js's layout-router scroll/focus pass so the heading stays fully
   // below the sticky header instead of inheriting a mid-page offset.
   // Skip once the user (or a card scroll-margin target) has moved into the
   // list — Next's bad offset is a small header-sized jump, not a full card.
   useEffect(() => {
     if (showLoader) return;
-    if (readStoredScroll(scrollStorageSig) != null) return;
+    if (readReturnScroll(scrollStorageSig) != null) return;
     let cancelled = false;
     const toTop = () => {
       if (cancelled) return;
@@ -2788,7 +2872,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       cancelAnimationFrame(raf);
       window.clearTimeout(t);
     };
-  }, [showLoader, scrollStorageSig]);
+  }, [showLoader, scrollStorageSig, readReturnScroll]);
 
   useEffect(() => {
     if (showLoader) return;
@@ -2796,7 +2880,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       ? singleSpotCardsToRender.length
       : cardsToRender.length;
     if (cardCount === 0) return;
-    const saved = readStoredScroll(scrollStorageSig);
+    const saved = readReturnScroll(scrollStorageSig);
     if (saved == null) return;
     // Wait until the restored page (or at least the anchor card) is painted so
     // scrollIntoView / scrollTo land on real layout height.
@@ -2804,24 +2888,36 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     if (cardCount < need && cardCount < visibleCount) return;
 
     let cancelled = false;
+    // The reader taking over (scroll, tap, key) ends restoration at once.
+    const stop = () => {
+      cancelled = true;
+      clearStoredScroll(scrollStorageSig);
+    };
+    const userEvents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    for (const type of userEvents) {
+      window.addEventListener(type, stop, { passive: true, once: true });
+    }
     const restore = () => {
       if (cancelled) return;
       applyStoredScroll(saved);
     };
     restore();
     const raf = requestAnimationFrame(() => requestAnimationFrame(restore));
-    const t1 = window.setTimeout(restore, 50);
-    const t2 = window.setTimeout(restore, 250);
-    const t3 = window.setTimeout(() => {
+    // Keep re-anchoring past the first paint: fares and images hydrate over
+    // the next couple of seconds on slow devices and move the anchor card.
+    const timers = [50, 250, 600, 1200, 2000].map((ms) =>
+      window.setTimeout(restore, ms),
+    );
+    const done = window.setTimeout(() => {
       restore();
       clearStoredScroll(scrollStorageSig);
-    }, 600);
+    }, 3000);
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
+      for (const id of timers) window.clearTimeout(id);
+      window.clearTimeout(done);
+      for (const type of userEvents) window.removeEventListener(type, stop);
     };
   }, [
     showLoader,
@@ -2830,6 +2926,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     cardsToRender.length,
     scrollStorageSig,
     visibleCount,
+    readReturnScroll,
   ]);
 
   // Cold-window wave advance: release the next COLD_PRICE_WAVE destinations to
@@ -3615,7 +3712,11 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                 // denominator as climatologySpots / Wind by Month.
                 const pct = climatologyRideablePct(opt.hoursPerDay);
                 return (
-                  <div key={opt.departISO} data-deal-rank={i + 1}>
+                  <div
+                    key={opt.departISO}
+                    data-deal-rank={i + 1}
+                    data-deal-id={opt.departISO}
+                  >
                     <DestinationCard
                       ranked={filteredDestinations[0]}
                       tripDays={flexTripLen}
@@ -3672,7 +3773,11 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                   hit.price === null &&
                   cardPrices.has(hit.key);
                 return (
-                  <div key={ranked.destination.id} data-deal-rank={i + 1}>
+                  <div
+                    key={ranked.destination.id}
+                    data-deal-rank={i + 1}
+                    data-deal-id={ranked.destination.id}
+                  >
                     <DestinationCard
                       ranked={ranked}
                       tripDays={isFlexMode ? flexTripLen : tripDays}

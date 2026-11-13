@@ -12,7 +12,37 @@ function farTripDates() {
   };
 }
 
+// Fare depends only on the destination, never on its position in a request
+// or on which endpoint answered: Load more re-batches a larger cohort, and a
+// position-based fare changed every shown card's price, re-sorted the list by
+// value and moved the card under test.
+function fareFor(destination: string): number {
+  const code = destination.toUpperCase();
+  return 450 + ([...code].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 9973, 7) % 40) * 10;
+}
+
 async function mockFareBatch(page: Page) {
+  // The background live refresh re-quotes each card through this endpoint.
+  // Unmocked it reaches the dev server, where every test shares one
+  // rate-limit bucket, so which cards got a fare varied from run to run.
+  await page.route("**/api/flights/price?**", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const fare = fareFor(params.get("destination") ?? "");
+    await route.fulfill({
+      json: {
+        amount: String(fare),
+        amountUsd: fare,
+        currency: params.get("currency") ?? "USD",
+        deepLinkUrl: "https://www.skyscanner.com/",
+        flightOfferId: `test-${params.get("destination")}`,
+        lastTicketingDate: null,
+        outboundStops: 1,
+        returnStops: 1,
+        cachedAt: new Date().toISOString(),
+        stale: false,
+      },
+    });
+  });
   await page.route("**/api/flights/prices/batch", async (route) => {
     const body = route.request().postDataJSON() as {
       routes: Array<{
@@ -32,7 +62,8 @@ async function mockFareBatch(page: Page) {
           ? `:CAP${body.maxStops}`
           : "";
     const prices = Object.fromEntries(
-      body.routes.map((pricedRoute, index) => {
+      body.routes.map((pricedRoute) => {
+        const fare = fareFor(pricedRoute.destination);
         const key =
           [
             pricedRoute.origin.toUpperCase(),
@@ -45,12 +76,12 @@ async function mockFareBatch(page: Page) {
         return [
           key,
           {
-            amount: String(450 + index * 10),
-            amountUsd: 450 + index * 10,
+            amount: String(fare),
+            amountUsd: fare,
             currency: body.currency,
             isRoundTrip: true,
             deepLinkUrl: "https://www.skyscanner.com/",
-            flightOfferId: `test-${index}`,
+            flightOfferId: `test-${pricedRoute.destination}`,
             lastTicketingDate: null,
             outboundStops: 1,
             returnStops: 1,
@@ -65,6 +96,9 @@ async function mockFareBatch(page: Page) {
 test("load more keeps card 10 in view; back from flights keeps 20 cards + scroll", async ({
   page,
 }) => {
+  // Two full deals loads, Load more and a Check flight round trip: ~10s on
+  // an idle machine, past the 30s default on a loaded CI runner.
+  test.setTimeout(180_000);
   await mockFareBatch(page);
   const { depart, returning } = farTripDates();
 
@@ -121,6 +155,8 @@ test("load more keeps card 10 in view; back from flights keeps 20 cards + scroll
   // Click Check flight on a mid-list card so scroll restore has an anchor.
   const midCard = page.locator('[data-deal-rank="10"]');
   await midCard.scrollIntoViewIfNeeded();
+  const clickedId = await midCard.getAttribute("data-deal-id");
+  expect(clickedId).toBeTruthy();
   const checkFlight = midCard.getByRole("link", { name: /check flight/i });
   await expect(checkFlight).toBeVisible({ timeout: 30_000 });
   await checkFlight.click();
@@ -135,16 +171,71 @@ test("load more keeps card 10 in view; back from flights keeps 20 cards + scroll
   });
   await expect(page.getByText("#10", { exact: true })).toBeVisible();
 
-  // Anchor card #10 back in the viewport (scrollY alone is flaky while images
-  // and fare chips finish laying out after remount).
+  // The clicked card is back in the viewport and is #10 again once fares
+  // have re-sorted the remounted list (scrollY alone is flaky while images
+  // and fare chips finish laying out).
   await expect
     .poll(
       async () =>
-        page.locator('[data-deal-rank="10"]').evaluate((el) => {
+        page.locator(`[data-deal-id="${clickedId}"]`).evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          return (
+            el.getAttribute("data-deal-rank") === "10" &&
+            rect.bottom > 0 &&
+            rect.top < window.innerHeight
+          );
+        }),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+});
+
+test("back from a spot page returns to the clicked card; a fresh visit opens at the top", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await mockFareBatch(page);
+  const { depart, returning } = farTripDates();
+  const dealsUrl = `/deals?from=YUL&date_mode=fixed&depart=${depart}&return=${returning}`;
+
+  await page.goto(dealsUrl, { waitUntil: "domcontentloaded" });
+
+  const card8 = page.locator('[data-deal-rank="8"]');
+  await expect(card8).toBeVisible({ timeout: 90_000 });
+  await card8.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+
+  // The wind-value zone links to the spot page (not /flights).
+  const spotLink = card8.locator('a[href^="/spots/"]').first();
+  await expect(spotLink).toBeVisible({ timeout: 30_000 });
+  await spotLink.click();
+  await expect(page).toHaveURL(/\/spots\//, { timeout: 60_000 });
+  await expect(page.locator("main h1").first()).toBeVisible({ timeout: 60_000 });
+  // Read down the spot page before going back.
+  await page.evaluate(() => window.scrollTo(0, 1200));
+
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/deals\?/, { timeout: 30_000 });
+  await expect(card8).toBeVisible({ timeout: 90_000 });
+  await expect
+    .poll(
+      async () =>
+        card8.evaluate((el) => {
           const rect = el.getBoundingClientRect();
           return rect.bottom > 0 && rect.top < window.innerHeight;
         }),
       { timeout: 15_000 },
     )
     .toBe(true);
+
+  // Leave through a card again, then open the same search as a NEW visit:
+  // the saved position belongs to the old history entry and must not apply.
+  await card8.locator('a[href^="/spots/"]').first().click();
+  await expect(page).toHaveURL(/\/spots\//, { timeout: 60_000 });
+  await page.goto(dealsUrl, { waitUntil: "domcontentloaded" });
+  await expect(page.locator('[data-deal-rank="1"]')).toBeVisible({
+    timeout: 90_000,
+  });
+  await page.waitForTimeout(1_000);
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(24);
 });

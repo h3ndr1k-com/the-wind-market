@@ -24,6 +24,7 @@ import {
   resolveCardFare,
   fareForDealSorting,
   shouldShowEstimateLabel,
+  isApproximateDatesQuote,
   usableQuoteAmount,
   resolveDestinationFlightCta,
   appendQuotedHandoffParams,
@@ -267,12 +268,18 @@ export function DestinationCard({
   const priceAmount = quoteAmount != null ? Math.round(quoteAmount) : null;
   // Live Duffel / sample fares must never wear the "est." chip — only the
   // distance-model placeholder (and only while a live quote may still land).
+  // A cached fare for other dates in the month is real money but not a quote
+  // for this trip — it wears "est." until the exact-date quote replaces it.
+  const approxDatesQuote = isApproximateDatesQuote(price);
   const showEstimate = shouldShowEstimateLabel({
     fare,
     isMock: price?.isMock,
+    datesApproximate: approxDatesQuote,
   });
   const estimateAwaitingLive =
-    liveFarePending && showEstimate && (injectedPrice === null || injectedPrice === undefined);
+    liveFarePending &&
+    showEstimate &&
+    (injectedPrice === null || injectedPrice === undefined || approxDatesQuote);
   const flightCta = resolveDestinationFlightCta({ price, fare });
 
   const cardStopsLabel = formatCardStopsLabel(
@@ -423,7 +430,7 @@ export function DestinationCard({
             }
             body={
               <span className="deal-zone-line">
-                {priceAmount != null
+                {priceAmount != null && !approxDatesQuote
                   ? "Wind + fare"
                   : estimateAwaitingLive
                     ? "Checking fare"
@@ -472,7 +479,20 @@ export function DestinationCard({
             icons={<PriceValueIcons stars={flightValue} />}
             metric={
               origin ? (
-                priceAmount != null ? (
+                priceAmount != null && approxDatesQuote ? (
+                  <span
+                    className="deal-zone-metric-value text-on-surface-variant"
+                    data-fare-approx-dates=""
+                    title={
+                      estimateAwaitingLive
+                        ? "Fare seen for other dates this month, checking your dates"
+                        : "Fare seen for other dates this month, not a quote for your dates"
+                    }
+                  >
+                    <span className="deal-zone-est mr-1">est.</span>
+                    {formatCurrencyAmount(priceAmount, priceCurrency)}
+                  </span>
+                ) : priceAmount != null ? (
                   <span className="deal-zone-metric-value">
                     {formatCurrencyAmount(priceAmount, priceCurrency)}
                   </span>
