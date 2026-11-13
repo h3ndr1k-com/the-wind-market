@@ -2515,12 +2515,16 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         (ranked): ranked is (typeof filteredDestinations)[number] => !!ranked,
       );
 
+    // fixedSelection.ids grows append-only in PAGINATION_STRIDE pages, so
+    // ordering page by page keeps Load more from interleaving the new cards
+    // among the ones the reader has already scrolled past.
     return orderVisibleDealRows({
       cohortRows,
       sortMode,
       rankedOrder: filteredDestinations,
       metrics,
       pageSize: visibleCount,
+      pageStride: PAGINATION_STRIDE,
     });
   }, [
     filteredDestinations,

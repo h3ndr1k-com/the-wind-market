@@ -164,3 +164,60 @@ describe("orderVisibleDealRows / monotonic Wind Value", () => {
     }
   });
 });
+
+describe("orderVisibleDealRows / append-only pages", () => {
+  // Page one (first two rows) is weak value, page two is strong value: a
+  // global sort would lift both page-two cards above everything on page one.
+  const cohort = [
+    row("p1-low", 60, { amountUsd: 900, stops: 0 }, 900),
+    row("p1-high", 70, { amountUsd: 800, stops: 0 }, 800),
+    row("p2-low", 85, { amountUsd: 500, stops: 0 }, 500),
+    row("p2-high", 95, { amountUsd: 300, stops: 0 }, 300),
+  ];
+  const ids = (rows: ReturnType<typeof row>[]) => rows.map((r) => r.destination.id);
+
+  it("keeps cards from Load more below the cards already shown", () => {
+    const pageOne = orderVisibleDealRows({
+      cohortRows: cohort.slice(0, 2),
+      sortMode: "windValue",
+      rankedOrder: cohort,
+      metrics: metricsFromMock,
+      pageSize: 2,
+      pageStride: 2,
+    });
+    const afterLoadMore = orderVisibleDealRows({
+      cohortRows: cohort,
+      sortMode: "windValue",
+      rankedOrder: cohort,
+      metrics: metricsFromMock,
+      pageSize: 4,
+      pageStride: 2,
+    });
+    expect(ids(pageOne)).toEqual(["p1-high", "p1-low"]);
+    expect(ids(afterLoadMore)).toEqual(["p1-high", "p1-low", "p2-high", "p2-low"]);
+  });
+
+  it("still sorts the whole cohort when no page stride is given", () => {
+    const global = orderVisibleDealRows({
+      cohortRows: cohort,
+      sortMode: "windValue",
+      rankedOrder: cohort,
+      metrics: metricsFromMock,
+      pageSize: 4,
+    });
+    expect(ids(global)).toEqual(["p2-high", "p2-low", "p1-high", "p1-low"]);
+  });
+
+  it("orders each page by ranked position in the other sort modes", () => {
+    const ranked = [cohort[3]!, cohort[1]!, cohort[2]!, cohort[0]!];
+    const ordered = orderVisibleDealRows({
+      cohortRows: cohort,
+      sortMode: "bestPrice",
+      rankedOrder: ranked,
+      metrics: metricsFromMock,
+      pageSize: 4,
+      pageStride: 2,
+    });
+    expect(ids(ordered)).toEqual(["p1-high", "p1-low", "p2-high", "p2-low"]);
+  });
+});
