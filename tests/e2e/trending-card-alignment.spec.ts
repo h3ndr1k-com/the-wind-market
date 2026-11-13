@@ -47,30 +47,37 @@ test.describe("home trending card alignment", () => {
       });
       // Live data decides which cards have "+ N more spots" / "+ Name"
       // lines, so give cards 0, 1 and 2 extra lines to pin the layout.
-      await page.evaluate(() => {
-        const cards = Array.from(
-          document.querySelectorAll("[data-trending-card]"),
-        );
-        cards.forEach((card, i) => {
-          card.querySelectorAll("[data-e2e-extra-line]").forEach((n) => n.remove());
-          const body = card.querySelector("[data-trending-body]");
-          for (let k = 0; k < i % 3; k++) {
-            const line = document.createElement("div");
-            line.className = "trending-meta text-primary font-medium";
-            line.dataset.e2eExtraLine = "";
-            line.textContent = k === 0 ? "+ 5 more spots" : "+ Takapuna";
-            body?.appendChild(line);
-          }
+      // The live /api/trending result can replace the server snapshot after
+      // the page goes idle; React then recreates the cards and drops the
+      // injected lines. Inject, measure and count as one retried step so a
+      // late swap re-runs it instead of failing the count.
+      await expect(async () => {
+        await page.evaluate(() => {
+          const cards = Array.from(
+            document.querySelectorAll("[data-trending-card]"),
+          );
+          cards.forEach((card, i) => {
+            card.querySelectorAll("[data-e2e-extra-line]").forEach((n) => n.remove());
+            const body = card.querySelector("[data-trending-body]");
+            for (let k = 0; k < i % 3; k++) {
+              const line = document.createElement("div");
+              line.className = "trending-meta text-primary font-medium";
+              line.dataset.e2eExtraLine = "";
+              line.textContent = k === 0 ? "+ 5 more spots" : "+ Takapuna";
+              body?.appendChild(line);
+            }
+          });
         });
-      });
-      const cardCount = await page.locator("[data-trending-card]").count();
-      const expectedExtra = Array.from({ length: cardCount }, (_, i) => i % 3)
-        .reduce((a, b) => a + b, 0);
-      await assertTrendingAlign(page, width);
-      // Guard against the injected lines being dropped (test would pass vacuously).
-      await expect(page.locator("[data-e2e-extra-line]")).toHaveCount(
-        expectedExtra,
-      );
+        const cardCount = await page.locator("[data-trending-card]").count();
+        const expectedExtra = Array.from({ length: cardCount }, (_, i) => i % 3)
+          .reduce((a, b) => a + b, 0);
+        await assertTrendingAlign(page, width);
+        // Guard against the injected lines being dropped (test would pass vacuously).
+        await expect(page.locator("[data-e2e-extra-line]")).toHaveCount(
+          expectedExtra,
+          { timeout: 1_000 },
+        );
+      }).toPass({ timeout: 30_000 });
 
       const ctaRows = await page
         .locator("[data-trending-card]")

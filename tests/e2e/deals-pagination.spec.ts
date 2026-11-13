@@ -96,6 +96,9 @@ async function mockFareBatch(page: Page) {
 test("load more keeps card 10 in view; back from flights keeps 20 cards + scroll", async ({
   page,
 }) => {
+  // Two full deals loads, Load more and a Check flight round trip: ~10s on
+  // an idle machine, past the 30s default on a loaded CI runner.
+  test.setTimeout(180_000);
   await mockFareBatch(page);
   const { depart, returning } = farTripDates();
 
@@ -152,6 +155,8 @@ test("load more keeps card 10 in view; back from flights keeps 20 cards + scroll
   // Click Check flight on a mid-list card so scroll restore has an anchor.
   const midCard = page.locator('[data-deal-rank="10"]');
   await midCard.scrollIntoViewIfNeeded();
+  const clickedId = await midCard.getAttribute("data-deal-id");
+  expect(clickedId).toBeTruthy();
   const checkFlight = midCard.getByRole("link", { name: /check flight/i });
   await expect(checkFlight).toBeVisible({ timeout: 30_000 });
   await checkFlight.click();
@@ -166,14 +171,19 @@ test("load more keeps card 10 in view; back from flights keeps 20 cards + scroll
   });
   await expect(page.getByText("#10", { exact: true })).toBeVisible();
 
-  // Anchor card #10 back in the viewport (scrollY alone is flaky while images
-  // and fare chips finish laying out after remount).
+  // The clicked card is back in the viewport and is #10 again once fares
+  // have re-sorted the remounted list (scrollY alone is flaky while images
+  // and fare chips finish laying out).
   await expect
     .poll(
       async () =>
-        page.locator('[data-deal-rank="10"]').evaluate((el) => {
+        page.locator(`[data-deal-id="${clickedId}"]`).evaluate((el) => {
           const rect = el.getBoundingClientRect();
-          return rect.bottom > 0 && rect.top < window.innerHeight;
+          return (
+            el.getAttribute("data-deal-rank") === "10" &&
+            rect.bottom > 0 &&
+            rect.top < window.innerHeight
+          );
         }),
       { timeout: 15_000 },
     )
