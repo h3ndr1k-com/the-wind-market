@@ -49,7 +49,7 @@ describe("aggregateByCountry", () => {
         country: "Australia",
         // Has mean wind but not kiteable this month
         meanWindKtsByMonth: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
-        kiteableHoursByMonth: [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
+        kiteableHoursByMonth: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
       }),
     ];
 
@@ -81,7 +81,7 @@ describe("aggregateByCountry", () => {
     const weak = spot({
       id: "weak",
       country: "Australia",
-      kiteableHoursByMonth: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+      kiteableHoursByMonth: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
       meanWindKtsByMonth: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
     });
     expect(aggregateByCountry([weak], 3)).toHaveLength(0);

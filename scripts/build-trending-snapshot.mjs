@@ -23,7 +23,11 @@ import {
   isClimatologyKiteable,
 } from "../src/lib/scoring.ts";
 
-const FLY_TO_SPOTS = filterRecommendableSpots(KITE_SPOTS);
+// Cards render skill badges; ~29 catalog entries still have skillLevels: []
+// (incomplete imports), so keep them out of the homepage pool.
+const FLY_TO_SPOTS = filterRecommendableSpots(KITE_SPOTS).filter(
+  (s) => s.skillLevels.length > 0,
+);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(__dirname, "../src/lib/trending-snapshot.json");

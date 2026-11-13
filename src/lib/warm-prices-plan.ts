@@ -20,7 +20,7 @@ import { regionForCountry } from "@/lib/regions";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { ymdLocal } from "@/lib/utils";
 import { trendingEntries, trendingTripWindow } from "@/lib/trending-window";
-import { isClimatologyKiteable } from "@/lib/scoring";
+import { isClimatologyKiteable, MIN_CLIMATOLOGY_HOURS_PER_DAY } from "@/lib/scoring";
 
 function recommendableDestinations() {
   return buildDestinations(filterRecommendableSpots(KITE_SPOTS));
@@ -123,7 +123,7 @@ export function popularRegionMonthWarmWindows(
             // Explicit region/month discovery uses the same mode as Deals:
             // valid climatology for that month, without requiring the broad
             // curated bestMonths tag to include it.
-            isClimatologyKiteable(spot, monthIndex, 2, false),
+            isClimatologyKiteable(spot, monthIndex, MIN_CLIMATOLOGY_HOURS_PER_DAY, false),
           );
           return {
             destination,

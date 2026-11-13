@@ -307,7 +307,7 @@ function sameIdList(a: readonly string[], b: readonly string[]): boolean {
 // slot-cap that left global-discovery spots (Cancun, Tarifa, Brazil, Cape
 // Verde) out of the pool from origins like Montreal in May.
 // MIN_CLIMATOLOGY_HOURS: primary — 5-yr Open-Meteo kiteable-hours data.
-//   2 h/day = the kite minimum at this scale; should become per-sport in v2.0.
+//   See MIN_CLIMATOLOGY_HOURS_PER_DAY in scoring.ts for the value and why.
 // MIN_CLIMATOLOGY_KTS: fallback for the ~44 spots not yet enriched from the
 //   5-yr scrape (still carry only the legacy meanWindKtsByMonth value).
 // Shared with the home climatology explorer via scoring.ts so the two can't
@@ -1007,8 +1007,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const isMonthFlex = isFlexMode && allowedMonthIdxs != null && !isSingleSpotFlex;
 
   // Enumerate every qualifying month-window for the single chosen spot.
-  // Threshold drops to 1 h/day (vs MIN_CLIMATOLOGY_HOURS=2 for multi-spot
-  // flex) — when the user has already committed to one spot, they're
+  // Threshold drops to MIN_SINGLE_SPOT_HOURS_PER_DAY (vs MIN_CLIMATOLOGY_HOURS
+  // for multi-spot flex) — when the user has already committed to one spot, they're
   // saying "tell me when this spot works, even marginally" rather than
   // "show me only its in-season months". Empty when not in single-spot flex.
   const singleSpotFlexOptions = useMemo<SpotBestMonth[]>(() => {

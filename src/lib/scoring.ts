@@ -653,7 +653,7 @@ export function enumerateMonthOptionsForSpot(
   spot: KiteSpot,
   monthsAhead: number,
   tripLenDays: number,
-  minHoursPerDay: number = 1,
+  minHoursPerDay: number = MIN_SINGLE_SPOT_HOURS_PER_DAY,
   allowedMonthIdxs?: Set<number>,
 ): SpotBestMonth[] {
   const today = new Date();
@@ -750,7 +750,7 @@ export function enumerateWeeklyWindowsForSpot(
   spot: KiteSpot,
   maxDays: number,
   tripLenDays: number,
-  minHoursPerDay: number = 1,
+  minHoursPerDay: number = MIN_SINGLE_SPOT_HOURS_PER_DAY,
   allowedMonthIdxs?: Set<number>,
   minAdvanceDays: number = 0,
   stepDays: number = 7,
@@ -998,7 +998,18 @@ export function isPlausibleKiteableHours(
 // explorer both key off this, so a country surfaced in the explorer for a
 // month is guaranteed to have ≥1 spot that survives /deals — no "0
 // destinations" dead-end.
-export const MIN_CLIMATOLOGY_HOURS_PER_DAY = 2;
+//
+// 0.25, not 2: kiteableHoursByMonth is ERA5 hours >= 15 kt, and ERA5's ~30 km
+// grid smooths out coastal acceleration (La Ventana reads 7-9 kt). With honest
+// ERA5 hours a 2 h gate dropped Cape Town, Zanzibar, Tenerife, La Ventana and
+// Hood River. In-season shape comes from bestMonths; this only screens out
+// months with essentially no wind. (The old 2 h gate was calibrated while
+// ~340 spots stored mean knots in this field.)
+export const MIN_CLIMATOLOGY_HOURS_PER_DAY = 0.25;
+
+// Single-spot flex: the user already picked the spot, so show marginal
+// months too. Must stay below MIN_CLIMATOLOGY_HOURS_PER_DAY.
+export const MIN_SINGLE_SPOT_HOURS_PER_DAY = 0.1;
 
 /** Representative monthly mean wind (kts) from climatology arrays. */
 export function climatologyMeanKts(spot: KiteSpot, monthZeroIndex: number): number | null {
@@ -1045,7 +1056,7 @@ export function findSpotsBestMonths(
   spots: KiteSpot[],
   monthsAhead: number,
   tripLenDays: number,
-  minHoursPerDay: number = 2,
+  minHoursPerDay: number = MIN_CLIMATOLOGY_HOURS_PER_DAY,
   allowedMonthIdxs?: Set<number>,
   respectBestMonths = true,
 ): SpotBestMonth[] {
