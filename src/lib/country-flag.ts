@@ -6,6 +6,7 @@
 // the parent state's flag, since kite surfers reading the card care about
 // "is this Spain or Greece?" more than political subdivision.
 const NAME_TO_ISO2: Record<string, string> = {
+  "Antigua and Barbuda": "AG",
   Argentina: "AR",
   Aruba: "AW",
   Australia: "AU",
@@ -23,6 +24,7 @@ const NAME_TO_ISO2: Record<string, string> = {
   Colombia: "CO",
   Cuba: "CU",
   Curaçao: "CW",
+  Curacao: "CW",
   Cyprus: "CY",
   Denmark: "DK",
   "Dominican Republic": "DO",
@@ -65,6 +67,8 @@ const NAME_TO_ISO2: Record<string, string> = {
   Portugal: "PT",
   "Puerto Rico": "PR",
   Russia: "RU",
+  "Saint Martin": "MF",
+  "Sint Maarten": "SX",
   Réunion: "RE",
   "South Africa": "ZA",
   Spain: "ES",

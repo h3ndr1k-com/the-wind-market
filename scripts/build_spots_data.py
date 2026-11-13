@@ -23,6 +23,9 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from climatology_hours_estimate import estimate_kiteable_hours_by_month  # noqa: E402
+
 import openpyxl
 
 SCRIPT_DIR = Path(__file__).resolve().parent     # kite-app/scripts/
@@ -492,9 +495,14 @@ def emit_ts(spots: list[dict[str, Any]], xlsx_mtime: float) -> str:
             hotels_json = json.dumps(s["nearbyHotels"])
             out.append(f"    nearbyHotels: {hotels_json},")
         if s.get("meanKtsByMonth"):
-            # Store as kiteableHoursByMonth in TS (per the type) — name preserved
-            # for future-proofing even though the values are mean-kts not pct.
-            out.append(f"    kiteableHoursByMonth: {json.dumps(s['meanKtsByMonth'])},")
+            # ERA5 mean knots belong in meanWindKtsByMonth. kiteableHoursByMonth
+            # is hours/day >= 15 kt; writing knots there made windy spots fail
+            # isPlausibleKiteableHours (> 9.5 "hours") and drop out of every
+            # climatology pool. Hours are estimated until a real
+            # refresh_climatology_from_ts.py pass replaces them.
+            out.append(f"    meanWindKtsByMonth: {json.dumps(s['meanKtsByMonth'])},")
+            hours = estimate_kiteable_hours_by_month(s["meanKtsByMonth"])
+            out.append(f"    kiteableHoursByMonth: {json.dumps(hours)},")
         out.append("  },")
     out.append("];")
     out.append("")

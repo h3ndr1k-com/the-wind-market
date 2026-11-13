@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { isClimatologyKiteable } from "./scoring";
+import { KITE_SPOTS } from "./spots-data";
 import {
   MIN_TRENDING_STARS,
   MIN_TRENDING_TODAY_KTS,
@@ -89,7 +91,12 @@ describe("getHomepageTrendingCards", () => {
       expect(cards.length).toBe(TRENDING_COUNT);
       const countries = new Set(cards.map((c) => c.country));
       expect(countries.size).toBeGreaterThanOrEqual(3);
-      expect(cards.every((c) => c.windValueStars >= 4)).toBe(true);
+      // Snapshot is a candidate pool (no star floor); live ranking applies
+      // MIN_TRENDING_STARS. Every card must still be in season that month.
+      for (const c of cards) {
+        const spot = KITE_SPOTS.find((s) => s.id === c.spotId)!;
+        expect(isClimatologyKiteable(spot, month - 1)).toBe(true);
+      }
     }
   });
 });

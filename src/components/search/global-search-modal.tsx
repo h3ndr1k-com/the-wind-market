@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { KITE_SPOTS } from "@/lib/spots-data";
+import { countryMatchesQuery } from "@/lib/country-search";
 import { KiteSpot } from "@/types";
 
 interface GlobalSearchModalProps {
@@ -54,7 +55,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
   const results = normalizedQuery
     ? KITE_SPOTS.filter((spot) => 
         spot.name.toLowerCase().includes(normalizedQuery) ||
-        spot.country.toLowerCase().includes(normalizedQuery)
+        countryMatchesQuery(spot.country, normalizedQuery)
       ).slice(0, 8)
     : [];
 

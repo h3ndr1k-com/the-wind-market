@@ -1,5 +1,6 @@
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { rankSpotsByClimatology } from "@/lib/scoring";
+import { countryMatchesQuery } from "@/lib/country-search";
 import type { KiteSpot } from "@/types";
 export type SpotsListSportMode = "kite" | "wing" | "windsurf";
 
@@ -34,7 +35,7 @@ export function buildSpotsList(
     pool = pool.filter(
       (s) =>
         s.name.toLowerCase().includes(query) ||
-        s.country.toLowerCase().includes(query) ||
+        countryMatchesQuery(s.country, query) ||
         s.id.toLowerCase().includes(query) ||
         (s.closestCity?.toLowerCase().includes(query) ?? false),
     );

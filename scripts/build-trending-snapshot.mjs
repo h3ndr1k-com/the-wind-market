@@ -30,13 +30,18 @@ const OUT = resolve(__dirname, "../src/lib/trending-snapshot.json");
 
 const VERSION = 1;
 
-// Pool membership floor (climatology stars). Distinct from the live display
-// floor MIN_TRENDING_STARS = 4.5 in trending-window.ts — climatology scores
-// cluster around 4.4★, so a 4.5 snapshot floor would leave almost empty months.
-// Keep a wide in-season candidate list; the live row culls calm cards after
-// the 14-day forecast hydrates. Cap at 40 so the homepage wind summary stays
-// under /api/wind MAX_SPOT_IDS (50).
-const MIN_SNAPSHOT_STARS = 4.0;
+// Pool membership floor (climatology stars). The pool is a candidate list
+// (poll priority, warm-price keys, dev fixture); the live row culls calm cards
+// after the 14-day forecast hydrates, so no star floor here: rank in-season
+// spots by climatology stars and keep the top 40.
+//
+// History: this was 4.0 while ~340 spots stored ERA5 mean knots in
+// kiteableHoursByMonth. That bug read every knots spot as ~100% rideable at
+// ~19 kt, so stars clustered at 4.4. With real/estimated hours, ERA5's
+// smoothed coastal wind puts most spots below 4★ and a 4.0 floor left 3-13
+// cards per month. Cap at 40 so the homepage wind summary stays under
+// /api/wind MAX_SPOT_IDS (50).
+const MIN_SNAPSHOT_STARS = 0;
 // Keep in sync with TRENDING_POOL_MAX in src/lib/trending-window.ts.
 const KEEP_PER_MONTH = 40;
 
