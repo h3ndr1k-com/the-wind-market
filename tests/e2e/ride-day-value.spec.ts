@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 test("riding-day coverage and value stay consistent through fare refresh and currency changes", async ({ page }) => {
+  // Five full page loads (deals ×3, Check flight ×2, spot) take ~22s on an
+  // idle machine — past the 30s default once CI workers share the dev server.
+  test.setTimeout(120_000);
   await page.addInitScript(() => {
     localStorage.setItem("kite_user_profile", JSON.stringify({
       homeAirport: "YUL", weightKg: 75, preferences: { currency: "CAD" },
@@ -70,7 +73,9 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     // Wait for the live fixture fare before asserting Wind Value — the
     // distance-model estimate (~$450 USD) briefly shows 2.7★ before batch
     // prices under the wind-dominant multiplicative blend. Keep CAD-first.
-    await expect(first.getByText("CAD $350").filter({ visible: true })).toBeVisible();
+    await expect(first.getByText("CAD $350").filter({ visible: true })).toBeVisible({
+      timeout: 60_000,
+    });
     await expect(first.getByText("50.0%", { exact: true })).toBeVisible();
     // 50% ride → 3★ wind × (0.6 + 0.4 × 4.75/5) at $250 USD → 2.94 → 2.9
     await expect(first.getByText("2.9", { exact: true })).toBeVisible();
@@ -108,7 +113,9 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     const spotHref = await card().getByRole("link", { name: /Go to spot/ }).getAttribute("href");
     await page.goto(spotHref!, { waitUntil: "domcontentloaded" });
     // #148 renames live Riding Time heading to "daylight hours" (was "8-hour day").
-    await expect(page.getByRole("heading", { name: "Riding Time · daylight hours" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Riding Time · daylight hours" })).toBeVisible({
+      timeout: 30_000,
+    });
     await expect(page.getByText(/50% of daylight hours.*daylight only/)).toBeVisible();
   } finally {
     releaseRefresh();

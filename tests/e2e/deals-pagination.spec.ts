@@ -12,7 +12,37 @@ function farTripDates() {
   };
 }
 
+// Fare depends only on the destination, never on its position in a request
+// or on which endpoint answered: Load more re-batches a larger cohort, and a
+// position-based fare changed every shown card's price, re-sorted the list by
+// value and moved the card under test.
+function fareFor(destination: string): number {
+  const code = destination.toUpperCase();
+  return 450 + ([...code].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 9973, 7) % 40) * 10;
+}
+
 async function mockFareBatch(page: Page) {
+  // The background live refresh re-quotes each card through this endpoint.
+  // Unmocked it reaches the dev server, where every test shares one
+  // rate-limit bucket, so which cards got a fare varied from run to run.
+  await page.route("**/api/flights/price?**", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const fare = fareFor(params.get("destination") ?? "");
+    await route.fulfill({
+      json: {
+        amount: String(fare),
+        amountUsd: fare,
+        currency: params.get("currency") ?? "USD",
+        deepLinkUrl: "https://www.skyscanner.com/",
+        flightOfferId: `test-${params.get("destination")}`,
+        lastTicketingDate: null,
+        outboundStops: 1,
+        returnStops: 1,
+        cachedAt: new Date().toISOString(),
+        stale: false,
+      },
+    });
+  });
   await page.route("**/api/flights/prices/batch", async (route) => {
     const body = route.request().postDataJSON() as {
       routes: Array<{
@@ -32,7 +62,8 @@ async function mockFareBatch(page: Page) {
           ? `:CAP${body.maxStops}`
           : "";
     const prices = Object.fromEntries(
-      body.routes.map((pricedRoute, index) => {
+      body.routes.map((pricedRoute) => {
+        const fare = fareFor(pricedRoute.destination);
         const key =
           [
             pricedRoute.origin.toUpperCase(),
@@ -45,12 +76,12 @@ async function mockFareBatch(page: Page) {
         return [
           key,
           {
-            amount: String(450 + index * 10),
-            amountUsd: 450 + index * 10,
+            amount: String(fare),
+            amountUsd: fare,
             currency: body.currency,
             isRoundTrip: true,
             deepLinkUrl: "https://www.skyscanner.com/",
-            flightOfferId: `test-${index}`,
+            flightOfferId: `test-${pricedRoute.destination}`,
             lastTicketingDate: null,
             outboundStops: 1,
             returnStops: 1,

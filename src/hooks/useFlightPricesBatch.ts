@@ -255,7 +255,17 @@ export function useFlightPricesRefresh(
   const [unreliable, setUnreliable] = useState<ReadonlySet<string>>(EMPTY_KEYS);
   const [settledSig, setSettledSig] = useState<string | null>(null);
   const updatesRef = useRef(updates);
-  const [updatesSig, setUpdatesSig] = useState<string | null>(null);
+  const withdrawnRef = useRef({
+    noFlight: new Set<string>(),
+    unreliable: new Set<string>(),
+  });
+  // Results stay valid for as long as the fare scope (stops cap + display
+  // currency) is unchanged — NOT per route list. Load more grows the list,
+  // and dropping the already-refreshed fares of the cards on screen made
+  // them fall back to their cached fare, re-sort, then re-sort again as the
+  // re-quotes landed (the list reshuffled under the reader).
+  const scope = `${maxStops ?? ""}#${effectiveCurrency}`;
+  const [updatesScope, setUpdatesScope] = useState<string | null>(null);
   const sig = useMemo(
     () =>
       `${maxStops ?? ""}#` +
@@ -283,12 +293,31 @@ export function useFlightPricesRefresh(
       };
     }
 
-    setUpdatesSig(sig);
-    updatesRef.current = new Map();
-    setUpdates(new Map());
+    // Keep results for routes that are still requested under the same fare
+    // scope; drop everything else (other dates, currency or stops cap).
+    const wanted = new Set(routes.map((r) => routeKey({ ...r, maxStops })));
+    const sameScope = updatesScope === scope;
+    const kept = new Map<string, FlightPrice>();
     const withdrawn = { noFlight: new Set<string>(), unreliable: new Set<string>() };
-    setNoFlight(EMPTY_KEYS);
-    setUnreliable(EMPTY_KEYS);
+    if (sameScope) {
+      for (const [key, price] of updatesRef.current) {
+        if (wanted.has(key)) kept.set(key, price);
+      }
+      for (const key of withdrawnRef.current.noFlight) {
+        if (wanted.has(key)) withdrawn.noFlight.add(key);
+      }
+      for (const key of withdrawnRef.current.unreliable) {
+        if (wanted.has(key)) withdrawn.unreliable.add(key);
+      }
+    }
+    withdrawnRef.current = withdrawn;
+    setUpdatesScope(scope);
+    updatesRef.current = kept;
+    setUpdates(kept);
+    setNoFlight(withdrawn.noFlight.size > 0 ? new Set(withdrawn.noFlight) : EMPTY_KEYS);
+    setUnreliable(
+      withdrawn.unreliable.size > 0 ? new Set(withdrawn.unreliable) : EMPTY_KEYS,
+    );
 
     // Same search already completed this SPA session — do not re-block the
     // page, and do not re-burn provider quota. Settlement is immediate.
@@ -352,17 +381,30 @@ export function useFlightPricesRefresh(
           if (outcome === "no_flight" || outcome === "unreliable") {
             const spaKey = spaCacheKey(r, effectiveCurrency, maxStops);
             spaPriceCache.set(spaKey, null);
+            // The newest verdict wins over a fare kept from an earlier pass.
+            if (updatesRef.current.has(key)) {
+              const pruned = new Map(updatesRef.current);
+              pruned.delete(key);
+              updatesRef.current = pruned;
+              setUpdates(pruned);
+            }
             if (outcome === "no_flight") {
               spaNoFlight.add(spaKey);
+              withdrawn.unreliable.delete(key);
               withdrawn.noFlight.add(key);
-              setNoFlight(new Set(withdrawn.noFlight));
             } else {
+              withdrawn.noFlight.delete(key);
               withdrawn.unreliable.add(key);
-              setUnreliable(new Set(withdrawn.unreliable));
             }
+            setNoFlight(new Set(withdrawn.noFlight));
+            setUnreliable(new Set(withdrawn.unreliable));
             continue;
           }
           if (outcome !== "price") continue;
+          if (withdrawn.noFlight.delete(key)) setNoFlight(new Set(withdrawn.noFlight));
+          if (withdrawn.unreliable.delete(key)) {
+            setUnreliable(new Set(withdrawn.unreliable));
+          }
           spaNoFlight.delete(spaCacheKey(r, effectiveCurrency, maxStops));
           const refreshed: FlightPrice = {
             ...mapPriceResponse(json, !!r.returnDate),
@@ -399,9 +441,9 @@ export function useFlightPricesRefresh(
   }, [sig]);
 
   return {
-    updates: updatesSig === sig ? updates : EMPTY_REFRESH_UPDATES,
-    noFlight: updatesSig === sig ? noFlight : EMPTY_KEYS,
-    unreliable: updatesSig === sig ? unreliable : EMPTY_KEYS,
+    updates: updatesScope === scope ? updates : EMPTY_REFRESH_UPDATES,
+    noFlight: updatesScope === scope ? noFlight : EMPTY_KEYS,
+    unreliable: updatesScope === scope ? unreliable : EMPTY_KEYS,
     settled: settledSig === sig,
   };
 }
