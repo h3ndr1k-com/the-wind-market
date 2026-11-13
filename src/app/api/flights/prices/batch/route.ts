@@ -6,7 +6,9 @@
 //
 // CACHE-ONLY discovery read. It never calls a flight provider. Exact-date
 // rows win; otherwise the newest real fare for origin → destination → month →
-// trip length is returned with its actual checked timestamp. Live refresh is
+// trip length is returned with its actual checked timestamp and flagged
+// `datesApproximate` so the card labels it "est." instead of presenting
+// another week's fare as the price for the requested dates. Live refresh is
 // a separate, quiet client phase. `noFlight` lists routes whose exact dates
 // were last quoted with no bookable fare from any provider; /deals hides a
 // destination once every one of its airports is in that list.
@@ -118,9 +120,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         amountUsd: parseFloat(usd.amount),
         median90d: display.median90d ?? null,
         sampleCount: deal.sampleCount,
-        isDeal: deal.isDeal,
-        discountPct: deal.discountPct,
+        // A deal verdict on another week's fare says nothing about these dates.
+        isDeal: hit.exactDates ? deal.isDeal : false,
+        discountPct: hit.exactDates ? deal.discountPct : 0,
         typicalSource: deal.typicalSource,
+        ...(hit.exactDates ? {} : { datesApproximate: true as const }),
       };
       return [clientRouteKey({ ...r, maxStops }), value];
     }),

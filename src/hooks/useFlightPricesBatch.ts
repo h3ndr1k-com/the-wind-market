@@ -302,9 +302,12 @@ export function useFlightPricesRefresh(
     // Fairness without raising Duffel concurrency: hydrate cache-miss cards
     // (still showing EST.) before reconfirming routes that already have a
     // discovery fare. Keeps concurrency at 2.
-    const refreshOrder = prioritizeCacheMissesForRefresh(routes, (r) =>
-      spaPriceCache.get(spaCacheKey(r, effectiveCurrency, maxStops)) != null,
-    );
+    // A fare cached for other dates still shows "est.", so it counts as a
+    // miss here and is re-quoted ahead of exact-date reconfirmations.
+    const refreshOrder = prioritizeCacheMissesForRefresh(routes, (r) => {
+      const cached = spaPriceCache.get(spaCacheKey(r, effectiveCurrency, maxStops));
+      return cached != null && cached.datesApproximate !== true;
+    });
     let cursor = 0;
     const worker = async () => {
       while (active && cursor < refreshOrder.length) {

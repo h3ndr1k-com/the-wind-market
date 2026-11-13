@@ -369,6 +369,11 @@ export interface FlightPrice {
   // fails; it must never be replaced with "now" merely because the cache was
   // read now.
   priceCheckedAt?: string;
+  // True when this cached fare was quoted for OTHER dates in the same month
+  // (same route + trip length) because no exact-date row exists yet. It is a
+  // real fare, but not for the dates on the card — surfaces must label it as
+  // an estimate and never hand it off as the quoted price.
+  datesApproximate?: boolean;
   // Set when /api/flights/price?live=1 could not re-quote (spend gate / Duffel
   // error) and returned the L2 discovery cache instead of a hard error.
   liveDegraded?: boolean;
