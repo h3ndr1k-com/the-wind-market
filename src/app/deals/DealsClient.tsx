@@ -162,9 +162,13 @@ const revealedTripContexts = new Set<string>();
 const PAGINATION_STRIDE = 10;
 
 const DEALS_PAGE_STORAGE_PREFIX = "twm:deals-page:";
-// v2: only written on /flights clicks. v1 was also saved on pagehide, which
-// poisoned the next Find Deals visit with a mid-list scroll position.
-const DEALS_SCROLL_STORAGE_PREFIX = "twm:deals-scroll:v2:";
+// v3: written when a card link is clicked (spot, destination, wind or
+// /flights) and tagged with a token that is also stamped on the /deals
+// history entry. Only a Back/Forward return to that same entry restores, so a
+// fresh Find Deals visit never reopens mid-list (v1 saved on pagehide and did;
+// v2 only covered /flights clicks, so returning from a spot page reset to #1).
+const DEALS_SCROLL_STORAGE_PREFIX = "twm:deals-scroll:v3:";
+const DEALS_SCROLL_HISTORY_KEY = "twmDealsScroll";
 const DEALS_REVEALED_STORAGE_PREFIX = "twm:deals-revealed:";
 
 function parsePageSizeParam(raw: string | null | undefined): number | null {
@@ -192,25 +196,51 @@ function writeStoredPageSize(sig: string, n: number): void {
   }
 }
 
-type StoredScroll = { y: number; anchorRank: number | null };
+type StoredScroll = { y: number; anchorRank: number | null; token: string };
+
+/** Token stamped on the current history entry by a card click, if any. */
+function readHistoryScrollToken(): string | null {
+  try {
+    const state = window.history.state as Record<string, unknown> | null;
+    const token = state?.[DEALS_SCROLL_HISTORY_KEY];
+    return typeof token === "string" && token ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Stamp the current /deals history entry so Back can prove it came from it. */
+function stampHistoryScrollToken(token: string): void {
+  try {
+    window.history.replaceState(
+      { ...(window.history.state ?? {}), [DEALS_SCROLL_HISTORY_KEY]: token },
+      "",
+    );
+  } catch {
+    /* history unavailable */
+  }
+}
 
 function readStoredScroll(sig: string): StoredScroll | null {
   try {
     const raw = sessionStorage.getItem(`${DEALS_SCROLL_STORAGE_PREFIX}${sig}`);
     if (raw == null) return null;
-    if (raw.startsWith("{")) {
-      const parsed = JSON.parse(raw) as StoredScroll;
-      if (!Number.isFinite(parsed.y) || parsed.y < 0) return null;
-      return {
-        y: parsed.y,
-        anchorRank:
-          parsed.anchorRank != null && Number.isFinite(parsed.anchorRank)
-            ? parsed.anchorRank
-            : null,
-      };
+    const parsed = JSON.parse(raw) as Partial<StoredScroll> | null;
+    if (!parsed || typeof parsed !== "object") return null;
+    if (typeof parsed.y !== "number" || !Number.isFinite(parsed.y) || parsed.y < 0) {
+      return null;
     }
-    const y = Number(raw);
-    return Number.isFinite(y) && y >= 0 ? { y, anchorRank: null } : null;
+    if (typeof parsed.token !== "string" || !parsed.token) return null;
+    return {
+      y: parsed.y,
+      anchorRank:
+        typeof parsed.anchorRank === "number" &&
+        Number.isInteger(parsed.anchorRank) &&
+        parsed.anchorRank > 0
+          ? parsed.anchorRank
+          : null,
+      token: parsed.token,
+    };
   } catch {
     return null;
   }
@@ -219,12 +249,14 @@ function readStoredScroll(sig: string): StoredScroll | null {
 function writeStoredScroll(
   sig: string,
   y: number,
-  anchorRank: number | null = null,
+  anchorRank: number | null,
+  token: string,
 ): void {
   try {
     const payload: StoredScroll = {
       y: Math.max(0, Math.round(y)),
       anchorRank,
+      token,
     };
     sessionStorage.setItem(
       `${DEALS_SCROLL_STORAGE_PREFIX}${sig}`,
@@ -2729,12 +2761,28 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   }, [hasRevealed, rawShow, tripContextSig]);
   const showLoader = useMinDuration(!hasRevealed && rawShow, 400);
 
-  // Save scroll (and nearest card rank) only when leaving for /flights;
-  // restore after cards are back. Do not persist on pagehide — that fired
-  // on Back-to-home too and made the next Find Deals reopen mid-list.
+  // Save scroll (and the clicked card's rank) when leaving through any card
+  // link — spot, destination, wind or /flights — and restore after cards are
+  // back. Do not persist on pagehide — that fired on Back-to-home too and
+  // made the next Find Deals reopen mid-list. The saved position is only
+  // honoured when this history entry carries the matching token, i.e. the
+  // user came Back to the entry they left from.
   // Prefer tripContextSig — paginationContextSig also includes sort/filters
   // that can drift on remount before state settles.
   const scrollStorageSig = tripContextSig;
+  // Captured once per mount: later router.replace calls (Load more → `n=`)
+  // rewrite history.state and drop the stamp.
+  const returnScrollTokenRef = useRef<string | null>(null);
+  const returnScrollTokenReadRef = useRef(false);
+  const readReturnScroll = useCallback((sig: string): StoredScroll | null => {
+    if (!returnScrollTokenReadRef.current) {
+      returnScrollTokenReadRef.current = true;
+      returnScrollTokenRef.current = readHistoryScrollToken();
+    }
+    const saved = readStoredScroll(sig);
+    if (saved == null) return null;
+    return saved.token === returnScrollTokenRef.current ? saved : null;
+  }, []);
   useEffect(() => {
     const previousRestoration =
       typeof history !== "undefined" && "scrollRestoration" in history
@@ -2745,17 +2793,24 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     }
     const persist = (event: Event) => {
       const target = (event.target as Element | null) ?? null;
-      const flightLink = target?.closest?.('a[href^="/flights"]');
-      if (!flightLink) return;
-      const rankAttr = flightLink
-        .closest("[data-deal-rank]")
-        ?.getAttribute("data-deal-rank");
-      const anchorRank = rankAttr ? Number(rankAttr) : null;
+      const card = target?.closest?.("[data-deal-rank]");
+      if (!card) return;
+      // Same-origin card links only; external fare deep links open elsewhere.
+      const link = target?.closest?.('a[href^="/"]');
+      if (!link || !card.contains(link)) return;
+      const anchorRank = Number(card.getAttribute("data-deal-rank"));
+      const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
       writeStoredScroll(
         scrollStorageSig,
         window.scrollY,
-        Number.isFinite(anchorRank) ? anchorRank : null,
+        Number.isInteger(anchorRank) && anchorRank > 0 ? anchorRank : null,
+        token,
       );
+      stampHistoryScrollToken(token);
+      // A later return in this same mount (bfcache-less soft nav remounts,
+      // but be explicit) should honour the newest stamp.
+      returnScrollTokenRef.current = token;
+      returnScrollTokenReadRef.current = true;
     };
     document.addEventListener("click", persist, true);
     return () => {
@@ -2766,14 +2821,14 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     };
   }, [scrollStorageSig]);
 
-  // Fresh Find Deals (no /flights return marker): pin the window at 0 after
+  // Fresh Find Deals (no card-return marker): pin the window at 0 after
   // Next.js's layout-router scroll/focus pass so the heading stays fully
   // below the sticky header instead of inheriting a mid-page offset.
   // Skip once the user (or a card scroll-margin target) has moved into the
   // list — Next's bad offset is a small header-sized jump, not a full card.
   useEffect(() => {
     if (showLoader) return;
-    if (readStoredScroll(scrollStorageSig) != null) return;
+    if (readReturnScroll(scrollStorageSig) != null) return;
     let cancelled = false;
     const toTop = () => {
       if (cancelled) return;
@@ -2788,7 +2843,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       cancelAnimationFrame(raf);
       window.clearTimeout(t);
     };
-  }, [showLoader, scrollStorageSig]);
+  }, [showLoader, scrollStorageSig, readReturnScroll]);
 
   useEffect(() => {
     if (showLoader) return;
@@ -2796,7 +2851,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       ? singleSpotCardsToRender.length
       : cardsToRender.length;
     if (cardCount === 0) return;
-    const saved = readStoredScroll(scrollStorageSig);
+    const saved = readReturnScroll(scrollStorageSig);
     if (saved == null) return;
     // Wait until the restored page (or at least the anchor card) is painted so
     // scrollIntoView / scrollTo land on real layout height.
@@ -2830,6 +2885,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     cardsToRender.length,
     scrollStorageSig,
     visibleCount,
+    readReturnScroll,
   ]);
 
   // Cold-window wave advance: release the next COLD_PRICE_WAVE destinations to

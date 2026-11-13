@@ -148,3 +148,53 @@ test("load more keeps card 10 in view; back from flights keeps 20 cards + scroll
     )
     .toBe(true);
 });
+
+test("back from a spot page returns to the clicked card; a fresh visit opens at the top", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await mockFareBatch(page);
+  const { depart, returning } = farTripDates();
+  const dealsUrl = `/deals?from=YUL&date_mode=fixed&depart=${depart}&return=${returning}`;
+
+  await page.goto(dealsUrl, { waitUntil: "domcontentloaded" });
+
+  const card8 = page.locator('[data-deal-rank="8"]');
+  await expect(card8).toBeVisible({ timeout: 90_000 });
+  await card8.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+
+  // The wind-value zone links to the spot page (not /flights).
+  const spotLink = card8.locator('a[href^="/spots/"]').first();
+  await expect(spotLink).toBeVisible({ timeout: 30_000 });
+  await spotLink.click();
+  await expect(page).toHaveURL(/\/spots\//, { timeout: 60_000 });
+  await expect(page.locator("main h1").first()).toBeVisible({ timeout: 60_000 });
+  // Read down the spot page before going back.
+  await page.evaluate(() => window.scrollTo(0, 1200));
+
+  await page.goBack({ waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/deals\?/, { timeout: 30_000 });
+  await expect(card8).toBeVisible({ timeout: 90_000 });
+  await expect
+    .poll(
+      async () =>
+        card8.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          return rect.bottom > 0 && rect.top < window.innerHeight;
+        }),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+
+  // Leave through a card again, then open the same search as a NEW visit:
+  // the saved position belongs to the old history entry and must not apply.
+  await card8.locator('a[href^="/spots/"]').first().click();
+  await expect(page).toHaveURL(/\/spots\//, { timeout: 60_000 });
+  await page.goto(dealsUrl, { waitUntil: "domcontentloaded" });
+  await expect(page.locator('[data-deal-rank="1"]')).toBeVisible({
+    timeout: 90_000,
+  });
+  await page.waitForTimeout(1_000);
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThan(24);
+});
