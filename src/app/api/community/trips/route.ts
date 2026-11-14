@@ -7,6 +7,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/configured";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { logServerError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -108,7 +109,7 @@ export async function GET(request: NextRequest) {
       .eq("user_id", user.id)
       .order("date_start", { ascending: false });
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: logServerError("community/trips", error) }, { status: 500 });
     }
     return NextResponse.json({ data: await attachProfiles(supabase, (data ?? []) as RawTrip[]) });
   }
@@ -129,7 +130,7 @@ export async function GET(request: NextRequest) {
       .order("date_start", { ascending: true })
       .limit(50);
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: logServerError("community/trips", error) }, { status: 500 });
     }
     return NextResponse.json({ data: await attachProfiles(supabase, (data ?? []) as RawTrip[]) });
   }
@@ -142,7 +143,7 @@ export async function GET(request: NextRequest) {
     .order("created_at", { ascending: false })
     .limit(RECENT_LIMIT);
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("community/trips", error) }, { status: 500 });
   }
   return NextResponse.json({ data: await attachProfiles(supabase, (data ?? []) as RawTrip[]) });
 }
@@ -194,7 +195,7 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("community/trips", error) }, { status: 500 });
   }
   const [trip] = await attachProfiles(supabase, [data as RawTrip]);
   return NextResponse.json({ data: trip }, { status: 201 });
@@ -219,7 +220,7 @@ export async function DELETE(request: NextRequest) {
     .eq("id", id);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("community/trips", error) }, { status: 500 });
   }
   return NextResponse.json({ data: { id } });
 }

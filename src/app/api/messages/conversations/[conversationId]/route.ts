@@ -12,6 +12,7 @@ import {
 } from "@/lib/supabase/configured";
 import { createServiceClient } from "@/lib/supabase/server";
 import type { PublicProfile } from "@/types";
+import { logServerError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -78,7 +79,7 @@ export async function GET(
     .eq("id", conversationId)
     .maybeSingle();
   if (error) {
-    return jsonWithCookies(pendingCookies, { error: error.message }, 500);
+    return jsonWithCookies(pendingCookies, { error: logServerError("messages/conversation", error) }, 500);
   }
   if (!row) {
     return jsonWithCookies(pendingCookies, { error: "not_found" }, 404);
@@ -171,7 +172,7 @@ export async function PATCH(
     .maybeSingle();
   if (loadError) {
     console.error("PATCH conversation load failed:", { ...logBase, error: loadError.message });
-    return jsonWithCookies(pendingCookies, { error: loadError.message, detail: "load_failed" }, 500);
+    return jsonWithCookies(pendingCookies, { error: logServerError("messages/conversation", loadError), detail: "load_failed" }, 500);
   }
   if (!existing) {
     return jsonWithCookies(pendingCookies, { error: "not_found" }, 404);
@@ -222,7 +223,7 @@ export async function PATCH(
     });
     return jsonWithCookies(
       pendingCookies,
-      { error: error.message, detail: error.code ?? "update_failed" },
+      { error: logServerError("messages/conversation", error), detail: error.code ?? "update_failed" },
       500,
     );
   }

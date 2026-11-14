@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createServiceClient } from "@/lib/supabase/server";
+import { logServerError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
 
   if (error) {
     console.error(`[api/profile/load] db error: ${error.message}`);
-    return NextResponse.json({ profile: null, error: error.message }, {
+    return NextResponse.json({ profile: null, error: logServerError("profile/load", error) }, {
       status: 500,
       headers: { "Cache-Control": "private, no-store, must-revalidate", Vary: "Cookie" },
     });

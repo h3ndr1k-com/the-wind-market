@@ -5,6 +5,7 @@ import {
   authUnconfiguredResponse,
   isSupabaseConfigured,
 } from "@/lib/supabase/configured";
+import { logServerError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
       .limit(riderLimit);
 
     if (profilesRes.error) {
-      return NextResponse.json({ error: profilesRes.error.message }, { status: 500 });
+      return NextResponse.json({ error: logServerError("community/riders", profilesRes.error) }, { status: 500 });
     }
 
     const riders: Rider[] = ((profilesRes.data ?? []) as ProfileRow[]).map((p) => ({
@@ -97,7 +98,7 @@ export async function GET(request: NextRequest) {
   ]);
 
   if (profilesRes.error) {
-    return NextResponse.json({ error: profilesRes.error.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("community/riders", profilesRes.error) }, { status: 500 });
   }
 
   const reviews = reviewsRes.data ?? [];
