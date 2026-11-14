@@ -38,6 +38,8 @@ export interface PriceApiJson {
   typicalSource?: import("@/lib/route-typical-source").TypicalSource;
   /** live=1 failed the spend gate / Duffel; body is an L2 cache degrade. */
   liveDegraded?: boolean;
+  /** Fare was quoted for other dates in the same month. */
+  datesApproximate?: boolean;
   cachedAt?: string;
   elsewhereFrom?: {
     amount: string | number;
@@ -79,6 +81,7 @@ export function mapPriceResponse(
     typicalSource: json.typicalSource ?? null,
     priceCheckedAt: json.cachedAt,
     liveDegraded: json.liveDegraded === true ? true : undefined,
+    datesApproximate: json.datesApproximate === true ? true : undefined,
     elsewhereFrom: json.elsewhereFrom
       ? {
           amount: String(json.elsewhereFrom.amount),

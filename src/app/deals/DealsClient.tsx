@@ -1508,7 +1508,6 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const [priceRoutes, setPriceRoutes] = useState<PriceRoute[]>([]);
   const {
     prices: liftedPrices,
-    noFlight: batchNoFlight,
     loading: pricesLoading,
     settled: pricesSettled,
   } = useFlightPricesBatch(priceRoutes, maxStops, 0, currency);

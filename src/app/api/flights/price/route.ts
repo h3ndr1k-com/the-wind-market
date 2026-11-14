@@ -35,6 +35,8 @@ async function priceSuccessBody(
     stale: boolean;
     reason?: string;
     liveDegraded?: boolean;
+    /** Fare is for other dates in the month, not the dates requested. */
+    datesApproximate?: boolean;
     maxStops?: number | null;
     /** Headline already came from Travelpayouts — skip "seen cheaper elsewhere". */
     fromTravelpayouts?: boolean;
@@ -53,6 +55,11 @@ async function priceSuccessBody(
   });
   if (extras.reason === "mock") {
     deal.isDeal = false;
+  }
+  // A deal verdict on another week's fare says nothing about these dates.
+  if (extras.datesApproximate) {
+    deal.isDeal = false;
+    deal.discountPct = 0;
   }
   const display = await convertFlightPrice(
     { ...price, median90d: deal.median90d ?? undefined },
@@ -110,6 +117,7 @@ async function priceSuccessBody(
     typicalSource: deal.typicalSource,
     ...(extras.reason === "mock" ? { reason: "mock" as const } : {}),
     ...(extras.liveDegraded ? { liveDegraded: true as const } : {}),
+    ...(extras.datesApproximate ? { datesApproximate: true as const } : {}),
     ...(elsewhereFrom ? { elsewhereFrom } : {}),
   };
 }
@@ -139,6 +147,7 @@ async function liveDegradedResponse(
         cachedAt: hit.cachedAt,
         stale: true,
         liveDegraded: true,
+        datesApproximate: hit.datesApproximate,
         maxStops: routeKeyInput.maxStops,
         fromTravelpayouts: hit.source === "travelpayouts",
         includeElsewhereHint: hit.source !== "travelpayouts",

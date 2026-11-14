@@ -378,10 +378,22 @@ export function FlightsClient() {
                     <div>
                       <span className="text-xs uppercase tracking-widest font-bold text-on-surface-variant block mb-1">
                         {price.isRoundTrip ? "Cheapest Round-Trip" : "Cheapest One-Way"}
-                        {price.liveDegraded && !awaitingLiveUpgrade
-                          ? " · cached"
-                          : ""}
+                        {price.datesApproximate && !awaitingLiveUpgrade
+                          ? " · est., other dates"
+                          : price.liveDegraded && !awaitingLiveUpgrade
+                            ? " · cached"
+                            : ""}
                       </span>
+                      {price.datesApproximate && !awaitingLiveUpgrade ? (
+                        <p
+                          className="text-xs text-on-surface-variant mb-1 max-w-sm"
+                          data-fare-approx-dates=""
+                        >
+                          No live quote for your dates right now. This fare was
+                          seen for other dates this month, so the price for
+                          your dates may differ.
+                        </p>
+                      ) : null}
                       <div className="flex items-baseline gap-2">
                         <span className="text-4xl md:text-5xl font-headline font-bold text-primary tabular-nums">
                           {price.currency} {totalAmount}
