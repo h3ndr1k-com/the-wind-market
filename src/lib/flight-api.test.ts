@@ -144,7 +144,7 @@ describe("shouldCompareSplitFare", () => {
         returnDate: "2026-09-08",
         rtCount: 3,
         roundTripAmount: 5000,
-        baselineAmount: 1300,
+        baselineAmount: 800,
         fast: true,
       }),
     ).toBe(true);

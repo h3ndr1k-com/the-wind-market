@@ -57,6 +57,7 @@ describe("findLiveDegradedQuote", () => {
     });
     expect(hit?.source).toBe("l2");
     expect(hit?.price.amount).toBe("999.00");
+    expect(hit?.datesApproximate).toBe(false);
     expect(getDiscoveryPricesBatch).not.toHaveBeenCalled();
   });
 
@@ -82,6 +83,8 @@ describe("findLiveDegradedQuote", () => {
     });
     expect(hit?.source).toBe("discovery");
     expect(hit?.price.amount).toBe("888.00");
+    // Another week's fare must be flagged, not passed off as these dates.
+    expect(hit?.datesApproximate).toBe(true);
   });
 
   it("falls back to Travelpayouts when caches miss", async () => {
@@ -99,7 +102,30 @@ describe("findLiveDegradedQuote", () => {
     });
     expect(hit?.source).toBe("travelpayouts");
     expect(hit?.price.amount).toBe("777.00");
+    expect(hit?.datesApproximate).toBe(false);
     expect(setCachedPrice).toHaveBeenCalled();
+  });
+
+  it("flags a Travelpayouts month window that is not the requested dates", async () => {
+    getMonthWindows.mockResolvedValue([
+      {
+        departDate: "2026-10-16",
+        returnDate: "2026-10-23",
+        value: 555,
+        currency: "USD",
+        numConnections: 1,
+        ticketLink: "https://tp.example/y",
+      },
+    ]);
+    const hit = await findLiveDegradedQuote({
+      origin: "GIB",
+      destination: "ANU",
+      depart: "2026-10-30",
+      returnDate: "2026-11-06",
+    });
+    expect(hit?.source).toBe("travelpayouts");
+    expect(hit?.price.amount).toBe("555.00");
+    expect(hit?.datesApproximate).toBe(true);
   });
 
   it("returns null when no fallback source has a fare", async () => {

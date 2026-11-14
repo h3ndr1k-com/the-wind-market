@@ -6,6 +6,7 @@ import {
   authUnconfiguredResponse,
   isSupabaseConfigured,
 } from "@/lib/supabase/configured";
+import { logServerError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -77,7 +78,7 @@ export async function GET(
   ]);
 
   if (profileRes.error) {
-    return NextResponse.json({ error: profileRes.error.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("community/rider", profileRes.error) }, { status: 500 });
   }
   const profileRow = profileRes.data;
   if (!profileRow) {

@@ -28,6 +28,8 @@ const spaNoFlight = new Set<string>();
 const refreshedSearches = new Set<string>();
 const EMPTY_REFRESH_UPDATES = new Map<string, FlightPrice>();
 const EMPTY_KEYS: ReadonlySet<string> = new Set<string>();
+// Live-refresh results are published at most this often (see flush below).
+const REFRESH_FLUSH_MS = 80;
 
 function spaCacheKey(r: PriceRoute, currency: string, maxStops?: number | null): string {
   return clientRouteKey({ ...r, currency: r.currency ?? currency, maxStops });
@@ -337,6 +339,27 @@ export function useFlightPricesRefresh(
       const cached = spaPriceCache.get(spaCacheKey(r, effectiveCurrency, maxStops));
       return cached != null && cached.datesApproximate !== true;
     });
+    // Publish results in batches. One state update per fare made every
+    // result its own render cascade through /deals (fare map → ranking →
+    // price routes); when responses arrive back to back (warm cache) the
+    // cascades stacked up past React's nested-update limit and threw
+    // "Maximum update depth exceeded".
+    let flushTimer: number | null = null;
+    const flush = () => {
+      if (flushTimer != null) {
+        window.clearTimeout(flushTimer);
+        flushTimer = null;
+      }
+      if (!active) return;
+      setUpdates(new Map(updatesRef.current));
+      setNoFlight(withdrawn.noFlight.size > 0 ? new Set(withdrawn.noFlight) : EMPTY_KEYS);
+      setUnreliable(
+        withdrawn.unreliable.size > 0 ? new Set(withdrawn.unreliable) : EMPTY_KEYS,
+      );
+    };
+    const scheduleFlush = () => {
+      if (flushTimer == null) flushTimer = window.setTimeout(flush, REFRESH_FLUSH_MS);
+    };
     let cursor = 0;
     const worker = async () => {
       while (active && cursor < refreshOrder.length) {
@@ -386,7 +409,6 @@ export function useFlightPricesRefresh(
               const pruned = new Map(updatesRef.current);
               pruned.delete(key);
               updatesRef.current = pruned;
-              setUpdates(pruned);
             }
             if (outcome === "no_flight") {
               spaNoFlight.add(spaKey);
@@ -396,15 +418,12 @@ export function useFlightPricesRefresh(
               withdrawn.noFlight.delete(key);
               withdrawn.unreliable.add(key);
             }
-            setNoFlight(new Set(withdrawn.noFlight));
-            setUnreliable(new Set(withdrawn.unreliable));
+            scheduleFlush();
             continue;
           }
           if (outcome !== "price") continue;
-          if (withdrawn.noFlight.delete(key)) setNoFlight(new Set(withdrawn.noFlight));
-          if (withdrawn.unreliable.delete(key)) {
-            setUnreliable(new Set(withdrawn.unreliable));
-          }
+          withdrawn.noFlight.delete(key);
+          withdrawn.unreliable.delete(key);
           spaNoFlight.delete(spaCacheKey(r, effectiveCurrency, maxStops));
           const refreshed: FlightPrice = {
             ...mapPriceResponse(json, !!r.returnDate),
@@ -417,7 +436,7 @@ export function useFlightPricesRefresh(
             spaCacheKey(r, effectiveCurrency, maxStops),
             refreshed,
           );
-          setUpdates(new Map(next));
+          scheduleFlush();
         } catch {
           // Keep the cached discovery fare; still counts as attempted.
         }
@@ -427,6 +446,7 @@ export function useFlightPricesRefresh(
       Array.from({ length: Math.min(2, refreshOrder.length) }, worker),
     ).then(() => {
       if (!active) return;
+      flush();
       // Only mark the SPA "already refreshed" set after a COMPLETE pass.
       // Adding earlier made aborted mid-flight searches skip forever and
       // left the reveal gate hanging on a cold reopen of the same sig.
@@ -435,6 +455,7 @@ export function useFlightPricesRefresh(
     });
     return () => {
       active = false;
+      if (flushTimer != null) window.clearTimeout(flushTimer);
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

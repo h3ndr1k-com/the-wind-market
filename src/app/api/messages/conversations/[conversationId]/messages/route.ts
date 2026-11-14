@@ -7,6 +7,7 @@ import {
   authUnconfiguredResponse,
   isSupabaseConfigured,
 } from "@/lib/supabase/configured";
+import { logServerError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -75,7 +76,7 @@ export async function GET(
 
   const { data, error } = await query;
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("messages/messages", error) }, { status: 500 });
   }
   return NextResponse.json({
     data: ((data ?? []) as MessageRow[]).map(messageFromRow),
@@ -137,7 +138,7 @@ export async function POST(
     if (error.code === "42501") {
       return NextResponse.json({ error: "not_allowed" }, { status: 403 });
     }
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("messages/messages", error) }, { status: 500 });
   }
 
   return NextResponse.json({ data: messageFromRow(data as MessageRow) }, { status: 201 });
@@ -169,7 +170,7 @@ export async function PATCH(
     .is("read_at", null)
     .select("id");
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("messages/messages", error) }, { status: 500 });
   }
 
   return NextResponse.json({ data: { updated: (data ?? []).length } });
