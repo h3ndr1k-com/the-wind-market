@@ -4,30 +4,40 @@
 // no provider has the route. Estimates are never cached in flight tables,
 // never logged to price history, and never feed deal detection.
 //
-// Calibrated 2026-07-20 against 1,232 weighted samples from the live
-// flight_price_history + route_baselines tables (median USD fare per
-// great-circle-distance band). Re-fit 2026-10-27: thin ≥2-stop / island /
-// secondary-airport routes were ~1.5–2× the continental curve (YUL→SID,
-// YUL→GDN). Prefer Travelpayouts / L2 month fares over this curve when a
-// server path has one (see findTravelpayoutsQuote / resolveRouteTypical).
+// Re-fit 2026-11-13 against per-route median round-trip fares from
+// flight_price_history (11,720 quotes, 467 routes with ≥4 samples, 9 origins).
+// The previous curve plus its island (×1.8) and secondary (×1.32) premiums
+// ran a median 61% above real fares (island routes 2.2×); only 24% of routes
+// landed within ±30%. Findings that shape this version:
+//   - Fares grow far more slowly with distance on long haul than assumed.
+//   - Island and secondary airports carry no premium as a class once the
+//     curve is right. Individual thin routes do (YUL→SID is ~2× the curve)
+//     but others on the same island are below it, so no class multiplier.
+//   - Primary international hubs are the outlier: ~22% cheaper than the
+//     curve. The premiums were also gated on the ORIGIN being a hub, which
+//     made YYC→POP and YUL→POP differ for no fare-related reason.
+// In-sample result: median estimate/real 1.00, 66% of routes within ±30%.
+// Prefer Travelpayouts / L2 month fares over this curve when a server path
+// has one (see findTravelpayoutsQuote / resolveRouteTypical).
 
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { getOriginRef } from "@/lib/origin-coords";
 import { haversineDistance } from "@/lib/utils";
 
-// [km, medianRoundTripUsd] anchors; linear interpolation between, linear
-// extrapolation past the last anchor at the tail slope.
-// Mid/long-haul anchors nudged up vs the 2026-07 fit so the base curve is
-// less optimistic before island/secondary multipliers apply.
+// [km, medianRoundTripUsd] anchors for a non-hub leisure destination; linear
+// interpolation between, linear extrapolation past the last anchor.
 const FARE_ANCHORS: ReadonlyArray<readonly [number, number]> = [
-  [0, 250],
-  [750, 430],
-  [2250, 560],
-  [4500, 880],
-  [7500, 1320],
-  [11000, 1850],
+  [0, 230],
+  [1000, 340],
+  [2000, 450],
+  [3000, 580],
+  [4500, 730],
+  [6000, 930],
+  [7500, 1050],
+  [9500, 1330],
+  [11500, 1500],
 ];
-const TAIL_USD_PER_KM = 0.16;
+const TAIL_USD_PER_KM = 0.04;
 
 // Calibration data is round-trip fares. One-way isn't half — carriers price
 // one-ways at a premium on most leisure routes.
@@ -35,62 +45,12 @@ const TAIL_USD_PER_KM = 0.16;
 // re-fit from flight_price_history WHERE return_date IS NULL once it has volume.
 const ONE_WAY_FACTOR = 0.6;
 
-/** Island / archipelago leisure routes — thin inventory, typically 1–2 stops. */
-export const ISLAND_ROUTE_MULTIPLIER = 1.8;
-/** Secondary / regional commercial airports (not a primary international hub). */
-export const SECONDARY_AIRPORT_MULTIPLIER = 1.32;
-/** When the caller knows the cached quote needs ≥2 stops. */
+/** Destination is a primary international hub: dense, competitive inventory. */
+export const PRIMARY_HUB_MULTIPLIER = 0.78;
+/** When the caller knows the cached quote needs ≥2 stops. Not data-fitted. */
 export const MULTI_STOP_ROUTE_MULTIPLIER = 1.35;
 
-// Small-island / archipelago countries whose kite airports need the island
-// premium. Mirrors destinations.ts SMALL_ISLAND_COUNTRIES (kept local so this
-// module stays free of that import cycle).
-const ISLAND_COUNTRIES: ReadonlySet<string> = new Set(
-  [
-    "Anguilla",
-    "Antigua and Barbuda",
-    "Aruba",
-    "Bahamas",
-    "Barbados",
-    "Bonaire",
-    "British Virgin Islands",
-    "Cape Verde",
-    "Cabo Verde",
-    "Cayman Islands",
-    "Cocos (Keeling) Islands",
-    "Comoros",
-    "Curaçao",
-    "Curacao",
-    "Dominica",
-    "Fiji",
-    "French Polynesia",
-    "Grenada",
-    "Guadeloupe",
-    "Jamaica",
-    "Maldives",
-    "Malta",
-    "Martinique",
-    "Mauritius",
-    "Mayotte",
-    "Montserrat",
-    "New Caledonia",
-    "Réunion",
-    "Reunion",
-    "Saint Kitts and Nevis",
-    "Saint Lucia",
-    "Saint Martin",
-    "Saint Vincent and the Grenadines",
-    "Seychelles",
-    "Sint Maarten",
-    "Trinidad and Tobago",
-    "Turks and Caicos",
-    "Vanuatu",
-  ].map((c) => c.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()),
-);
-
-// Primary international hubs — leisure fares to these track the base curve.
-// Dest airports NOT in this set (and not island) get the secondary multiplier
-// when the origin is a major hub (transatlantic / long-haul thin routes).
+// Primary international hubs — leisure fares INTO these run below the curve.
 const PRIMARY_HUBS: ReadonlySet<string> = new Set([
   "AMS", "ATH", "ATL", "AUH", "BCN", "BER", "BKK", "BNE", "BOG", "BOM",
   "BOS", "BRU", "BUD", "CAI", "CAN", "CDG", "CGK", "CLT", "CPH", "CTU",
@@ -103,68 +63,24 @@ const PRIMARY_HUBS: ReadonlySet<string> = new Set([
   "VIE", "WAW", "YUL", "YVR", "YYZ", "ZRH",
 ]);
 
-let islandAirports: Set<string> | null = null;
-function islandAirportSet(): Set<string> {
-  if (islandAirports) return islandAirports;
-  const set = new Set<string>();
-  for (const spot of KITE_SPOTS) {
-    if (!spot.nearestAirport || !spot.country) continue;
-    const country = spot.country
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .toLowerCase();
-    if (ISLAND_COUNTRIES.has(country)) {
-      set.add(spot.nearestAirport.toUpperCase());
-    }
-  }
-  // Curated island kite airports that may sit under a mainland-labelled country
-  // in spots data, or whose country string drifts.
-  for (const code of [
-    "SID", "BVC", "VXE", "RAI", // Cape Verde
-    "AUA", "BON", "CUR", "SXM", "SVD", "UNI", "GND", "BGI", "ANU", "SKB",
-    "EIS", "AXA", "PTP", "FDF", "SJU", "STT", "STX", "PLS", "GCM", "NAS",
-    "MLE", "GAN", "MRU", "RUN", "SEZ", "VLI", "NAN", "PPT", "BOB",
-  ]) {
-    set.add(code);
-  }
-  islandAirports = set;
-  return set;
-}
-
-export function isIslandAirport(iata: string): boolean {
-  return islandAirportSet().has(iata.toUpperCase());
-}
-
-export function isSecondaryAirport(iata: string): boolean {
-  const code = iata.toUpperCase();
-  if (PRIMARY_HUBS.has(code)) return false;
-  if (isIslandAirport(code)) return false; // island multiplier wins alone
-  return true;
+export function isPrimaryHub(iata: string): boolean {
+  return PRIMARY_HUBS.has(iata.toUpperCase());
 }
 
 /**
- * Complexity multiplier applied after the base distance curve.
- * Takes the max of applicable factors (not the product) so island × 2-stop
- * does not overshoot real fares.
+ * Multiplier applied after the base distance curve. Depends only on the
+ * destination (and known stop count), never on the origin, so the same
+ * destination is modeled consistently from every departure airport.
  */
 export function routeEstimateMultiplier(
-  originIata: string,
+  _originIata: string,
   destIata: string,
   opts: { typicalStops?: number | null } = {},
 ): number {
-  const dest = destIata.toUpperCase();
-  const origin = originIata.toUpperCase();
-  let mult = 1;
-  if (isIslandAirport(dest) || isIslandAirport(origin)) {
-    mult = Math.max(mult, ISLAND_ROUTE_MULTIPLIER);
-  } else if (isSecondaryAirport(dest) && PRIMARY_HUBS.has(origin)) {
-    // Long-haul into a secondary airport (YUL→GDN): thin 1–2 stop inventory.
-    mult = Math.max(mult, SECONDARY_AIRPORT_MULTIPLIER);
-  }
   if (opts.typicalStops != null && opts.typicalStops >= 2) {
-    mult = Math.max(mult, MULTI_STOP_ROUTE_MULTIPLIER);
+    return MULTI_STOP_ROUTE_MULTIPLIER;
   }
-  return mult;
+  return isPrimaryHub(destIata) ? PRIMARY_HUB_MULTIPLIER : 1;
 }
 
 // Dest airports carry no coords table; every catalog airport is adjacent to
@@ -214,9 +130,9 @@ export function estimateFareForDistanceUsd(distanceKm: number): number {
  * catalog destinations + known origins, which is what makes it the guaranteed
  * floor of the pricing fallback ladder.
  *
- * Applies an island / secondary / ≥2-stop multiplier on top of the distance
- * curve. Callers with a Travelpayouts or L2 month fare should prefer that
- * over this model.
+ * Applies the primary-hub discount or the ≥2-stop premium on top of the
+ * distance curve. Callers with a Travelpayouts or L2 month fare should prefer
+ * that over this model.
  */
 export function estimateRouteFareUsd(
   originIata: string,

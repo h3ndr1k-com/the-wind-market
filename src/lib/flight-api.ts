@@ -412,7 +412,8 @@ async function duffelSearch(
 // one-way inventory). Below this threshold we re-price as two independent
 // one-ways and take whichever total is cheaper.
 const MIN_RT_OFFERS_FOR_TRUST = 8;
-const FAST_SPLIT_RECHECK_MULTIPLIER = 2.5;
+// 4× the re-fit baseline is the same dollar threshold as 2.5× the old one.
+const FAST_SPLIT_RECHECK_MULTIPLIER = 4;
 
 export function shouldCompareSplitFare({
   returnDate,
@@ -437,7 +438,7 @@ export function shouldCompareSplitFare({
 
 // Lookup tuning for the cold-cascade path (/deals per-route fallback).
 // fast: tighter retry budget and one round-trip lookup by default. Sparse
-// results are split-checked when no round trip exists or its fare is ≥2.5× the
+// results are split-checked when no round trip exists or its fare is ≥4× the
 // route baseline, catching carrier-locked outliers without tripling every
 // cold lookup.
 // bypassRateLimitedCache: treat an L1 `rate_limited` negative entry (45s TTL)

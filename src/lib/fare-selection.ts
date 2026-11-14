@@ -29,8 +29,13 @@ export const MARKET_OUTLIER_MULTIPLIER = 2;
 // Without a market reference, compare against the distance-model baseline.
 // Two one-way tickets summed when no round trip exists run roughly double a
 // round trip on long haul, so the split threshold is tighter.
-export const BASELINE_OUTLIER_MULTIPLIER = 2.5;
-export const SPLIT_BASELINE_OUTLIER_MULTIPLIER = 1.6;
+//
+// Scaled 2026-11-13 (2.5 → 4, 1.6 → 2.6) when the baseline model was re-fit:
+// the old curve ran ~1.6× above real fares, so these keep the same dollar
+// thresholds against the now-accurate baseline. Against 467 real route
+// medians, 0.2% exceed 4× and ~1% exceed 2.6× — the same share as before.
+export const BASELINE_OUTLIER_MULTIPLIER = 4;
+export const SPLIT_BASELINE_OUTLIER_MULTIPLIER = 2.6;
 // Another provider within this ratio of the chosen fare confirms it.
 export const CORROBORATION_RATIO = 1.25;
 
