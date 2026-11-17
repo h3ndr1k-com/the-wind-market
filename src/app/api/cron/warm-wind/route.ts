@@ -1,15 +1,22 @@
-// Vercel Cron: time-boxed refresh of wind_forecast_cache (L2).
-// Open-Meteo fetches run here — never on page render. Stalest rows first so
+// Time-boxed refresh of wind_forecast_cache (L2). Open-Meteo fetches run
+// here — never on page render. Missing/expired rows first, stalest first, so
 // each run continues where the last left off without stored cursor state.
+// Rows that are still fresh are SKIPPED: rewriting them burned the Supabase
+// free-tier Disk IO budget (2026-11).
 //
-// Auth: CRON_SECRET bearer (see cron-auth.ts). GitHub Actions warm-wind.yml
-// remains the primary warmer on Hobby (2/day cron cap); this endpoint supports
-// manual runs and teams on Pro+ with more cron slots.
+// Auth: CRON_SECRET bearer (see cron-auth.ts). NOT scheduled in vercel.json:
+// GitHub Actions warm-wind.yml is the only scheduled warmer. Running both on
+// the same schedule doubled the trending rebuilds and rewrote fresh rows.
+// This endpoint stays for manual runs.
 
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeCron } from "@/lib/cron-auth";
 import { getAllSpots } from "@/lib/spots-db";
-import { refreshOneSpotForecast, SPOT_REFRESH_CONCURRENCY } from "@/lib/wind-api";
+import {
+  fetchSpotForecastForWarm,
+  SPOT_REFRESH_CONCURRENCY,
+  WindWriteBuffer,
+} from "@/lib/wind-api";
 import { createServiceClient } from "@/lib/supabase/server";
 import { computeAndStoreTrendingWarm } from "@/lib/trending-warm-compute";
 import { WIND_DB_TIMEOUT_MS } from "@/lib/wind-cache";
@@ -22,7 +29,8 @@ export const maxDuration = 60;
 const TIME_BUDGET_MS = 45_000;
 const ROUTE_SPOT_CAP = 120;
 
-async function sortStalestFirst(spots: KiteSpot[]): Promise<KiteSpot[]> {
+/** Missing or expired spots, missing first then stalest first. Fresh rows are dropped. */
+async function planStaleSpots(spots: KiteSpot[]): Promise<KiteSpot[]> {
   if (spots.length === 0) return spots;
   try {
     const supabase = createServiceClient();
@@ -57,7 +65,7 @@ async function sortStalestFirst(spots: KiteSpot[]): Promise<KiteSpot[]> {
       return { spot, tier, fetchedAt: m?.fetchedAt ?? 0 };
     });
     decorated.sort((a, b) => a.tier - b.tier || a.fetchedAt - b.fetchedAt);
-    return decorated.map((d) => d.spot);
+    return decorated.filter((d) => d.tier < 2).map((d) => d.spot);
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
     console.warn(`[warm-wind] recency_lookup_exception msg=${msg}`);
@@ -78,21 +86,26 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   const cap = userLimit ? Math.min(userLimit, ROUTE_SPOT_CAP) : ROUTE_SPOT_CAP;
 
   const allSpots = await getAllSpots();
-  const plan = (await sortStalestFirst(allSpots)).slice(0, cap);
+  const plan = (await planStaleSpots(allSpots)).slice(0, cap);
 
   let nextIndex = 0;
   let attempted = 0;
   let succeeded = 0;
   let failed = 0;
+  const writer = new WindWriteBuffer();
 
   async function worker(): Promise<void> {
     while (Date.now() - startedAt < TIME_BUDGET_MS && nextIndex < plan.length) {
       const spot = plan[nextIndex++];
       attempted += 1;
       try {
-        const hourly = await refreshOneSpotForecast(spot);
-        if (hourly.length > 0) succeeded += 1;
-        else failed += 1;
+        const hourly = await fetchSpotForecastForWarm(spot);
+        if (hourly.length > 0) {
+          writer.add(spot.id, hourly);
+          succeeded += 1;
+        } else {
+          failed += 1;
+        }
       } catch {
         failed += 1;
       }
@@ -102,13 +115,16 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   await Promise.all(
     Array.from({ length: SPOT_REFRESH_CONCURRENCY }, () => worker()),
   );
+  await writer.flush();
 
   // Precompute the homepage + /api/trending card lists into one small L2 row
-  // so render paths never scan ~725 forecast payloads.
+  // so render paths never scan ~725 forecast payloads. Skipped when this run
+  // wrote nothing: the inputs are unchanged, and the rebuild reads every
+  // spot's forecast (the single most expensive query in the database).
   let trending: Awaited<ReturnType<typeof computeAndStoreTrendingWarm>> | null =
     null;
   try {
-    trending = await computeAndStoreTrendingWarm();
+    if (succeeded > 0) trending = await computeAndStoreTrendingWarm();
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";
     console.warn(`[warm-wind] trending_compute_failed msg=${msg}`);
