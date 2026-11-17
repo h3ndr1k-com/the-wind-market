@@ -25,9 +25,9 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/trending-warm-compute", () => ({ computeAndStoreTrendingWarm: trendingCompute }));
 vi.mock("@/lib/wind-api", () => ({
   SPOT_REFRESH_CONCURRENCY: 1,
-  fetchSpotForecastForWarm: async (spot: { id: string }) => {
+  fetchSpotForecastShared: async (spot: { id: string }) => {
     fetched.push(spot.id);
-    return [{ time: "2026-11-17T12:00" }];
+    return { hourly: [{ time: "2026-11-17T12:00" }], owner: true };
   },
   WindWriteBuffer: class {
     ids: string[] = [];

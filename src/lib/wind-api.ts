@@ -29,6 +29,7 @@ const INCOMPLETE_CACHE_TTL = 2 * 60 * 1000;
 const OPEN_METEO_LIMIT = createLimiter(8);
 const IN_FLIGHT = new Map<string, Promise<Map<string, HourlyWind[]>>>();
 const SPOT_REFRESH_IN_FLIGHT = new Map<string, Promise<HourlyWind[]>>();
+const SPOT_FETCH_IN_FLIGHT = new Map<string, Promise<HourlyWind[]>>();
 /** Cap concurrent per-spot Open-Meteo fetches for refresh/warm per instance. */
 export const SPOT_REFRESH_CONCURRENCY = 3;
 const SPOT_REFRESH_LIMIT = createLimiter(SPOT_REFRESH_CONCURRENCY);
@@ -205,12 +206,8 @@ async function fetchSpotForecastUncapped(spot: KiteSpot): Promise<HourlyWind[]> 
   return wind;
 }
 
-/**
- * Fetch + validate one spot's forecast WITHOUT writing L2. Returns [] on any
- * failure (logged). Callers that warm many spots buffer the results and
- * write them in batches (WindWriteBuffer) instead of one upsert per spot.
- */
-export async function fetchSpotForecastForWarm(spot: KiteSpot): Promise<HourlyWind[]> {
+/** Fetch + validate one spot's forecast. Returns [] on any failure (logged). */
+async function fetchValidatedSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
   return SPOT_REFRESH_LIMIT(async () => {
     try {
       const forecast = await fetchSpotForecast(spot);
@@ -228,14 +225,35 @@ export async function fetchSpotForecastForWarm(spot: KiteSpot): Promise<HourlyWi
   });
 }
 
+/**
+ * Fetch one spot's forecast WITHOUT writing L2, deduped per spot per
+ * instance: concurrent callers for the same spot share one Open-Meteo
+ * request. `owner` is true only for the caller that started the fetch —
+ * only that caller should persist the row, so overlapping requests don't
+ * write it twice. Warm callers buffer owned rows (WindWriteBuffer).
+ */
+export async function fetchSpotForecastShared(
+  spot: KiteSpot,
+): Promise<{ hourly: HourlyWind[]; owner: boolean }> {
+  const existing = SPOT_FETCH_IN_FLIGHT.get(spot.id);
+  if (existing) return { hourly: await existing, owner: false };
+  const pending = fetchValidatedSpotForecast(spot).finally(() => {
+    if (SPOT_FETCH_IN_FLIGHT.get(spot.id) === pending) {
+      SPOT_FETCH_IN_FLIGHT.delete(spot.id);
+    }
+  });
+  SPOT_FETCH_IN_FLIGHT.set(spot.id, pending);
+  return { hourly: await pending, owner: true };
+}
+
 /** Single-spot refresh + immediate L2 write (render-path background refresh). */
 export async function refreshOneSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
   return inflightDedupe(SPOT_REFRESH_IN_FLIGHT, spot.id, async () => {
-    const forecast = await fetchSpotForecastForWarm(spot);
-    if (forecast.length > 0) {
-      await upsertWindForecastsBatch([{ spotId: spot.id, hourly: forecast }]);
+    const { hourly, owner } = await fetchSpotForecastShared(spot);
+    if (owner && hourly.length > 0) {
+      await upsertWindForecastsBatch([{ spotId: spot.id, hourly }]);
     }
-    return forecast;
+    return hourly;
   });
 }
 
@@ -289,12 +307,12 @@ async function fetchBatch(
 ): Promise<Map<string, HourlyWind[]>> {
   const results = new Map<string, HourlyWind[]>();
   const fetched = await Promise.all(
-    spots.map((spot) => fetchSpotForecastForWarm(spot)),
+    spots.map((spot) => fetchSpotForecastShared(spot)),
   );
   spots.forEach((spot, i) => {
-    const hourly = fetched[i] ?? [];
+    const { hourly, owner } = fetched[i] ?? { hourly: [], owner: false };
     results.set(spot.id, hourly);
-    writer.add(spot.id, hourly);
+    if (owner) writer.add(spot.id, hourly);
   });
   return results;
 }
@@ -437,6 +455,7 @@ async function fetchAllWindForecastsWork(
 /** Test hook: clear per-spot refresh dedupe state. */
 export function resetWindRefreshStateForTests(): void {
   SPOT_REFRESH_IN_FLIGHT.clear();
+  SPOT_FETCH_IN_FLIGHT.clear();
 }
 
 export function countSpotRefreshesInFlightForTests(): number {

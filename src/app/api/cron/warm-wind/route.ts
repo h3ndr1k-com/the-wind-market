@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authorizeCron } from "@/lib/cron-auth";
 import { getAllSpots } from "@/lib/spots-db";
 import {
-  fetchSpotForecastForWarm,
+  fetchSpotForecastShared,
   SPOT_REFRESH_CONCURRENCY,
   WindWriteBuffer,
 } from "@/lib/wind-api";
@@ -99,9 +99,9 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       const spot = plan[nextIndex++];
       attempted += 1;
       try {
-        const hourly = await fetchSpotForecastForWarm(spot);
+        const { hourly, owner } = await fetchSpotForecastShared(spot);
         if (hourly.length > 0) {
-          writer.add(spot.id, hourly);
+          if (owner) writer.add(spot.id, hourly);
           succeeded += 1;
         } else {
           failed += 1;
