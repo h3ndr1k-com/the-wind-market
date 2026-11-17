@@ -39,6 +39,7 @@ async function freshSpotIds() {
 
 const startedAt = Date.now();
 let fresh = await freshSpotIds();
+let refreshedAny = false;
 
 for (let pass = 0; pass <= RETRY_PASSES; pass++) {
   const remaining = KITE_SPOTS.filter((s) => !fresh.has(s.id));
@@ -48,7 +49,9 @@ for (let pass = 0; pass <= RETRY_PASSES; pass++) {
     await new Promise((r) => setTimeout(r, RETRY_COOLDOWN_MS));
   }
   await fetchAllWindForecasts(remaining);
+  const previous = fresh;
   fresh = await freshSpotIds();
+  if ([...fresh].some((id) => !previous.has(id))) refreshedAny = true;
 }
 
 const succeeded = KITE_SPOTS.filter((s) => fresh.has(s.id)).length;
@@ -62,16 +65,22 @@ console.log(
 );
 
 // Precompute trending card lists into one small wind_forecast_cache row so
-// `/` and `/api/trending` never scan every forecast on render.
-try {
-  const { computeAndStoreTrendingWarm } = await import(
-    "../src/lib/trending-warm-compute.ts"
-  );
-  const trending = await computeAndStoreTrendingWarm();
-  console.log(JSON.stringify({ trending }));
-} catch (err) {
-  const msg = err instanceof Error ? err.message : String(err);
-  console.warn(`warm-wind: trending compute failed: ${msg}`);
+// `/` and `/api/trending` never scan every forecast on render. Skipped when
+// this run refreshed nothing — the rebuild reads every spot's forecast and was
+// the most expensive query in the database (Disk IO budget, 2026-11).
+if (!refreshedAny) {
+  console.log(JSON.stringify({ trending: "skipped_no_changes" }));
+} else {
+  try {
+    const { computeAndStoreTrendingWarm } = await import(
+      "../src/lib/trending-warm-compute.ts"
+    );
+    const trending = await computeAndStoreTrendingWarm();
+    console.log(JSON.stringify({ trending }));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn(`warm-wind: trending compute failed: ${msg}`);
+  }
 }
 
 // Tolerate stragglers (out-of-grid points, transient blips); fail the run

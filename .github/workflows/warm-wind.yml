@@ -6,12 +6,14 @@
 # warm-prices), and Open-Meteo throttles Vercel's shared egress IPs so hard
 # that a full warm from a Vercel function wrote zero rows in 5 minutes.
 #
-# Cadence: L2 TTL is 3h; every 2h keeps it from expiring while staying under
-# Open-Meteo's per-IP burst limits (runner IPs get throttled too — the script
-# does paced retry passes and skips already-fresh spots, so consecutive runs
-# converge even when one pass can't finish). The 24h stale fallback in
-# wind-api.ts covers any fully-missed runs. Minute offset dodges the
-# top-of-hour GH scheduler congestion.
+# Cadence: L2 TTL is 6h (with up to 45 min of per-row jitter); a run every
+# 2h refreshes only the spots that expired (~1/3 per run), so writes are
+# spread evenly instead of rewriting everything in bursts. The script skips
+# already-fresh spots and does paced retry passes, so consecutive runs
+# converge even when one pass can't finish. The 48h stale fallback in
+# wind-api.ts covers fully-missed runs. Minute offset dodges the top-of-hour
+# GH scheduler congestion. This is the ONLY scheduled wind warmer — the
+# Vercel cron for /api/cron/warm-wind was removed (it duplicated this run).
 #
 # Requires repo secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 

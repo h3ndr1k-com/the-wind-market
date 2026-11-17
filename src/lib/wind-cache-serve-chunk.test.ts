@@ -262,3 +262,87 @@ describe("readWindForecastsForServe chunking", () => {
     }
   });
 });
+
+describe("readWindForecastsForServe slice RPC", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    fromMock.mockReset();
+  });
+
+  it("uses the slice RPC when trimming, and falls back to the table when it is missing", async () => {
+    const now = Date.now();
+    const rows = (ids: string[], n: number) =>
+      ids.map((spot_id) => ({
+        spot_id,
+        payload: hourly(n),
+        fetched_at: new Date(now).toISOString(),
+        expires_at: new Date(now + 3_600_000).toISOString(),
+      }));
+    const rpcCalls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+    let rpcMissing = false;
+    const rpcMock = vi.fn((fn: string, args: Record<string, unknown>) => {
+      rpcCalls.push({ fn, args });
+      return {
+        abortSignal: () =>
+          Promise.resolve(
+            rpcMissing
+              ? { data: null, error: { code: "PGRST202", message: "Could not find the function" } }
+              : { data: rows(args.p_spot_ids as string[], args.p_hours as number), error: null },
+          ),
+      };
+    });
+    fromMock.mockReturnValue({
+      select: () => ({
+        in: (_c: string, ids: string[]) => ({
+          abortSignal: () => Promise.resolve({ data: rows(ids, 300), error: null }),
+        }),
+      }),
+    });
+    vi.doMock("@/lib/supabase/server", () => ({
+      createServiceClient: () => ({ from: fromMock, rpc: rpcMock }),
+    }));
+
+    const mod = await import("./wind-cache");
+    mod.resetWindCacheBackoffForTests();
+    const sliced = await mod.readWindForecastsForServe(["a", "b"], undefined, {
+      trimPayloadHours: 24,
+    });
+    expect(rpcCalls[0]).toEqual({
+      fn: "wind_forecast_serve_slice",
+      args: { p_spot_ids: ["a", "b"], p_hours: 24 },
+    });
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(sliced.forecasts.get("a")?.length).toBe(24);
+
+    rpcMissing = true;
+    const fallback = await mod.readWindForecastsForServe(["c"], undefined, {
+      trimPayloadHours: 24,
+    });
+    expect(fromMock).toHaveBeenCalledTimes(1);
+    expect(fallback.forecasts.get("c")?.length).toBe(24);
+
+    // Once known missing, later reads go straight to the table.
+    const callsBefore = rpcMock.mock.calls.length;
+    await mod.readWindForecastsForServe(["d"], undefined, { trimPayloadHours: 24 });
+    expect(rpcMock.mock.calls.length).toBe(callsBefore);
+    vi.doUnmock("@/lib/supabase/server");
+  });
+
+  it("does not use the RPC for untrimmed reads", async () => {
+    const rpcMock = vi.fn();
+    fromMock.mockReturnValue({
+      select: () => ({
+        in: () => ({ abortSignal: () => Promise.resolve({ data: [], error: null }) }),
+      }),
+    });
+    vi.doMock("@/lib/supabase/server", () => ({
+      createServiceClient: () => ({ from: fromMock, rpc: rpcMock }),
+    }));
+    const mod = await import("./wind-cache");
+    mod.resetWindCacheBackoffForTests();
+    await mod.readWindForecastsForServe(["a"]);
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(fromMock).toHaveBeenCalledTimes(1);
+    vi.doUnmock("@/lib/supabase/server");
+  });
+});
