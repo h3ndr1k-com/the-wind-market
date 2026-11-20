@@ -9,7 +9,8 @@ import {
   KiteSpot,
 } from "@/types";
 import { AirportAutocomplete } from "@/components/ui/airport-autocomplete";
-import { monthIdxToAbbrev } from "@/lib/utils";
+import { monthIdxToAbbrev, ymdLocal } from "@/lib/utils";
+import { FLEX_DATES_ENABLED } from "@/lib/feature-flags";
 import { FlexDatePopover } from "@/components/search/flex-date-popover";
 import { CurrencyFilterSelect } from "@/components/search/currency-filter-select";
 import { currencyForAirport, FALLBACK_CURRENCY } from "@/lib/airport-currencies";
@@ -30,7 +31,8 @@ const REGIONS: Region[] = [
 const DEFAULT_FILTERS: SearchFilters = {
   destinationType: "world",
   destinationValue: "",
-  dateMode: "flex",
+  // Flex on hold (src/lib/feature-flags.ts) → specific dates by default.
+  dateMode: FLEX_DATES_ENABLED ? "flex" : "fixed",
   departDate: "",
   returnDate: "",
   tripLength: null,
@@ -91,10 +93,21 @@ export function SearchWindow({
         // Incomplete fixed dates used to leave Find Deals disabled. Coerce
         // back to the Worldwide + flexible default so the CTA always works.
         if (
+          FLEX_DATES_ENABLED &&
           parsed.dateMode !== "flex" &&
           (!parsed.departDate || !parsed.returnDate)
         ) {
           parsed.dateMode = "flex";
+        }
+        if (!FLEX_DATES_ENABLED) {
+          // Flex on hold: stored flex state becomes "Add dates", and dates
+          // already in the past are dropped rather than searched.
+          parsed.dateMode = "fixed";
+          parsed.flexMonths = [];
+          if (parsed.departDate && parsed.departDate < ymdLocal(new Date())) {
+            parsed.departDate = "";
+            parsed.returnDate = "";
+          }
         }
         // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration: localStorage isn't available during render, so the canonical Next.js pattern is to mirror it into state on mount.
         setFilters((prev) => ({ ...prev, ...parsed }));
@@ -130,6 +143,13 @@ export function SearchWindow({
   }
 
   function handleSearch() {
+    // Flex on hold: dates are required. The CTA stays enabled (see the
+    // always-enabled note on the button) — it opens the date picker instead.
+    if (!FLEX_DATES_ENABLED && (!filters.departDate || !filters.returnDate)) {
+      update({ dateMode: "fixed" });
+      setDateOpen(true);
+      return;
+    }
     const params = new URLSearchParams();
     if (origin) params.set("origin", origin);
     params.set("dest_type", filters.destinationType);
@@ -186,7 +206,7 @@ export function SearchWindow({
 
   // Single-line summary shown on the "When" trigger so the bar stays clean.
   const dateSummary = useMemo(() => {
-    if (filters.dateMode === "flex") {
+    if (FLEX_DATES_ENABLED && filters.dateMode === "flex") {
       const tl = `${filters.tripLength ?? 7} days`;
       if (filters.flexMonths.length === 0) return `Flexible · any month · ${tl}`;
       const labels = [...filters.flexMonths].sort((a, b) => a - b).map(monthIdxToAbbrev);

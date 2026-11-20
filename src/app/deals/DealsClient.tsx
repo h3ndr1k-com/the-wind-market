@@ -110,6 +110,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { resolveRiderThreshold } from "@/lib/rider-threshold";
 import { pageSearchParam, toURLSearchParams } from "@/lib/url-search-params";
 import { rideableThresholdFor } from "@/lib/rideable-threshold";
+import { FLEX_DATES_ENABLED } from "@/lib/feature-flags";
 import {
   PriceRegistryProvider,
 } from "@/contexts/price-registry";
@@ -622,6 +623,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // skip disallowed months in their inner loop — preserves the "best month
   // AMONG allowed set" semantic instead of "best month overall, then dropped".
   const allowedMonthIdxs = useMemo(() => {
+    // Flex on hold → ignore months= from old shared links.
+    if (!FLEX_DATES_ENABLED) return undefined;
     const raw = searchParams.get("months") || "";
     if (!raw) return undefined;
     const idxs = raw
@@ -1037,7 +1040,9 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // no months picked (default "any"), keep 6 months so the default leaderboard
   // favors near-term, actually-priceable seasons.
   const FLEX_HORIZON_MONTHS = allowedMonthIdxs ? 12 : 6;
-  const isFlexMode = !departStr && !returnStr;
+  // Flex on hold (src/lib/feature-flags.ts): page.tsx only mounts this
+  // component with both dates when the flag is off, so this stays false.
+  const isFlexMode = FLEX_DATES_ENABLED && !departStr && !returnStr;
   // Single-spot flex: when the user picks ONE spot AND flex dates, we
   // flip the result list semantics. Instead of "best spots, each at
   // their own best month" the page becomes "best date options for THIS
@@ -3370,6 +3375,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                   {/* Trip dates with flex duration chips */}
                   <FilterGroup label="Trip dates">
                     <div className="flex flex-col gap-3 w-full">
+                      {FLEX_DATES_ENABLED && (
+                      <>
                       {/* Duration chips — flex mode */}
                       <div>
                         <span className="text-[10px] uppercase font-bold text-on-surface-variant/70 tracking-widest block mb-1.5">
@@ -3482,10 +3489,13 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                         </div>
                       )}
 
+                      </>
+                      )}
+
                       {/* Specific date override */}
                       <div>
                         <span className="text-[10px] uppercase font-bold text-on-surface-variant/70 tracking-widest block mb-1.5">
-                          Specific dates (optional)
+                          {FLEX_DATES_ENABLED ? "Specific dates (optional)" : "Travel dates"}
                         </span>
                         <div className="grid grid-cols-2 gap-2">
                           <label className="flex flex-col gap-1">
@@ -3498,8 +3508,21 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                               onChange={(e) =>
                                 pushParams((p) => {
                                   const v = e.target.value;
-                                  if (v) p.set("depart", v);
-                                  else p.delete("depart");
+                                  if (!v) {
+                                    // Dates are required while flex is on hold —
+                                    // ignore clearing instead of dropping to the
+                                    // pick-dates screen mid-edit.
+                                    if (FLEX_DATES_ENABLED) p.delete("depart");
+                                    return;
+                                  }
+                                  p.set("depart", v);
+                                  // Keep the trip length when the new depart
+                                  // lands on/after the current return.
+                                  if (!FLEX_DATES_ENABLED && returnStr && v >= returnStr) {
+                                    const r = new Date(`${v}T00:00:00`);
+                                    r.setDate(r.getDate() + Math.max(1, tripDays));
+                                    p.set("return", ymdLocal(r));
+                                  }
                                 })
                               }
                               className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
@@ -3517,14 +3540,14 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                                 pushParams((p) => {
                                   const v = e.target.value;
                                   if (v) p.set("return", v);
-                                  else p.delete("return");
+                                  else if (FLEX_DATES_ENABLED) p.delete("return");
                                 })
                               }
                               className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
                             />
                           </label>
                         </div>
-                        {(departStr || returnStr) && (
+                        {FLEX_DATES_ENABLED && (departStr || returnStr) && (
                           <button
                             type="button"
                             onClick={() =>
@@ -3648,6 +3671,31 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
               destinations. Prices may appear after a refresh.
             </div>
           )}
+          {/* Beyond-horizon banner: fixed dates past the 14-day live forecast
+              are ranked on historical monthly wind, not a forecast. Say so —
+              presenting averages as a forecast would oversell the wind. */}
+          {!showLoader && !isFlexMode && usingClimatology && activeSpots.length > 0 && (
+            <div
+              data-testid="climatology-banner"
+              className="mb-6 flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-on-surface-variant"
+            >
+              <span className="material-symbols-outlined text-primary text-xl shrink-0">history</span>
+              <p>
+                <span className="font-bold text-on-surface">
+                  Typical {tripWindow.start.toLocaleDateString(undefined, { month: "long" })} wind
+                </span>{" "}
+                — your trip is {beyondHorizonInfo.daysOut} days out, past the 14-day forecast, so spots
+                are ranked on historical wind for that month. Live forecast from{" "}
+                {(() => {
+                  const d = new Date(tripWindow.start);
+                  d.setDate(d.getDate() - FORECAST_HORIZON_DAYS);
+                  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+                })()}
+                .
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-4">
             {showLoader ? (
               <>
@@ -3904,7 +3952,13 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
               data either (spots without meanWindKtsByMonth, e.g. recent
               Notion additions that haven't been climatology-enriched). The
               banner above the list handles the normal beyond-horizon case. */}
-          {!loading && forecastUnavailable && beyondHorizonInfo.beyond && !usingClimatology && (
+          {!loading &&
+            beyondHorizonInfo.beyond &&
+            !usingClimatology &&
+            // No live fetch happens past the horizon, so forecastUnavailable
+            // stays false there — an empty climatology list must land here
+            // too, not on the generic "No wind data" message below.
+            (forecastUnavailable || activeSpots.length === 0) && (
             <div className="text-center py-20 max-w-xl mx-auto">
               <span className="material-symbols-outlined text-5xl text-primary mb-4 block">
                 event_busy
@@ -3959,7 +4013,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             </div>
           )}
 
-          {!loading && !forecastUnavailable && activeSpots.length === 0 && (
+          {!loading && !forecastUnavailable && !beyondHorizonInfo.beyond && activeSpots.length === 0 && (
             <div className="text-center py-20">
               <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
                 cloud_off

@@ -682,7 +682,9 @@ function PriceValueIcons({ stars }: { stars: number | null }) {
               className="deal-glyph relative text-on-surface-variant/35"
             >
               $
-              <span className="absolute inset-0 w-1/2 overflow-hidden text-primary">
+              {/* clip-path, not w-1/2 + overflow-hidden: same half glyph,
+                  but no scroll overflow for layout checks to trip on. */}
+              <span className="absolute inset-0 text-primary [clip-path:inset(0_50%_0_0)]">
                 $
               </span>
             </span>
