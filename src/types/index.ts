@@ -58,6 +58,10 @@ export interface KiteSpot {
   // 12-element arrays, index 0 = January.
   meanWindKtsByMonth?: number[];    // mean daytime (8-18 local) wind speed in knots; legacy fallback
   kiteableHoursByMonth?: number[];  // avg hours/day with wind >= 15 kts (5-yr Open-Meteo scrape)
+  // true when kiteableHoursByMonth is ESTIMATED from meanWindKtsByMonth
+  // (Rayleigh model, scripts/fix_legacy_knots_climatology.mjs) rather than
+  // counted from hourly ERA5. Cleared by refresh_climatology_from_ts.py.
+  climatologyEstimated?: boolean;
   // Cluster ID for the destination this spot belongs to. Spots sharing a
   // destinationId are reachable from the same airport AND within 120km of
   // each other (single-linkage). /deals aggregates by destinationId. Set

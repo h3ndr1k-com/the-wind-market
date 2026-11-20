@@ -213,6 +213,10 @@ def replace_or_insert_fields(block: str, mean_wind: list[float], kiteable_hours:
     mean_str = f"meanWindKtsByMonth: {fmt_array(mean_wind)}"
     kit_str = f"kiteableHoursByMonth: {fmt_array(kiteable_hours)}"
 
+    # Measured hours replace the Rayleigh estimate written by
+    # scripts/fix_legacy_knots_climatology.mjs — drop its marker.
+    block = re.sub(r"\n[ \t]*climatologyEstimated: true,", "", block)
+
     has_mean = bool(MEAN_WIND_RE.search(block))
     has_kit = bool(KIT_HOURS_RE.search(block))
 

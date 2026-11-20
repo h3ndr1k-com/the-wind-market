@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import shutil
 import sys
@@ -236,6 +237,26 @@ COUNTRY_TO_REGION: dict[str, str] = {
     "Vanuatu": "Oceania",
 }
 
+
+
+def _daylight_hours_at(lat_deg: float, month_idx: int) -> float:
+    day_of_year = month_idx * 30.5 + 15
+    decl = math.radians(23.44) * math.sin(2 * math.pi * (day_of_year - 80) / 365)
+    cos_h = -math.tan(math.radians(lat_deg)) * math.tan(decl)
+    if cos_h >= 1:
+        return 0.0
+    if cos_h <= -1:
+        return 24.0
+    return 2 * math.acos(cos_h) * 12 / math.pi
+
+
+def estimate_kiteable_hours(mean_kts: float, lat_deg: float, month_idx: int) -> float:
+    """Hours/day >= 15 kt from mean daytime knots (Rayleigh, 10 h window)."""
+    if not mean_kts or mean_kts <= 0:
+        return 0.0
+    raw = 10 * math.exp(-math.pi / 4 * (15 / mean_kts) ** 2)
+    cap = 0.9 * min(_daylight_hours_at(lat_deg, month_idx), 10)
+    return round(min(raw, cap), 2)
 
 def slugify(text: str) -> str:
     """ASCII slug, lowercase, hyphen-separated. Strips diacritics."""
@@ -492,9 +513,17 @@ def emit_ts(spots: list[dict[str, Any]], xlsx_mtime: float) -> str:
             hotels_json = json.dumps(s["nearbyHotels"])
             out.append(f"    nearbyHotels: {hotels_json},")
         if s.get("meanKtsByMonth"):
-            # Store as kiteableHoursByMonth in TS (per the type) — name preserved
-            # for future-proofing even though the values are mean-kts not pct.
-            out.append(f"    kiteableHoursByMonth: {json.dumps(s['meanKtsByMonth'])},")
+            # meanKtsByMonth is mean daytime KNOTS — it belongs in
+            # meanWindKtsByMonth. Writing it into kiteableHoursByMonth (hours/day
+            # >= 15 kt) made the plausibility gate drop the windiest months.
+            # Hours are estimated with the same Rayleigh model as
+            # scripts/fix_legacy_knots_climatology.mjs until
+            # refresh_climatology_from_ts.py writes measured hours.
+            kts = s["meanKtsByMonth"]
+            hours = [estimate_kiteable_hours(v, s["lat"], i) for i, v in enumerate(kts)]
+            out.append(f"    meanWindKtsByMonth: {json.dumps(kts)},")
+            out.append(f"    kiteableHoursByMonth: {json.dumps(hours)},")
+            out.append("    climatologyEstimated: true,")
         out.append("  },")
     out.append("];")
     out.append("")
