@@ -67,3 +67,36 @@ test("fixed dates past the forecast show Central America on typical wind", async
   await expect(page.getByTestId("climatology-banner")).toContainText(/typical january wind/i);
   await expect(page.getByText(/no wind data available/i)).toHaveCount(0);
 });
+
+function daysFromNow(n: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return ymd(d);
+}
+
+test("a trip departing exactly 14 days out uses typical wind, not an outage error", async ({
+  page,
+}) => {
+  // forecast_days=14 covers today..today+13: day 14 has no forecast at all.
+  await page.goto(
+    `/deals?from=YUL&date_mode=fixed&depart=${daysFromNow(14)}&return=${daysFromNow(21)}&dest_type=region&dest=${encodeURIComponent("Central America")}`,
+    { waitUntil: "domcontentloaded" },
+  );
+  await expect(page.getByTestId("climatology-banner")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText(/temporarily unavailable/i)).toHaveCount(0);
+  await expect(page.getByText(/no wind data available/i)).toHaveCount(0);
+});
+
+test("an in-forecast trip falls back to typical wind when the forecast fails", async ({
+  page,
+}) => {
+  await page.route("**/api/wind?**", (route) => route.fulfill({ status: 503, body: "{}" }));
+  await page.goto(
+    `/deals?from=YUL&date_mode=fixed&depart=${daysFromNow(5)}&return=${daysFromNow(12)}`,
+    { waitUntil: "domcontentloaded" },
+  );
+  const banner = page.getByTestId("climatology-banner");
+  await expect(banner).toBeVisible({ timeout: 90_000 });
+  await expect(banner).toContainText(/live forecast is unavailable/i);
+  await expect(page.getByText(/forecast service temporarily unavailable/i)).toHaveCount(0);
+});
