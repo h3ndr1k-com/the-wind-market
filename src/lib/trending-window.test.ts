@@ -89,7 +89,24 @@ describe("getHomepageTrendingCards", () => {
       expect(cards.length).toBe(TRENDING_COUNT);
       const countries = new Set(cards.map((c) => c.country));
       expect(countries.size).toBeGreaterThanOrEqual(3);
-      expect(cards.every((c) => c.windValueStars >= 4)).toBe(true);
+      // Snapshot pool floor is 3★ (honest climatology can't fill 16 at 4★ in
+      // shoulder months); the row still leads with a ≥4★ spot.
+      expect(cards.every((c) => c.windValueStars >= 3)).toBe(true);
+      expect(cards[0].windValueStars).toBeGreaterThanOrEqual(4);
+    }
+  });
+});
+
+describe("trending snapshot pool", () => {
+  it("has at least TRENDING_COUNT honest-climatology entries every month", () => {
+    for (let month = 1; month <= 12; month++) {
+      const entries = trendingEntries(new Date(Date.UTC(2026, month - 1, 15)));
+      expect(entries.length, `month ${month}`).toBeGreaterThanOrEqual(TRENDING_COUNT);
+      for (const e of entries) {
+        expect(e.windValueStars).toBeGreaterThanOrEqual(3);
+        // Real hours/day ≥ 15 kt over a 10 h window — never knots-as-hours.
+        expect(e.kiteableHoursPerDay).toBeLessThanOrEqual(10);
+      }
     }
   });
 });

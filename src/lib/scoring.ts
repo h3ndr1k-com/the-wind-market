@@ -8,6 +8,11 @@ import { regionForCountry } from "@/lib/regions";
 import type { Destination, RankedDestination } from "@/lib/destinations";
 import { hourFromTime, haversineDistance, clamp, degreesToCardinal, ymdLocal } from "@/lib/utils";
 import { formatWindScoreDisplay } from "@/lib/format-wind-score";
+import {
+  climatologyKiteableDaysPct,
+  climatologyRideablePct,
+  interpolateAnchors,
+} from "@/lib/climatology-pct";
 
 export interface DayForecast {
   date: string; // "YYYY-MM-DD"
@@ -1000,15 +1005,59 @@ export function isPlausibleKiteableHours(
 // destinations" dead-end.
 export const MIN_CLIMATOLOGY_HOURS_PER_DAY = 2;
 
+// Hours/day ≥ 15 kt → typical mean daytime wind (kts), for spots that only
+// carry measured hours (no meanWindKtsByMonth). Anchors are the medians of
+// ~1,400 spot-months that carry BOTH measured ERA5 hours and logged means
+// (scripts/refresh_climatology_from_ts.py output). The old `10 + 0.9·h`
+// guess read a calm 0.4 h/day month as ~10 kt; the measured median is ~7 kt.
+const HOURS_TO_MEAN_KTS: ReadonlyArray<readonly [number, number]> = [
+  [0, 6],
+  [0.5, 8],
+  [1, 9.5],
+  [2, 11],
+  [3, 12.3],
+  [4, 13.3],
+  [5, 14.3],
+  [6, 15.3],
+  [7, 16.2],
+  [8, 17.2],
+  [9, 18],
+];
+
 /** Representative monthly mean wind (kts) from climatology arrays. */
 export function climatologyMeanKts(spot: KiteSpot, monthZeroIndex: number): number | null {
   const m = spot.meanWindKtsByMonth?.[monthZeroIndex];
   if (m != null && Number.isFinite(m)) return m;
   const k = spot.kiteableHoursByMonth?.[monthZeroIndex];
   if (k != null && Number.isFinite(k)) {
-    return Math.round(10 + Math.min(11, Math.max(0, k)) * 0.9);
+    return Math.round(interpolateAnchors(Math.max(0, k), HOURS_TO_MEAN_KTS) * 10) / 10;
   }
   return null;
+}
+
+/**
+ * Wind Value Score for a spot-month from climatology alone — the ONE formula
+ * behind the homepage trending snapshot (scripts/build-trending-snapshot.mjs)
+ * and the spot page's beyond-forecast rating, so both read the same stars.
+ * Hours/day → estimated kiteable-days % (consistency), mean kts → strength.
+ * Null when the month has no hours or no usable wind.
+ */
+export function climatologyWindValueScore(
+  spot: KiteSpot,
+  monthZeroIndex: number,
+  estimatedFlightCost?: number | null,
+): (WindValueScore & { hoursPerDay: number; meanWindKts: number }) | null {
+  const hoursPerDay = spot.kiteableHoursByMonth?.[monthZeroIndex];
+  if (hoursPerDay == null || !Number.isFinite(hoursPerDay)) return null;
+  const meanWindKts = climatologyMeanKts(spot, monthZeroIndex);
+  if (meanWindKts == null) return null;
+  const score = calculateWindValueScore({
+    avgWindKts: meanWindKts,
+    rideableHoursPct: climatologyRideablePct(hoursPerDay),
+    kiteableDaysPct: climatologyKiteableDaysPct(hoursPerDay),
+    estimatedFlightCost,
+  });
+  return { ...score, hoursPerDay, meanWindKts };
 }
 
 // Single source of truth for "is this spot kiteable in this month per

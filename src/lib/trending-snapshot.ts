@@ -1,7 +1,7 @@
 import data from "./trending-snapshot.json";
 import type { RankedSpot } from "@/types";
 import { getSpotsByIds } from "./spots-db";
-import { climatologyRideablePct } from "@/lib/climatology-pct";
+import { climatologyKiteableDaysPct } from "@/lib/climatology-pct";
 
 // One headline card for the home "Trending Spots" row, precomputed from
 // climatology per calendar month by scripts/build-trending-snapshot.mjs. The
@@ -47,8 +47,9 @@ export function trendingEntriesToRankedSpots(
   for (const e of entries) {
     const spot = spots.get(e.headlineSpotId);
     if (!spot) continue;
-    // climRidePct: identical formula to the snapshot generator + spot detail.
-    const climRidePct = climatologyRideablePct(e.kiteableHoursPerDay);
+    // Same hours → kiteable-days mapping as climatologyWindValueScore (snapshot
+    // generator + spot detail), so seeded stars agree with the snapshot.
+    const climDaysPct = climatologyKiteableDaysPct(e.kiteableHoursPerDay);
     out.push({
       spot,
       windScore: 0,
@@ -58,7 +59,7 @@ export function trendingEntriesToRankedSpots(
       peakWindSpeedKts: e.meanWindKts * 1.35,
       dominantDirection: 225,
       forecast: [],
-      kiteableDaysPct: climRidePct,
+      kiteableDaysPct: climDaysPct,
     });
   }
   return out;
