@@ -352,12 +352,13 @@ export function DestinationCard({
     if (!depart) return null;
     const d = parseISO(depart);
     if (!d) return null;
-    const horizon = new Date();
-    horizon.setDate(horizon.getDate() + 16);
-    return d > horizon
-      ? d.toLocaleDateString(undefined, { month: "short" })
-      : null;
+    // Driven by the data, not a separate horizon guess (this used 16 days
+    // while ranking used 14): no forecast attached = typical wind only.
+    if (best.forecast.length > 0) return null;
+    return d.toLocaleDateString(undefined, { month: "short" });
   })();
+  // Trip straddles the forecast horizon: forecast days + typical days.
+  const blendedWind = best.forecast.length > 0 && (best.typicalDays ?? 0) > 0;
 
   return (
     <div className="bg-surface-container-low rounded-2xl border-2 border-white/35 hover:border-white/60 shadow-lg shadow-black/20 transition-all duration-300 overflow-hidden group">
@@ -385,6 +386,14 @@ export function DestinationCard({
                     <span className="w-1 h-1 bg-outline-variant rounded-full" />
                     <span className="text-xs font-semibold text-on-surface-variant">
                       {constituentLabel}
+                    </span>
+                  </>
+                )}
+                {blendedWind && (
+                  <>
+                    <span className="w-1 h-1 bg-outline-variant rounded-full" />
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-tertiary/15 border border-tertiary/40 text-xs font-semibold text-tertiary leading-none">
+                      Forecast + typical
                     </span>
                   </>
                 )}

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind, Region, UserLocation, FlightPrice } from "@/types";
 import {
   rankSpotsForWindow,
+  blendForecastWithClimatology,
   rankSpotsByClimatology,
   scoreWind,
   scoreProximity,
@@ -62,6 +63,7 @@ import { fareForDealSorting } from "@/lib/destination-card-fare";
 import { selectFixedDeals } from "@/lib/deal-cache-selection";
 import {
   FORECAST_HORIZON_DAYS,
+  LAST_FORECAST_DAY_OFFSET,
   shouldFetchLiveWind,
 } from "@/lib/search-accuracy";
 import { passesFlightResultFilters } from "@/lib/flight-result-filter";
@@ -811,21 +813,27 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // would still show, just with low kiteable %. Users expect the filter to
     // mean "don't even show me lights-out spots." Skip when forecast empty
     // (climatology mode / not-yet-loaded) to avoid hiding everything.
-    if (minWind != null && ranked.forecast.length > 0) {
+    // Trip straddling the forecast horizon: forecast days + typical days.
+    // Peak wind only exists for forecast days, so the hard min-wind filter
+    // applies only when those days are most of the trip — one calm forecast
+    // day must not hide a spot that is typically windy for the other six.
+    const typicalDays = ranked.typicalDays ?? 0;
+    const forecastDays = (ranked.totalDays ?? 0) - typicalDays;
+    if (minWind != null && ranked.forecast.length > 0 && forecastDays >= typicalDays) {
       if (ranked.peakWindSpeedKts < minWind) return false;
     }
+    // Riding % over the whole trip: blended for straddling trips.
+    const tripRidePct = () =>
+      typicalDays > 0
+        ? (ranked.kiteableDaysPct ?? 0)
+        : kiteableHoursPct(ranked.forecast, rideableThreshold, ranked.spot.id);
 
     // Kite time %: what fraction of daytime trip hours meet the wind threshold.
     // Threshold = user's min wind (if set) else 12 kts default.
     // Skip when we have no forecast data for this spot (avoids killing all spots
     // when the target date is beyond the 16-day horizon).
     if (minRide != null && ranked.forecast.length > 0) {
-      const pct = kiteableHoursPct(
-        ranked.forecast,
-        rideableThreshold,
-        ranked.spot.id,
-      );
-      if (pct < minRide) return false;
+      if (tripRidePct() < minRide) return false;
     }
 
     // Default rideable floor when live forecast covers the trip: sub-30% spots
@@ -833,12 +841,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // when the user set min_ride explicitly (they control the bar) or when
     // forecast is empty (climatology / not-yet-loaded).
     if (minRide == null && ranked.forecast.length > 0) {
-      const pct = kiteableHoursPct(
-        ranked.forecast,
-        rideableThreshold,
-        ranked.spot.id,
-      );
-      if (pct < KITEABLE_MIN_PCT) return false;
+      if (tripRidePct() < KITEABLE_MIN_PCT) return false;
     }
 
     // Water: OR semantics — spot needs ANY of the selected conditions.
@@ -959,7 +962,9 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const horizonEnd = new Date(today);
-    horizonEnd.setDate(horizonEnd.getDate() + FORECAST_HORIZON_DAYS);
+    // Last day the live forecast covers (today+13). A trip starting after it
+    // has no forecast days at all.
+    horizonEnd.setDate(horizonEnd.getDate() + LAST_FORECAST_DAY_OFFSET);
     return {
       beyond: tripWindow.start > horizonEnd,
       horizonEnd,
@@ -1267,7 +1272,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const { rankedSpots, forecastUnavailable } = useMemo(() => {
     if (!forecasts) return { rankedSpots: [] as RankedSpot[], forecastUnavailable: false };
 
-    const ranked = rankSpotsForWindow(
+    const liveRanked = rankSpotsForWindow(
       liveCandidates,
       forecasts,
       windWindow.start,
@@ -1278,14 +1283,27 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // If NOT A SINGLE SPOT has usable forecast data, that's a service-level
     // failure (Open-Meteo down, rate-limited, or cache poisoned). Surface it
     // distinctly so the user doesn't blame their filters for an empty page.
-    const anySpotHasData = ranked.some((r) => (r.totalDays ?? 0) > 0);
+    const anySpotHasData = liveRanked.some((r) => (r.totalDays ?? 0) > 0);
+    // Trip days past the forecast (today+13) are filled with typical wind so
+    // a trip that straddles the horizon is ranked on the whole trip.
+    const ranked = isFlexMode
+      ? liveRanked
+      : blendForecastWithClimatology(liveRanked, windWindow.start, windWindow.end, originRef ?? location);
 
     // Hide spots with no usable forecast data (fetch failed or beyond 16-day horizon).
     // We no longer strictly filter out sub-floor spots, so the user can always
     // click 'Load more' to see the remaining spots even if their wind isn't great.
     const filtered = ranked.filter((r) => (r.totalDays ?? 0) > 0);
     return { rankedSpots: filtered, forecastUnavailable: !anySpotHasData };
-  }, [liveCandidates, forecasts, windWindow, originRef, location, rideableThreshold]);
+  }, [liveCandidates, forecasts, windWindow, originRef, location, rideableThreshold, isFlexMode]);
+
+  // Live wind failed for an in-horizon fixed trip (Open-Meteo down or
+  // rate-limited): rank on typical wind instead of an error screen.
+  const liveWindFailed =
+    !isFlexMode &&
+    !beyondHorizonInfo.beyond &&
+    !loading &&
+    (!!error || forecastUnavailable);
 
   // Live ranked spots keyed by spot id. Lets the flex climatology branch swap
   // in the REAL forecast for spots whose trip falls inside the 14-day horizon,
@@ -1435,7 +1453,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         });
     }
 
-    if (!beyondHorizonInfo.beyond) return [];
+    if (!beyondHorizonInfo.beyond && !liveWindFailed) return [];
     const idx = tripWindow.start.getMonth();
     return liveCandidates
       // Drop spots whose climatology cell for the trip month is implausible
@@ -1469,6 +1487,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     sortMode,
     userLocation,
     beyondHorizonInfo.beyond,
+    liveWindFailed,
     liveCandidates,
     tripWindow,
     liveById,
@@ -1495,7 +1514,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // climatology — each spot's peak month is the source of truth, and most
   // peaks sit outside the 14-day live-forecast horizon anyway.
   const usingClimatology =
-    isFlexMode || (beyondHorizonInfo.beyond && climatologySpots.length > 0);
+    isFlexMode ||
+    ((beyondHorizonInfo.beyond || liveWindFailed) && climatologySpots.length > 0);
   const activeSpots = usingClimatology ? climatologySpots : rankedSpots;
 
   // Lift flight prices up to the parent so we can sort Best Price by them.
@@ -1743,6 +1763,10 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // No live forecast attached → climatology spot (trip is beyond the 14-day
     // horizon, or data missing). Use its synthesized historical %.
     if (s.forecast.length === 0) return s.kiteableDaysPct ?? 0;
+    // Fixed trip straddling the forecast horizon: kiteableDaysPct is the
+    // day-weighted blend of the live forecast days and typical wind for the
+    // rest (blendForecastWithClimatology).
+    if ((s.typicalDays ?? 0) > 0) return s.kiteableDaysPct ?? 0;
     // Live forecast present. In flex mode we only attach a live forecast to
     // spots whose trip falls inside the 14-day horizon (see climatologySpots),
     // so the forecast covers the actual travel window — trust it fully, same as
@@ -3680,21 +3704,57 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
               className="mb-6 flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-on-surface-variant"
             >
               <span className="material-symbols-outlined text-primary text-xl shrink-0">history</span>
-              <p>
-                <span className="font-bold text-on-surface">
-                  Typical {tripWindow.start.toLocaleDateString(undefined, { month: "long" })} wind
-                </span>{" "}
-                — your trip is {beyondHorizonInfo.daysOut} days out, past the 14-day forecast, so spots
-                are ranked on historical wind for that month. Live forecast from{" "}
-                {(() => {
-                  const d = new Date(tripWindow.start);
-                  d.setDate(d.getDate() - FORECAST_HORIZON_DAYS);
-                  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-                })()}
-                .
-              </p>
+              {liveWindFailed ? (
+                <p>
+                  <span className="font-bold text-on-surface">
+                    Typical {tripWindow.start.toLocaleDateString(undefined, { month: "long" })} wind
+                  </span>{" "}
+                  — the live forecast is unavailable right now, so spots are ranked on historical
+                  wind for that month. Refresh in a few minutes for the live forecast.
+                </p>
+              ) : (
+                <p>
+                  <span className="font-bold text-on-surface">
+                    Typical {tripWindow.start.toLocaleDateString(undefined, { month: "long" })} wind
+                  </span>{" "}
+                  — your trip is {beyondHorizonInfo.daysOut} days out, past the 14-day forecast, so spots
+                  are ranked on historical wind for that month. Live forecast from{" "}
+                  {(() => {
+                    const d = new Date(tripWindow.start);
+                    d.setDate(d.getDate() - LAST_FORECAST_DAY_OFFSET);
+                    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+                  })()}
+                  .
+                </p>
+              )}
             </div>
           )}
+
+          {/* Trip straddles the forecast horizon: forecast days + typical
+              days (blendForecastWithClimatology). Say where the line is. */}
+          {!showLoader &&
+            !isFlexMode &&
+            !usingClimatology &&
+            activeSpots.some((r) => (r.typicalDays ?? 0) > 0) && (
+              <div
+                data-testid="blend-banner"
+                className="mb-6 flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-on-surface-variant"
+              >
+                <span className="material-symbols-outlined text-primary text-xl shrink-0">
+                  partly_cloudy_day
+                </span>
+                <p>
+                  <span className="font-bold text-on-surface">
+                    Live forecast through{" "}
+                    {beyondHorizonInfo.horizonEnd.toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </span>{" "}
+                  — later trip days use typical wind for that time of year.
+                </p>
+              </div>
+            )}
 
           <div className="grid grid-cols-1 gap-4">
             {showLoader ? (
@@ -3998,7 +4058,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             </div>
           )}
 
-          {!loading && forecastUnavailable && !beyondHorizonInfo.beyond && (
+          {!loading && forecastUnavailable && !beyondHorizonInfo.beyond && !usingClimatology && (
             <div className="text-center py-20">
               <span className="material-symbols-outlined text-5xl text-error mb-4 block">
                 cloud_off

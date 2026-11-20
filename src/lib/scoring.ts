@@ -8,6 +8,7 @@ import { regionForCountry } from "@/lib/regions";
 import type { Destination, RankedDestination } from "@/lib/destinations";
 import { hourFromTime, haversineDistance, clamp, degreesToCardinal, ymdLocal } from "@/lib/utils";
 import { formatWindScoreDisplay } from "@/lib/format-wind-score";
+import { climatologyRideablePct } from "@/lib/climatology-pct";
 
 export interface DayForecast {
   date: string; // "YYYY-MM-DD"
@@ -479,6 +480,96 @@ export function rankSpotsForWindow(
   // Falls back to plain kiteable % when no userLocation. Tiebreak on
   // compositeScore (wind+proximity blend) for stability.
   return ranked.sort((a, b) => {
+    const aScore = a.tripScore ?? a.kiteableDaysPct ?? 0;
+    const bScore = b.tripScore ?? b.kiteableDaysPct ?? 0;
+    if (aScore !== bScore) return bScore - aScore;
+    return b.compositeScore - a.compositeScore;
+  });
+}
+
+/**
+ * Fill the part of a trip past the live forecast with typical (climatology)
+ * wind, so a trip that starts inside the 14-day forecast but ends after it is
+ * ranked on the WHOLE trip — not only on the 3–4 forecast days it overlaps.
+ *
+ * `ranked` comes from rankSpotsForWindow for the same window, so each
+ * `r.forecast` is already clipped to it: the covered dates are read from the
+ * data itself (timezone-safe — Open-Meteo returns local spot time). Every
+ * other date in [windowStart, windowEnd] gets that date's month climatology.
+ *
+ * Approximation (documented, conservative): live % counts daylight hours at
+ * the rider threshold (default 12 kt); climatology counts hours ≥ 15 kt in a
+ * 10 h day, so typical days read slightly lower than an equal live day.
+ * Spots without climatology for a month rank on their forecast days only.
+ */
+export function blendForecastWithClimatology(
+  ranked: RankedSpot[],
+  windowStart: Date,
+  windowEnd: Date,
+  userLocation: UserLocation | null,
+): RankedSpot[] {
+  const dates: string[] = [];
+  const d = new Date(windowStart);
+  d.setHours(0, 0, 0, 0);
+  const end = new Date(windowEnd);
+  end.setHours(0, 0, 0, 0);
+  while (d <= end) {
+    dates.push(ymdLocal(d));
+    d.setDate(d.getDate() + 1);
+  }
+
+  const blended = ranked.map((r) => {
+    const covered = new Set(r.forecast.map((h) => h.time.slice(0, 10)));
+    const forecastDays = Math.min(covered.size, dates.length);
+    let typicalDays = 0;
+    let typicalPctSum = 0;
+    let typicalKtsSum = 0;
+    let typicalKtsDays = 0;
+    for (const ymd of dates) {
+      if (covered.has(ymd)) continue;
+      const monthIdx = Number(ymd.slice(5, 7)) - 1;
+      const hours = r.spot.kiteableHoursByMonth?.[monthIdx];
+      if (typeof hours !== "number" || !Number.isFinite(hours)) continue;
+      // Zero hours is real data ("never windy"), an implausible cell is not.
+      if (hours > 0 && !isPlausibleKiteableHours(hours, r.spot.lat, monthIdx)) continue;
+      typicalDays++;
+      typicalPctSum += climatologyRideablePct(hours);
+      const kts = climatologyMeanKts(r.spot, monthIdx);
+      if (kts != null) {
+        typicalKtsSum += kts;
+        typicalKtsDays++;
+      }
+    }
+    if (typicalDays === 0) return r;
+
+    const totalDays = forecastDays + typicalDays;
+    const livePct = r.kiteableDaysPct ?? 0;
+    const kiteableDaysPct = Math.round(
+      (livePct * forecastDays + typicalPctSum) / totalDays,
+    );
+    const liveKtsDays = forecastDays > 0 && r.avgWindSpeedKts > 0 ? forecastDays : 0;
+    const ktsDays = liveKtsDays + typicalKtsDays;
+    const avgWindSpeedKts =
+      ktsDays > 0
+        ? Math.round(((r.avgWindSpeedKts * liveKtsDays + typicalKtsSum) / ktsDays) * 10) / 10
+        : r.avgWindSpeedKts;
+    const distanceMult = userLocation
+      ? Math.exp(
+          -haversineDistance(userLocation.lat, userLocation.lon, r.spot.lat, r.spot.lon) /
+            DISTANCE_DECAY_KM,
+        )
+      : 1;
+    return {
+      ...r,
+      totalDays,
+      typicalDays,
+      kiteableDaysPct,
+      avgWindSpeedKts,
+      tripScore: kiteableDaysPct * distanceMult,
+    };
+  });
+
+  return blended.sort((a, b) => {
     const aScore = a.tripScore ?? a.kiteableDaysPct ?? 0;
     const bScore = b.tripScore ?? b.kiteableDaysPct ?? 0;
     if (aScore !== bScore) return bScore - aScore;

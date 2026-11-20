@@ -118,6 +118,9 @@ export interface RankedSpot {
   // Filled in by rankSpotsForWindow (flex/fixed trip windows)
   kiteableDays?: number;
   totalDays?: number;
+  // Trip days past the live forecast, filled with typical (climatology)
+  // wind by blendForecastWithClimatology. Included in totalDays.
+  typicalDays?: number;
   kiteableDaysPct?: number; // 0..100
   minWindKts?: number; // threshold used to compute the above
   // Distance decay applied to kiteableDaysPct for the trip-ranking sort.

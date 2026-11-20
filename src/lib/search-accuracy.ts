@@ -4,6 +4,13 @@
 /** Open-Meteo forecast length we actually request (wind-api.ts). */
 export const FORECAST_HORIZON_DAYS = 14;
 
+/**
+ * forecast_days=14 covers today … today+13. A trip departing on day 14 has
+ * ZERO forecast days — treating it as "in range" ranked every spot on an
+ * empty window and showed "Forecast service temporarily unavailable".
+ */
+export const LAST_FORECAST_DAY_OFFSET = FORECAST_HORIZON_DAYS - 1;
+
 /** Duffel has no useful inventory past this; UI must not invent a live fare. */
 export const MAX_ADVANCE_BOOKING_DAYS = 180;
 
@@ -16,7 +23,9 @@ export type PriceKind = "live" | "cached" | "typical" | "estimate" | "unavailabl
  * a 14-day forecast or hammering Open-Meteo for unused hours.
  */
 export function windSourceForTrip(daysUntilDepart: number): WindSource {
-  return daysUntilDepart <= FORECAST_HORIZON_DAYS ? "forecast" : "climatology";
+  // "forecast" = at least the first trip day is covered; later days past the
+  // horizon are filled with climatology (blendForecastWithClimatology).
+  return daysUntilDepart <= LAST_FORECAST_DAY_OFFSET ? "forecast" : "climatology";
 }
 
 /**
