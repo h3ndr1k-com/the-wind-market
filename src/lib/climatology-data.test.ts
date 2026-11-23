@@ -37,7 +37,7 @@ describe("spot climatology data", () => {
 describe("estimated hours calibration", () => {
   // Measured spots = 10-yr ERA5 hours + mean knots, not flagged estimated.
   it("matches measured medians within 0.5 h per knot bin with enough samples", async () => {
-    const { estimateKiteableHours } = await import("../../scripts/lib/kts-to-hours.mjs");
+    const { estimateKiteableHours } = await import("./kts-to-hours");
     const bins = new Map<number, { measured: number[]; est: number[] }>();
     for (const s of KITE_SPOTS) {
       if (s.climatologyEstimated || !s.meanWindKtsByMonth || !s.kiteableHoursByMonth) continue;

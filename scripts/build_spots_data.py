@@ -250,7 +250,7 @@ def _daylight_hours_at(lat_deg: float, month_idx: int) -> float:
     return 2 * math.acos(cos_h) * 12 / math.pi
 
 
-# Keep in sync with KTS_TO_HOURS_CURVE in scripts/fix_legacy_knots_climatology.mjs
+# Keep in sync with KTS_TO_HOURS_CURVE in src/lib/kts-to-hours.ts
 # (median measured ERA5 hours per knot bin).
 KTS_TO_HOURS_CURVE = [
     (5, 0), (6, 0.12), (7, 0.33), (8, 0.56), (9, 0.97), (10, 1.51), (11, 2.15),

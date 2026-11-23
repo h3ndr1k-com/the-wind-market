@@ -31,12 +31,12 @@
  *     removes the flag when it writes measured hours)
  *
  * Usage (from repo root):
- *   node scripts/fix_legacy_knots_climatology.mjs          # rewrite in place
- *   node scripts/fix_legacy_knots_climatology.mjs --dry    # report only
- *   node scripts/fix_legacy_knots_climatology.mjs --recalibrate  # re-estimate flagged spots
+ *   npx tsx scripts/fix_legacy_knots_climatology.mjs          # rewrite in place
+ *   npx tsx scripts/fix_legacy_knots_climatology.mjs --dry    # report only
+ *   npx tsx scripts/fix_legacy_knots_climatology.mjs --recalibrate  # re-estimate flagged spots
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { estimateKiteableHours } from "./lib/kts-to-hours.mjs";
+import { estimateKiteableHours } from "../src/lib/kts-to-hours.ts";
 
 const TS_PATH = "src/lib/spots-data.ts";
 const CLIM_PATH = "data/kitespots/spot-climatology.json";
