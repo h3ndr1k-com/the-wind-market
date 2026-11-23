@@ -21,7 +21,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Adicora (Paraguan\u00e1)",
     continent: "Americas",
     meanWindKtsByMonth: [14.95, 15.6, 15.78, 15.92, 16.98, 17.08, 16.76, 15.48, 13.32, 11.65, 11.31, 14.43],
-    kiteableHoursByMonth: [4.54, 4.84, 4.92, 4.98, 5.42, 5.46, 5.33, 4.78, 3.69, 2.72, 2.51, 4.28],
+    kiteableHoursByMonth: [5.85, 6.32, 6.45, 6.54, 7.19, 7.23, 7.06, 6.24, 4.12, 2.6, 2.36, 5.33],
     climatologyEstimated: true,
   },
 {
@@ -46,7 +46,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "San Pedro (Ambergris Caye)",
     continent: "Americas",
     meanWindKtsByMonth: [11.53, 12.47, 12.71, 12.63, 12.27, 12.42, 11.43, 10.45, 8.95, 9.65, 10.46, 11.51],
-    kiteableHoursByMonth: [2.65, 3.21, 3.35, 3.3, 3.09, 3.18, 2.59, 1.98, 1.1, 1.5, 1.99, 2.63],
+    kiteableHoursByMonth: [2.52, 3.27, 3.49, 3.41, 3.09, 3.22, 2.45, 1.8, 0.95, 1.32, 1.8, 2.5],
     climatologyEstimated: true,
   },
 {
@@ -64,7 +64,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Saint John's",
     continent: "Americas",
     meanWindKtsByMonth: [11.86, 12.42, 12.3, 11.37, 12.01, 12.78, 13.29, 11.79, 9.64, 9.76, 10.53, 12],
-    kiteableHoursByMonth: [2.85, 3.18, 3.11, 2.55, 2.94, 3.39, 3.68, 2.8, 1.49, 1.56, 2.03, 2.93],
+    kiteableHoursByMonth: [2.74, 3.22, 3.11, 2.41, 2.85, 3.55, 4.08, 2.7, 1.32, 1.38, 1.85, 2.84],
     climatologyEstimated: true,
   },
 {
@@ -89,7 +89,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kralendijk",
     continent: "Americas",
     meanWindKtsByMonth: [15.12, 14.97, 16.01, 15.51, 17.3, 16.51, 15.85, 13.86, 12.5, 11.28, 11.32, 13.11],
-    kiteableHoursByMonth: [4.62, 4.55, 5.02, 4.8, 5.54, 5.23, 4.95, 3.99, 3.23, 2.49, 2.52, 3.58],
+    kiteableHoursByMonth: [5.98, 5.87, 6.61, 6.26, 7.32, 6.91, 6.49, 4.74, 3.3, 2.34, 2.37, 3.88],
     climatologyEstimated: true,
   },
 {
@@ -107,7 +107,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "La Cruz / Liberia",
     continent: "Americas",
     meanWindKtsByMonth: [15.31, 16.97, 13.51, 11.8, 7.61, 6.69, 9.83, 8.13, 6.37, 6.36, 7.71, 13.27],
-    kiteableHoursByMonth: [4.71, 5.41, 3.8, 2.81, 0.47, 0.19, 1.61, 0.69, 0.13, 0.13, 0.51, 3.67],
+    kiteableHoursByMonth: [6.12, 7.18, 4.34, 2.7, 0.47, 0.26, 1.42, 0.61, 0.2, 0.2, 0.49, 4.06],
     climatologyEstimated: true,
   },
 {
@@ -125,7 +125,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Caldera / Copiap\u00f3",
     continent: "Americas",
     meanWindKtsByMonth: [9.62, 8.57, 8.02, 7.08, 6.22, 6.1, 6.24, 7.4, 9.02, 8.94, 9.67, 9.7],
-    kiteableHoursByMonth: [1.48, 0.9, 0.64, 0.29, 0.1, 0.09, 0.11, 0.4, 1.14, 1.1, 1.51, 1.53],
+    kiteableHoursByMonth: [1.3, 0.79, 0.57, 0.35, 0.17, 0.14, 0.17, 0.42, 0.98, 0.95, 1.33, 1.35],
     climatologyEstimated: true,
   },
 {
@@ -161,7 +161,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "George Town (Cayman)",
     continent: "Americas",
     meanWindKtsByMonth: [11.88, 12.18, 10.97, 10.59, 8.79, 10.65, 11.73, 9.64, 9.31, 10.38, 12, 13.54],
-    kiteableHoursByMonth: [2.86, 3.04, 2.3, 2.07, 1.02, 2.11, 2.77, 1.49, 1.3, 1.94, 2.93, 3.81],
+    kiteableHoursByMonth: [2.76, 3, 2.13, 1.89, 0.88, 1.93, 2.65, 1.32, 1.14, 1.75, 2.84, 4.37],
     climatologyEstimated: true,
   },
 {
@@ -179,7 +179,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Rio de Janeiro (Barra)",
     continent: "Americas",
     meanWindKtsByMonth: [4.9, 4.56, 5.02, 5.04, 4.9, 4.79, 4.93, 5.65, 6.13, 6.05, 5.76, 5.53],
-    kiteableHoursByMonth: [0.01, 0, 0.01, 0.01, 0.01, 0, 0.01, 0.04, 0.09, 0.08, 0.05, 0.03],
+    kiteableHoursByMonth: [0, 0, 0, 0, 0, 0, 0, 0.08, 0.15, 0.13, 0.09, 0.06],
     climatologyEstimated: true,
   },
 {
@@ -222,7 +222,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Port Elizabeth (Bequia)",
     continent: "Americas",
     meanWindKtsByMonth: [16.91, 16.47, 16.2, 15.69, 15.92, 16.5, 16.36, 12.97, 10.69, 12.57, 15.19, 14.87],
-    kiteableHoursByMonth: [5.39, 5.21, 5.1, 4.88, 4.98, 5.23, 5.17, 3.5, 2.13, 3.27, 4.65, 4.5],
+    kiteableHoursByMonth: [7.15, 6.88, 6.72, 6.38, 6.54, 6.9, 6.82, 3.72, 1.95, 3.36, 6.03, 5.77],
     climatologyEstimated: true,
   },
 {
@@ -240,7 +240,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "San Nicolas",
     continent: "Americas",
     meanWindKtsByMonth: [14.89, 14.82, 15.63, 15.01, 16.18, 16.03, 16.75, 14.34, 12.97, 11.02, 11.13, 13.91],
-    kiteableHoursByMonth: [4.51, 4.47, 4.85, 4.56, 5.09, 5.03, 5.33, 4.23, 3.5, 2.33, 2.4, 4.01],
+    kiteableHoursByMonth: [5.79, 5.72, 6.34, 5.91, 6.71, 6.62, 7.05, 5.24, 3.72, 2.16, 2.24, 4.8],
     climatologyEstimated: true,
   },
 {
@@ -258,7 +258,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Road Town (Tortola)",
     continent: "Americas",
     meanWindKtsByMonth: [13.75, 13.92, 13.54, 13.26, 12.42, 13.69, 15.42, 13.66, 12.06, 10.94, 12.86, 13.11],
-    kiteableHoursByMonth: [3.93, 4.02, 3.81, 3.66, 3.18, 3.89, 4.76, 3.88, 2.97, 2.28, 3.44, 3.58],
+    kiteableHoursByMonth: [4.61, 4.81, 4.37, 4.05, 3.22, 4.54, 6.19, 4.51, 2.89, 2.11, 3.62, 3.88],
     climatologyEstimated: true,
   },
 {
@@ -276,7 +276,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Bucer\u00edas / Puerto Vallarta",
     continent: "Americas",
     meanWindKtsByMonth: [4.68, 5.07, 5.85, 6.29, 6.27, 5.71, 3.83, 3.29, 3.5, 3.82, 4.5, 4.63],
-    kiteableHoursByMonth: [0, 0.01, 0.06, 0.11, 0.11, 0.04, 0, 0, 0, 0, 0, 0],
+    kiteableHoursByMonth: [0, 0.01, 0.1, 0.18, 0.18, 0.09, 0, 0, 0, 0, 0, 0],
     climatologyEstimated: true,
   },
 {
@@ -294,7 +294,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "B\u00fazios",
     continent: "Americas",
     meanWindKtsByMonth: [9.17, 8.05, 9.36, 7.85, 8.49, 8.01, 8.62, 9.82, 11.84, 9.98, 10.05, 9.43],
-    kiteableHoursByMonth: [1.22, 0.65, 1.33, 0.57, 0.86, 0.64, 0.93, 1.6, 2.83, 1.7, 1.74, 1.37],
+    kiteableHoursByMonth: [1.06, 0.58, 1.16, 0.53, 0.76, 0.56, 0.81, 1.41, 2.73, 1.5, 1.54, 1.2],
     climatologyEstimated: true,
   },
 {
@@ -312,7 +312,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Cabarete",
     continent: "Americas",
     meanWindKtsByMonth: [7.6, 7.95, 8.74, 8.27, 7.66, 8.78, 9.84, 8.79, 7.33, 5.85, 6.9, 6.77],
-    kiteableHoursByMonth: [0.47, 0.61, 0.99, 0.75, 0.49, 1.01, 1.61, 1.02, 0.37, 0.06, 0.24, 0.21],
+    kiteableHoursByMonth: [0.47, 0.55, 0.86, 0.67, 0.48, 0.88, 1.42, 0.88, 0.41, 0.1, 0.31, 0.28],
     climatologyEstimated: true,
   },
 {
@@ -330,7 +330,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Florian\u00f3polis",
     continent: "Americas",
     meanWindKtsByMonth: [9.26, 7.89, 8.6, 8.74, 8.45, 8.61, 9.17, 10.02, 10.05, 9.83, 10.27, 9.45],
-    kiteableHoursByMonth: [1.27, 0.59, 0.92, 0.99, 0.84, 0.92, 1.22, 1.72, 1.74, 1.61, 1.87, 1.38],
+    kiteableHoursByMonth: [1.11, 0.53, 0.81, 0.86, 0.74, 0.81, 1.06, 1.52, 1.54, 1.42, 1.68, 1.21],
     climatologyEstimated: true,
   },
 {
@@ -348,7 +348,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Canc\u00fan",
     continent: "Americas",
     meanWindKtsByMonth: [9.07, 9.38, 10.68, 10.36, 9.59, 8.46, 7.59, 6.33, 6.28, 7.94, 7.76, 8.7],
-    kiteableHoursByMonth: [1.17, 1.34, 2.12, 1.93, 1.46, 0.85, 0.47, 0.12, 0.11, 0.61, 0.53, 0.97],
+    kiteableHoursByMonth: [1.01, 1.18, 1.95, 1.74, 1.29, 0.75, 0.47, 0.19, 0.18, 0.55, 0.5, 0.85],
     climatologyEstimated: true,
   },
 {
@@ -366,7 +366,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Le Vauclin",
     continent: "Americas",
     meanWindKtsByMonth: [11.26, 11.1, 11, 10.73, 10.84, 11.5, 11.55, 9.52, 7.56, 8.5, 9.72, 9.39],
-    kiteableHoursByMonth: [2.48, 2.38, 2.32, 2.15, 2.22, 2.63, 2.66, 1.42, 0.45, 0.87, 1.54, 1.35],
+    kiteableHoursByMonth: [2.33, 2.22, 2.15, 1.98, 2.05, 2.5, 2.53, 1.25, 0.46, 0.77, 1.36, 1.18],
     climatologyEstimated: true,
   },
 {
@@ -384,7 +384,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Hyannis",
     continent: "Americas",
     meanWindKtsByMonth: [16.1, 16.01, 15.25, 12.91, 12.38, 10.77, 10.43, 10.12, 11.6, 12.42, 15.52, 15.93],
-    kiteableHoursByMonth: [5.06, 5.02, 4.68, 3.46, 3.16, 2.18, 1.97, 1.78, 2.69, 3.18, 4.8, 4.98],
+    kiteableHoursByMonth: [6.66, 6.61, 6.08, 3.67, 3.19, 2, 1.79, 1.59, 2.56, 3.22, 6.26, 6.55],
     climatologyEstimated: true,
   },
 {
@@ -402,7 +402,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Buxton / Avon / Salvo",
     continent: "Americas",
     meanWindKtsByMonth: [15.88, 15.91, 16.05, 14.79, 14.04, 11.83, 12.91, 11.82, 13.74, 13.98, 15.43, 15.68],
-    kiteableHoursByMonth: [4.96, 4.98, 5.04, 4.46, 4.08, 2.83, 3.46, 2.82, 3.92, 4.05, 4.76, 4.87],
+    kiteableHoursByMonth: [6.52, 6.54, 6.63, 5.69, 4.94, 2.72, 3.67, 2.72, 4.6, 4.88, 6.2, 6.38],
     climatologyEstimated: true,
   },
 {
@@ -420,7 +420,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Caril\u00f3 / Pinamar",
     continent: "Americas",
     meanWindKtsByMonth: [9.97, 9.71, 9.36, 9.08, 8.73, 8.06, 8.59, 9.87, 8.81, 10.06, 10.3, 10.18],
-    kiteableHoursByMonth: [1.69, 1.53, 1.33, 1.17, 0.98, 0.66, 0.91, 1.63, 1.03, 1.74, 1.89, 1.82],
+    kiteableHoursByMonth: [1.49, 1.35, 1.16, 1.01, 0.86, 0.58, 0.8, 1.44, 0.89, 1.55, 1.7, 1.63],
     climatologyEstimated: true,
   },
 {
@@ -456,7 +456,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Caibari\u00e9n",
     continent: "Americas",
     meanWindKtsByMonth: [8.12, 9.23, 8.75, 8.91, 6.68, 6.39, 8.56, 7.69, 6.69, 7.91, 9.29, 9.29],
-    kiteableHoursByMonth: [0.69, 1.26, 0.99, 1.08, 0.19, 0.13, 0.9, 0.5, 0.19, 0.59, 1.29, 1.29],
+    kiteableHoursByMonth: [0.61, 1.09, 0.87, 0.93, 0.26, 0.2, 0.79, 0.49, 0.26, 0.54, 1.13, 1.13],
     climatologyEstimated: true,
   },
 {
@@ -474,7 +474,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Camag\u00fcey",
     continent: "Americas",
     meanWindKtsByMonth: [8.34, 8.63, 8.55, 8.75, 7.01, 6.16, 6.5, 6.45, 6.01, 8.71, 9.15, 9.89],
-    kiteableHoursByMonth: [0.79, 0.93, 0.89, 0.99, 0.27, 0.09, 0.15, 0.14, 0.08, 0.97, 1.21, 1.64],
+    kiteableHoursByMonth: [0.7, 0.82, 0.79, 0.87, 0.33, 0.15, 0.23, 0.21, 0.12, 0.85, 1.05, 1.45],
     climatologyEstimated: true,
   },
 {
@@ -492,7 +492,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Caibari\u00e9n",
     continent: "Americas",
     meanWindKtsByMonth: [11.58, 13.16, 12.41, 12.44, 9.42, 9.38, 12.24, 10.59, 9.39, 11.18, 13.49, 13.44],
-    kiteableHoursByMonth: [2.68, 3.6, 3.17, 3.19, 1.36, 1.34, 3.07, 2.07, 1.35, 2.43, 3.79, 3.76],
+    kiteableHoursByMonth: [2.55, 3.93, 3.21, 3.24, 1.2, 1.18, 3.06, 1.89, 1.18, 2.27, 4.31, 4.26],
     climatologyEstimated: true,
   },
 {
@@ -510,7 +510,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Port of Spain",
     continent: "Americas",
     meanWindKtsByMonth: [9.37, 10, 10.06, 8.92, 8.18, 7.17, 7.21, 6.16, 5.76, 6.1, 6.26, 7.34],
-    kiteableHoursByMonth: [1.34, 1.71, 1.74, 1.09, 0.71, 0.32, 0.33, 0.09, 0.05, 0.09, 0.11, 0.38],
+    kiteableHoursByMonth: [1.17, 1.51, 1.55, 0.94, 0.63, 0.37, 0.38, 0.15, 0.09, 0.14, 0.17, 0.41],
     climatologyEstimated: true,
   },
 {
@@ -528,7 +528,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Chicago",
     continent: "Americas",
     meanWindKtsByMonth: [10.27, 10.81, 11.26, 11.81, 10.12, 10.01, 8.03, 8.63, 8.79, 10.52, 10.13, 8.97],
-    kiteableHoursByMonth: [1.87, 2.2, 2.48, 2.82, 1.78, 1.71, 0.65, 0.93, 1.02, 2.03, 1.79, 1.11],
+    kiteableHoursByMonth: [1.68, 2.03, 2.33, 2.71, 1.59, 1.52, 0.57, 0.82, 0.88, 1.84, 1.59, 0.96],
     climatologyEstimated: true,
   },
 {
@@ -564,7 +564,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Cocoa Beach",
     continent: "Americas",
     meanWindKtsByMonth: [8.25, 8.38, 8.85, 9.56, 7.77, 6.75, 5.65, 6.46, 6.13, 8.49, 9.04, 8.05],
-    kiteableHoursByMonth: [0.75, 0.81, 1.05, 1.45, 0.54, 0.21, 0.04, 0.14, 0.09, 0.86, 1.15, 0.65],
+    kiteableHoursByMonth: [0.66, 0.72, 0.91, 1.27, 0.51, 0.28, 0.08, 0.22, 0.15, 0.76, 0.99, 0.58],
     climatologyEstimated: true,
   },
 {
@@ -582,7 +582,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Colonia del Sacramento",
     continent: "Americas",
     meanWindKtsByMonth: [8.84, 8.64, 8.71, 8.29, 8.25, 7.75, 8.33, 9.21, 9.01, 9.66, 9.97, 9.13],
-    kiteableHoursByMonth: [1.04, 0.94, 0.97, 0.76, 0.75, 0.53, 0.78, 1.25, 1.13, 1.51, 1.69, 1.2],
+    kiteableHoursByMonth: [0.9, 0.82, 0.85, 0.68, 0.66, 0.5, 0.7, 1.08, 0.98, 1.33, 1.49, 1.04],
     climatologyEstimated: true,
   },
 {
@@ -618,7 +618,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "The Valley (Anguilla)",
     continent: "Americas",
     meanWindKtsByMonth: [14.31, 14.26, 14.01, 13.3, 12.88, 14.19, 15.8, 13.63, 11.86, 11.58, 13.17, 13.15],
-    kiteableHoursByMonth: [4.22, 4.19, 4.06, 3.68, 3.45, 4.16, 4.93, 3.86, 2.85, 2.68, 3.61, 3.6],
+    kiteableHoursByMonth: [5.21, 5.16, 4.91, 4.1, 3.64, 5.09, 6.46, 4.47, 2.74, 2.55, 3.95, 3.92],
     climatologyEstimated: true,
   },
 {
@@ -636,7 +636,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Cozumel",
     continent: "Americas",
     meanWindKtsByMonth: [8.29, 8.79, 9.32, 9.15, 8.33, 7.58, 7.57, 6.21, 5.99, 7.98, 7.68, 8.72],
-    kiteableHoursByMonth: [0.76, 1.02, 1.31, 1.21, 0.78, 0.46, 0.46, 0.1, 0.07, 0.62, 0.5, 0.98],
+    kiteableHoursByMonth: [0.68, 0.88, 1.14, 1.05, 0.7, 0.46, 0.46, 0.16, 0.12, 0.56, 0.49, 0.86],
     climatologyEstimated: true,
   },
 {
@@ -654,7 +654,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Fortaleza",
     continent: "Americas",
     meanWindKtsByMonth: [10.16, 9.61, 7.55, 7.23, 9.39, 10.25, 11.68, 12.85, 14.03, 13.75, 12.47, 11.87],
-    kiteableHoursByMonth: [1.81, 1.48, 0.45, 0.34, 1.35, 1.86, 2.74, 3.43, 4.07, 3.93, 3.21, 2.85],
+    kiteableHoursByMonth: [1.61, 1.3, 0.46, 0.38, 1.18, 1.67, 2.62, 3.61, 4.93, 4.61, 3.27, 2.75],
     climatologyEstimated: true,
   },
 {
@@ -672,7 +672,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Willemstad",
     continent: "Americas",
     meanWindKtsByMonth: [13.61, 13.66, 14.57, 14.22, 15.81, 15.37, 15.02, 12.97, 11.71, 10.09, 9.85, 11.69],
-    kiteableHoursByMonth: [3.85, 3.88, 4.35, 4.17, 4.93, 4.73, 4.57, 3.5, 2.76, 1.76, 1.62, 2.74],
+    kiteableHoursByMonth: [4.45, 4.51, 5.47, 5.12, 6.47, 6.16, 5.91, 3.72, 2.64, 1.57, 1.43, 2.63],
     climatologyEstimated: true,
   },
 {
@@ -690,7 +690,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Roseau",
     continent: "Americas",
     meanWindKtsByMonth: [11.14, 10.66, 10.82, 10.39, 10.68, 11.54, 11.84, 9.74, 7.32, 8.41, 9.86, 9.46],
-    kiteableHoursByMonth: [2.41, 2.11, 2.21, 1.95, 2.12, 2.65, 2.83, 1.55, 0.37, 0.82, 1.62, 1.39],
+    kiteableHoursByMonth: [2.25, 1.93, 2.03, 1.76, 1.95, 2.52, 2.73, 1.37, 0.4, 0.73, 1.43, 1.22],
     climatologyEstimated: true,
   },
 {
@@ -726,7 +726,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "M\u00e1ncora",
     continent: "Americas",
     meanWindKtsByMonth: [9.91, 8.51, 7.92, 8.5, 10.44, 10.9, 11.15, 11.58, 11.68, 11.47, 11.21, 11.29],
-    kiteableHoursByMonth: [1.65, 0.87, 0.6, 0.87, 1.98, 2.26, 2.41, 2.68, 2.74, 2.61, 2.45, 2.5],
+    kiteableHoursByMonth: [1.46, 0.77, 0.54, 0.77, 1.79, 2.09, 2.25, 2.55, 2.62, 2.47, 2.29, 2.35],
     climatologyEstimated: true,
   },
 {
@@ -744,7 +744,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "El Yaque (Margarita)",
     continent: "Americas",
     meanWindKtsByMonth: [12.42, 12.77, 13.59, 13.3, 13.36, 11.52, 10.8, 8.81, 8.5, 9.28, 10.41, 10.74],
-    kiteableHoursByMonth: [3.18, 3.38, 3.84, 3.68, 3.72, 2.64, 2.2, 1.03, 0.87, 1.28, 1.96, 2.16],
+    kiteableHoursByMonth: [3.22, 3.54, 4.43, 4.1, 4.16, 2.51, 2.02, 0.89, 0.77, 1.12, 1.77, 1.98],
     climatologyEstimated: true,
   },
 {
@@ -769,7 +769,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Governor's Harbour",
     continent: "Americas",
     meanWindKtsByMonth: [10.4, 10.56, 10.97, 10.96, 8.3, 8.25, 9.35, 9.39, 8.37, 11.2, 10.86, 11.43],
-    kiteableHoursByMonth: [1.95, 2.05, 2.3, 2.3, 0.77, 0.75, 1.32, 1.35, 0.8, 2.44, 2.23, 2.59],
+    kiteableHoursByMonth: [1.77, 1.87, 2.13, 2.12, 0.68, 0.66, 1.16, 1.18, 0.71, 2.29, 2.06, 2.45],
     climatologyEstimated: true,
   },
 {
@@ -823,7 +823,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "George Town (Exuma)",
     continent: "Americas",
     meanWindKtsByMonth: [11.76, 13.29, 12.9, 12.34, 9.3, 9.41, 12.12, 11.04, 9.67, 10.89, 12.82, 13.22],
-    kiteableHoursByMonth: [2.79, 3.68, 3.46, 3.13, 1.3, 1.36, 3, 2.35, 1.51, 2.25, 3.41, 3.64],
+    kiteableHoursByMonth: [2.67, 4.08, 3.66, 3.15, 1.13, 1.19, 2.95, 2.18, 1.33, 2.08, 3.59, 4],
     climatologyEstimated: true,
   },
 {
@@ -841,7 +841,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Falmouth (Trelawny)",
     continent: "Americas",
     meanWindKtsByMonth: [7.96, 8.55, 7.88, 7.31, 5.92, 6.37, 8.47, 6.35, 5.14, 4.93, 6.51, 8.2],
-    kiteableHoursByMonth: [0.61, 0.89, 0.58, 0.37, 0.06, 0.13, 0.85, 0.12, 0.01, 0.01, 0.15, 0.72],
+    kiteableHoursByMonth: [0.55, 0.79, 0.53, 0.4, 0.11, 0.2, 0.75, 0.19, 0.02, 0, 0.23, 0.64],
     climatologyEstimated: true,
   },
 {
@@ -859,7 +859,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Palm Beach / Oranjestad",
     continent: "Americas",
     meanWindKtsByMonth: [15.57, 15.49, 16.46, 15.94, 17.24, 16.92, 17.42, 14.78, 13.3, 11.25, 11.37, 14.24],
-    kiteableHoursByMonth: [4.82, 4.79, 5.21, 4.99, 5.52, 5.39, 5.59, 4.45, 3.68, 2.48, 2.55, 4.18],
+    kiteableHoursByMonth: [6.3, 6.24, 6.88, 6.56, 7.3, 7.15, 7.37, 5.68, 4.1, 2.32, 2.41, 5.14],
     climatologyEstimated: true,
   },
 {
@@ -877,7 +877,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Fort Lauderdale",
     continent: "Americas",
     meanWindKtsByMonth: [8.33, 8.36, 9.33, 9.13, 7.11, 6.1, 5.97, 6.53, 5.77, 8.05, 8.15, 8.36],
-    kiteableHoursByMonth: [0.78, 0.8, 1.31, 1.2, 0.3, 0.09, 0.07, 0.16, 0.05, 0.65, 0.7, 0.8],
+    kiteableHoursByMonth: [0.7, 0.71, 1.15, 1.04, 0.36, 0.14, 0.12, 0.23, 0.09, 0.58, 0.62, 0.71],
     climatologyEstimated: true,
   },
 {
@@ -913,7 +913,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Providenciales",
     continent: "Americas",
     meanWindKtsByMonth: [13.38, 14.2, 13.57, 13.37, 11.09, 11.77, 14.81, 13.44, 11.21, 10.41, 12.85, 14.15],
-    kiteableHoursByMonth: [3.73, 4.16, 3.83, 3.72, 2.38, 2.79, 4.47, 3.76, 2.45, 1.96, 3.43, 4.14],
+    kiteableHoursByMonth: [4.19, 5.1, 4.41, 4.18, 2.21, 2.68, 5.71, 4.26, 2.29, 1.77, 3.61, 5.05],
     climatologyEstimated: true,
   },
 {
@@ -949,7 +949,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "St. George's",
     continent: "Americas",
     meanWindKtsByMonth: [10.52, 10.86, 10.92, 10.64, 11.11, 10.78, 9.98, 7.88, 7.19, 7.86, 9.33, 9.04],
-    kiteableHoursByMonth: [2.03, 2.23, 2.27, 2.1, 2.39, 2.19, 1.7, 0.58, 0.33, 0.57, 1.31, 1.15],
+    kiteableHoursByMonth: [1.84, 2.06, 2.1, 1.92, 2.23, 2.01, 1.5, 0.53, 0.37, 0.53, 1.15, 0.99],
     climatologyEstimated: true,
   },
 {
@@ -967,7 +967,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Halifax",
     continent: "Americas",
     meanWindKtsByMonth: [10.05, 10.02, 10.35, 9.25, 8.67, 8.05, 7.36, 7.12, 7.95, 7.89, 10.32, 10.03],
-    kiteableHoursByMonth: [1.74, 1.72, 1.92, 1.27, 0.95, 0.65, 0.38, 0.31, 0.61, 0.59, 1.9, 1.73],
+    kiteableHoursByMonth: [1.54, 1.52, 1.73, 1.11, 0.83, 0.58, 0.41, 0.36, 0.55, 0.53, 1.71, 1.53],
     climatologyEstimated: true,
   },
 {
@@ -985,7 +985,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Guardalavaca",
     continent: "Americas",
     meanWindKtsByMonth: [7.56, 8.78, 7.96, 8.08, 5.67, 6.17, 8.92, 7.71, 6.21, 6.1, 7.63, 8.4],
-    kiteableHoursByMonth: [0.45, 1.01, 0.61, 0.67, 0.04, 0.1, 1.09, 0.51, 0.1, 0.09, 0.48, 0.82],
+    kiteableHoursByMonth: [0.46, 0.88, 0.55, 0.59, 0.08, 0.16, 0.94, 0.49, 0.16, 0.14, 0.47, 0.72],
     climatologyEstimated: true,
   },
 {
@@ -1003,7 +1003,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Hood River",
     continent: "Americas",
     meanWindKtsByMonth: [3.35, 4.06, 4.35, 5.52, 6.53, 6.67, 6.77, 6.29, 5.57, 3.83, 3.67, 3.19],
-    kiteableHoursByMonth: [0, 0, 0, 0.03, 0.16, 0.19, 0.21, 0.11, 0.03, 0, 0, 0],
+    kiteableHoursByMonth: [0, 0, 0, 0.06, 0.23, 0.26, 0.28, 0.18, 0.07, 0, 0, 0],
     climatologyEstimated: true,
   },
 {
@@ -1021,7 +1021,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Cap-aux-Meules",
     continent: "Americas",
     meanWindKtsByMonth: [18.74, 18.92, 16.06, 15.37, 13.38, 12.89, 12.04, 13.02, 14.05, 15.21, 19.57, 19.31],
-    kiteableHoursByMonth: [6.05, 6.1, 5.04, 4.73, 3.73, 3.45, 2.96, 3.53, 4.09, 4.66, 6.3, 6.23],
+    kiteableHoursByMonth: [7.82, 7.88, 6.64, 6.16, 4.19, 3.65, 2.88, 3.77, 4.95, 6.05, 8.06, 7.43],
     climatologyEstimated: true,
   },
 {
@@ -1057,7 +1057,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Moyogalpa / Altagracia",
     continent: "Americas",
     meanWindKtsByMonth: [12.2, 12.72, 10.14, 9.03, 6.83, 7.2, 10.31, 8.27, 7.19, 6.64, 7.77, 11.66],
-    kiteableHoursByMonth: [3.05, 3.35, 1.79, 1.14, 0.23, 0.33, 1.9, 0.75, 0.33, 0.18, 0.54, 2.73],
+    kiteableHoursByMonth: [3.02, 3.5, 1.6, 0.99, 0.29, 0.38, 1.71, 0.67, 0.37, 0.25, 0.51, 2.61],
     climatologyEstimated: true,
   },
 {
@@ -1075,7 +1075,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Islamorada (Florida Keys)",
     continent: "Americas",
     meanWindKtsByMonth: [11.48, 11.12, 11.88, 11.55, 8.37, 8.4, 8.49, 9.16, 8.24, 11.54, 12.27, 13.08],
-    kiteableHoursByMonth: [2.62, 2.4, 2.86, 2.66, 0.8, 0.82, 0.86, 1.22, 0.74, 2.65, 3.09, 3.56],
+    kiteableHoursByMonth: [2.48, 2.23, 2.76, 2.53, 0.71, 0.72, 0.76, 1.06, 0.66, 2.52, 3.09, 3.84],
     climatologyEstimated: true,
   },
 {
@@ -1111,7 +1111,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Jericoacoara (Jeri)",
     continent: "Americas",
     meanWindKtsByMonth: [10.03, 9.27, 7.28, 6.7, 8.37, 9.35, 11.15, 12.54, 14.51, 15.05, 13.56, 12.54],
-    kiteableHoursByMonth: [1.73, 1.28, 0.36, 0.2, 0.8, 1.32, 2.41, 3.25, 4.32, 4.58, 3.82, 3.25],
+    kiteableHoursByMonth: [1.53, 1.12, 0.39, 0.27, 0.71, 1.16, 2.25, 3.33, 5.41, 5.94, 4.39, 3.33],
     climatologyEstimated: true,
   },
 {
@@ -1129,7 +1129,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Isabela (Jobos)",
     continent: "Americas",
     meanWindKtsByMonth: [8.36, 9.36, 8.58, 7.63, 5.3, 6.3, 9.46, 8.05, 6.22, 4.93, 6.65, 8.15],
-    kiteableHoursByMonth: [0.8, 1.33, 0.91, 0.48, 0.02, 0.12, 1.39, 0.65, 0.1, 0.01, 0.18, 0.7],
+    kiteableHoursByMonth: [0.71, 1.16, 0.8, 0.47, 0.04, 0.18, 1.22, 0.58, 0.17, 0, 0.26, 0.62],
     climatologyEstimated: true,
   },
 {
@@ -1147,7 +1147,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Jupiter",
     continent: "Americas",
     meanWindKtsByMonth: [8.4, 8.34, 9.17, 9.05, 7.31, 6.23, 5.84, 6.67, 5.79, 8.35, 8.74, 8.63],
-    kiteableHoursByMonth: [0.82, 0.79, 1.22, 1.16, 0.37, 0.11, 0.06, 0.19, 0.05, 0.79, 0.99, 0.93],
+    kiteableHoursByMonth: [0.72, 0.7, 1.06, 1, 0.4, 0.17, 0.1, 0.26, 0.09, 0.7, 0.86, 0.82],
     climatologyEstimated: true,
   },
 {
@@ -1235,7 +1235,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Havana",
     continent: "Americas",
     meanWindKtsByMonth: [8.48, 8.9, 8.92, 9.43, 7.22, 6.73, 6.78, 6.84, 6.24, 8.65, 8.92, 8.87],
-    kiteableHoursByMonth: [0.86, 1.07, 1.09, 1.37, 0.34, 0.2, 0.21, 0.23, 0.11, 0.94, 1.09, 1.06],
+    kiteableHoursByMonth: [0.76, 0.93, 0.94, 1.2, 0.38, 0.27, 0.28, 0.3, 0.17, 0.83, 0.94, 0.92],
     climatologyEstimated: true,
   },
 {
@@ -1253,7 +1253,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "La Parguera",
     continent: "Americas",
     meanWindKtsByMonth: [7.52, 6.62, 8.19, 7.75, 9.4, 9.98, 8.72, 7.43, 6.51, 6.62, 6.66, 5.95],
-    kiteableHoursByMonth: [0.44, 0.18, 0.72, 0.53, 1.35, 1.7, 0.98, 0.41, 0.15, 0.18, 0.19, 0.07],
+    kiteableHoursByMonth: [0.45, 0.25, 0.64, 0.5, 1.19, 1.5, 0.86, 0.43, 0.23, 0.25, 0.26, 0.11],
     climatologyEstimated: true,
   },
 {
@@ -1271,7 +1271,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Antofagasta",
     continent: "Americas",
     meanWindKtsByMonth: [9.15, 8.81, 8.41, 8.02, 7.34, 6.48, 6.88, 7.59, 9.14, 9.13, 9.29, 9.82],
-    kiteableHoursByMonth: [1.21, 1.03, 0.82, 0.64, 0.38, 0.15, 0.24, 0.47, 1.21, 1.2, 1.29, 1.6],
+    kiteableHoursByMonth: [1.05, 0.89, 0.73, 0.57, 0.41, 0.22, 0.3, 0.47, 1.05, 1.04, 1.13, 1.41],
     climatologyEstimated: true,
   },
 {
@@ -1289,7 +1289,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "La Ventana",
     continent: "Americas",
     meanWindKtsByMonth: [7.76, 7.82, 8.31, 8.28, 7.65, 7.98, 7.61, 6.8, 6.99, 6.98, 7.15, 7.09],
-    kiteableHoursByMonth: [0.53, 0.56, 0.77, 0.76, 0.49, 0.62, 0.47, 0.22, 0.27, 0.27, 0.32, 0.3],
+    kiteableHoursByMonth: [0.5, 0.52, 0.69, 0.67, 0.48, 0.56, 0.47, 0.29, 0.33, 0.33, 0.36, 0.35],
     climatologyEstimated: true,
   },
 {
@@ -1325,7 +1325,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Jos\u00e9 Ignacio / Punta del Este",
     continent: "Americas",
     meanWindKtsByMonth: [10.11, 9.76, 9.23, 8.85, 9.19, 8.54, 9.34, 10.34, 9.83, 10.6, 11.18, 10.57],
-    kiteableHoursByMonth: [1.77, 1.56, 1.26, 1.05, 1.23, 0.89, 1.32, 1.92, 1.61, 2.07, 2.43, 2.06],
+    kiteableHoursByMonth: [1.58, 1.38, 1.09, 0.91, 1.07, 0.78, 1.15, 1.73, 1.42, 1.89, 2.27, 1.87],
     climatologyEstimated: true,
   },
 {
@@ -1368,7 +1368,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Las Grutas / San Antonio Oeste",
     continent: "Americas",
     meanWindKtsByMonth: [10.66, 10.68, 10.74, 10.52, 9.66, 10.37, 10.23, 9.93, 10.5, 10.18, 11.17, 10.71],
-    kiteableHoursByMonth: [2.11, 2.12, 2.16, 2.03, 1.51, 1.93, 1.85, 1.67, 2.01, 1.82, 2.43, 2.14],
+    kiteableHoursByMonth: [1.93, 1.95, 1.98, 1.84, 1.33, 1.75, 1.66, 1.47, 1.83, 1.63, 2.27, 1.96],
     climatologyEstimated: true,
   },
 {
@@ -1404,7 +1404,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Los Angeles (Belmont Shore / Cabrillo)",
     continent: "Americas",
     meanWindKtsByMonth: [5.18, 6.12, 6.68, 6.79, 6.51, 6.36, 6.18, 6.23, 6.08, 5.22, 5.06, 4.12],
-    kiteableHoursByMonth: [0.01, 0.09, 0.19, 0.22, 0.15, 0.13, 0.1, 0.11, 0.08, 0.02, 0.01, 0],
+    kiteableHoursByMonth: [0.02, 0.15, 0.26, 0.29, 0.23, 0.2, 0.16, 0.17, 0.14, 0.03, 0.01, 0],
     climatologyEstimated: true,
   },
 {
@@ -1422,7 +1422,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "M\u00e1ncora",
     continent: "Americas",
     meanWindKtsByMonth: [6.73, 6.34, 5.83, 5.81, 6.21, 6.26, 6.74, 7.06, 7.23, 7.13, 7.95, 8.18],
-    kiteableHoursByMonth: [0.2, 0.12, 0.06, 0.05, 0.1, 0.11, 0.2, 0.29, 0.34, 0.31, 0.61, 0.71],
+    kiteableHoursByMonth: [0.27, 0.19, 0.1, 0.1, 0.16, 0.17, 0.28, 0.34, 0.38, 0.36, 0.55, 0.63],
     climatologyEstimated: true,
   },
 {
@@ -1440,7 +1440,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Porlamar / El Yaque",
     continent: "Americas",
     meanWindKtsByMonth: [10.77, 11.23, 12.1, 11.76, 11.93, 9.89, 9.26, 7.13, 6.79, 7.49, 8.84, 9.19],
-    kiteableHoursByMonth: [2.18, 2.46, 2.99, 2.79, 2.89, 1.64, 1.27, 0.31, 0.22, 0.43, 1.04, 1.23],
+    kiteableHoursByMonth: [2, 2.31, 2.93, 2.67, 2.79, 1.45, 1.11, 0.36, 0.29, 0.44, 0.9, 1.07],
     climatologyEstimated: true,
   },
 {
@@ -1458,7 +1458,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Matanzas (Navidad)",
     continent: "Americas",
     meanWindKtsByMonth: [10.27, 9.46, 9.13, 8.04, 5.61, 6.72, 6.1, 7.12, 7.85, 8.98, 10.47, 10.66],
-    kiteableHoursByMonth: [1.87, 1.39, 1.2, 0.65, 0.04, 0.2, 0.09, 0.31, 0.57, 1.12, 1.99, 2.11],
+    kiteableHoursByMonth: [1.68, 1.22, 1.04, 0.58, 0.07, 0.27, 0.14, 0.36, 0.53, 0.96, 1.81, 1.93],
     climatologyEstimated: true,
   },
 {
@@ -1476,7 +1476,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Pa'ia / Kahului",
     continent: "Americas",
     meanWindKtsByMonth: [7.3, 12.08, 11.13, 13.51, 12.73, 15.62, 17.28, 15.45, 14.02, 10.94, 12.51, 10.27],
-    kiteableHoursByMonth: [0.36, 2.98, 2.4, 3.8, 3.36, 4.85, 5.53, 4.77, 4.07, 2.28, 3.23, 1.87],
+    kiteableHoursByMonth: [0.4, 2.91, 2.24, 4.34, 3.5, 6.33, 7.31, 6.22, 4.92, 2.11, 3.3, 1.68],
     climatologyEstimated: true,
   },
 {
@@ -1494,7 +1494,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "The Valley",
     continent: "Americas",
     meanWindKtsByMonth: [14.31, 14.26, 14.01, 13.3, 12.88, 14.19, 15.8, 13.63, 11.86, 11.58, 13.17, 13.15],
-    kiteableHoursByMonth: [4.22, 4.19, 4.06, 3.68, 3.45, 4.16, 4.93, 3.86, 2.85, 2.68, 3.61, 3.6],
+    kiteableHoursByMonth: [5.21, 5.16, 4.91, 4.1, 3.64, 5.09, 6.46, 4.47, 2.74, 2.55, 3.95, 3.92],
     climatologyEstimated: true,
   },
 {
@@ -1512,7 +1512,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Miami / Key Biscayne",
     continent: "Americas",
     meanWindKtsByMonth: [8.74, 8.88, 9.9, 9.52, 7.56, 6.53, 6.58, 7.04, 6.24, 8.44, 8.8, 8.88],
-    kiteableHoursByMonth: [0.99, 1.06, 1.65, 1.42, 0.45, 0.16, 0.17, 0.28, 0.11, 0.84, 1.02, 1.06],
+    kiteableHoursByMonth: [0.86, 0.92, 1.46, 1.25, 0.46, 0.23, 0.24, 0.34, 0.17, 0.74, 0.89, 0.92],
     climatologyEstimated: true,
   },
 {
@@ -1548,7 +1548,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Nassau (New Providence)",
     continent: "Americas",
     meanWindKtsByMonth: [10.59, 10.86, 11.43, 11.14, 8.4, 8.29, 9.64, 9.67, 8.58, 11.06, 11.18, 11.61],
-    kiteableHoursByMonth: [2.07, 2.23, 2.59, 2.41, 0.82, 0.76, 1.49, 1.51, 0.91, 2.36, 2.43, 2.7],
+    kiteableHoursByMonth: [1.89, 2.06, 2.45, 2.25, 0.72, 0.68, 1.32, 1.33, 0.8, 2.19, 2.27, 2.57],
     climatologyEstimated: true,
   },
 {
@@ -1627,7 +1627,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Basseterre (St. Kitts)",
     continent: "Americas",
     meanWindKtsByMonth: [10.78, 10.76, 10.8, 10.07, 9.9, 11.09, 12.51, 10.49, 8.72, 8.68, 9.59, 10.05],
-    kiteableHoursByMonth: [2.19, 2.17, 2.2, 1.75, 1.65, 2.38, 3.23, 2.01, 0.98, 0.96, 1.46, 1.74],
+    kiteableHoursByMonth: [2.01, 2, 2.02, 1.55, 1.46, 2.21, 3.3, 1.82, 0.86, 0.84, 1.29, 1.54],
     climatologyEstimated: true,
   },
 {
@@ -1645,7 +1645,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "San Francisco (Sunset)",
     continent: "Americas",
     meanWindKtsByMonth: [8.33, 9.25, 10.57, 12.1, 12.82, 13.54, 12.78, 12.12, 10.47, 8.72, 7.69, 7.45],
-    kiteableHoursByMonth: [0.78, 1.27, 2.06, 2.99, 3.41, 3.81, 3.39, 3, 1.99, 0.98, 0.5, 0.41],
+    kiteableHoursByMonth: [0.7, 1.11, 1.87, 2.93, 3.59, 4.37, 3.55, 2.95, 1.81, 0.86, 0.49, 0.43],
     climatologyEstimated: true,
   },
 {
@@ -1663,7 +1663,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Orient Bay (Saint Martin)",
     continent: "Americas",
     meanWindKtsByMonth: [14.25, 14.2, 14.01, 13.23, 12.78, 14.12, 15.76, 13.57, 11.82, 11.59, 13.16, 13.16],
-    kiteableHoursByMonth: [4.19, 4.16, 4.06, 3.64, 3.39, 4.12, 4.91, 3.83, 2.82, 2.68, 3.6, 3.6],
+    kiteableHoursByMonth: [5.15, 5.1, 4.91, 4.01, 3.55, 5.02, 6.43, 4.41, 2.72, 2.56, 3.93, 3.93],
     climatologyEstimated: true,
   },
 {
@@ -1681,7 +1681,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Pacasmayo",
     continent: "Americas",
     meanWindKtsByMonth: [10.62, 9.83, 9.3, 11.35, 13.08, 12.71, 12.41, 12.68, 12.92, 13.23, 12.27, 11.44],
-    kiteableHoursByMonth: [2.09, 1.61, 1.3, 2.54, 3.56, 3.35, 3.17, 3.33, 3.47, 3.64, 3.09, 2.59],
+    kiteableHoursByMonth: [1.91, 1.42, 1.13, 2.39, 3.84, 3.49, 3.21, 3.46, 3.68, 4.01, 3.09, 2.45],
     climatologyEstimated: true,
   },
 {
@@ -1699,7 +1699,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Paracuru",
     continent: "Americas",
     meanWindKtsByMonth: [10, 9.45, 7.41, 7.05, 9.19, 10.15, 11.49, 12.83, 14.21, 13.9, 12.64, 12.21],
-    kiteableHoursByMonth: [1.71, 1.38, 0.4, 0.29, 1.23, 1.8, 2.62, 3.42, 4.17, 4.01, 3.31, 3.06],
+    kiteableHoursByMonth: [1.51, 1.21, 0.42, 0.34, 1.07, 1.61, 2.49, 3.6, 5.11, 4.79, 3.42, 3.03],
     climatologyEstimated: true,
   },
 {
@@ -1735,7 +1735,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Pedas\u00ed",
     continent: "Americas",
     meanWindKtsByMonth: [11.07, 13.24, 10.6, 8.5, 5.71, 5.88, 5.22, 5, 5.38, 5.69, 6.61, 8.59],
-    kiteableHoursByMonth: [2.36, 3.65, 2.07, 0.87, 0.04, 0.06, 0.02, 0.01, 0.02, 0.04, 0.18, 0.91],
+    kiteableHoursByMonth: [2.2, 4.03, 1.89, 0.77, 0.09, 0.11, 0.03, 0, 0.05, 0.08, 0.25, 0.8],
     climatologyEstimated: true,
   },
 {
@@ -1753,7 +1753,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Crown Point (Tobago)",
     continent: "Americas",
     meanWindKtsByMonth: [8.84, 9.41, 9.2, 9, 9.49, 9.05, 8.43, 6.58, 6.81, 7.18, 8.15, 7.72],
-    kiteableHoursByMonth: [1.04, 1.36, 1.24, 1.13, 1.41, 1.16, 0.83, 0.17, 0.22, 0.32, 0.7, 0.52],
+    kiteableHoursByMonth: [0.9, 1.19, 1.08, 0.97, 1.23, 1, 0.74, 0.24, 0.29, 0.37, 0.62, 0.5],
     climatologyEstimated: true,
   },
 {
@@ -1771,7 +1771,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Pinamar / Mar del Plata",
     continent: "Americas",
     meanWindKtsByMonth: [10.88, 10.27, 10.32, 10, 9.49, 9.3, 9.27, 10.58, 9.52, 10.49, 10.72, 10.51],
-    kiteableHoursByMonth: [2.25, 1.87, 1.9, 1.71, 1.41, 1.3, 1.28, 2.06, 1.42, 2.01, 2.15, 2.02],
+    kiteableHoursByMonth: [2.07, 1.68, 1.71, 1.51, 1.23, 1.13, 1.12, 1.88, 1.25, 1.82, 1.97, 1.84],
     climatologyEstimated: true,
   },
 {
@@ -1807,7 +1807,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Natal",
     continent: "Americas",
     meanWindKtsByMonth: [9.54, 9.91, 8.65, 8.57, 9.74, 10.49, 12.02, 12.62, 13.13, 12.15, 10.72, 10.51],
-    kiteableHoursByMonth: [1.43, 1.65, 0.94, 0.9, 1.55, 2.01, 2.94, 3.3, 3.59, 3.02, 2.15, 2.02],
+    kiteableHoursByMonth: [1.26, 1.46, 0.83, 0.79, 1.37, 1.82, 2.86, 3.4, 3.9, 2.98, 1.97, 1.84],
     climatologyEstimated: true,
   },
 {
@@ -1850,7 +1850,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Montevideo",
     continent: "Americas",
     meanWindKtsByMonth: [10.31, 9.83, 9.71, 9.06, 9.5, 8.64, 9.88, 10.77, 10.37, 10.99, 11.29, 10.6],
-    kiteableHoursByMonth: [1.9, 1.61, 1.53, 1.16, 1.41, 0.94, 1.64, 2.18, 1.93, 2.32, 2.5, 2.07],
+    kiteableHoursByMonth: [1.71, 1.42, 1.35, 1, 1.24, 0.82, 1.45, 2, 1.75, 2.14, 2.35, 1.89],
     climatologyEstimated: true,
   },
 {
@@ -1868,7 +1868,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Popoyo (Tola)",
     continent: "Americas",
     meanWindKtsByMonth: [15.91, 16.95, 13.65, 12.05, 7.96, 7.59, 11.52, 9.32, 7.34, 6.62, 7.53, 13.38],
-    kiteableHoursByMonth: [4.98, 5.41, 3.87, 2.96, 0.61, 0.47, 2.64, 1.31, 0.38, 0.18, 0.44, 3.73],
+    kiteableHoursByMonth: [6.54, 7.17, 4.5, 2.89, 0.55, 0.47, 2.51, 1.14, 0.41, 0.25, 0.45, 4.19],
     climatologyEstimated: true,
   },
 {
@@ -1904,7 +1904,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Progreso (Yucat\u00e1n)",
     continent: "Americas",
     meanWindKtsByMonth: [8.43, 9.17, 9.58, 9.84, 9.05, 8.48, 8.32, 6.93, 6.46, 8.32, 7.97, 8.63],
-    kiteableHoursByMonth: [0.83, 1.22, 1.46, 1.61, 1.16, 0.86, 0.78, 0.25, 0.14, 0.78, 0.62, 0.93],
+    kiteableHoursByMonth: [0.74, 1.06, 1.28, 1.42, 1, 0.76, 0.69, 0.32, 0.22, 0.69, 0.55, 0.82],
     climatologyEstimated: true,
   },
 {
@@ -1922,7 +1922,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Providenciales",
     continent: "Americas",
     meanWindKtsByMonth: [13.38, 14.2, 13.57, 13.37, 11.09, 11.77, 14.81, 13.44, 11.21, 10.41, 12.85, 14.15],
-    kiteableHoursByMonth: [3.73, 4.16, 3.83, 3.72, 2.38, 2.79, 4.47, 3.76, 2.45, 1.96, 3.43, 4.14],
+    kiteableHoursByMonth: [4.19, 5.1, 4.41, 4.18, 2.21, 2.68, 5.71, 4.26, 2.29, 1.77, 3.61, 5.05],
     climatologyEstimated: true,
   },
 {
@@ -1943,7 +1943,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Puerto Madryn",
     continent: "Americas",
     meanWindKtsByMonth: [13.77, 15.34, 16.05, 16.68, 17.38, 17.08, 16.24, 15.41, 14.55, 14.47, 14.01, 13.96],
-    kiteableHoursByMonth: [3.94, 4.72, 5.04, 5.3, 5.57, 5.46, 5.12, 4.75, 4.34, 4.3, 4.06, 4.04],
+    kiteableHoursByMonth: [4.64, 6.14, 6.63, 7.01, 7.35, 7.23, 6.74, 6.19, 5.45, 5.37, 4.91, 4.85],
     climatologyEstimated: true,
   },
 {
@@ -1979,7 +1979,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Santa Ver\u00f3nica / Barranquilla",
     continent: "Americas",
     meanWindKtsByMonth: [12.33, 14.41, 12.47, 10.02, 6.12, 4.92, 6.71, 5.84, 5.19, 4.88, 5.64, 9.81],
-    kiteableHoursByMonth: [3.13, 4.27, 3.21, 1.72, 0.09, 0.01, 0.2, 0.06, 0.01, 0.01, 0.04, 1.59],
+    kiteableHoursByMonth: [3.14, 5.31, 3.27, 1.52, 0.15, 0, 0.27, 0.1, 0.02, 0, 0.08, 1.41],
     climatologyEstimated: true,
   },
 {
@@ -1997,7 +1997,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "San Juan",
     continent: "Americas",
     meanWindKtsByMonth: [9.9, 9.77, 10.64, 10.07, 8.92, 10.46, 12.46, 10.69, 8.73, 7.49, 8.62, 9.34],
-    kiteableHoursByMonth: [1.65, 1.57, 2.1, 1.75, 1.09, 1.99, 3.2, 2.13, 0.98, 0.43, 0.93, 1.32],
+    kiteableHoursByMonth: [1.46, 1.39, 1.92, 1.55, 0.94, 1.8, 3.26, 1.95, 0.86, 0.44, 0.81, 1.15],
     climatologyEstimated: true,
   },
 {
@@ -2015,7 +2015,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Punta San Carlos (remote)",
     continent: "Americas",
     meanWindKtsByMonth: [7.86, 8.71, 11.06, 12.03, 12.81, 11.65, 10.15, 9.77, 10.78, 9.23, 8.06, 7.73],
-    kiteableHoursByMonth: [0.57, 0.97, 2.36, 2.95, 3.41, 2.72, 1.8, 1.57, 2.19, 1.26, 0.66, 0.52],
+    kiteableHoursByMonth: [0.53, 0.85, 2.19, 2.87, 3.58, 2.6, 1.61, 1.39, 2.01, 1.09, 0.58, 0.5],
     climatologyEstimated: true,
   },
 {
@@ -2033,7 +2033,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Punta del Este",
     continent: "Americas",
     meanWindKtsByMonth: [10.01, 9.59, 9.13, 8.78, 9.31, 8.71, 9.46, 10.42, 9.56, 10.38, 10.69, 10.01],
-    kiteableHoursByMonth: [1.71, 1.46, 1.2, 1.01, 1.3, 0.97, 1.39, 1.96, 1.45, 1.94, 2.13, 1.71],
+    kiteableHoursByMonth: [1.52, 1.29, 1.04, 0.88, 1.14, 0.85, 1.22, 1.78, 1.27, 1.75, 1.95, 1.52],
     climatologyEstimated: true,
   },
 {
@@ -2051,7 +2051,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Comodoro Rivadavia / Rada Tilly",
     continent: "Americas",
     meanWindKtsByMonth: [10.99, 10.76, 11.93, 10.45, 9.62, 8.63, 9.61, 10.68, 11.05, 11.19, 12.16, 11.33],
-    kiteableHoursByMonth: [2.32, 2.17, 2.89, 1.98, 1.48, 0.93, 1.48, 2.12, 2.35, 2.44, 3.03, 2.52],
+    kiteableHoursByMonth: [2.14, 2, 2.79, 1.8, 1.3, 0.82, 1.3, 1.95, 2.18, 2.28, 2.99, 2.38],
     climatologyEstimated: true,
   },
 {
@@ -2069,7 +2069,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Rio Grande",
     continent: "Americas",
     meanWindKtsByMonth: [9.94, 9.99, 9.51, 9.44, 9.52, 9.23, 9.37, 10.01, 10.55, 11.21, 11.28, 11.07],
-    kiteableHoursByMonth: [1.67, 1.7, 1.42, 1.38, 1.42, 1.26, 1.34, 1.71, 2.04, 2.45, 2.49, 2.36],
+    kiteableHoursByMonth: [1.48, 1.5, 1.25, 1.21, 1.25, 1.09, 1.17, 1.52, 1.86, 2.29, 2.34, 2.2],
     climatologyEstimated: true,
   },
 {
@@ -2087,7 +2087,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Coxen Hole / West Bay",
     continent: "Americas",
     meanWindKtsByMonth: [12.56, 12.82, 13.71, 14.04, 13.88, 12.23, 13.93, 11, 10.25, 9.13, 9.74, 10.95],
-    kiteableHoursByMonth: [3.26, 3.41, 3.91, 4.08, 4, 3.07, 4.02, 2.32, 1.86, 1.2, 1.55, 2.29],
+    kiteableHoursByMonth: [3.35, 3.59, 4.57, 4.94, 4.76, 3.05, 4.82, 2.15, 1.67, 1.04, 1.37, 2.12],
     climatologyEstimated: true,
   },
 {
@@ -2130,7 +2130,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Salinas",
     continent: "Americas",
     meanWindKtsByMonth: [7.02, 6.24, 5.53, 5.88, 7.12, 7.41, 7.66, 7.92, 7.88, 7.67, 7.78, 7.48],
-    kiteableHoursByMonth: [0.28, 0.11, 0.03, 0.06, 0.31, 0.4, 0.49, 0.6, 0.58, 0.5, 0.54, 0.42],
+    kiteableHoursByMonth: [0.33, 0.17, 0.06, 0.11, 0.36, 0.42, 0.48, 0.54, 0.53, 0.48, 0.51, 0.44],
     climatologyEstimated: true,
   },
 {
@@ -2148,7 +2148,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "San Andr\u00e9s",
     continent: "Americas",
     meanWindKtsByMonth: [14.74, 15.32, 13.04, 12.16, 10.87, 10.37, 15.31, 11.21, 8.48, 8.07, 10.85, 15.16],
-    kiteableHoursByMonth: [4.43, 4.71, 3.54, 3.03, 2.24, 1.93, 4.71, 2.45, 0.86, 0.66, 2.23, 4.64],
+    kiteableHoursByMonth: [5.64, 6.12, 3.8, 2.99, 2.07, 1.75, 6.12, 2.29, 0.76, 0.59, 2.05, 6.01],
     climatologyEstimated: true,
   },
 {
@@ -2166,7 +2166,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Paracas",
     continent: "Americas",
     meanWindKtsByMonth: [9.23, 9.09, 8.71, 8.67, 7.17, 6.69, 6.47, 7.15, 7.87, 8.66, 9, 8.89],
-    kiteableHoursByMonth: [1.26, 1.18, 0.97, 0.95, 0.32, 0.19, 0.15, 0.32, 0.58, 0.95, 1.13, 1.07],
+    kiteableHoursByMonth: [1.09, 1.02, 0.85, 0.83, 0.37, 0.26, 0.22, 0.36, 0.53, 0.83, 0.97, 0.92],
     climatologyEstimated: true,
   },
 {
@@ -2184,7 +2184,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Guna Yala (San Blas Islands)",
     continent: "Americas",
     meanWindKtsByMonth: [12.8, 14.87, 12.02, 9.49, 6.32, 6.13, 5.9, 5.88, 6.36, 6.4, 8.61, 11.1],
-    kiteableHoursByMonth: [3.4, 4.5, 2.94, 1.41, 0.12, 0.09, 0.06, 0.06, 0.13, 0.13, 0.92, 2.38],
+    kiteableHoursByMonth: [3.57, 5.77, 2.86, 1.23, 0.19, 0.15, 0.11, 0.11, 0.2, 0.2, 0.81, 2.22],
     climatologyEstimated: true,
   },
 {
@@ -2202,7 +2202,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "San Clemente del Tuy\u00fa",
     continent: "Americas",
     meanWindKtsByMonth: [9.94, 9.4, 9.17, 9.05, 8.46, 7.83, 8.47, 9.58, 8.74, 9.91, 10.29, 10.11],
-    kiteableHoursByMonth: [1.67, 1.35, 1.22, 1.16, 0.85, 0.56, 0.85, 1.46, 0.99, 1.65, 1.88, 1.77],
+    kiteableHoursByMonth: [1.48, 1.19, 1.06, 1, 0.75, 0.52, 0.75, 1.28, 0.86, 1.46, 1.7, 1.58],
     climatologyEstimated: true,
   },
 {
@@ -2220,7 +2220,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Picton (Prince Edward County)",
     continent: "Americas",
     meanWindKtsByMonth: [7.8, 8.9, 8.38, 8.28, 6.12, 6.5, 6.29, 6.56, 6.31, 7.55, 8.49, 8.42],
-    kiteableHoursByMonth: [0.55, 1.07, 0.81, 0.76, 0.09, 0.15, 0.11, 0.16, 0.12, 0.45, 0.86, 0.83],
+    kiteableHoursByMonth: [0.51, 0.93, 0.72, 0.67, 0.15, 0.23, 0.18, 0.24, 0.19, 0.46, 0.76, 0.73],
     climatologyEstimated: true,
   },
 {
@@ -2238,7 +2238,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Manta",
     continent: "Americas",
     meanWindKtsByMonth: [7.35, 5.9, 5.36, 6.25, 8.12, 8.61, 9.19, 9.59, 9.75, 9.64, 9.7, 9.41],
-    kiteableHoursByMonth: [0.38, 0.06, 0.02, 0.11, 0.69, 0.92, 1.23, 1.46, 1.56, 1.49, 1.53, 1.36],
+    kiteableHoursByMonth: [0.41, 0.11, 0.04, 0.17, 0.61, 0.81, 1.07, 1.29, 1.38, 1.32, 1.35, 1.19],
     climatologyEstimated: true,
   },
 {
@@ -2256,7 +2256,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Vieux Fort",
     continent: "Americas",
     meanWindKtsByMonth: [11.31, 11.25, 11.27, 11.07, 11.35, 11.72, 11.34, 9.19, 7.53, 8.55, 9.88, 9.41],
-    kiteableHoursByMonth: [2.51, 2.48, 2.49, 2.36, 2.54, 2.76, 2.53, 1.23, 0.44, 0.89, 1.64, 1.36],
+    kiteableHoursByMonth: [2.36, 2.32, 2.34, 2.2, 2.39, 2.65, 2.38, 1.07, 0.45, 0.79, 1.45, 1.19],
     climatologyEstimated: true,
   },
 {
@@ -2281,7 +2281,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Shippagan / Caraquet",
     continent: "Americas",
     meanWindKtsByMonth: [13, 13.01, 11.82, 11.64, 10.31, 9.47, 9.21, 9.53, 9.93, 11.21, 13.63, 13.11],
-    kiteableHoursByMonth: [3.51, 3.52, 2.82, 2.71, 1.9, 1.39, 1.25, 1.43, 1.67, 2.45, 3.86, 3.58],
+    kiteableHoursByMonth: [3.75, 3.76, 2.72, 2.59, 1.71, 1.22, 1.08, 1.26, 1.47, 2.29, 4.47, 3.88],
     climatologyEstimated: true,
   },
 {
@@ -2299,7 +2299,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Bridgetown",
     continent: "Americas",
     meanWindKtsByMonth: [12.09, 11.99, 11.89, 11.41, 11.79, 12.3, 11.65, 9.26, 7.46, 8.93, 10.72, 10.03],
-    kiteableHoursByMonth: [2.99, 2.93, 2.87, 2.57, 2.8, 3.11, 2.72, 1.27, 0.42, 1.09, 2.15, 1.73],
+    kiteableHoursByMonth: [2.92, 2.83, 2.76, 2.43, 2.7, 3.11, 2.6, 1.11, 0.44, 0.94, 1.97, 1.53],
     climatologyEstimated: true,
   },
 {
@@ -2335,7 +2335,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "South Padre Island",
     continent: "Americas",
     meanWindKtsByMonth: [10.78, 11.51, 12.15, 12.83, 11.71, 11.21, 10.19, 8.83, 7.75, 9.58, 10.2, 9.06],
-    kiteableHoursByMonth: [2.19, 2.63, 3.02, 3.42, 2.76, 2.45, 1.82, 1.04, 0.53, 1.46, 1.83, 1.16],
+    kiteableHoursByMonth: [2.01, 2.5, 2.98, 3.6, 2.64, 2.29, 1.63, 0.9, 0.5, 1.28, 1.64, 1],
     climatologyEstimated: true,
   },
 {
@@ -2371,7 +2371,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Saint-Fran\u00e7ois (Guadeloupe)",
     continent: "Americas",
     meanWindKtsByMonth: [11.73, 8.66, 7.21, 5.58, 10.06, 21.47, 26.55, 20.79, 16.11, 8.41, 11.47, 13.79],
-    kiteableHoursByMonth: [2.77, 0.95, 0.33, 0.03, 1.74, 6.82, 7.78, 6.64, 5.06, 0.82, 2.61, 3.95],
+    kiteableHoursByMonth: [2.65, 0.83, 0.38, 0.07, 1.55, 8.38, 8.8, 8.29, 6.67, 0.73, 2.47, 4.66],
     climatologyEstimated: true,
   },
 {
@@ -2389,7 +2389,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Christiansted",
     continent: "Americas",
     meanWindKtsByMonth: [11.87, 11.9, 11.71, 11.25, 10.66, 11.95, 14.15, 12.41, 10.73, 9.8, 10.65, 11.07],
-    kiteableHoursByMonth: [2.85, 2.87, 2.76, 2.48, 2.11, 2.9, 4.14, 3.17, 2.15, 1.59, 2.11, 2.36],
+    kiteableHoursByMonth: [2.75, 2.77, 2.64, 2.32, 1.93, 2.81, 5.05, 3.21, 1.98, 1.4, 1.93, 2.2],
     climatologyEstimated: true,
   },
 {
@@ -2425,7 +2425,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kingstown",
     continent: "Americas",
     meanWindKtsByMonth: [9.73, 9.74, 9.81, 9.56, 9.84, 9.88, 9.53, 7.47, 6.27, 7.19, 8.41, 8.12],
-    kiteableHoursByMonth: [1.55, 1.55, 1.59, 1.45, 1.61, 1.64, 1.43, 0.42, 0.11, 0.33, 0.82, 0.69],
+    kiteableHoursByMonth: [1.36, 1.37, 1.41, 1.27, 1.42, 1.45, 1.26, 0.44, 0.18, 0.37, 0.73, 0.61],
     climatologyEstimated: true,
   },
 {
@@ -2443,7 +2443,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Sainte-Anne (Guadeloupe)",
     continent: "Americas",
     meanWindKtsByMonth: [9.97, 9.71, 10.05, 9.48, 9.71, 10.61, 11.25, 9.54, 7.56, 8.04, 8.82, 8.81],
-    kiteableHoursByMonth: [1.69, 1.53, 1.74, 1.4, 1.53, 2.08, 2.48, 1.43, 0.45, 0.65, 1.03, 1.03],
+    kiteableHoursByMonth: [1.49, 1.35, 1.54, 1.23, 1.35, 1.9, 2.32, 1.26, 0.46, 0.58, 0.9, 0.89],
     climatologyEstimated: true,
   },
 {
@@ -2461,7 +2461,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Salvador",
     continent: "Americas",
     meanWindKtsByMonth: [7.51, 7.04, 6.76, 6.47, 6.97, 7.77, 8.08, 8.39, 8.35, 9.05, 8.97, 8.82],
-    kiteableHoursByMonth: [0.44, 0.28, 0.21, 0.15, 0.26, 0.54, 0.67, 0.81, 0.79, 1.16, 1.11, 1.03],
+    kiteableHoursByMonth: [0.45, 0.34, 0.28, 0.22, 0.32, 0.51, 0.59, 0.72, 0.7, 1, 0.96, 0.9],
     climatologyEstimated: true,
   },
 {
@@ -2479,7 +2479,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Treasure Island / St. Petersburg",
     continent: "Americas",
     meanWindKtsByMonth: [5.35, 6.44, 7.27, 7.69, 7.67, 7.63, 7.39, 7.19, 6.87, 5.67, 5.51, 4.07],
-    kiteableHoursByMonth: [0.02, 0.14, 0.35, 0.5, 0.5, 0.48, 0.39, 0.33, 0.24, 0.04, 0.03, 0],
+    kiteableHoursByMonth: [0.04, 0.21, 0.39, 0.49, 0.48, 0.47, 0.42, 0.37, 0.3, 0.08, 0.06, 0],
     climatologyEstimated: true,
   },
 {
@@ -2522,7 +2522,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Clifton (Union Island)",
     continent: "Americas",
     meanWindKtsByMonth: [15.59, 15.39, 15.03, 14.58, 14.9, 15.25, 14.68, 11.62, 9.99, 11.51, 14.08, 13.52],
-    kiteableHoursByMonth: [4.83, 4.74, 4.57, 4.35, 4.51, 4.68, 4.4, 2.7, 1.7, 2.63, 4.1, 3.8],
+    kiteableHoursByMonth: [6.31, 6.17, 5.92, 5.48, 5.8, 6.08, 5.58, 2.58, 1.5, 2.5, 4.98, 4.35],
     climatologyEstimated: true,
   },
 {
@@ -2540,7 +2540,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Victoria / Nanaimo",
     continent: "Americas",
     meanWindKtsByMonth: [5.65, 5.28, 6.02, 7.11, 6.31, 6.43, 5.72, 6.13, 5.97, 5.23, 5.61, 5.57],
-    kiteableHoursByMonth: [0.04, 0.02, 0.08, 0.3, 0.12, 0.14, 0.05, 0.09, 0.07, 0.02, 0.04, 0.03],
+    kiteableHoursByMonth: [0.08, 0.03, 0.12, 0.36, 0.19, 0.21, 0.09, 0.15, 0.12, 0.03, 0.07, 0.07],
     climatologyEstimated: true,
   },
 {
@@ -2558,7 +2558,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Varadero",
     continent: "Americas",
     meanWindKtsByMonth: [8.6, 10.12, 9.24, 10.15, 7.69, 7.12, 8.11, 7.5, 6.75, 8.69, 9.66, 9.53],
-    kiteableHoursByMonth: [0.92, 1.78, 1.26, 1.8, 0.5, 0.31, 0.68, 0.43, 0.21, 0.96, 1.51, 1.43],
+    kiteableHoursByMonth: [0.81, 1.59, 1.1, 1.61, 0.49, 0.36, 0.61, 0.45, 0.28, 0.84, 1.33, 1.26],
     climatologyEstimated: true,
   },
 {
@@ -2594,7 +2594,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Virginia Beach",
     continent: "Americas",
     meanWindKtsByMonth: [10.56, 10.28, 10.92, 10.55, 10.27, 8.15, 7.55, 7.33, 9.41, 8.57, 9.12, 9.08],
-    kiteableHoursByMonth: [2.05, 1.88, 2.27, 2.04, 1.87, 0.7, 0.45, 0.37, 1.36, 0.9, 1.19, 1.17],
+    kiteableHoursByMonth: [1.87, 1.69, 2.1, 1.86, 1.68, 0.62, 0.46, 0.41, 1.19, 0.79, 1.03, 1.01],
     climatologyEstimated: true,
   },
 {
@@ -2630,7 +2630,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Charleston / Wilmington",
     continent: "Americas",
     meanWindKtsByMonth: [8.17, 8.11, 8.86, 8.87, 8.54, 7.58, 6.81, 6.74, 7.43, 6.67, 7.6, 7.45],
-    kiteableHoursByMonth: [0.71, 0.68, 1.05, 1.06, 0.89, 0.46, 0.22, 0.2, 0.41, 0.19, 0.47, 0.41],
+    kiteableHoursByMonth: [0.63, 0.61, 0.91, 0.92, 0.78, 0.46, 0.29, 0.28, 0.43, 0.26, 0.47, 0.43],
     climatologyEstimated: true,
   },
 {
@@ -2682,7 +2682,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Aalborg",
     continent: "Europe",
     meanWindKtsByMonth: [11.13, 11.22, 9.29, 9.69, 9.09, 8.5, 9.96, 8.23, 8.61, 10.56, 9.88, 9.86],
-    kiteableHoursByMonth: [2.4, 2.46, 1.29, 1.52, 1.18, 0.87, 1.68, 0.74, 0.92, 2.05, 1.64, 1.62],
+    kiteableHoursByMonth: [2.24, 2.3, 1.13, 1.34, 1.02, 0.77, 1.49, 0.65, 0.81, 1.87, 1.45, 1.43],
     climatologyEstimated: true,
   },
 {
@@ -2701,7 +2701,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Brindisi (Apani)",
     continent: "Europe",
     meanWindKtsByMonth: [9.8, 9.23, 8.99, 8.95, 8.27, 8.65, 9.28, 9.27, 9.05, 8.36, 8.47, 7.98],
-    kiteableHoursByMonth: [1.59, 1.26, 1.12, 1.1, 0.75, 0.94, 1.28, 1.28, 1.16, 0.8, 0.85, 0.62],
+    kiteableHoursByMonth: [1.4, 1.09, 0.97, 0.95, 0.67, 0.83, 1.12, 1.12, 1, 0.71, 0.75, 0.56],
     climatologyEstimated: true,
   },
 {
@@ -2719,7 +2719,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Arillas (Corfu)",
     continent: "Europe",
     meanWindKtsByMonth: [6.18, 6.55, 6.91, 6.66, 5.8, 5.4, 5.82, 5.31, 6.03, 5.65, 6.7, 5.87],
-    kiteableHoursByMonth: [0.1, 0.16, 0.25, 0.19, 0.05, 0.02, 0.05, 0.02, 0.08, 0.04, 0.2, 0.06],
+    kiteableHoursByMonth: [0.16, 0.24, 0.31, 0.26, 0.1, 0.05, 0.1, 0.04, 0.13, 0.08, 0.27, 0.1],
     climatologyEstimated: true,
   },
 {
@@ -2737,7 +2737,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Barcelona (Castelldefels)",
     continent: "Europe",
     meanWindKtsByMonth: [5.36, 6.08, 7.8, 7.35, 6.23, 6.88, 7.11, 6.57, 6.05, 6.31, 5.83, 4.81],
-    kiteableHoursByMonth: [0.02, 0.08, 0.55, 0.38, 0.11, 0.24, 0.3, 0.17, 0.08, 0.12, 0.06, 0],
+    kiteableHoursByMonth: [0.04, 0.14, 0.51, 0.41, 0.17, 0.3, 0.36, 0.24, 0.13, 0.19, 0.1, 0],
     climatologyEstimated: true,
   },
 {
@@ -2755,7 +2755,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Arcachon",
     continent: "Europe",
     meanWindKtsByMonth: [7.5, 7.61, 7.89, 7.98, 7.28, 6.16, 6.67, 6.53, 6.79, 7.45, 9.03, 7.92],
-    kiteableHoursByMonth: [0.43, 0.47, 0.59, 0.62, 0.36, 0.09, 0.19, 0.16, 0.22, 0.41, 1.14, 0.6],
+    kiteableHoursByMonth: [0.45, 0.47, 0.53, 0.56, 0.39, 0.15, 0.26, 0.23, 0.29, 0.43, 0.99, 0.54],
     climatologyEstimated: true,
   },
 {
@@ -2773,7 +2773,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Biarritz",
     continent: "Europe",
     meanWindKtsByMonth: [6.02, 6.61, 6.87, 6.98, 6.45, 5.94, 5.91, 5.98, 6.09, 6.31, 7.38, 6.67],
-    kiteableHoursByMonth: [0.08, 0.18, 0.24, 0.27, 0.14, 0.07, 0.06, 0.07, 0.09, 0.12, 0.39, 0.19],
+    kiteableHoursByMonth: [0.12, 0.25, 0.3, 0.33, 0.21, 0.11, 0.11, 0.12, 0.14, 0.19, 0.42, 0.26],
     climatologyEstimated: true,
   },
 {
@@ -2791,7 +2791,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Bol (Bra\u010d Island)",
     continent: "Europe",
     meanWindKtsByMonth: [5.64, 5.4, 6.3, 6, 5.69, 5.06, 5.2, 4.63, 5.32, 4.28, 4.7, 4.69],
-    kiteableHoursByMonth: [0.04, 0.02, 0.12, 0.07, 0.04, 0.01, 0.01, 0, 0.02, 0, 0, 0],
+    kiteableHoursByMonth: [0.08, 0.05, 0.18, 0.12, 0.08, 0.01, 0.02, 0, 0.04, 0, 0, 0],
     climatologyEstimated: true,
   },
 {
@@ -2809,7 +2809,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Boulogne-sur-mer",
     continent: "Europe",
     meanWindKtsByMonth: [12.16, 13.11, 11.11, 11.58, 9.48, 9.84, 10.48, 9.57, 9.74, 10.6, 12.23, 12.68],
-    kiteableHoursByMonth: [3.03, 3.58, 2.39, 2.68, 1.4, 1.61, 2, 1.45, 1.55, 2.07, 3.07, 3.33],
+    kiteableHoursByMonth: [2.99, 3.88, 2.23, 2.55, 1.23, 1.42, 1.82, 1.28, 1.37, 1.89, 3.05, 3.46],
     climatologyEstimated: true,
   },
 {
@@ -2827,7 +2827,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Camber / Rye",
     continent: "Europe",
     meanWindKtsByMonth: [9.81, 11.08, 10.26, 10.31, 8.38, 8.87, 9.35, 8.83, 8.54, 9.05, 9.99, 10.34],
-    kiteableHoursByMonth: [1.59, 2.37, 1.87, 1.9, 0.81, 1.06, 1.32, 1.04, 0.89, 1.16, 1.7, 1.92],
+    kiteableHoursByMonth: [1.41, 2.21, 1.68, 1.71, 0.72, 0.92, 1.16, 0.9, 0.78, 1, 1.5, 1.73],
     climatologyEstimated: true,
   },
 {
@@ -2895,7 +2895,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "De Panne",
     continent: "Europe",
     meanWindKtsByMonth: [11.09, 11.93, 9.8, 10.8, 8.78, 8.73, 9.44, 8.82, 8.8, 9.14, 10.66, 11.17],
-    kiteableHoursByMonth: [2.38, 2.89, 1.59, 2.2, 1.01, 0.98, 1.38, 1.03, 1.02, 1.21, 2.11, 2.43],
+    kiteableHoursByMonth: [2.21, 2.79, 1.4, 2.02, 0.88, 0.86, 1.21, 0.9, 0.89, 1.05, 1.93, 2.27],
     climatologyEstimated: true,
   },
 {
@@ -2929,7 +2929,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Dublin",
     continent: "Europe",
     meanWindKtsByMonth: [10.38, 11.75, 10.57, 9.86, 8.35, 8.86, 8.75, 9.23, 9.35, 9.84, 9.95, 10.94],
-    kiteableHoursByMonth: [1.94, 2.78, 2.06, 1.62, 0.79, 1.05, 0.99, 1.26, 1.32, 1.61, 1.68, 2.28],
+    kiteableHoursByMonth: [1.75, 2.67, 1.87, 1.43, 0.7, 0.91, 0.87, 1.09, 1.16, 1.42, 1.48, 2.11],
     climatologyEstimated: true,
   },
 {
@@ -2947,7 +2947,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Dunkerque",
     continent: "Europe",
     meanWindKtsByMonth: [10.37, 11.35, 9.57, 10.46, 8.51, 8.47, 9.11, 8.46, 8.47, 8.69, 9.99, 10.45],
-    kiteableHoursByMonth: [1.93, 2.54, 1.45, 1.99, 0.87, 0.85, 1.19, 0.85, 0.85, 0.96, 1.7, 1.98],
+    kiteableHoursByMonth: [1.75, 2.39, 1.28, 1.8, 0.77, 0.75, 1.03, 0.75, 0.75, 0.84, 1.5, 1.8],
     climatologyEstimated: true,
   },
 {
@@ -3037,7 +3037,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Estoril (Lisbon)",
     continent: "Europe",
     meanWindKtsByMonth: [7.83, 7.99, 8.95, 8.49, 9.01, 9.06, 9.27, 9.67, 8.15, 8.11, 7.32, 7.66],
-    kiteableHoursByMonth: [0.56, 0.63, 1.1, 0.86, 1.13, 1.16, 1.28, 1.51, 0.7, 0.68, 0.37, 0.49],
+    kiteableHoursByMonth: [0.52, 0.56, 0.95, 0.76, 0.98, 1, 1.12, 1.33, 0.62, 0.61, 0.4, 0.48],
     climatologyEstimated: true,
   },
 {
@@ -3055,7 +3055,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Faro",
     continent: "Europe",
     meanWindKtsByMonth: [8.08, 8.33, 8.39, 8.35, 7.94, 8.18, 7.54, 6.75, 7.25, 7.75, 6.79, 7.08],
-    kiteableHoursByMonth: [0.67, 0.78, 0.81, 0.79, 0.61, 0.71, 0.45, 0.21, 0.35, 0.53, 0.22, 0.29],
+    kiteableHoursByMonth: [0.59, 0.7, 0.72, 0.7, 0.55, 0.63, 0.45, 0.28, 0.39, 0.5, 0.29, 0.35],
     climatologyEstimated: true,
   },
 {
@@ -3089,7 +3089,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Corralejo",
     continent: "Europe",
     meanWindKtsByMonth: [9.05, 9.17, 10.5, 10.03, 10.45, 10.44, 11.86, 11.26, 9.39, 8.07, 8.19, 8.32],
-    kiteableHoursByMonth: [1.16, 1.22, 2.01, 1.73, 1.98, 1.98, 2.85, 2.48, 1.35, 0.66, 0.72, 0.78],
+    kiteableHoursByMonth: [1, 1.06, 1.83, 1.53, 1.8, 1.79, 2.74, 2.33, 1.18, 0.59, 0.64, 0.69],
     climatologyEstimated: true,
   },
 {
@@ -3107,7 +3107,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Genoa",
     continent: "Europe",
     meanWindKtsByMonth: [7.08, 6.32, 6.82, 6.42, 5.62, 5.29, 5.28, 5.14, 6.42, 5.66, 7.19, 7.07],
-    kiteableHoursByMonth: [0.29, 0.12, 0.22, 0.14, 0.04, 0.02, 0.02, 0.01, 0.14, 0.04, 0.33, 0.29],
+    kiteableHoursByMonth: [0.35, 0.19, 0.29, 0.21, 0.07, 0.03, 0.03, 0.02, 0.21, 0.08, 0.37, 0.35],
     climatologyEstimated: true,
   },
 {
@@ -3150,7 +3150,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Naxos Town (Chora)",
     continent: "Europe",
     meanWindKtsByMonth: [10.57, 10.87, 10.12, 9.9, 8.6, 10.68, 13.41, 10.5, 9.97, 10.5, 10.17, 8.82],
-    kiteableHoursByMonth: [2.06, 2.24, 1.78, 1.65, 0.92, 2.12, 3.74, 2.01, 1.69, 2.01, 1.81, 1.03],
+    kiteableHoursByMonth: [1.87, 2.07, 1.59, 1.46, 0.81, 1.95, 4.22, 1.83, 1.49, 1.83, 1.62, 0.9],
     climatologyEstimated: true,
   },
 {
@@ -3168,7 +3168,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Montpellier / Perpignan",
     continent: "Europe",
     meanWindKtsByMonth: [15.3, 14.82, 14.58, 13.7, 10.68, 10.77, 10.7, 10.44, 11.81, 11.82, 14.71, 14.31],
-    kiteableHoursByMonth: [4.7, 4.47, 4.35, 3.9, 2.12, 2.18, 2.14, 1.98, 2.82, 2.82, 4.42, 4.22],
+    kiteableHoursByMonth: [6.11, 5.72, 5.48, 4.56, 1.95, 2, 1.96, 1.79, 2.71, 2.72, 5.61, 5.21],
     climatologyEstimated: true,
   },
 {
@@ -3186,7 +3186,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Tiree (Scarinish)",
     continent: "Europe",
     meanWindKtsByMonth: [18.02, 18.33, 15, 14.04, 12.84, 13.16, 12.38, 15.01, 14.8, 17.61, 15.99, 17.79],
-    kiteableHoursByMonth: [5.8, 5.91, 4.56, 4.08, 3.42, 3.6, 3.16, 4.56, 4.46, 5.66, 5.01, 5.72],
+    kiteableHoursByMonth: [6.52, 7.7, 5.9, 4.94, 3.6, 3.93, 3.19, 5.91, 5.7, 7.44, 6.59, 5.89],
     climatologyEstimated: true,
   },
 {
@@ -3204,7 +3204,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Grado",
     continent: "Europe",
     meanWindKtsByMonth: [4.48, 4.78, 6.09, 6.08, 6.26, 5.61, 5.51, 5.47, 5.86, 5.8, 5.16, 4.6],
-    kiteableHoursByMonth: [0, 0, 0.09, 0.08, 0.11, 0.04, 0.03, 0.03, 0.06, 0.05, 0.01, 0],
+    kiteableHoursByMonth: [0, 0, 0.14, 0.14, 0.17, 0.07, 0.06, 0.06, 0.1, 0.1, 0.02, 0],
     climatologyEstimated: true,
   },
 {
@@ -3222,7 +3222,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Cascais (Lisbon)",
     continent: "Europe",
     meanWindKtsByMonth: [9.24, 9.46, 10.14, 10.79, 11.52, 11.48, 12.02, 12.67, 9.98, 9.67, 8.89, 9.04],
-    kiteableHoursByMonth: [1.26, 1.39, 1.79, 2.19, 2.64, 2.62, 2.94, 3.33, 1.7, 1.51, 1.07, 1.15],
+    kiteableHoursByMonth: [1.1, 1.22, 1.6, 2.02, 2.51, 2.48, 2.86, 3.45, 1.5, 1.33, 0.92, 0.99],
     climatologyEstimated: true,
   },
 {
@@ -3240,7 +3240,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Lomma / Malm\u00f6",
     continent: "Europe",
     meanWindKtsByMonth: [12.13, 12.22, 9.68, 9.52, 9.8, 8.56, 10.44, 8.57, 9.41, 11.02, 10.32, 10.28],
-    kiteableHoursByMonth: [3.01, 3.06, 1.52, 1.42, 1.59, 0.9, 1.98, 0.9, 1.36, 2.33, 1.9, 1.88],
+    kiteableHoursByMonth: [2.96, 3.04, 1.34, 1.25, 1.4, 0.79, 1.79, 0.79, 1.19, 2.16, 1.71, 1.69],
     climatologyEstimated: true,
   },
 {
@@ -3274,7 +3274,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Hel",
     continent: "Europe",
     meanWindKtsByMonth: [12.19, 12.09, 9.57, 10.39, 9.31, 8.5, 9.23, 8.13, 8.92, 10.63, 9.36, 10.3],
-    kiteableHoursByMonth: [3.04, 2.99, 1.45, 1.95, 1.3, 0.87, 1.26, 0.69, 1.09, 2.09, 1.33, 1.89],
+    kiteableHoursByMonth: [3.01, 2.92, 1.28, 1.76, 1.14, 0.77, 1.09, 0.61, 0.94, 1.91, 1.16, 1.7],
     climatologyEstimated: true,
   },
 {
@@ -3292,7 +3292,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Henne Strand",
     continent: "Europe",
     meanWindKtsByMonth: [11.19, 11.55, 9.25, 9.71, 9.31, 8.63, 10.13, 8.64, 8.57, 10.56, 9.51, 10.51],
-    kiteableHoursByMonth: [2.44, 2.66, 1.27, 1.53, 1.3, 0.93, 1.79, 0.94, 0.9, 2.05, 1.42, 2.02],
+    kiteableHoursByMonth: [2.28, 2.53, 1.11, 1.35, 1.14, 0.82, 1.59, 0.82, 0.79, 1.87, 1.25, 1.84],
     climatologyEstimated: true,
   },
 {
@@ -3326,7 +3326,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Hvide Sande",
     continent: "Europe",
     meanWindKtsByMonth: [12.96, 13.24, 10.67, 11.13, 10.85, 10.09, 11.77, 10.1, 9.93, 12.3, 10.98, 11.86],
-    kiteableHoursByMonth: [3.49, 3.65, 2.12, 2.4, 2.23, 1.76, 2.79, 1.77, 1.67, 3.11, 2.31, 2.85],
+    kiteableHoursByMonth: [3.71, 4.03, 1.94, 2.24, 2.05, 1.57, 2.68, 1.57, 1.47, 3.11, 2.14, 2.74],
     climatologyEstimated: true,
   },
 {
@@ -3378,7 +3378,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Klitm\u00f8ller (Cold Hawaii)",
     continent: "Europe",
     meanWindKtsByMonth: [13.61, 13.79, 10.78, 11.46, 11.24, 10.51, 12.06, 10.66, 10.09, 12.81, 11.46, 12.24],
-    kiteableHoursByMonth: [3.85, 3.95, 2.19, 2.6, 2.47, 2.02, 2.97, 2.11, 1.76, 3.41, 2.6, 3.07],
+    kiteableHoursByMonth: [4.45, 4.66, 2.01, 2.47, 2.32, 1.84, 2.89, 1.93, 1.57, 3.58, 2.47, 3.06],
     climatologyEstimated: true,
   },
 {
@@ -3396,7 +3396,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Rhodes Town",
     continent: "Europe",
     meanWindKtsByMonth: [8.62, 8.56, 9, 9.74, 9.09, 8.98, 8.38, 8.16, 8.64, 6.72, 7.58, 6.83],
-    kiteableHoursByMonth: [0.93, 0.9, 1.13, 1.55, 1.18, 1.12, 0.81, 0.7, 0.94, 0.2, 0.46, 0.23],
+    kiteableHoursByMonth: [0.81, 0.79, 0.97, 1.37, 1.02, 0.96, 0.72, 0.63, 0.82, 0.27, 0.46, 0.29],
     climatologyEstimated: true,
   },
 {
@@ -3432,7 +3432,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "La Palmyre / La Tremblade",
     continent: "Europe",
     meanWindKtsByMonth: [8.86, 8.77, 9.46, 9.19, 8.32, 7.04, 7.64, 7.16, 7.96, 8.82, 10.2, 9.41],
-    kiteableHoursByMonth: [1.05, 1.01, 1.39, 1.23, 0.78, 0.28, 0.48, 0.32, 0.61, 1.03, 1.83, 1.36],
+    kiteableHoursByMonth: [0.91, 0.88, 1.22, 1.07, 0.69, 0.34, 0.48, 0.37, 0.55, 0.9, 1.64, 1.19],
     climatologyEstimated: true,
   },
 {
@@ -3450,7 +3450,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Lahinch",
     continent: "Europe",
     meanWindKtsByMonth: [10.03, 12.08, 9.94, 10.12, 8.82, 9.26, 9.24, 10.31, 9.25, 10.03, 10.6, 12],
-    kiteableHoursByMonth: [1.73, 2.98, 1.67, 1.78, 1.03, 1.27, 1.26, 1.9, 1.27, 1.73, 2.07, 2.93],
+    kiteableHoursByMonth: [1.53, 2.91, 1.48, 1.59, 0.9, 1.11, 1.1, 1.71, 1.11, 1.53, 1.89, 2.84],
     climatologyEstimated: true,
   },
 {
@@ -3484,7 +3484,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "\u0141eba",
     continent: "Europe",
     meanWindKtsByMonth: [12.04, 12.07, 9.06, 9.92, 8.57, 8.11, 9.37, 7.86, 8.62, 10.37, 9.15, 10.42],
-    kiteableHoursByMonth: [2.96, 2.97, 1.16, 1.66, 0.9, 0.68, 1.34, 0.57, 0.93, 1.93, 1.21, 1.96],
+    kiteableHoursByMonth: [2.88, 2.9, 1, 1.47, 0.79, 0.61, 1.17, 0.53, 0.81, 1.75, 1.05, 1.78],
     climatologyEstimated: true,
   },
 {
@@ -3536,7 +3536,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Littlehampton",
     continent: "Europe",
     meanWindKtsByMonth: [10.17, 11.46, 10.62, 10.23, 8.41, 8.96, 9.69, 9.13, 8.94, 9.82, 10.97, 11.39],
-    kiteableHoursByMonth: [1.81, 2.6, 2.09, 1.85, 0.82, 1.11, 1.52, 1.2, 1.1, 1.6, 2.3, 2.56],
+    kiteableHoursByMonth: [1.62, 2.47, 1.91, 1.66, 0.73, 0.95, 1.34, 1.04, 0.95, 1.41, 2.13, 2.42],
     climatologyEstimated: true,
   },
 {
@@ -3554,7 +3554,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Edinburgh (Longniddry)",
     continent: "Europe",
     meanWindKtsByMonth: [11.4, 12.25, 8.85, 8.81, 7.94, 8.79, 8.51, 9.51, 8.64, 10.57, 8.59, 10.61],
-    kiteableHoursByMonth: [2.57, 3.08, 1.05, 1.03, 0.61, 1.02, 0.87, 1.42, 0.94, 2.06, 0.91, 2.08],
+    kiteableHoursByMonth: [2.43, 3.07, 0.91, 0.89, 0.55, 0.88, 0.77, 1.25, 0.82, 1.87, 0.8, 1.9],
     climatologyEstimated: true,
   },
 {
@@ -3624,7 +3624,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Marseille",
     continent: "Europe",
     meanWindKtsByMonth: [9.44, 9.67, 10.57, 10.81, 8.01, 9.2, 9.45, 8.96, 9.87, 8.71, 9.11, 9.03],
-    kiteableHoursByMonth: [1.38, 1.51, 2.06, 2.2, 0.64, 1.24, 1.38, 1.11, 1.63, 0.97, 1.19, 1.14],
+    kiteableHoursByMonth: [1.21, 1.33, 1.87, 2.03, 0.56, 1.08, 1.21, 0.95, 1.44, 0.85, 1.03, 0.99],
     climatologyEstimated: true,
   },
 {
@@ -3665,7 +3665,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Mykonos Town",
     continent: "Europe",
     meanWindKtsByMonth: [13.67, 14.16, 12.68, 13.13, 11.8, 14.61, 17.93, 14.4, 13.46, 14.79, 12.98, 11.11],
-    kiteableHoursByMonth: [3.88, 4.14, 3.33, 3.59, 2.81, 4.37, 5.77, 4.26, 3.77, 4.46, 3.5, 2.39],
+    kiteableHoursByMonth: [4.52, 5.06, 3.46, 3.9, 2.7, 5.51, 7.57, 5.3, 4.28, 5.69, 3.73, 2.23],
     climatologyEstimated: true,
   },
 {
@@ -3683,7 +3683,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Palermo (Mondello)",
     continent: "Europe",
     meanWindKtsByMonth: [6.21, 5.74, 6.45, 6.64, 4.61, 4.71, 4.99, 5.08, 5.68, 4.26, 5.89, 5.59],
-    kiteableHoursByMonth: [0.1, 0.05, 0.14, 0.18, 0, 0, 0.01, 0.01, 0.04, 0, 0.06, 0.03],
+    kiteableHoursByMonth: [0.16, 0.09, 0.21, 0.25, 0, 0, 0, 0.01, 0.08, 0, 0.11, 0.07],
     climatologyEstimated: true,
   },
 {
@@ -3788,7 +3788,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Parikia / Naoussa",
     continent: "Europe",
     meanWindKtsByMonth: [11.63, 11.92, 11, 10.33, 8.98, 10.39, 13.18, 10.34, 10.24, 11.74, 11.08, 9.65],
-    kiteableHoursByMonth: [2.71, 2.88, 2.32, 1.91, 1.12, 1.95, 3.62, 1.92, 1.85, 2.77, 2.37, 1.5],
+    kiteableHoursByMonth: [2.58, 2.78, 2.15, 1.72, 0.96, 1.76, 3.96, 1.73, 1.66, 2.66, 2.21, 1.32],
     climatologyEstimated: true,
   },
 {
@@ -3806,7 +3806,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Vigan / Orebi\u0107",
     continent: "Europe",
     meanWindKtsByMonth: [5.79, 5.92, 7.2, 6.28, 6.61, 5.63, 6.24, 5.97, 6.36, 5.28, 6.07, 4.98],
-    kiteableHoursByMonth: [0.05, 0.06, 0.33, 0.11, 0.18, 0.04, 0.11, 0.07, 0.13, 0.02, 0.08, 0.01],
+    kiteableHoursByMonth: [0.09, 0.11, 0.38, 0.18, 0.25, 0.08, 0.17, 0.12, 0.2, 0.03, 0.13, 0],
     climatologyEstimated: true,
   },
 {
@@ -3824,7 +3824,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Penhors / Pouldreuzic",
     continent: "Europe",
     meanWindKtsByMonth: [9.92, 10.39, 11.2, 9.84, 8.76, 8.12, 8.95, 8.33, 8.84, 9.58, 11.71, 11.05],
-    kiteableHoursByMonth: [1.66, 1.95, 2.44, 1.61, 1, 0.69, 1.1, 0.78, 1.04, 1.46, 2.76, 2.35],
+    kiteableHoursByMonth: [1.47, 1.76, 2.29, 1.42, 0.87, 0.61, 0.95, 0.7, 0.9, 1.28, 2.64, 2.18],
     climatologyEstimated: true,
   },
 {
@@ -3842,7 +3842,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Peniche",
     continent: "Europe",
     meanWindKtsByMonth: [9.89, 9.97, 10.84, 10.88, 11.74, 11.23, 10.97, 11.7, 10.18, 10.48, 9.36, 10.09],
-    kiteableHoursByMonth: [1.64, 1.69, 2.22, 2.25, 2.77, 2.46, 2.3, 2.75, 1.82, 2, 1.33, 1.76],
+    kiteableHoursByMonth: [1.45, 1.49, 2.05, 2.07, 2.66, 2.31, 2.13, 2.63, 1.63, 1.82, 1.16, 1.57],
     climatologyEstimated: true,
   },
 {
@@ -3894,7 +3894,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Sant'Antioco / Cagliari",
     continent: "Europe",
     meanWindKtsByMonth: [9.9, 9.19, 11.02, 11.59, 8.83, 10.34, 9.67, 9.8, 9.73, 9.46, 9.44, 9.38],
-    kiteableHoursByMonth: [1.65, 1.23, 2.33, 2.68, 1.04, 1.92, 1.51, 1.59, 1.55, 1.39, 1.38, 1.34],
+    kiteableHoursByMonth: [1.46, 1.07, 2.16, 2.56, 0.9, 1.73, 1.33, 1.4, 1.36, 1.22, 1.21, 1.18],
     climatologyEstimated: true,
   },
 {
@@ -3912,7 +3912,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Porto Pollo",
     continent: "Europe",
     meanWindKtsByMonth: [4.24, 4.31, 5.51, 5.52, 4.1, 4.53, 4.54, 4.64, 5.03, 4.21, 5.4, 4.29],
-    kiteableHoursByMonth: [0, 0, 0.03, 0.03, 0, 0, 0, 0, 0.01, 0, 0.02, 0],
+    kiteableHoursByMonth: [0, 0, 0.06, 0.06, 0, 0, 0, 0, 0, 0, 0.05, 0],
     climatologyEstimated: true,
   },
 {
@@ -3930,7 +3930,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Palau (Sardinia)",
     continent: "Europe",
     meanWindKtsByMonth: [12.62, 11.27, 12.69, 13.06, 10.11, 10.69, 11.64, 10.65, 10.79, 9.54, 12.46, 10.89],
-    kiteableHoursByMonth: [3.3, 2.49, 3.34, 3.55, 1.77, 2.13, 2.71, 2.11, 2.19, 1.43, 3.2, 2.25],
+    kiteableHoursByMonth: [3.4, 2.34, 3.47, 3.82, 1.58, 1.95, 2.59, 1.93, 2.02, 1.26, 3.26, 2.08],
     climatologyEstimated: true,
   },
 {
@@ -3964,7 +3964,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Rhodes Town",
     continent: "Europe",
     meanWindKtsByMonth: [8.62, 8.56, 9, 9.74, 9.09, 8.98, 8.38, 8.16, 8.64, 6.72, 7.58, 6.83],
-    kiteableHoursByMonth: [0.93, 0.9, 1.13, 1.55, 1.18, 1.12, 0.81, 0.7, 0.94, 0.2, 0.46, 0.23],
+    kiteableHoursByMonth: [0.81, 0.79, 0.97, 1.37, 1.02, 0.96, 0.72, 0.63, 0.82, 0.27, 0.46, 0.29],
     climatologyEstimated: true,
   },
 {
@@ -3982,7 +3982,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Alvor (Algarve)",
     continent: "Europe",
     meanWindKtsByMonth: [7.45, 7.88, 8.22, 8.26, 8.13, 8.34, 7.71, 7.36, 7.24, 7.38, 6.54, 6.42],
-    kiteableHoursByMonth: [0.41, 0.58, 0.73, 0.75, 0.69, 0.79, 0.51, 0.38, 0.34, 0.39, 0.16, 0.14],
+    kiteableHoursByMonth: [0.43, 0.53, 0.65, 0.67, 0.61, 0.7, 0.49, 0.41, 0.39, 0.42, 0.23, 0.21],
     climatologyEstimated: true,
   },
 {
@@ -4000,7 +4000,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "R\u00f8m\u00f8 (Lakolk)",
     continent: "Europe",
     meanWindKtsByMonth: [18.35, 18.3, 14.07, 14.41, 13.83, 12.92, 15.74, 12.74, 13.87, 16.9, 16.74, 17.61],
-    kiteableHoursByMonth: [5.92, 5.9, 4.1, 4.27, 3.97, 3.47, 4.9, 3.37, 3.99, 5.39, 5.32, 5.66],
+    kiteableHoursByMonth: [6.77, 7.69, 4.97, 5.31, 4.7, 3.68, 6.42, 3.51, 4.75, 7.14, 7.04, 6.19],
     climatologyEstimated: true,
   },
 {
@@ -4018,7 +4018,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Sligo",
     continent: "Europe",
     meanWindKtsByMonth: [13, 14.02, 11.75, 11.61, 10, 10.68, 11.02, 12.1, 11.58, 12.9, 13.33, 15.05],
-    kiteableHoursByMonth: [3.51, 4.07, 2.78, 2.7, 1.71, 2.12, 2.33, 2.99, 2.68, 3.46, 3.7, 4.58],
+    kiteableHoursByMonth: [3.75, 4.92, 2.67, 2.57, 1.51, 1.95, 2.16, 2.93, 2.55, 3.66, 4.13, 5.94],
     climatologyEstimated: true,
   },
 {
@@ -4054,7 +4054,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Nin / Zadar",
     continent: "Europe",
     meanWindKtsByMonth: [7.59, 6.74, 7.12, 6.67, 5.83, 5.61, 6.1, 6.23, 6.12, 5.16, 6.45, 6.29],
-    kiteableHoursByMonth: [0.47, 0.2, 0.31, 0.19, 0.06, 0.04, 0.09, 0.11, 0.09, 0.01, 0.14, 0.11],
+    kiteableHoursByMonth: [0.47, 0.28, 0.36, 0.26, 0.1, 0.07, 0.14, 0.17, 0.15, 0.02, 0.21, 0.18],
     climatologyEstimated: true,
   },
 {
@@ -4072,7 +4072,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "St Andrews (Fife)",
     continent: "Europe",
     meanWindKtsByMonth: [10.65, 11.79, 9.17, 9.68, 8.65, 9.02, 8.69, 9.82, 9.18, 11.24, 8.85, 10.56],
-    kiteableHoursByMonth: [2.11, 2.8, 1.22, 1.52, 0.94, 1.14, 0.96, 1.6, 1.23, 2.47, 1.05, 2.05],
+    kiteableHoursByMonth: [1.93, 2.7, 1.06, 1.34, 0.83, 0.98, 0.84, 1.41, 1.07, 2.32, 0.91, 1.87],
     climatologyEstimated: true,
   },
 {
@@ -4090,7 +4090,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Sant Pere Pescador",
     continent: "Europe",
     meanWindKtsByMonth: [5.9, 6.67, 7.26, 9.08, 8.18, 7.22, 7.27, 7.42, 6.66, 6.23, 6.09, 5.11],
-    kiteableHoursByMonth: [0.06, 0.19, 0.35, 1.17, 0.71, 0.34, 0.35, 0.4, 0.19, 0.11, 0.09, 0.01],
+    kiteableHoursByMonth: [0.11, 0.26, 0.39, 1.01, 0.63, 0.38, 0.39, 0.43, 0.26, 0.17, 0.14, 0.01],
     climatologyEstimated: true,
   },
 {
@@ -4108,7 +4108,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "San Teodoro",
     continent: "Europe",
     meanWindKtsByMonth: [7.73, 6.89, 8.81, 9.62, 7.02, 7.69, 7.42, 7.42, 8.08, 6.7, 8.07, 6.92],
-    kiteableHoursByMonth: [0.52, 0.24, 1.03, 1.48, 0.28, 0.5, 0.4, 0.4, 0.67, 0.2, 0.66, 0.25],
+    kiteableHoursByMonth: [0.5, 0.31, 0.89, 1.3, 0.33, 0.49, 0.43, 0.43, 0.59, 0.27, 0.59, 0.31],
     climatologyEstimated: true,
   },
 {
@@ -4126,7 +4126,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Santa Marinella (Rome area)",
     continent: "Europe",
     meanWindKtsByMonth: [6.58, 6.69, 7.47, 6.95, 5.91, 6.23, 6.26, 5.93, 6.63, 6.31, 6.75, 6.33],
-    kiteableHoursByMonth: [0.17, 0.19, 0.42, 0.26, 0.06, 0.11, 0.11, 0.07, 0.18, 0.12, 0.21, 0.12],
+    kiteableHoursByMonth: [0.24, 0.26, 0.44, 0.32, 0.11, 0.17, 0.17, 0.11, 0.25, 0.19, 0.28, 0.19],
     climatologyEstimated: true,
   },
 {
@@ -4160,7 +4160,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Marsala",
     continent: "Europe",
     meanWindKtsByMonth: [8.02, 8.05, 9.12, 8.82, 7.47, 6.97, 7.58, 7.26, 8.28, 7.06, 7.86, 7.99],
-    kiteableHoursByMonth: [0.64, 0.65, 1.19, 1.03, 0.42, 0.26, 0.46, 0.35, 0.76, 0.29, 0.57, 0.63],
+    kiteableHoursByMonth: [0.57, 0.58, 1.03, 0.9, 0.44, 0.32, 0.46, 0.39, 0.67, 0.34, 0.53, 0.56],
     climatologyEstimated: true,
   },
 {
@@ -4178,7 +4178,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Portopalo di Capo Passero",
     continent: "Europe",
     meanWindKtsByMonth: [7.85, 8.04, 9.03, 10.28, 8.53, 7.54, 6.75, 6.8, 8.02, 6.11, 8.1, 7.37],
-    kiteableHoursByMonth: [0.57, 0.65, 1.14, 1.88, 0.88, 0.45, 0.21, 0.22, 0.64, 0.09, 0.68, 0.39],
+    kiteableHoursByMonth: [0.53, 0.58, 0.99, 1.69, 0.78, 0.45, 0.28, 0.29, 0.57, 0.14, 0.6, 0.42],
     climatologyEstimated: true,
   },
 {
@@ -4196,7 +4196,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Mazara del Vallo",
     continent: "Europe",
     meanWindKtsByMonth: [8.17, 8.24, 9.74, 9.36, 8.1, 7.18, 7.51, 7.15, 8.21, 7.19, 8.03, 8.13],
-    kiteableHoursByMonth: [0.71, 0.74, 1.55, 1.33, 0.68, 0.32, 0.44, 0.32, 0.73, 0.33, 0.65, 0.69],
+    kiteableHoursByMonth: [0.63, 0.66, 1.37, 1.16, 0.6, 0.37, 0.45, 0.36, 0.65, 0.37, 0.57, 0.61],
     climatologyEstimated: true,
   },
 {
@@ -4214,7 +4214,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Skerries (Dublin area)",
     continent: "Europe",
     meanWindKtsByMonth: [9.54, 10.8, 10.1, 9.34, 7.85, 8.22, 8.23, 8.93, 8.89, 9.59, 9.45, 10.74],
-    kiteableHoursByMonth: [1.43, 2.2, 1.77, 1.32, 0.57, 0.73, 0.74, 1.09, 1.07, 1.46, 1.38, 2.16],
+    kiteableHoursByMonth: [1.26, 2.02, 1.57, 1.15, 0.53, 0.65, 0.65, 0.94, 0.92, 1.29, 1.21, 1.98],
     climatologyEstimated: true,
   },
 {
@@ -4232,7 +4232,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Oslo (Larkollen / Hvasser)",
     continent: "Europe",
     meanWindKtsByMonth: [5.32, 5.63, 4.86, 5.58, 5.41, 5.38, 5.57, 5.57, 5.5, 6.24, 5.95, 4.77],
-    kiteableHoursByMonth: [0.02, 0.04, 0.01, 0.03, 0.02, 0.02, 0.03, 0.03, 0.03, 0.11, 0.07, 0],
+    kiteableHoursByMonth: [0.04, 0.08, 0, 0.07, 0.05, 0.05, 0.07, 0.07, 0.06, 0.17, 0.11, 0],
     climatologyEstimated: true,
   },
 {
@@ -4282,7 +4282,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Stavanger",
     continent: "Europe",
     meanWindKtsByMonth: [8.83, 9.32, 7.49, 7.41, 7.35, 7.62, 7.52, 7.67, 6.81, 8.43, 7.67, 8.17],
-    kiteableHoursByMonth: [1.04, 1.31, 0.43, 0.4, 0.38, 0.48, 0.44, 0.5, 0.22, 0.83, 0.5, 0.71],
+    kiteableHoursByMonth: [0.9, 1.14, 0.44, 0.42, 0.41, 0.47, 0.45, 0.48, 0.29, 0.74, 0.48, 0.63],
     climatologyEstimated: true,
   },
 {
@@ -4316,7 +4316,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "\u015awinouj\u015bcie",
     continent: "Europe",
     meanWindKtsByMonth: [11.94, 12.18, 9.58, 10.78, 9.35, 8.5, 9.31, 8.34, 9.03, 10.13, 9.53, 10.07],
-    kiteableHoursByMonth: [2.9, 3.04, 1.46, 2.19, 1.32, 0.87, 1.3, 0.79, 1.14, 1.79, 1.43, 1.75],
+    kiteableHoursByMonth: [2.8, 3, 1.28, 2.01, 1.16, 0.77, 1.14, 0.7, 0.99, 1.59, 1.26, 1.55],
     climatologyEstimated: true,
   },
 {
@@ -4350,7 +4350,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Tarifa",
     continent: "Europe",
     meanWindKtsByMonth: [11.65, 13.12, 11, 11.14, 10.53, 11.22, 9.9, 9.14, 9.6, 10.87, 8.66, 9.1],
-    kiteableHoursByMonth: [2.72, 3.58, 2.32, 2.41, 2.03, 2.46, 1.65, 1.21, 1.47, 2.24, 0.95, 1.18],
+    kiteableHoursByMonth: [2.6, 3.89, 2.15, 2.25, 1.85, 2.3, 1.46, 1.05, 1.29, 2.07, 0.83, 1.02],
     climatologyEstimated: true,
   },
 {
@@ -4368,7 +4368,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "El M\u00e9dano",
     continent: "Europe",
     meanWindKtsByMonth: [3.81, 4.37, 4.9, 4.56, 4.09, 3.91, 2.99, 2.98, 4.44, 4.11, 3.66, 4.12],
-    kiteableHoursByMonth: [0, 0, 0.01, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    kiteableHoursByMonth: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     climatologyEstimated: true,
   },
 {
@@ -4386,7 +4386,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Vargas (Gran Canaria)",
     continent: "Europe",
     meanWindKtsByMonth: [9, 9.82, 12.02, 12.18, 14.09, 13.7, 17.86, 16.54, 12.57, 9.83, 9.62, 7.28],
-    kiteableHoursByMonth: [1.13, 1.6, 2.94, 3.04, 4.11, 3.9, 5.75, 5.24, 3.27, 1.61, 1.48, 0.36],
+    kiteableHoursByMonth: [0.97, 1.41, 2.86, 3, 4.99, 4.56, 7.54, 6.92, 3.36, 1.42, 1.3, 0.39],
     climatologyEstimated: true,
   },
 {
@@ -4445,7 +4445,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Weston-super-Mare",
     continent: "Europe",
     meanWindKtsByMonth: [10.51, 12.76, 10.85, 10.44, 9.26, 9.36, 10.16, 9.67, 9.46, 9.53, 10.79, 11.98],
-    kiteableHoursByMonth: [2.02, 3.38, 2.23, 1.98, 1.27, 1.33, 1.81, 1.51, 1.39, 1.43, 2.19, 2.92],
+    kiteableHoursByMonth: [1.84, 3.53, 2.05, 1.79, 1.11, 1.16, 1.61, 1.33, 1.22, 1.26, 2.02, 2.83],
     climatologyEstimated: true,
   },
 {
@@ -4463,7 +4463,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Zadar",
     continent: "Europe",
     meanWindKtsByMonth: [7.07, 7.09, 7.7, 7.22, 6.42, 6.25, 6.67, 6.71, 6.52, 5.85, 6.4, 6.07],
-    kiteableHoursByMonth: [0.29, 0.3, 0.51, 0.34, 0.14, 0.11, 0.19, 0.2, 0.16, 0.06, 0.13, 0.08],
+    kiteableHoursByMonth: [0.35, 0.35, 0.49, 0.38, 0.21, 0.17, 0.26, 0.27, 0.23, 0.1, 0.2, 0.13],
     climatologyEstimated: true,
   },
 {
@@ -4497,7 +4497,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Anakao / Tulear",
     continent: "Africa",
     meanWindKtsByMonth: [9.72, 8.75, 9.04, 9.41, 8.49, 8.77, 8.51, 9.78, 9.91, 9.99, 10.43, 9.85],
-    kiteableHoursByMonth: [1.54, 0.99, 1.15, 1.36, 0.86, 1.01, 0.87, 1.58, 1.65, 1.7, 1.97, 1.62],
+    kiteableHoursByMonth: [1.36, 0.87, 0.99, 1.19, 0.76, 0.88, 0.77, 1.39, 1.46, 1.5, 1.79, 1.43],
     climatologyEstimated: true,
   },
 {
@@ -4515,7 +4515,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Vilanculos",
     continent: "Africa",
     meanWindKtsByMonth: [12.68, 13.63, 13.09, 11.1, 9.21, 13.1, 10.02, 12.34, 11.46, 11.52, 11.07, 10.33],
-    kiteableHoursByMonth: [3.33, 3.86, 3.57, 2.38, 1.25, 3.57, 1.72, 3.13, 2.6, 2.64, 2.36, 1.91],
+    kiteableHoursByMonth: [3.46, 4.47, 3.85, 2.22, 1.08, 3.87, 1.52, 3.15, 2.47, 2.51, 2.2, 1.72],
     climatologyEstimated: true,
   },
 {
@@ -4549,7 +4549,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Cape Town",
     continent: "Africa",
     meanWindKtsByMonth: [9.74, 9.43, 9.28, 8.15, 6.94, 8.16, 7.91, 8.38, 8.71, 8.92, 9.24, 9.76],
-    kiteableHoursByMonth: [1.55, 1.37, 1.28, 0.7, 0.26, 0.7, 0.59, 0.81, 0.97, 1.09, 1.26, 1.56],
+    kiteableHoursByMonth: [1.37, 1.2, 1.12, 0.62, 0.32, 0.63, 0.54, 0.72, 0.85, 0.94, 1.1, 1.38],
     climatologyEstimated: true,
   },
 {
@@ -4567,7 +4567,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Malindi",
     continent: "Africa",
     meanWindKtsByMonth: [8.38, 8.53, 7.96, 9.34, 12.47, 13.22, 12.08, 11.85, 11.14, 9.66, 6.17, 6.54],
-    kiteableHoursByMonth: [0.81, 0.88, 0.61, 1.32, 3.21, 3.64, 2.98, 2.84, 2.41, 1.51, 0.1, 0.16],
+    kiteableHoursByMonth: [0.72, 0.78, 0.55, 1.15, 3.27, 4, 2.91, 2.74, 2.25, 1.33, 0.16, 0.23],
     climatologyEstimated: true,
   },
 {
@@ -4585,7 +4585,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Coetivy Island",
     continent: "Africa",
     meanWindKtsByMonth: [9.76, 10.9, 7.48, 6.25, 10.37, 13.63, 15.31, 15.32, 14.41, 10.1, 7.4, 9.63],
-    kiteableHoursByMonth: [1.56, 2.26, 0.42, 0.11, 1.93, 3.86, 4.71, 4.71, 4.27, 1.77, 0.4, 1.49],
+    kiteableHoursByMonth: [1.38, 2.09, 0.44, 0.17, 1.75, 4.47, 6.12, 6.12, 5.31, 1.57, 0.42, 1.31],
     climatologyEstimated: true,
   },
 {
@@ -4603,7 +4603,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Dahab",
     continent: "Africa",
     meanWindKtsByMonth: [8.68, 9.79, 10.32, 9.74, 11.05, 11.21, 9.94, 10.8, 11.2, 9.89, 8.63, 8.18],
-    kiteableHoursByMonth: [0.96, 1.58, 1.9, 1.55, 2.35, 2.45, 1.67, 2.2, 2.44, 1.64, 0.93, 0.71],
+    kiteableHoursByMonth: [0.84, 1.4, 1.71, 1.37, 2.18, 2.29, 1.48, 2.02, 2.29, 1.45, 0.82, 0.63],
     climatologyEstimated: true,
   },
 {
@@ -4660,7 +4660,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Durban",
     continent: "Africa",
     meanWindKtsByMonth: [10.31, 10.19, 10.86, 9.26, 8.72, 7.41, 8.77, 10.23, 10.51, 11.31, 10.64, 10.42],
-    kiteableHoursByMonth: [1.9, 1.82, 2.23, 1.27, 0.98, 0.4, 1.01, 1.85, 2.02, 2.51, 2.1, 1.96],
+    kiteableHoursByMonth: [1.71, 1.63, 2.06, 1.11, 0.86, 0.42, 0.88, 1.66, 1.84, 2.36, 1.92, 1.78],
     climatologyEstimated: true,
   },
 {
@@ -4694,7 +4694,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Hurghada",
     continent: "Africa",
     meanWindKtsByMonth: [11.71, 12.79, 12.77, 12.14, 13.34, 14.67, 13.18, 15.07, 14.39, 13.65, 11.71, 10.44],
-    kiteableHoursByMonth: [2.76, 3.4, 3.38, 3.01, 3.7, 4.4, 3.62, 4.59, 4.26, 3.87, 2.76, 1.98],
+    kiteableHoursByMonth: [2.64, 3.56, 3.54, 2.97, 4.14, 5.57, 3.96, 5.95, 5.29, 4.5, 2.64, 1.79],
     climatologyEstimated: true,
   },
 {
@@ -4712,7 +4712,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Langebaan",
     continent: "Africa",
     meanWindKtsByMonth: [6.96, 6.54, 6.71, 5.9, 5.62, 6.92, 6.16, 6.99, 7.92, 8.45, 7.99, 7.82],
-    kiteableHoursByMonth: [0.26, 0.16, 0.2, 0.06, 0.04, 0.25, 0.09, 0.27, 0.6, 0.84, 0.63, 0.56],
+    kiteableHoursByMonth: [0.32, 0.23, 0.27, 0.11, 0.07, 0.31, 0.15, 0.33, 0.54, 0.74, 0.56, 0.52],
     climatologyEstimated: true,
   },
 {
@@ -4730,7 +4730,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Le Morne Village",
     continent: "Africa",
     meanWindKtsByMonth: [11.18, 13.76, 12.11, 11.9, 12.99, 13.7, 13.69, 14.28, 14.68, 12.11, 10.67, 10.35],
-    kiteableHoursByMonth: [2.43, 3.93, 3, 2.87, 3.51, 3.9, 3.89, 4.2, 4.4, 3, 2.12, 1.92],
+    kiteableHoursByMonth: [2.27, 4.62, 2.94, 2.77, 3.74, 4.56, 4.54, 5.18, 5.58, 2.94, 1.94, 1.73],
     climatologyEstimated: true,
   },
 {
@@ -4764,7 +4764,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Cape Town (Muizenberg)",
     continent: "Africa",
     meanWindKtsByMonth: [12.15, 11.69, 11.71, 10.72, 9.22, 10.35, 10.55, 11.08, 11.27, 12.06, 12.16, 12.56],
-    kiteableHoursByMonth: [3.02, 2.74, 2.76, 2.15, 1.25, 1.92, 2.04, 2.37, 2.49, 2.97, 3.03, 3.26],
+    kiteableHoursByMonth: [2.98, 2.63, 2.64, 1.97, 1.09, 1.73, 1.86, 2.21, 2.34, 2.89, 2.99, 3.35],
     climatologyEstimated: true,
   },
 {
@@ -4782,7 +4782,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Mombasa (Nyali)",
     continent: "Africa",
     meanWindKtsByMonth: [8.36, 8.63, 7.96, 9.09, 11.2, 11.92, 11.02, 10.33, 9.72, 8.49, 6.32, 6.03],
-    kiteableHoursByMonth: [0.8, 0.93, 0.61, 1.18, 2.44, 2.88, 2.33, 1.91, 1.54, 0.86, 0.12, 0.08],
+    kiteableHoursByMonth: [0.71, 0.82, 0.55, 1.02, 2.29, 2.78, 2.16, 1.72, 1.36, 0.76, 0.19, 0.13],
     climatologyEstimated: true,
   },
 {
@@ -4800,7 +4800,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Ras Sudr",
     continent: "Africa",
     meanWindKtsByMonth: [7.53, 8.75, 9.35, 11.39, 10.68, 12.18, 10.93, 11.96, 11.49, 11.12, 8.68, 7.6],
-    kiteableHoursByMonth: [0.44, 0.99, 1.32, 2.56, 2.12, 3.04, 2.28, 2.91, 2.62, 2.4, 0.96, 0.47],
+    kiteableHoursByMonth: [0.45, 0.87, 1.16, 2.42, 1.95, 3, 2.11, 2.81, 2.49, 2.23, 0.84, 0.47],
     climatologyEstimated: true,
   },
 {
@@ -4818,7 +4818,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Ras Jebel",
     continent: "Africa",
     meanWindKtsByMonth: [10.26, 9.39, 10.27, 10.25, 9.11, 9.11, 8.77, 9.05, 8.75, 8.08, 8.95, 9.87],
-    kiteableHoursByMonth: [1.87, 1.35, 1.87, 1.86, 1.19, 1.19, 1.01, 1.16, 0.99, 0.67, 1.1, 1.63],
+    kiteableHoursByMonth: [1.68, 1.18, 1.68, 1.67, 1.03, 1.03, 0.88, 1, 0.87, 0.59, 0.95, 1.44],
     climatologyEstimated: true,
   },
 {
@@ -4852,7 +4852,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Safaga",
     continent: "Africa",
     meanWindKtsByMonth: [10.15, 12.06, 12, 11.59, 13.16, 14.12, 12.62, 14.48, 14.19, 13.17, 11.54, 10],
-    kiteableHoursByMonth: [1.8, 2.97, 2.93, 2.68, 3.6, 4.12, 3.3, 4.3, 4.16, 3.61, 2.65, 1.71],
+    kiteableHoursByMonth: [1.61, 2.89, 2.84, 2.56, 3.93, 5.02, 3.4, 5.38, 5.09, 3.95, 2.52, 1.51],
     climatologyEstimated: true,
   },
 {
@@ -4870,7 +4870,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Santa Maria",
     continent: "Africa",
     meanWindKtsByMonth: [11.76, 13.61, 13.26, 12.08, 12.73, 11.78, 9.12, 8.79, 10.47, 10.44, 11.97, 12.3],
-    kiteableHoursByMonth: [2.79, 3.85, 3.66, 2.98, 3.36, 2.8, 1.19, 1.02, 1.99, 1.98, 2.91, 3.11],
+    kiteableHoursByMonth: [2.67, 4.45, 4.05, 2.91, 3.5, 2.69, 1.03, 0.88, 1.81, 1.79, 2.82, 3.11],
     climatologyEstimated: true,
   },
 {
@@ -4888,7 +4888,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Sharm El Sheikh",
     continent: "Africa",
     meanWindKtsByMonth: [5.42, 6.6, 6.55, 6.95, 6.83, 6.7, 6.34, 6.38, 6.06, 5.39, 5.8, 5.42],
-    kiteableHoursByMonth: [0.02, 0.17, 0.16, 0.26, 0.23, 0.2, 0.12, 0.13, 0.08, 0.02, 0.05, 0.02],
+    kiteableHoursByMonth: [0.05, 0.25, 0.24, 0.32, 0.29, 0.27, 0.19, 0.2, 0.13, 0.05, 0.1, 0.05],
     climatologyEstimated: true,
   },
 {
@@ -4922,7 +4922,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Durban (Umdloti)",
     continent: "Africa",
     meanWindKtsByMonth: [9.46, 9, 9.51, 7.79, 7.05, 6.15, 7.17, 8.41, 8.81, 9.65, 9.3, 9.38],
-    kiteableHoursByMonth: [1.39, 1.13, 1.42, 0.54, 0.29, 0.09, 0.32, 0.82, 1.03, 1.5, 1.3, 1.34],
+    kiteableHoursByMonth: [1.22, 0.97, 1.25, 0.51, 0.34, 0.15, 0.37, 0.73, 0.89, 1.32, 1.13, 1.18],
     climatologyEstimated: true,
   },
 {
@@ -4940,7 +4940,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Marsa Alam",
     continent: "Africa",
     meanWindKtsByMonth: [11.54, 13.36, 13.47, 12.83, 14.77, 14.71, 11.2, 12.62, 14.84, 13.3, 11.69, 11.89],
-    kiteableHoursByMonth: [2.65, 3.72, 3.78, 3.42, 4.45, 4.42, 2.44, 3.3, 4.48, 3.68, 2.74, 2.87],
+    kiteableHoursByMonth: [2.52, 4.16, 4.29, 3.6, 5.67, 5.61, 2.29, 3.4, 5.74, 4.1, 2.63, 2.76],
     climatologyEstimated: true,
   },
 {
@@ -4958,7 +4958,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Watamu",
     continent: "Africa",
     meanWindKtsByMonth: [8.25, 8.52, 8.1, 9.59, 12.54, 13.34, 12.27, 11.91, 11.07, 9.56, 6.33, 6.19],
-    kiteableHoursByMonth: [0.75, 0.88, 0.68, 1.46, 3.25, 3.7, 3.09, 2.88, 2.36, 1.45, 0.12, 0.1],
+    kiteableHoursByMonth: [0.66, 0.77, 0.6, 1.29, 3.33, 4.14, 3.09, 2.78, 2.2, 1.27, 0.19, 0.16],
     climatologyEstimated: true,
   },
 {
@@ -4976,7 +4976,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Stone Town / Paje / Jambiani",
     continent: "Africa",
     meanWindKtsByMonth: [8.91, 8.84, 7.5, 6.79, 8.76, 9.38, 8.85, 8.58, 8.31, 8.11, 6.74, 7.08],
-    kiteableHoursByMonth: [1.08, 1.04, 0.43, 0.22, 1, 1.34, 1.05, 0.91, 0.77, 0.68, 0.2, 0.29],
+    kiteableHoursByMonth: [0.93, 0.9, 0.45, 0.29, 0.87, 1.18, 0.91, 0.8, 0.69, 0.61, 0.28, 0.35],
     climatologyEstimated: true,
   },
 {
@@ -5028,7 +5028,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Al Wakrah",
     continent: "Asia",
     meanWindKtsByMonth: [9.46, 10.86, 10.16, 9.41, 12.27, 10.6, 10.53, 8.76, 8.59, 8.06, 7.91, 7.49],
-    kiteableHoursByMonth: [1.39, 2.23, 1.81, 1.36, 3.09, 2.07, 2.03, 1, 0.91, 0.66, 0.59, 0.43],
+    kiteableHoursByMonth: [1.22, 2.06, 1.61, 1.19, 3.09, 1.89, 1.85, 0.87, 0.8, 0.58, 0.54, 0.44],
     climatologyEstimated: true,
   },
 {
@@ -5062,7 +5062,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Manama",
     continent: "Asia",
     meanWindKtsByMonth: [10.2, 11.41, 10.75, 9.46, 12.11, 11.17, 10.99, 9.05, 9.41, 8.74, 8.67, 8.11],
-    kiteableHoursByMonth: [1.83, 2.57, 2.17, 1.39, 3, 2.43, 2.32, 1.16, 1.36, 0.99, 0.95, 0.68],
+    kiteableHoursByMonth: [1.64, 2.43, 1.99, 1.22, 2.94, 2.27, 2.14, 1, 1.19, 0.86, 0.83, 0.61],
     climatologyEstimated: true,
   },
 {
@@ -5080,7 +5080,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Aqtau",
     continent: "Asia",
     meanWindKtsByMonth: [12.48, 11.24, 11.26, 11.37, 11.48, 10.82, 10.55, 9.48, 10.88, 11.22, 12.97, 12.48],
-    kiteableHoursByMonth: [3.22, 2.47, 2.48, 2.55, 2.62, 2.21, 2.04, 1.4, 2.25, 2.46, 3.5, 3.22],
+    kiteableHoursByMonth: [3.28, 2.32, 2.33, 2.41, 2.48, 2.03, 1.86, 1.23, 2.07, 2.3, 3.72, 3.28],
     climatologyEstimated: true,
   },
 {
@@ -5098,7 +5098,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Anfeh / Tripoli",
     continent: "Asia",
     meanWindKtsByMonth: [5.35, 5.34, 6.6, 5.22, 6.46, 5.73, 6.39, 6.6, 5.76, 4.02, 3.99, 3.44],
-    kiteableHoursByMonth: [0.02, 0.02, 0.17, 0.02, 0.14, 0.05, 0.13, 0.17, 0.05, 0, 0, 0],
+    kiteableHoursByMonth: [0.04, 0.04, 0.25, 0.03, 0.22, 0.09, 0.2, 0.25, 0.09, 0, 0, 0],
     climatologyEstimated: true,
   },
 {
@@ -5130,7 +5130,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Arugam Bay (Pottuvil)",
     continent: "Asia",
     meanWindKtsByMonth: [8.38, 8.5, 6.58, 5.31, 7.75, 7.77, 6.4, 7.77, 8.3, 5.07, 4.99, 6.65],
-    kiteableHoursByMonth: [0.81, 0.87, 0.17, 0.02, 0.53, 0.54, 0.13, 0.54, 0.77, 0.01, 0.01, 0.18],
+    kiteableHoursByMonth: [0.72, 0.77, 0.24, 0.04, 0.5, 0.51, 0.2, 0.51, 0.68, 0.01, 0, 0.26],
     climatologyEstimated: true,
   },
 {
@@ -5148,7 +5148,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Salalah",
     continent: "Asia",
     meanWindKtsByMonth: [10.28, 9.35, 10.14, 11.42, 14.27, 15.14, 14.72, 15.65, 14.32, 9.84, 8.39, 9.51],
-    kiteableHoursByMonth: [1.88, 1.32, 1.79, 2.58, 4.2, 4.63, 4.42, 4.86, 4.22, 1.61, 0.81, 1.42],
+    kiteableHoursByMonth: [1.69, 1.16, 1.6, 2.44, 5.17, 6, 5.62, 6.36, 5.22, 1.42, 0.72, 1.25],
     climatologyEstimated: true,
   },
 {
@@ -5166,7 +5166,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Muscat",
     continent: "Asia",
     meanWindKtsByMonth: [7.04, 7.26, 7.49, 7.14, 7.38, 7.31, 7.56, 6.99, 6.93, 6.34, 6.03, 6.13],
-    kiteableHoursByMonth: [0.28, 0.35, 0.43, 0.31, 0.39, 0.37, 0.45, 0.27, 0.25, 0.12, 0.08, 0.09],
+    kiteableHoursByMonth: [0.34, 0.39, 0.44, 0.36, 0.42, 0.4, 0.46, 0.33, 0.32, 0.19, 0.13, 0.15],
     climatologyEstimated: true,
   },
 {
@@ -5184,7 +5184,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Phan R\u00ed C\u1eeda",
     continent: "Asia",
     meanWindKtsByMonth: [10.92, 12.04, 10.98, 8.09, 7.8, 7.57, 9.09, 9.33, 8.06, 5.73, 9.84, 10.49],
-    kiteableHoursByMonth: [2.27, 2.96, 2.31, 0.67, 0.55, 0.46, 1.18, 1.31, 0.66, 0.05, 1.61, 2.01],
+    kiteableHoursByMonth: [2.1, 2.88, 2.14, 0.6, 0.51, 0.46, 1.02, 1.15, 0.58, 0.09, 1.42, 1.82],
     climatologyEstimated: true,
   },
 {
@@ -5202,7 +5202,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Daet",
     continent: "Asia",
     meanWindKtsByMonth: [9.28, 9.12, 7.55, 6.42, 5.21, 3.98, 4.86, 4.18, 4.6, 5.84, 7.46, 8.38],
-    kiteableHoursByMonth: [1.28, 1.19, 0.45, 0.14, 0.01, 0, 0.01, 0, 0, 0.06, 0.42, 0.81],
+    kiteableHoursByMonth: [1.12, 1.03, 0.46, 0.21, 0.03, 0, 0, 0, 0, 0.1, 0.44, 0.72],
     climatologyEstimated: true,
   },
 {
@@ -5220,7 +5220,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Sanur",
     continent: "Asia",
     meanWindKtsByMonth: [7.08, 5.56, 4.68, 5.58, 7.43, 7.73, 9.47, 8.86, 7.81, 6.65, 4.9, 5.98],
-    kiteableHoursByMonth: [0.29, 0.03, 0, 0.03, 0.41, 0.52, 1.39, 1.05, 0.55, 0.18, 0.01, 0.07],
+    kiteableHoursByMonth: [0.35, 0.07, 0, 0.07, 0.43, 0.5, 1.22, 0.91, 0.52, 0.26, 0, 0.12],
     climatologyEstimated: true,
   },
 {
@@ -5254,7 +5254,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Haifa",
     continent: "Asia",
     meanWindKtsByMonth: [8.31, 7.98, 8.67, 7.61, 8.55, 7.7, 8.48, 8.03, 7.69, 7.52, 7.46, 7.5],
-    kiteableHoursByMonth: [0.77, 0.62, 0.95, 0.47, 0.89, 0.51, 0.86, 0.65, 0.5, 0.44, 0.42, 0.43],
+    kiteableHoursByMonth: [0.69, 0.56, 0.83, 0.47, 0.79, 0.49, 0.76, 0.57, 0.49, 0.45, 0.44, 0.45],
     climatologyEstimated: true,
   },
 {
@@ -5272,7 +5272,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Batroun",
     continent: "Asia",
     meanWindKtsByMonth: [8.09, 7.62, 8.84, 7.43, 9.28, 8.31, 9.61, 9.46, 8.02, 6.3, 6.33, 5.69],
-    kiteableHoursByMonth: [0.67, 0.48, 1.04, 0.41, 1.28, 0.77, 1.48, 1.39, 0.64, 0.12, 0.12, 0.04],
+    kiteableHoursByMonth: [0.6, 0.47, 0.9, 0.43, 1.12, 0.69, 1.3, 1.22, 0.57, 0.18, 0.19, 0.08],
     climatologyEstimated: true,
   },
 {
@@ -5290,7 +5290,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Netanya",
     continent: "Asia",
     meanWindKtsByMonth: [7.73, 7.82, 8.13, 7.03, 8.15, 7.6, 8.22, 7.89, 7.71, 7.47, 7.34, 7.55],
-    kiteableHoursByMonth: [0.52, 0.56, 0.69, 0.28, 0.7, 0.47, 0.73, 0.59, 0.51, 0.42, 0.38, 0.45],
+    kiteableHoursByMonth: [0.5, 0.52, 0.61, 0.34, 0.62, 0.47, 0.65, 0.53, 0.49, 0.44, 0.41, 0.46],
     climatologyEstimated: true,
   },
 {
@@ -5308,7 +5308,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Netanya",
     continent: "Asia",
     meanWindKtsByMonth: [7.73, 7.82, 8.13, 7.03, 8.15, 7.6, 8.22, 7.89, 7.71, 7.47, 7.34, 7.55],
-    kiteableHoursByMonth: [0.52, 0.56, 0.69, 0.28, 0.7, 0.47, 0.73, 0.59, 0.51, 0.42, 0.38, 0.45],
+    kiteableHoursByMonth: [0.5, 0.52, 0.61, 0.34, 0.62, 0.47, 0.65, 0.53, 0.49, 0.44, 0.41, 0.46],
     climatologyEstimated: true,
   },
 {
@@ -5326,7 +5326,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Bentota",
     continent: "Asia",
     meanWindKtsByMonth: [3.79, 4.28, 4.6, 4.39, 7.65, 8.28, 8.61, 8.56, 8.05, 6.34, 4.97, 5.14],
-    kiteableHoursByMonth: [0, 0, 0, 0, 0.49, 0.76, 0.92, 0.9, 0.65, 0.12, 0.01, 0.01],
+    kiteableHoursByMonth: [0, 0, 0, 0, 0.48, 0.67, 0.81, 0.79, 0.58, 0.19, 0, 0.02],
     climatologyEstimated: true,
   },
 {
@@ -5344,7 +5344,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Wenchang / Haikou",
     continent: "Asia",
     meanWindKtsByMonth: [8.46, 9.06, 7.59, 7.78, 7.58, 8.83, 8.78, 6.97, 7.09, 8.6, 7.27, 8.99],
-    kiteableHoursByMonth: [0.85, 1.16, 0.47, 0.54, 0.46, 1.04, 1.01, 0.26, 0.3, 0.92, 0.35, 1.12],
+    kiteableHoursByMonth: [0.75, 1, 0.47, 0.51, 0.46, 0.9, 0.88, 0.32, 0.35, 0.81, 0.39, 0.97],
     climatologyEstimated: true,
   },
 {
@@ -5378,7 +5378,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Bodufinolhu Resort",
     continent: "Asia",
     meanWindKtsByMonth: [9.38, 9.54, 7.42, 6.61, 13.12, 8.5, 7.58, 9.03, 9.63, 11.56, 9.72, 9.75],
-    kiteableHoursByMonth: [1.34, 1.43, 0.4, 0.18, 3.58, 0.87, 0.46, 1.14, 1.49, 2.66, 1.54, 1.56],
+    kiteableHoursByMonth: [1.18, 1.26, 0.43, 0.25, 3.89, 0.77, 0.46, 0.99, 1.31, 2.54, 1.36, 1.38],
     climatologyEstimated: true,
   },
 {
@@ -5403,7 +5403,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Boracay (Bulabog)",
     continent: "Asia",
     meanWindKtsByMonth: [12.78, 12.33, 11.16, 9.24, 7.72, 5.77, 7.91, 8.72, 9.04, 8.11, 9.92, 11.41],
-    kiteableHoursByMonth: [3.39, 3.13, 2.42, 1.26, 0.52, 0.05, 0.59, 0.98, 1.15, 0.68, 1.66, 2.57],
+    kiteableHoursByMonth: [3.55, 3.14, 2.26, 1.1, 0.5, 0.09, 0.54, 0.86, 0.99, 0.61, 1.47, 2.43],
     climatologyEstimated: true,
   },
 {
@@ -5428,7 +5428,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Antique province",
     continent: "Asia",
     meanWindKtsByMonth: [20.3, 19.85, 16.69, 12.76, 9.33, 6.67, 9.59, 9.23, 10.41, 10.84, 15.75, 18.92],
-    kiteableHoursByMonth: [6.51, 6.39, 5.3, 3.38, 1.31, 0.19, 1.46, 1.26, 1.96, 2.22, 4.9, 6.1],
+    kiteableHoursByMonth: [8.24, 8.15, 7.01, 3.53, 1.15, 0.26, 1.29, 1.09, 1.77, 2.05, 6.43, 7.88],
     climatologyEstimated: true,
   },
 {
@@ -5462,7 +5462,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Caesarea",
     continent: "Asia",
     meanWindKtsByMonth: [7.35, 7.37, 7.73, 6.65, 7.7, 7.06, 7.49, 7.27, 7.14, 6.98, 6.99, 7.35],
-    kiteableHoursByMonth: [0.38, 0.39, 0.52, 0.18, 0.51, 0.29, 0.43, 0.35, 0.31, 0.27, 0.27, 0.38],
+    kiteableHoursByMonth: [0.41, 0.42, 0.5, 0.26, 0.49, 0.34, 0.44, 0.39, 0.36, 0.33, 0.33, 0.41],
     climatologyEstimated: true,
   },
 {
@@ -5480,7 +5480,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Chaweng (Koh Samui)",
     continent: "Asia",
     meanWindKtsByMonth: [7.32, 7.48, 6.72, 4.88, 6.15, 6.58, 7.26, 6.75, 7.83, 5.09, 6.29, 7.94],
-    kiteableHoursByMonth: [0.37, 0.42, 0.2, 0.01, 0.09, 0.17, 0.35, 0.21, 0.56, 0.01, 0.11, 0.61],
+    kiteableHoursByMonth: [0.4, 0.44, 0.27, 0, 0.15, 0.24, 0.39, 0.28, 0.52, 0.01, 0.18, 0.55],
     climatologyEstimated: true,
   },
 {
@@ -5498,7 +5498,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Cherating / Kuantan",
     continent: "Asia",
     meanWindKtsByMonth: [8.66, 8.31, 7.07, 4.67, 4.6, 4.74, 6.12, 5.83, 5.45, 4.03, 4.68, 6.76],
-    kiteableHoursByMonth: [0.95, 0.77, 0.29, 0, 0, 0, 0.09, 0.06, 0.03, 0, 0, 0.21],
+    kiteableHoursByMonth: [0.83, 0.69, 0.35, 0, 0, 0, 0.15, 0.1, 0.05, 0, 0, 0.28],
     climatologyEstimated: true,
   },
 {
@@ -5516,7 +5516,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Lantau Island",
     continent: "Asia",
     meanWindKtsByMonth: [8.17, 8.93, 8.76, 9.02, 8.35, 8.86, 8.66, 6.96, 7.39, 9.05, 8.13, 8.48],
-    kiteableHoursByMonth: [0.71, 1.09, 1, 1.14, 0.79, 1.05, 0.95, 0.26, 0.39, 1.16, 0.69, 0.86],
+    kiteableHoursByMonth: [0.63, 0.94, 0.87, 0.98, 0.7, 0.91, 0.83, 0.32, 0.42, 1, 0.61, 0.76],
     climatologyEstimated: true,
   },
 {
@@ -5534,7 +5534,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Hsinchu / Miaoli area",
     continent: "Asia",
     meanWindKtsByMonth: [4.69, 4.55, 4.32, 3.97, 3.91, 3.25, 4.03, 3.78, 4.61, 5.43, 4.26, 4.36],
-    kiteableHoursByMonth: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.02, 0, 0],
+    kiteableHoursByMonth: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0, 0],
     climatologyEstimated: true,
   },
 {
@@ -5552,7 +5552,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Batroun",
     continent: "Asia",
     meanWindKtsByMonth: [8.09, 7.62, 8.84, 7.43, 9.28, 8.31, 9.61, 9.46, 8.02, 6.3, 6.33, 5.69],
-    kiteableHoursByMonth: [0.67, 0.48, 1.04, 0.41, 1.28, 0.77, 1.48, 1.39, 0.64, 0.12, 0.12, 0.04],
+    kiteableHoursByMonth: [0.6, 0.47, 0.9, 0.43, 1.12, 0.69, 1.3, 1.22, 0.57, 0.18, 0.19, 0.08],
     climatologyEstimated: true,
   },
 {
@@ -5570,7 +5570,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Arugam Bay (Pottuvil)",
     continent: "Asia",
     meanWindKtsByMonth: [8.38, 8.5, 6.58, 5.31, 7.75, 7.77, 6.4, 7.77, 8.3, 5.07, 4.99, 6.65],
-    kiteableHoursByMonth: [0.81, 0.87, 0.17, 0.02, 0.53, 0.54, 0.13, 0.54, 0.77, 0.01, 0.01, 0.18],
+    kiteableHoursByMonth: [0.72, 0.77, 0.24, 0.04, 0.5, 0.51, 0.2, 0.51, 0.68, 0.01, 0, 0.26],
     climatologyEstimated: true,
   },
 {
@@ -5588,7 +5588,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Busan",
     continent: "Asia",
     meanWindKtsByMonth: [7.97, 8.25, 8.21, 8.3, 7.92, 7.98, 8.14, 8.36, 8.01, 7.77, 7.41, 7.77],
-    kiteableHoursByMonth: [0.62, 0.75, 0.73, 0.77, 0.6, 0.62, 0.69, 0.8, 0.64, 0.54, 0.4, 0.54],
+    kiteableHoursByMonth: [0.55, 0.66, 0.65, 0.68, 0.54, 0.56, 0.62, 0.71, 0.56, 0.51, 0.42, 0.51],
     climatologyEstimated: true,
   },
 {
@@ -5606,7 +5606,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "New Taipei City (Tamsui)",
     continent: "Asia",
     meanWindKtsByMonth: [10.52, 10.14, 8.58, 7.9, 7.97, 7.44, 7.47, 6.75, 8.7, 12.13, 10.47, 11.44],
-    kiteableHoursByMonth: [2.03, 1.79, 0.91, 0.59, 0.62, 0.41, 0.42, 0.21, 0.97, 3.01, 1.99, 2.59],
+    kiteableHoursByMonth: [1.84, 1.6, 0.8, 0.54, 0.55, 0.43, 0.44, 0.28, 0.85, 2.96, 1.81, 2.45],
     climatologyEstimated: true,
   },
 {
@@ -5624,7 +5624,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Hadera (Tel Aviv area)",
     continent: "Asia",
     meanWindKtsByMonth: [4.26, 4.51, 5.85, 5.84, 7.29, 7.34, 7.87, 7.63, 6.51, 4.96, 4.18, 3.5],
-    kiteableHoursByMonth: [0, 0, 0.06, 0.06, 0.36, 0.38, 0.58, 0.48, 0.15, 0.01, 0, 0],
+    kiteableHoursByMonth: [0, 0, 0.1, 0.1, 0.4, 0.41, 0.53, 0.47, 0.23, 0, 0, 0],
     climatologyEstimated: true,
   },
 {
@@ -5642,7 +5642,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Durrat Al Bahrain",
     continent: "Asia",
     meanWindKtsByMonth: [9.69, 11.67, 11.53, 10.26, 11.29, 11.36, 9.92, 9.95, 11.16, 9.34, 8.4, 9.3],
-    kiteableHoursByMonth: [1.52, 2.73, 2.65, 1.87, 2.5, 2.54, 1.66, 1.68, 2.42, 1.32, 0.82, 1.3],
+    kiteableHoursByMonth: [1.34, 2.61, 2.52, 1.68, 2.35, 2.4, 1.47, 1.48, 2.26, 1.15, 0.72, 1.13],
     climatologyEstimated: true,
   },
 {
@@ -5660,7 +5660,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Eilat",
     continent: "Asia",
     meanWindKtsByMonth: [5.89, 6.9, 6.68, 8.21, 8.51, 9, 8.07, 8.91, 9.49, 8.67, 7.1, 6.24],
-    kiteableHoursByMonth: [0.06, 0.24, 0.19, 0.73, 0.87, 1.13, 0.66, 1.08, 1.41, 0.95, 0.3, 0.11],
+    kiteableHoursByMonth: [0.11, 0.31, 0.26, 0.65, 0.77, 0.97, 0.59, 0.93, 1.23, 0.83, 0.35, 0.17],
     climatologyEstimated: true,
   },
 {
@@ -5678,7 +5678,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Eilat",
     continent: "Asia",
     meanWindKtsByMonth: [5.89, 6.9, 6.68, 8.21, 8.51, 9, 8.07, 8.91, 9.49, 8.67, 7.1, 6.24],
-    kiteableHoursByMonth: [0.06, 0.24, 0.19, 0.73, 0.87, 1.13, 0.66, 1.08, 1.41, 0.95, 0.3, 0.11],
+    kiteableHoursByMonth: [0.11, 0.31, 0.26, 0.65, 0.77, 0.97, 0.59, 0.93, 1.23, 0.83, 0.35, 0.17],
     climatologyEstimated: true,
   },
 {
@@ -5696,7 +5696,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Eilat",
     continent: "Asia",
     meanWindKtsByMonth: [5.89, 6.9, 6.68, 8.21, 8.51, 9, 8.07, 8.91, 9.49, 8.67, 7.1, 6.24],
-    kiteableHoursByMonth: [0.06, 0.24, 0.19, 0.73, 0.87, 1.13, 0.66, 1.08, 1.41, 0.95, 0.3, 0.11],
+    kiteableHoursByMonth: [0.11, 0.31, 0.26, 0.65, 0.77, 0.97, 0.59, 0.93, 1.23, 0.83, 0.35, 0.17],
     climatologyEstimated: true,
   },
 {
@@ -5746,7 +5746,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Muscat",
     continent: "Asia",
     meanWindKtsByMonth: [10.01, 9.14, 10.03, 11.31, 14.17, 14.89, 14.32, 15.35, 14.16, 9.67, 8.21, 9.19],
-    kiteableHoursByMonth: [1.71, 1.21, 1.73, 2.51, 4.15, 4.51, 4.22, 4.72, 4.14, 1.51, 0.73, 1.23],
+    kiteableHoursByMonth: [1.52, 1.05, 1.53, 2.36, 5.07, 5.79, 5.22, 6.15, 5.06, 1.33, 0.65, 1.07],
     climatologyEstimated: true,
   },
 {
@@ -5764,7 +5764,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Masirah",
     continent: "Asia",
     meanWindKtsByMonth: [9.11, 7.87, 7.95, 9.99, 12.83, 13.72, 16.29, 14.88, 10.54, 7.58, 6.7, 8.88],
-    kiteableHoursByMonth: [1.19, 0.58, 0.61, 1.7, 3.42, 3.91, 5.14, 4.5, 2.04, 0.46, 0.2, 1.06],
+    kiteableHoursByMonth: [1.03, 0.53, 0.55, 1.5, 3.6, 4.58, 6.77, 5.78, 1.86, 0.46, 0.27, 0.92],
     climatologyEstimated: true,
   },
 {
@@ -5782,7 +5782,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Goa (Anjuna / Morjim)",
     continent: "Asia",
     meanWindKtsByMonth: [6.91, 7.65, 8.52, 8.22, 10.1, 7.58, 9.5, 8.71, 7.52, 5.27, 5.3, 6.02],
-    kiteableHoursByMonth: [0.25, 0.49, 0.88, 0.73, 1.77, 0.46, 1.41, 0.97, 0.44, 0.02, 0.02, 0.08],
+    kiteableHoursByMonth: [0.31, 0.48, 0.77, 0.65, 1.57, 0.46, 1.24, 0.85, 0.45, 0.03, 0.04, 0.12],
     climatologyEstimated: true,
   },
 {
@@ -5832,7 +5832,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Mui Ne / Phan Thiet",
     continent: "Asia",
     meanWindKtsByMonth: [9.48, 11.4, 10.59, 7.94, 7.85, 7.79, 9.21, 9.51, 8.39, 5.53, 8.74, 9.02],
-    kiteableHoursByMonth: [1.4, 2.57, 2.07, 0.61, 0.57, 0.54, 1.25, 1.42, 0.81, 0.03, 0.99, 1.14],
+    kiteableHoursByMonth: [1.23, 2.43, 1.89, 0.55, 0.53, 0.51, 1.08, 1.25, 0.72, 0.06, 0.86, 0.98],
     climatologyEstimated: true,
   },
 {
@@ -5857,7 +5857,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Hua Hin",
     continent: "Asia",
     meanWindKtsByMonth: [7.12, 7.1, 7.04, 7.38, 6.09, 6.28, 6.29, 5.89, 5.41, 4.94, 7.04, 8.7],
-    kiteableHoursByMonth: [0.31, 0.3, 0.28, 0.39, 0.09, 0.11, 0.11, 0.06, 0.02, 0.01, 0.28, 0.97],
+    kiteableHoursByMonth: [0.36, 0.35, 0.34, 0.42, 0.14, 0.18, 0.18, 0.11, 0.05, 0, 0.34, 0.85],
     climatologyEstimated: true,
   },
 {
@@ -5891,7 +5891,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Byblos (Jbeil)",
     continent: "Asia",
     meanWindKtsByMonth: [5.72, 5.36, 6.07, 4.9, 6.08, 5.2, 5.57, 5.86, 5.38, 4.7, 4.49, 3.99],
-    kiteableHoursByMonth: [0.05, 0.02, 0.08, 0.01, 0.08, 0.01, 0.03, 0.06, 0.02, 0, 0, 0],
+    kiteableHoursByMonth: [0.09, 0.04, 0.13, 0, 0.14, 0.02, 0.07, 0.1, 0.05, 0, 0, 0],
     climatologyEstimated: true,
   },
 {
@@ -5909,7 +5909,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Dubai (Jebel Ali)",
     continent: "Asia",
     meanWindKtsByMonth: [8.71, 9.63, 9.16, 9.15, 10.2, 9.69, 9.68, 8.92, 8.86, 7.99, 7.32, 6.72],
-    kiteableHoursByMonth: [0.97, 1.49, 1.22, 1.21, 1.83, 1.52, 1.52, 1.09, 1.05, 0.63, 0.37, 0.2],
+    kiteableHoursByMonth: [0.85, 1.31, 1.06, 1.05, 1.64, 1.34, 1.34, 0.94, 0.91, 0.56, 0.4, 0.27],
     climatologyEstimated: true,
   },
 {
@@ -5943,7 +5943,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Miaoli (Jhunan)",
     continent: "Asia",
     meanWindKtsByMonth: [13.25, 13.25, 10.4, 9.88, 9.62, 9.73, 8.55, 7.79, 9.03, 15.74, 13.41, 15.52],
-    kiteableHoursByMonth: [3.65, 3.65, 1.95, 1.64, 1.48, 1.55, 0.89, 0.54, 1.14, 4.9, 3.74, 4.8],
+    kiteableHoursByMonth: [4.04, 4.04, 1.77, 1.45, 1.3, 1.36, 0.79, 0.51, 0.99, 6.42, 4.22, 6.26],
     climatologyEstimated: true,
   },
 {
@@ -5961,7 +5961,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Ulsan",
     continent: "Asia",
     meanWindKtsByMonth: [6.85, 7.86, 7.97, 8.24, 7.63, 7.73, 7.69, 7.73, 7.65, 7.1, 6.75, 6.95],
-    kiteableHoursByMonth: [0.23, 0.57, 0.62, 0.74, 0.48, 0.52, 0.5, 0.52, 0.49, 0.3, 0.21, 0.26],
+    kiteableHoursByMonth: [0.3, 0.53, 0.55, 0.66, 0.47, 0.5, 0.49, 0.5, 0.48, 0.35, 0.28, 0.32],
     climatologyEstimated: true,
   },
 {
@@ -5979,7 +5979,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "New Taipei (Jinshan)",
     continent: "Asia",
     meanWindKtsByMonth: [8.2, 7.98, 6.78, 6.06, 6.63, 4.28, 5.18, 4.94, 7.25, 9.77, 8.13, 8.58],
-    kiteableHoursByMonth: [0.72, 0.62, 0.21, 0.08, 0.18, 0, 0.01, 0.01, 0.35, 1.57, 0.69, 0.91],
+    kiteableHoursByMonth: [0.64, 0.56, 0.28, 0.13, 0.25, 0, 0.02, 0, 0.39, 1.39, 0.61, 0.8],
     climatologyEstimated: true,
   },
 {
@@ -5997,7 +5997,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Beirut",
     continent: "Asia",
     meanWindKtsByMonth: [7.5, 7.06, 7.3, 6.6, 7.59, 6.61, 7.19, 6.99, 6.48, 6.24, 6.21, 6.26],
-    kiteableHoursByMonth: [0.43, 0.29, 0.36, 0.17, 0.47, 0.18, 0.33, 0.27, 0.15, 0.11, 0.1, 0.11],
+    kiteableHoursByMonth: [0.45, 0.34, 0.4, 0.25, 0.47, 0.25, 0.37, 0.33, 0.22, 0.17, 0.16, 0.17],
     climatologyEstimated: true,
   },
 {
@@ -6016,7 +6016,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kalpitiya",
     continent: "Asia",
     meanWindKtsByMonth: [7.98, 8.06, 6.48, 6.21, 10.76, 13.67, 12.59, 12.43, 12.29, 8.24, 6.27, 7.6],
-    kiteableHoursByMonth: [0.62, 0.66, 0.15, 0.1, 2.17, 3.88, 3.28, 3.19, 3.1, 0.74, 0.11, 0.47],
+    kiteableHoursByMonth: [0.56, 0.58, 0.22, 0.16, 2, 4.52, 3.38, 3.23, 3.1, 0.66, 0.18, 0.47],
     climatologyEstimated: true,
   },
 {
@@ -6034,7 +6034,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kampot",
     continent: "Asia",
     meanWindKtsByMonth: [5.83, 4.91, 4.79, 5.28, 4.28, 4.13, 4.34, 4.31, 4.04, 3.44, 5.62, 7.96],
-    kiteableHoursByMonth: [0.06, 0.01, 0, 0.02, 0, 0, 0, 0, 0, 0, 0.04, 0.61],
+    kiteableHoursByMonth: [0.1, 0, 0, 0.03, 0, 0, 0, 0, 0, 0, 0.07, 0.55],
     climatologyEstimated: true,
   },
 {
@@ -6075,7 +6075,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Boracay",
     continent: "Asia",
     meanWindKtsByMonth: [14.07, 12.13, 10.46, 8.78, 7.37, 5.81, 7.36, 8.72, 8.62, 12.63, 14.01, 16.84],
-    kiteableHoursByMonth: [4.1, 3.01, 1.99, 1.01, 0.39, 0.05, 0.38, 0.98, 0.93, 3.3, 4.06, 5.36],
+    kiteableHoursByMonth: [4.97, 2.96, 1.8, 0.88, 0.42, 0.1, 0.41, 0.86, 0.81, 3.41, 4.91, 7.1],
     climatologyEstimated: true,
   },
 {
@@ -6093,7 +6093,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kuantan",
     continent: "Asia",
     meanWindKtsByMonth: [8.45, 8.28, 6.94, 4.39, 4.28, 4.54, 5.57, 5.36, 5.31, 3.79, 4.41, 6.62],
-    kiteableHoursByMonth: [0.84, 0.76, 0.26, 0, 0, 0, 0.03, 0.02, 0.02, 0, 0, 0.18],
+    kiteableHoursByMonth: [0.74, 0.67, 0.32, 0, 0, 0, 0.07, 0.04, 0.04, 0, 0, 0.25],
     climatologyEstimated: true,
   },
 {
@@ -6111,7 +6111,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kuredu Resort",
     continent: "Asia",
     meanWindKtsByMonth: [10.65, 10.64, 8.15, 6.33, 12.98, 12.59, 11.4, 11.56, 10.23, 10.85, 6.48, 9.23],
-    kiteableHoursByMonth: [2.11, 2.1, 0.7, 0.12, 3.5, 3.28, 2.57, 2.66, 1.85, 2.23, 0.15, 1.26],
+    kiteableHoursByMonth: [1.93, 1.92, 0.62, 0.19, 3.73, 3.38, 2.43, 2.54, 1.66, 2.05, 0.22, 1.09],
     climatologyEstimated: true,
   },
 {
@@ -6145,7 +6145,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Limassol",
     continent: "Asia",
     meanWindKtsByMonth: [6.67, 6.16, 7.86, 6.87, 7.75, 7.26, 7.31, 7.7, 7.12, 5.33, 5.44, 4.76],
-    kiteableHoursByMonth: [0.19, 0.09, 0.57, 0.24, 0.53, 0.35, 0.37, 0.51, 0.31, 0.02, 0.03, 0],
+    kiteableHoursByMonth: [0.26, 0.15, 0.53, 0.3, 0.5, 0.39, 0.4, 0.49, 0.36, 0.04, 0.05, 0],
     climatologyEstimated: true,
   },
 {
@@ -6163,7 +6163,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Lamai (Koh Samui)",
     continent: "Asia",
     meanWindKtsByMonth: [7.27, 7.51, 6.77, 4.96, 6.28, 6.68, 7.45, 6.85, 7.94, 5.01, 6.16, 7.8],
-    kiteableHoursByMonth: [0.35, 0.44, 0.21, 0.01, 0.11, 0.19, 0.41, 0.23, 0.61, 0.01, 0.09, 0.55],
+    kiteableHoursByMonth: [0.39, 0.45, 0.28, 0, 0.18, 0.26, 0.43, 0.3, 0.55, 0, 0.15, 0.51],
     climatologyEstimated: true,
   },
 {
@@ -6197,7 +6197,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kuala Terengganu",
     continent: "Asia",
     meanWindKtsByMonth: [9.22, 9.45, 7.78, 4.4, 4.91, 4.79, 6.16, 5.97, 6.01, 4.8, 4.65, 7.42],
-    kiteableHoursByMonth: [1.25, 1.38, 0.54, 0, 0.01, 0, 0.09, 0.07, 0.08, 0, 0, 0.4],
+    kiteableHoursByMonth: [1.09, 1.21, 0.51, 0, 0, 0, 0.15, 0.12, 0.12, 0, 0, 0.43],
     climatologyEstimated: true,
   },
 {
@@ -6222,7 +6222,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Magong (Penghu)",
     continent: "Asia",
     meanWindKtsByMonth: [22.67, 21.53, 16.06, 13.23, 14.19, 10.97, 10.56, 8.92, 11.37, 23.78, 21.7, 25.24],
-    kiteableHoursByMonth: [7.09, 6.83, 5.04, 3.64, 4.16, 2.3, 2.05, 1.09, 2.55, 7.32, 6.87, 7.58],
+    kiteableHoursByMonth: [8.52, 8.38, 6.64, 4.01, 5.09, 2.13, 1.87, 0.94, 2.41, 8.65, 8.4, 8.8],
     climatologyEstimated: true,
   },
 {
@@ -6240,7 +6240,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Phan Thiet (Mui Ne)",
     continent: "Asia",
     meanWindKtsByMonth: [9.48, 11.4, 10.59, 7.94, 7.85, 7.79, 9.21, 9.51, 8.39, 5.53, 8.74, 9.02],
-    kiteableHoursByMonth: [1.4, 2.57, 2.07, 0.61, 0.57, 0.54, 1.25, 1.42, 0.81, 0.03, 0.99, 1.14],
+    kiteableHoursByMonth: [1.23, 2.43, 1.89, 0.55, 0.53, 0.51, 1.08, 1.25, 0.72, 0.06, 0.86, 0.98],
     climatologyEstimated: true,
   },
 {
@@ -6258,7 +6258,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kuwait City",
     continent: "Asia",
     meanWindKtsByMonth: [9.15, 9.62, 9.71, 9.06, 10.36, 11.04, 10.77, 9.44, 9.56, 7.99, 8.47, 8.07],
-    kiteableHoursByMonth: [1.21, 1.48, 1.53, 1.16, 1.93, 2.35, 2.18, 1.38, 1.45, 0.63, 0.85, 0.66],
+    kiteableHoursByMonth: [1.05, 1.3, 1.35, 1, 1.74, 2.18, 2, 1.21, 1.27, 0.56, 0.75, 0.59],
     climatologyEstimated: true,
   },
 {
@@ -6276,7 +6276,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Meeru Resort",
     continent: "Asia",
     meanWindKtsByMonth: [10.97, 10.85, 8.01, 6.66, 13.4, 11.71, 10.26, 10.94, 10.25, 11.1, 7.27, 9.41],
-    kiteableHoursByMonth: [2.3, 2.23, 0.64, 0.19, 3.74, 2.76, 1.87, 2.28, 1.86, 2.38, 0.35, 1.36],
+    kiteableHoursByMonth: [2.13, 2.05, 0.56, 0.26, 4.21, 2.64, 1.68, 2.11, 1.67, 2.22, 0.39, 1.19],
     climatologyEstimated: true,
   },
 {
@@ -6493,7 +6493,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Phu Quy Island",
     continent: "Asia",
     meanWindKtsByMonth: [9.89, 8.66, 5.37, 2.97, 2.01, 5.33, 7.15, 7.63, 4.95, 4.64, 8.45, 10.56],
-    kiteableHoursByMonth: [1.64, 0.95, 0.02, 0, 0, 0.02, 0.32, 0.48, 0.01, 0, 0.84, 2.05],
+    kiteableHoursByMonth: [1.45, 0.83, 0.04, 0, 0, 0.04, 0.36, 0.47, 0, 0, 0.74, 1.87],
     climatologyEstimated: true,
   },
 {
@@ -6511,7 +6511,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Phu Quy Island",
     continent: "Asia",
     meanWindKtsByMonth: [9.88, 8.6, 5.27, 2.91, 1.89, 5.18, 7.07, 7.55, 4.94, 4.58, 8.36, 10.54],
-    kiteableHoursByMonth: [1.64, 0.92, 0.02, 0, 0, 0.01, 0.29, 0.45, 0.01, 0, 0.8, 2.04],
+    kiteableHoursByMonth: [1.45, 0.81, 0.03, 0, 0, 0.02, 0.35, 0.46, 0, 0, 0.71, 1.86],
     climatologyEstimated: true,
   },
 {
@@ -6632,7 +6632,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Boracay",
     continent: "Asia",
     meanWindKtsByMonth: [12.78, 12.33, 11.16, 9.24, 7.72, 5.77, 7.91, 8.72, 9.04, 8.11, 9.92, 11.41],
-    kiteableHoursByMonth: [3.39, 3.13, 2.42, 1.26, 0.52, 0.05, 0.59, 0.98, 1.15, 0.68, 1.66, 2.57],
+    kiteableHoursByMonth: [3.55, 3.14, 2.26, 1.1, 0.5, 0.09, 0.54, 0.86, 0.99, 0.61, 1.47, 2.43],
     climatologyEstimated: true,
   },
 {
@@ -6698,7 +6698,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Masirah",
     continent: "Asia",
     meanWindKtsByMonth: [9.08, 7.94, 8.21, 10.53, 13.44, 14.91, 17.2, 16.56, 11.64, 7.76, 6.82, 8.95],
-    kiteableHoursByMonth: [1.17, 0.61, 0.73, 2.03, 3.76, 4.52, 5.5, 5.25, 2.71, 0.53, 0.22, 1.1],
+    kiteableHoursByMonth: [1.01, 0.55, 0.65, 1.85, 4.26, 5.81, 7.28, 6.94, 2.59, 0.5, 0.29, 0.95],
     climatologyEstimated: true,
   },
 {
@@ -6780,7 +6780,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Hua Thanon (Koh Samui)",
     continent: "Asia",
     meanWindKtsByMonth: [7.27, 7.51, 6.77, 4.96, 6.28, 6.68, 7.45, 6.85, 7.94, 5.01, 6.16, 7.8],
-    kiteableHoursByMonth: [0.35, 0.44, 0.21, 0.01, 0.11, 0.19, 0.41, 0.23, 0.61, 0.01, 0.09, 0.55],
+    kiteableHoursByMonth: [0.39, 0.45, 0.28, 0, 0.18, 0.26, 0.43, 0.3, 0.55, 0, 0.15, 0.51],
     climatologyEstimated: true,
   },
 {
@@ -6949,7 +6949,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Sur Masirah",
     continent: "Asia",
     meanWindKtsByMonth: [8.9, 8.1, 8.37, 11.08, 13.85, 15.35, 17.94, 17.32, 11.88, 7.8, 6.58, 8.77],
-    kiteableHoursByMonth: [1.07, 0.68, 0.8, 2.37, 3.98, 4.72, 5.77, 5.55, 2.86, 0.55, 0.17, 1.01],
+    kiteableHoursByMonth: [0.93, 0.6, 0.71, 2.21, 4.73, 6.15, 7.58, 7.33, 2.76, 0.51, 0.24, 0.88],
     climatologyEstimated: true,
   },
 {
@@ -6990,7 +6990,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Boracay (Manoc-Manoc)",
     continent: "Asia",
     meanWindKtsByMonth: [12.78, 12.33, 11.16, 9.24, 7.72, 5.77, 7.91, 8.72, 9.04, 8.11, 9.92, 11.41],
-    kiteableHoursByMonth: [3.39, 3.13, 2.42, 1.26, 0.52, 0.05, 0.59, 0.98, 1.15, 0.68, 1.66, 2.57],
+    kiteableHoursByMonth: [3.55, 3.14, 2.26, 1.1, 0.5, 0.09, 0.54, 0.86, 0.99, 0.61, 1.47, 2.43],
     climatologyEstimated: true,
   },
 {
@@ -7040,7 +7040,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Koh Pha Ngan (Thong Sala)",
     continent: "Asia",
     meanWindKtsByMonth: [8.2, 8.25, 7.42, 5.49, 7.48, 7.82, 8.99, 8.09, 9.56, 6.07, 7.38, 9.08],
-    kiteableHoursByMonth: [0.72, 0.75, 0.4, 0.03, 0.42, 0.56, 1.12, 0.67, 1.45, 0.08, 0.39, 1.17],
+    kiteableHoursByMonth: [0.64, 0.66, 0.43, 0.06, 0.44, 0.52, 0.97, 0.6, 1.27, 0.13, 0.42, 1.01],
     climatologyEstimated: true,
   },
 {
@@ -7129,7 +7129,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Boracay (Manoc-Manoc)",
     continent: "Asia",
     meanWindKtsByMonth: [12.78, 12.33, 11.16, 9.24, 7.72, 5.77, 7.91, 8.72, 9.04, 8.11, 9.92, 11.41],
-    kiteableHoursByMonth: [3.39, 3.13, 2.42, 1.26, 0.52, 0.05, 0.59, 0.98, 1.15, 0.68, 1.66, 2.57],
+    kiteableHoursByMonth: [3.55, 3.14, 2.26, 1.1, 0.5, 0.09, 0.54, 0.86, 0.99, 0.61, 1.47, 2.43],
     climatologyEstimated: true,
   },
 {
@@ -9684,7 +9684,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Pre\u00e1",
     continent: "Americas",
     meanWindKtsByMonth: [10.03, 9.27, 7.28, 6.7, 8.37, 9.35, 11.15, 12.54, 14.51, 15.05, 13.56, 12.54],
-    kiteableHoursByMonth: [1.73, 1.28, 0.36, 0.2, 0.8, 1.32, 2.41, 3.25, 4.32, 4.58, 3.82, 3.25],
+    kiteableHoursByMonth: [1.53, 1.12, 0.39, 0.27, 0.71, 1.16, 2.25, 3.33, 5.41, 5.94, 4.39, 3.33],
     climatologyEstimated: true,
   },
 {
@@ -9703,7 +9703,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Icara\u00ed",
     continent: "Americas",
     meanWindKtsByMonth: [10.03, 9.27, 7.28, 6.7, 8.37, 9.35, 11.15, 12.54, 14.51, 15.05, 13.56, 12.54],
-    kiteableHoursByMonth: [1.73, 1.28, 0.36, 0.2, 0.8, 1.32, 2.41, 3.25, 4.32, 4.58, 3.82, 3.25],
+    kiteableHoursByMonth: [1.53, 1.12, 0.39, 0.27, 0.71, 1.16, 2.25, 3.33, 5.41, 5.94, 4.39, 3.33],
     climatologyEstimated: true,
   },
 {
@@ -9738,7 +9738,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Camocim",
     continent: "Americas",
     meanWindKtsByMonth: [10.03, 9.27, 7.28, 6.7, 8.37, 9.35, 11.15, 12.54, 14.51, 15.05, 13.56, 12.54],
-    kiteableHoursByMonth: [1.73, 1.28, 0.36, 0.2, 0.8, 1.32, 2.41, 3.25, 4.32, 4.58, 3.82, 3.25],
+    kiteableHoursByMonth: [1.53, 1.12, 0.39, 0.27, 0.71, 1.16, 2.25, 3.33, 5.41, 5.94, 4.39, 3.33],
     climatologyEstimated: true,
   },
 {
@@ -9789,7 +9789,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Palomino",
     continent: "Americas",
     meanWindKtsByMonth: [12.33, 14.41, 12.47, 10.02, 6.12, 4.92, 6.71, 5.84, 5.19, 4.88, 5.64, 9.81],
-    kiteableHoursByMonth: [3.13, 4.27, 3.21, 1.72, 0.09, 0.01, 0.2, 0.06, 0.01, 0.01, 0.04, 1.59],
+    kiteableHoursByMonth: [3.14, 5.31, 3.27, 1.52, 0.15, 0, 0.27, 0.1, 0.02, 0, 0.08, 1.41],
     climatologyEstimated: true,
   },
 {
@@ -9862,7 +9862,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Gran Canaria",
     continent: "Europe",
     meanWindKtsByMonth: [9, 9.82, 12.02, 12.18, 14.09, 13.7, 17.86, 16.54, 12.57, 9.83, 9.62, 7.28],
-    kiteableHoursByMonth: [1.13, 1.6, 2.94, 3.04, 4.11, 3.9, 5.75, 5.24, 3.27, 1.61, 1.48, 0.36],
+    kiteableHoursByMonth: [0.97, 1.41, 2.86, 3, 4.99, 4.56, 7.54, 6.92, 3.36, 1.42, 1.3, 0.39],
     climatologyEstimated: true,
   },
 {
@@ -9899,7 +9899,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Corralejo",
     continent: "Europe",
     meanWindKtsByMonth: [9.05, 9.17, 10.5, 10.03, 10.45, 10.44, 11.86, 11.26, 9.39, 8.07, 8.19, 8.32],
-    kiteableHoursByMonth: [1.16, 1.22, 2.01, 1.73, 1.98, 1.98, 2.85, 2.48, 1.35, 0.66, 0.72, 0.78],
+    kiteableHoursByMonth: [1, 1.06, 1.83, 1.53, 1.8, 1.79, 2.74, 2.33, 1.18, 0.59, 0.64, 0.69],
     climatologyEstimated: true,
   },
 {
@@ -9918,7 +9918,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Jand\u00eda",
     continent: "Europe",
     meanWindKtsByMonth: [9.05, 9.17, 10.5, 10.03, 10.45, 10.44, 11.86, 11.26, 9.39, 8.07, 8.19, 8.32],
-    kiteableHoursByMonth: [1.16, 1.22, 2.01, 1.73, 1.98, 1.98, 2.85, 2.48, 1.35, 0.66, 0.72, 0.78],
+    kiteableHoursByMonth: [1, 1.06, 1.83, 1.53, 1.8, 1.79, 2.74, 2.33, 1.18, 0.59, 0.64, 0.69],
     climatologyEstimated: true,
   },
 {
@@ -9971,7 +9971,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Peniche",
     continent: "Europe",
     meanWindKtsByMonth: [9.89, 9.97, 10.84, 10.88, 11.74, 11.23, 10.97, 11.7, 10.18, 10.48, 9.36, 10.09],
-    kiteableHoursByMonth: [1.64, 1.69, 2.22, 2.25, 2.77, 2.46, 2.3, 2.75, 1.82, 2, 1.33, 1.76],
+    kiteableHoursByMonth: [1.45, 1.49, 2.05, 2.07, 2.66, 2.31, 2.13, 2.63, 1.63, 1.82, 1.16, 1.57],
     climatologyEstimated: true,
   },
 {
@@ -9990,7 +9990,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Lagos",
     continent: "Europe",
     meanWindKtsByMonth: [7.45, 7.88, 8.22, 8.26, 8.13, 8.34, 7.71, 7.36, 7.24, 7.38, 6.54, 6.42],
-    kiteableHoursByMonth: [0.41, 0.58, 0.73, 0.75, 0.69, 0.79, 0.51, 0.38, 0.34, 0.39, 0.16, 0.14],
+    kiteableHoursByMonth: [0.43, 0.53, 0.65, 0.67, 0.61, 0.7, 0.49, 0.41, 0.39, 0.42, 0.23, 0.21],
     climatologyEstimated: true,
   },
 {
@@ -10027,7 +10027,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Hood River",
     continent: "Americas",
     meanWindKtsByMonth: [3.35, 4.06, 4.35, 5.52, 6.53, 6.67, 6.77, 6.29, 5.57, 3.83, 3.67, 3.19],
-    kiteableHoursByMonth: [0, 0, 0, 0.03, 0.16, 0.19, 0.21, 0.11, 0.03, 0, 0, 0],
+    kiteableHoursByMonth: [0, 0, 0, 0.06, 0.23, 0.26, 0.28, 0.18, 0.07, 0, 0, 0],
     climatologyEstimated: true,
   },
 {
@@ -10046,7 +10046,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kahului",
     continent: "Americas",
     meanWindKtsByMonth: [7.3, 12.08, 11.13, 13.51, 12.73, 15.62, 17.28, 15.45, 14.02, 10.94, 12.51, 10.27],
-    kiteableHoursByMonth: [0.36, 2.98, 2.4, 3.8, 3.36, 4.85, 5.53, 4.77, 4.07, 2.28, 3.23, 1.87],
+    kiteableHoursByMonth: [0.4, 2.91, 2.24, 4.34, 3.5, 6.33, 7.31, 6.22, 4.92, 2.11, 3.3, 1.68],
     climatologyEstimated: true,
   },
 {
@@ -10083,7 +10083,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Corpus Christi",
     continent: "Americas",
     meanWindKtsByMonth: [10.78, 11.51, 12.15, 12.83, 11.71, 11.21, 10.19, 8.83, 7.75, 9.58, 10.2, 9.06],
-    kiteableHoursByMonth: [2.19, 2.63, 3.02, 3.42, 2.76, 2.45, 1.82, 1.04, 0.53, 1.46, 1.83, 1.16],
+    kiteableHoursByMonth: [2.01, 2.5, 2.98, 3.6, 2.64, 2.29, 1.63, 0.9, 0.5, 1.28, 1.64, 1],
     climatologyEstimated: true,
   },
 {
@@ -10102,7 +10102,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Avon",
     continent: "Americas",
     meanWindKtsByMonth: [15.88, 15.91, 16.05, 14.79, 14.04, 11.83, 12.91, 11.82, 13.74, 13.98, 15.43, 15.68],
-    kiteableHoursByMonth: [4.96, 4.98, 5.04, 4.46, 4.08, 2.83, 3.46, 2.82, 3.92, 4.05, 4.76, 4.87],
+    kiteableHoursByMonth: [6.52, 6.54, 6.63, 5.69, 4.94, 2.72, 3.67, 2.72, 4.6, 4.88, 6.2, 6.38],
     climatologyEstimated: true,
   },
 {
@@ -10121,7 +10121,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Key West",
     continent: "Americas",
     meanWindKtsByMonth: [11.48, 11.12, 11.88, 11.55, 8.37, 8.4, 8.49, 9.16, 8.24, 11.54, 12.27, 13.08],
-    kiteableHoursByMonth: [2.62, 2.4, 2.86, 2.66, 0.8, 0.82, 0.86, 1.22, 0.74, 2.65, 3.09, 3.56],
+    kiteableHoursByMonth: [2.48, 2.23, 2.76, 2.53, 0.71, 0.72, 0.76, 1.06, 0.66, 2.52, 3.09, 3.84],
     climatologyEstimated: true,
   },
 {
@@ -10140,7 +10140,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Waves",
     continent: "Americas",
     meanWindKtsByMonth: [15.88, 15.91, 16.05, 14.79, 14.04, 11.83, 12.91, 11.82, 13.74, 13.98, 15.43, 15.68],
-    kiteableHoursByMonth: [4.96, 4.98, 5.04, 4.46, 4.08, 2.83, 3.46, 2.82, 3.92, 4.05, 4.76, 4.87],
+    kiteableHoursByMonth: [6.52, 6.54, 6.63, 5.69, 4.94, 2.72, 3.67, 2.72, 4.6, 4.88, 6.2, 6.38],
     climatologyEstimated: true,
   },
 {
@@ -10159,7 +10159,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kralendijk",
     continent: "Americas",
     meanWindKtsByMonth: [15.12, 14.97, 16.01, 15.51, 17.3, 16.51, 15.85, 13.86, 12.5, 11.28, 11.32, 13.11],
-    kiteableHoursByMonth: [4.62, 4.55, 5.02, 4.8, 5.54, 5.23, 4.95, 3.99, 3.23, 2.49, 2.52, 3.58],
+    kiteableHoursByMonth: [5.98, 5.87, 6.61, 6.26, 7.32, 6.91, 6.49, 4.74, 3.3, 2.34, 2.37, 3.88],
     climatologyEstimated: true,
   },
 {
@@ -10178,7 +10178,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Malmok",
     continent: "Americas",
     meanWindKtsByMonth: [15.57, 15.49, 16.46, 15.94, 17.24, 16.92, 17.42, 14.78, 13.3, 11.25, 11.37, 14.24],
-    kiteableHoursByMonth: [4.82, 4.79, 5.21, 4.99, 5.52, 5.39, 5.59, 4.45, 3.68, 2.48, 2.55, 4.18],
+    kiteableHoursByMonth: [6.3, 6.24, 6.88, 6.56, 7.3, 7.15, 7.37, 5.68, 4.1, 2.32, 2.41, 5.14],
     climatologyEstimated: true,
   },
 {
@@ -10197,7 +10197,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Willemstad",
     continent: "Americas",
     meanWindKtsByMonth: [13.61, 13.66, 14.57, 14.22, 15.81, 15.37, 15.02, 12.97, 11.71, 10.09, 9.85, 11.69],
-    kiteableHoursByMonth: [3.85, 3.88, 4.35, 4.17, 4.93, 4.73, 4.57, 3.5, 2.76, 1.76, 1.62, 2.74],
+    kiteableHoursByMonth: [4.45, 4.51, 5.47, 5.12, 6.47, 6.16, 5.91, 3.72, 2.64, 1.57, 1.43, 2.63],
     climatologyEstimated: true,
   },
 {
@@ -10216,7 +10216,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Crown Point",
     continent: "Americas",
     meanWindKtsByMonth: [8.84, 9.41, 9.2, 9, 9.49, 9.05, 8.43, 6.58, 6.81, 7.18, 8.15, 7.72],
-    kiteableHoursByMonth: [1.04, 1.36, 1.24, 1.13, 1.41, 1.16, 0.83, 0.17, 0.22, 0.32, 0.7, 0.52],
+    kiteableHoursByMonth: [0.9, 1.19, 1.08, 0.97, 1.23, 1, 0.74, 0.24, 0.29, 0.37, 0.62, 0.5],
     climatologyEstimated: true,
   },
 {
@@ -10235,7 +10235,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Gustavia",
     continent: "Americas",
     meanWindKtsByMonth: [14.25, 14.2, 14.01, 13.23, 12.78, 14.12, 15.76, 13.57, 11.82, 11.59, 13.16, 13.16],
-    kiteableHoursByMonth: [4.19, 4.16, 4.06, 3.64, 3.39, 4.12, 4.91, 3.83, 2.82, 2.68, 3.6, 3.6],
+    kiteableHoursByMonth: [5.15, 5.1, 4.91, 4.01, 3.55, 5.02, 6.43, 4.41, 2.72, 2.56, 3.93, 3.93],
     climatologyEstimated: true,
   },
 {
@@ -10254,7 +10254,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Meads Bay",
     continent: "Americas",
     meanWindKtsByMonth: [14.31, 14.26, 14.01, 13.3, 12.88, 14.19, 15.8, 13.63, 11.86, 11.58, 13.17, 13.15],
-    kiteableHoursByMonth: [4.22, 4.19, 4.06, 3.68, 3.45, 4.16, 4.93, 3.86, 2.85, 2.68, 3.61, 3.6],
+    kiteableHoursByMonth: [5.21, 5.16, 4.91, 4.1, 3.64, 5.09, 6.46, 4.47, 2.74, 2.55, 3.95, 3.92],
     climatologyEstimated: true,
   },
 {
@@ -10273,7 +10273,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Frigate Bay",
     continent: "Americas",
     meanWindKtsByMonth: [10.78, 10.76, 10.8, 10.07, 9.9, 11.09, 12.51, 10.49, 8.72, 8.68, 9.59, 10.05],
-    kiteableHoursByMonth: [2.19, 2.17, 2.2, 1.75, 1.65, 2.38, 3.23, 2.01, 0.98, 0.96, 1.46, 1.74],
+    kiteableHoursByMonth: [2.01, 2, 2.02, 1.55, 1.46, 2.21, 3.3, 1.82, 0.86, 0.84, 1.29, 1.54],
     climatologyEstimated: true,
   },
 {
@@ -10292,7 +10292,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Mero",
     continent: "Americas",
     meanWindKtsByMonth: [11.14, 10.66, 10.82, 10.39, 10.68, 11.54, 11.84, 9.74, 7.32, 8.41, 9.86, 9.46],
-    kiteableHoursByMonth: [2.41, 2.11, 2.21, 1.95, 2.12, 2.65, 2.83, 1.55, 0.37, 0.82, 1.62, 1.39],
+    kiteableHoursByMonth: [2.25, 1.93, 2.03, 1.76, 1.95, 2.52, 2.73, 1.37, 0.4, 0.73, 1.43, 1.22],
     climatologyEstimated: true,
   },
 {
@@ -10311,7 +10311,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Castries",
     continent: "Americas",
     meanWindKtsByMonth: [11.31, 11.25, 11.27, 11.07, 11.35, 11.72, 11.34, 9.19, 7.53, 8.55, 9.88, 9.41],
-    kiteableHoursByMonth: [2.51, 2.48, 2.49, 2.36, 2.54, 2.76, 2.53, 1.23, 0.44, 0.89, 1.64, 1.36],
+    kiteableHoursByMonth: [2.36, 2.32, 2.34, 2.2, 2.39, 2.65, 2.38, 1.07, 0.45, 0.79, 1.45, 1.19],
     climatologyEstimated: true,
   },
 {
@@ -10330,7 +10330,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "St George's",
     continent: "Americas",
     meanWindKtsByMonth: [10.52, 10.86, 10.92, 10.64, 11.11, 10.78, 9.98, 7.88, 7.19, 7.86, 9.33, 9.04],
-    kiteableHoursByMonth: [2.03, 2.23, 2.27, 2.1, 2.39, 2.19, 1.7, 0.58, 0.33, 0.57, 1.31, 1.15],
+    kiteableHoursByMonth: [1.84, 2.06, 2.1, 1.92, 2.23, 2.01, 1.5, 0.53, 0.37, 0.53, 1.15, 0.99],
     climatologyEstimated: true,
   },
 {
@@ -10349,7 +10349,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Antigua",
     continent: "Americas",
     meanWindKtsByMonth: [11.86, 12.42, 12.3, 11.37, 12.01, 12.78, 13.29, 11.79, 9.64, 9.76, 10.53, 12],
-    kiteableHoursByMonth: [2.85, 3.18, 3.11, 2.55, 2.94, 3.39, 3.68, 2.8, 1.49, 1.56, 2.03, 2.93],
+    kiteableHoursByMonth: [2.74, 3.22, 3.11, 2.41, 2.85, 3.55, 4.08, 2.7, 1.32, 1.38, 1.85, 2.84],
     climatologyEstimated: true,
   },
 {
@@ -10368,7 +10368,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Nassau",
     continent: "Americas",
     meanWindKtsByMonth: [10.59, 10.86, 11.43, 11.14, 8.4, 8.29, 9.64, 9.67, 8.58, 11.06, 11.18, 11.61],
-    kiteableHoursByMonth: [2.07, 2.23, 2.59, 2.41, 0.82, 0.76, 1.49, 1.51, 0.91, 2.36, 2.43, 2.7],
+    kiteableHoursByMonth: [1.89, 2.06, 2.45, 2.25, 0.72, 0.68, 1.32, 1.33, 0.8, 2.19, 2.27, 2.57],
     climatologyEstimated: true,
   },
 {
@@ -10387,7 +10387,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Great Exuma",
     continent: "Americas",
     meanWindKtsByMonth: [11.76, 13.29, 12.9, 12.34, 9.3, 9.41, 12.12, 11.04, 9.67, 10.89, 12.82, 13.22],
-    kiteableHoursByMonth: [2.79, 3.68, 3.46, 3.13, 1.3, 1.36, 3, 2.35, 1.51, 2.25, 3.41, 3.64],
+    kiteableHoursByMonth: [2.67, 4.08, 3.66, 3.15, 1.13, 1.19, 2.95, 2.18, 1.33, 2.08, 3.59, 4],
     climatologyEstimated: true,
   },
 {
@@ -10406,7 +10406,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Puerto Plata",
     continent: "Americas",
     meanWindKtsByMonth: [7.6, 7.95, 8.74, 8.27, 7.66, 8.78, 9.84, 8.79, 7.33, 5.85, 6.9, 6.77],
-    kiteableHoursByMonth: [0.47, 0.61, 0.99, 0.75, 0.49, 1.01, 1.61, 1.02, 0.37, 0.06, 0.24, 0.21],
+    kiteableHoursByMonth: [0.47, 0.55, 0.86, 0.67, 0.48, 0.88, 1.42, 0.88, 0.41, 0.1, 0.31, 0.28],
     climatologyEstimated: true,
   },
 {
@@ -10425,7 +10425,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Las Terrenas",
     continent: "Americas",
     meanWindKtsByMonth: [7.6, 7.95, 8.74, 8.27, 7.66, 8.78, 9.84, 8.79, 7.33, 5.85, 6.9, 6.77],
-    kiteableHoursByMonth: [0.47, 0.61, 0.99, 0.75, 0.49, 1.01, 1.61, 1.02, 0.37, 0.06, 0.24, 0.21],
+    kiteableHoursByMonth: [0.47, 0.55, 0.86, 0.67, 0.48, 0.88, 1.42, 0.88, 0.41, 0.1, 0.31, 0.28],
     climatologyEstimated: true,
   },
 {
@@ -10444,7 +10444,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Punta Cana",
     continent: "Americas",
     meanWindKtsByMonth: [8.36, 9.36, 8.58, 7.63, 5.3, 6.3, 9.46, 8.05, 6.22, 4.93, 6.65, 8.15],
-    kiteableHoursByMonth: [0.8, 1.33, 0.91, 0.48, 0.02, 0.12, 1.39, 0.65, 0.1, 0.01, 0.18, 0.7],
+    kiteableHoursByMonth: [0.71, 1.16, 0.8, 0.47, 0.04, 0.18, 1.22, 0.58, 0.17, 0, 0.26, 0.62],
     climatologyEstimated: true,
   },
 {
@@ -10533,7 +10533,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Santa Maria",
     continent: "Africa",
     meanWindKtsByMonth: [11.76, 13.61, 13.26, 12.08, 12.73, 11.78, 9.12, 8.79, 10.47, 10.44, 11.97, 12.3],
-    kiteableHoursByMonth: [2.79, 3.85, 3.66, 2.98, 3.36, 2.8, 1.19, 1.02, 1.99, 1.98, 2.91, 3.11],
+    kiteableHoursByMonth: [2.67, 4.45, 4.05, 2.91, 3.5, 2.69, 1.03, 0.88, 1.81, 1.79, 2.82, 3.11],
     climatologyEstimated: true,
   },
 {
@@ -10570,7 +10570,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Santa Maria",
     continent: "Africa",
     meanWindKtsByMonth: [11.76, 13.61, 13.26, 12.08, 12.73, 11.78, 9.12, 8.79, 10.47, 10.44, 11.97, 12.3],
-    kiteableHoursByMonth: [2.79, 3.85, 3.66, 2.98, 3.36, 2.8, 1.19, 1.02, 1.99, 1.98, 2.91, 3.11],
+    kiteableHoursByMonth: [2.67, 4.45, 4.05, 2.91, 3.5, 2.69, 1.03, 0.88, 1.81, 1.79, 2.82, 3.11],
     climatologyEstimated: true,
   },
 {
@@ -10589,7 +10589,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "El Gouna",
     continent: "Africa",
     meanWindKtsByMonth: [11.71, 12.79, 12.77, 12.14, 13.34, 14.67, 13.18, 15.07, 14.39, 13.65, 11.71, 10.44],
-    kiteableHoursByMonth: [2.76, 3.4, 3.38, 3.01, 3.7, 4.4, 3.62, 4.59, 4.26, 3.87, 2.76, 1.98],
+    kiteableHoursByMonth: [2.64, 3.56, 3.54, 2.97, 4.14, 5.57, 3.96, 5.95, 5.29, 4.5, 2.64, 1.79],
     climatologyEstimated: true,
   },
 {
@@ -10608,7 +10608,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Marsa Alam",
     continent: "Africa",
     meanWindKtsByMonth: [11.54, 13.36, 13.47, 12.83, 14.77, 14.71, 11.2, 12.62, 14.84, 13.3, 11.69, 11.89],
-    kiteableHoursByMonth: [2.65, 3.72, 3.78, 3.42, 4.45, 4.42, 2.44, 3.3, 4.48, 3.68, 2.74, 2.87],
+    kiteableHoursByMonth: [2.52, 4.16, 4.29, 3.6, 5.67, 5.61, 2.29, 3.4, 5.74, 4.1, 2.63, 2.76],
     climatologyEstimated: true,
   },
 {
@@ -10627,7 +10627,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Dahab",
     continent: "Africa",
     meanWindKtsByMonth: [8.68, 9.79, 10.32, 9.74, 11.05, 11.21, 9.94, 10.8, 11.2, 9.89, 8.63, 8.18],
-    kiteableHoursByMonth: [0.96, 1.58, 1.9, 1.55, 2.35, 2.45, 1.67, 2.2, 2.44, 1.64, 0.93, 0.71],
+    kiteableHoursByMonth: [0.84, 1.4, 1.71, 1.37, 2.18, 2.29, 1.48, 2.02, 2.29, 1.45, 0.82, 0.63],
     climatologyEstimated: true,
   },
 {
@@ -10646,7 +10646,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Ain Sokhna",
     continent: "Africa",
     meanWindKtsByMonth: [7.53, 8.75, 9.35, 11.39, 10.68, 12.18, 10.93, 11.96, 11.49, 11.12, 8.68, 7.6],
-    kiteableHoursByMonth: [0.44, 0.99, 1.32, 2.56, 2.12, 3.04, 2.28, 2.91, 2.62, 2.4, 0.96, 0.47],
+    kiteableHoursByMonth: [0.45, 0.87, 1.16, 2.42, 1.95, 3, 2.11, 2.81, 2.49, 2.23, 0.84, 0.47],
     climatologyEstimated: true,
   },
 {
@@ -10665,7 +10665,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Jambiani",
     continent: "Africa",
     meanWindKtsByMonth: [8.91, 8.84, 7.5, 6.79, 8.76, 9.38, 8.85, 8.58, 8.31, 8.11, 6.74, 7.08],
-    kiteableHoursByMonth: [1.08, 1.04, 0.43, 0.22, 1, 1.34, 1.05, 0.91, 0.77, 0.68, 0.2, 0.29],
+    kiteableHoursByMonth: [0.93, 0.9, 0.45, 0.29, 0.87, 1.18, 0.91, 0.8, 0.69, 0.61, 0.28, 0.35],
     climatologyEstimated: true,
   },
 {
@@ -10684,7 +10684,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Pemba",
     continent: "Africa",
     meanWindKtsByMonth: [8.91, 8.84, 7.5, 6.79, 8.76, 9.38, 8.85, 8.58, 8.31, 8.11, 6.74, 7.08],
-    kiteableHoursByMonth: [1.08, 1.04, 0.43, 0.22, 1, 1.34, 1.05, 0.91, 0.77, 0.68, 0.2, 0.29],
+    kiteableHoursByMonth: [0.93, 0.9, 0.45, 0.29, 0.87, 1.18, 0.91, 0.8, 0.69, 0.61, 0.28, 0.35],
     climatologyEstimated: true,
   },
 {
@@ -10703,7 +10703,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Lamu",
     continent: "Africa",
     meanWindKtsByMonth: [8.38, 8.53, 7.96, 9.34, 12.47, 13.22, 12.08, 11.85, 11.14, 9.66, 6.17, 6.54],
-    kiteableHoursByMonth: [0.81, 0.88, 0.61, 1.32, 3.21, 3.64, 2.98, 2.84, 2.41, 1.51, 0.1, 0.16],
+    kiteableHoursByMonth: [0.72, 0.78, 0.55, 1.15, 3.27, 4, 2.91, 2.74, 2.25, 1.33, 0.16, 0.23],
     climatologyEstimated: true,
   },
 {
@@ -10722,7 +10722,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Malindi",
     continent: "Africa",
     meanWindKtsByMonth: [8.38, 8.53, 7.96, 9.34, 12.47, 13.22, 12.08, 11.85, 11.14, 9.66, 6.17, 6.54],
-    kiteableHoursByMonth: [0.81, 0.88, 0.61, 1.32, 3.21, 3.64, 2.98, 2.84, 2.41, 1.51, 0.1, 0.16],
+    kiteableHoursByMonth: [0.72, 0.78, 0.55, 1.15, 3.27, 4, 2.91, 2.74, 2.25, 1.33, 0.16, 0.23],
     climatologyEstimated: true,
   },
 {
@@ -10741,7 +10741,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Vilanculos",
     continent: "Africa",
     meanWindKtsByMonth: [12.68, 13.63, 13.09, 11.1, 9.21, 13.1, 10.02, 12.34, 11.46, 11.52, 11.07, 10.33],
-    kiteableHoursByMonth: [3.33, 3.86, 3.57, 2.38, 1.25, 3.57, 1.72, 3.13, 2.6, 2.64, 2.36, 1.91],
+    kiteableHoursByMonth: [3.46, 4.47, 3.85, 2.22, 1.08, 3.87, 1.52, 3.15, 2.47, 2.51, 2.2, 1.72],
     climatologyEstimated: true,
   },
 {
@@ -10840,7 +10840,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Durban",
     continent: "Africa",
     meanWindKtsByMonth: [10.31, 10.19, 10.86, 9.26, 8.72, 7.41, 8.77, 10.23, 10.51, 11.31, 10.64, 10.42],
-    kiteableHoursByMonth: [1.9, 1.82, 2.23, 1.27, 0.98, 0.4, 1.01, 1.85, 2.02, 2.51, 2.1, 1.96],
+    kiteableHoursByMonth: [1.71, 1.63, 2.06, 1.11, 0.86, 0.42, 0.88, 1.66, 1.84, 2.36, 1.92, 1.78],
     climatologyEstimated: true,
   },
 {
@@ -10859,7 +10859,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kalpitiya",
     continent: "Asia",
     meanWindKtsByMonth: [7.98, 8.06, 6.48, 6.21, 10.76, 13.67, 12.59, 12.43, 12.29, 8.24, 6.27, 7.6],
-    kiteableHoursByMonth: [0.62, 0.66, 0.15, 0.1, 2.17, 3.88, 3.28, 3.19, 3.1, 0.74, 0.11, 0.47],
+    kiteableHoursByMonth: [0.56, 0.58, 0.22, 0.16, 2, 4.52, 3.38, 3.23, 3.1, 0.66, 0.18, 0.47],
     climatologyEstimated: true,
   },
 {
@@ -10878,7 +10878,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kalpitiya",
     continent: "Asia",
     meanWindKtsByMonth: [7.98, 8.06, 6.48, 6.21, 10.76, 13.67, 12.59, 12.43, 12.29, 8.24, 6.27, 7.6],
-    kiteableHoursByMonth: [0.62, 0.66, 0.15, 0.1, 2.17, 3.88, 3.28, 3.19, 3.1, 0.74, 0.11, 0.47],
+    kiteableHoursByMonth: [0.56, 0.58, 0.22, 0.16, 2, 4.52, 3.38, 3.23, 3.1, 0.66, 0.18, 0.47],
     climatologyEstimated: true,
   },
 {
@@ -10963,7 +10963,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Gokarna",
     continent: "Asia",
     meanWindKtsByMonth: [6.91, 7.65, 8.52, 8.22, 10.1, 7.58, 9.5, 8.71, 7.52, 5.27, 5.3, 6.02],
-    kiteableHoursByMonth: [0.25, 0.49, 0.88, 0.73, 1.77, 0.46, 1.41, 0.97, 0.44, 0.02, 0.02, 0.08],
+    kiteableHoursByMonth: [0.31, 0.48, 0.77, 0.65, 1.57, 0.46, 1.24, 0.85, 0.45, 0.03, 0.04, 0.12],
     climatologyEstimated: true,
   },
 {
@@ -10998,7 +10998,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Phu Quoc",
     continent: "Asia",
     meanWindKtsByMonth: [5.83, 4.91, 4.79, 5.28, 4.28, 4.13, 4.34, 4.31, 4.04, 3.44, 5.62, 7.96],
-    kiteableHoursByMonth: [0.06, 0.01, 0, 0.02, 0, 0, 0, 0, 0, 0, 0.04, 0.61],
+    kiteableHoursByMonth: [0.1, 0, 0, 0.03, 0, 0, 0, 0, 0, 0, 0.07, 0.55],
     climatologyEstimated: true,
   },
 {
@@ -11034,7 +11034,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Nha Trang",
     continent: "Asia",
     meanWindKtsByMonth: [10.92, 12.04, 10.98, 8.09, 7.8, 7.57, 9.09, 9.33, 8.06, 5.73, 9.84, 10.49],
-    kiteableHoursByMonth: [2.27, 2.96, 2.31, 0.67, 0.55, 0.46, 1.18, 1.31, 0.66, 0.05, 1.61, 2.01],
+    kiteableHoursByMonth: [2.1, 2.88, 2.14, 0.6, 0.51, 0.46, 1.02, 1.15, 0.58, 0.09, 1.42, 1.82],
     climatologyEstimated: true,
   },
 {
@@ -11071,7 +11071,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Nusa Lembongan",
     continent: "Asia",
     meanWindKtsByMonth: [7.08, 5.56, 4.68, 5.58, 7.43, 7.73, 9.47, 8.86, 7.81, 6.65, 4.9, 5.98],
-    kiteableHoursByMonth: [0.29, 0.03, 0, 0.03, 0.41, 0.52, 1.39, 1.05, 0.55, 0.18, 0.01, 0.07],
+    kiteableHoursByMonth: [0.35, 0.07, 0, 0.07, 0.43, 0.5, 1.22, 0.91, 0.52, 0.26, 0, 0.12],
     climatologyEstimated: true,
   },
 {
@@ -11140,7 +11140,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Puerto Galera",
     continent: "Asia",
     meanWindKtsByMonth: [12.78, 12.33, 11.16, 9.24, 7.72, 5.77, 7.91, 8.72, 9.04, 8.11, 9.92, 11.41],
-    kiteableHoursByMonth: [3.39, 3.13, 2.42, 1.26, 0.52, 0.05, 0.59, 0.98, 1.15, 0.68, 1.66, 2.57],
+    kiteableHoursByMonth: [3.55, 3.14, 2.26, 1.1, 0.5, 0.09, 0.54, 0.86, 0.99, 0.61, 1.47, 2.43],
     climatologyEstimated: true,
   },
 {
@@ -11159,7 +11159,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Pagudpud",
     continent: "Asia",
     meanWindKtsByMonth: [14.07, 12.13, 10.46, 8.78, 7.37, 5.81, 7.36, 8.72, 8.62, 12.63, 14.01, 16.84],
-    kiteableHoursByMonth: [4.1, 3.01, 1.99, 1.01, 0.39, 0.05, 0.38, 0.98, 0.93, 3.3, 4.06, 5.36],
+    kiteableHoursByMonth: [4.97, 2.96, 1.8, 0.88, 0.42, 0.1, 0.41, 0.86, 0.81, 3.41, 4.91, 7.1],
     climatologyEstimated: true,
   },
 {
@@ -11178,7 +11178,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Koh Samui",
     continent: "Asia",
     meanWindKtsByMonth: [7.32, 7.48, 6.72, 4.88, 6.15, 6.58, 7.26, 6.75, 7.83, 5.09, 6.29, 7.94],
-    kiteableHoursByMonth: [0.37, 0.42, 0.2, 0.01, 0.09, 0.17, 0.35, 0.21, 0.56, 0.01, 0.11, 0.61],
+    kiteableHoursByMonth: [0.4, 0.44, 0.27, 0, 0.15, 0.24, 0.39, 0.28, 0.52, 0.01, 0.18, 0.55],
     climatologyEstimated: true,
   },
 {
@@ -11248,7 +11248,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Amwaj",
     continent: "Asia",
     meanWindKtsByMonth: [10.2, 11.41, 10.75, 9.46, 12.11, 11.17, 10.99, 9.05, 9.41, 8.74, 8.67, 8.11],
-    kiteableHoursByMonth: [1.83, 2.57, 2.17, 1.39, 3, 2.43, 2.32, 1.16, 1.36, 0.99, 0.95, 0.68],
+    kiteableHoursByMonth: [1.64, 2.43, 1.99, 1.22, 2.94, 2.27, 2.14, 1, 1.19, 0.86, 0.83, 0.61],
     climatologyEstimated: true,
   },
 {
@@ -11317,7 +11317,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Dammam",
     continent: "Asia",
     meanWindKtsByMonth: [10.2, 11.41, 10.75, 9.46, 12.11, 11.17, 10.99, 9.05, 9.41, 8.74, 8.67, 8.11],
-    kiteableHoursByMonth: [1.83, 2.57, 2.17, 1.39, 3, 2.43, 2.32, 1.16, 1.36, 0.99, 0.95, 0.68],
+    kiteableHoursByMonth: [1.64, 2.43, 1.99, 1.22, 2.94, 2.27, 2.14, 1, 1.19, 0.86, 0.83, 0.61],
     climatologyEstimated: true,
   },
 {
@@ -11369,7 +11369,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Eilat",
     continent: "Asia",
     meanWindKtsByMonth: [5.89, 6.9, 6.68, 8.21, 8.51, 9, 8.07, 8.91, 9.49, 8.67, 7.1, 6.24],
-    kiteableHoursByMonth: [0.06, 0.24, 0.19, 0.73, 0.87, 1.13, 0.66, 1.08, 1.41, 0.95, 0.3, 0.11],
+    kiteableHoursByMonth: [0.11, 0.31, 0.26, 0.65, 0.77, 0.97, 0.59, 0.93, 1.23, 0.83, 0.35, 0.17],
     climatologyEstimated: true,
   },
 {
@@ -11388,7 +11388,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Haifa",
     continent: "Asia",
     meanWindKtsByMonth: [7.35, 7.37, 7.73, 6.65, 7.7, 7.06, 7.49, 7.27, 7.14, 6.98, 6.99, 7.35],
-    kiteableHoursByMonth: [0.38, 0.39, 0.52, 0.18, 0.51, 0.29, 0.43, 0.35, 0.31, 0.27, 0.27, 0.38],
+    kiteableHoursByMonth: [0.41, 0.42, 0.5, 0.26, 0.49, 0.34, 0.44, 0.39, 0.36, 0.33, 0.33, 0.41],
     climatologyEstimated: true,
   },
 {
@@ -11425,7 +11425,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Busan",
     continent: "Asia",
     meanWindKtsByMonth: [7.97, 8.25, 8.21, 8.3, 7.92, 7.98, 8.14, 8.36, 8.01, 7.77, 7.41, 7.77],
-    kiteableHoursByMonth: [0.62, 0.75, 0.73, 0.77, 0.6, 0.62, 0.69, 0.8, 0.64, 0.54, 0.4, 0.54],
+    kiteableHoursByMonth: [0.55, 0.66, 0.65, 0.68, 0.54, 0.56, 0.62, 0.71, 0.56, 0.51, 0.42, 0.51],
     climatologyEstimated: true,
   },
 {
@@ -11930,7 +11930,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Tarifa",
     continent: "Europe",
     meanWindKtsByMonth: [11.65, 13.12, 11, 11.14, 10.53, 11.22, 9.9, 9.14, 9.6, 10.87, 8.66, 9.1],
-    kiteableHoursByMonth: [2.72, 3.58, 2.32, 2.41, 2.03, 2.46, 1.65, 1.21, 1.47, 2.24, 0.95, 1.18],
+    kiteableHoursByMonth: [2.6, 3.89, 2.15, 2.25, 1.85, 2.3, 1.46, 1.05, 1.29, 2.07, 0.83, 1.02],
     climatologyEstimated: true,
   },
 {
@@ -11949,7 +11949,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Barbate",
     continent: "Europe",
     meanWindKtsByMonth: [11.65, 13.12, 11, 11.14, 10.53, 11.22, 9.9, 9.14, 9.6, 10.87, 8.66, 9.1],
-    kiteableHoursByMonth: [2.72, 3.58, 2.32, 2.41, 2.03, 2.46, 1.65, 1.21, 1.47, 2.24, 0.95, 1.18],
+    kiteableHoursByMonth: [2.6, 3.89, 2.15, 2.25, 1.85, 2.3, 1.46, 1.05, 1.29, 2.07, 0.83, 1.02],
     climatologyEstimated: true,
   },
 {
@@ -11968,7 +11968,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Bolonia",
     continent: "Europe",
     meanWindKtsByMonth: [11.65, 13.12, 11, 11.14, 10.53, 11.22, 9.9, 9.14, 9.6, 10.87, 8.66, 9.1],
-    kiteableHoursByMonth: [2.72, 3.58, 2.32, 2.41, 2.03, 2.46, 1.65, 1.21, 1.47, 2.24, 0.95, 1.18],
+    kiteableHoursByMonth: [2.6, 3.89, 2.15, 2.25, 1.85, 2.3, 1.46, 1.05, 1.29, 2.07, 0.83, 1.02],
     climatologyEstimated: true,
   },
 {
@@ -11987,7 +11987,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Sant Carles",
     continent: "Europe",
     meanWindKtsByMonth: [5.36, 6.08, 7.8, 7.35, 6.23, 6.88, 7.11, 6.57, 6.05, 6.31, 5.83, 4.81],
-    kiteableHoursByMonth: [0.02, 0.08, 0.55, 0.38, 0.11, 0.24, 0.3, 0.17, 0.08, 0.12, 0.06, 0],
+    kiteableHoursByMonth: [0.04, 0.14, 0.51, 0.41, 0.17, 0.3, 0.36, 0.24, 0.13, 0.19, 0.1, 0],
     climatologyEstimated: true,
   },
 {
@@ -12006,7 +12006,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Tarifa",
     continent: "Europe",
     meanWindKtsByMonth: [11.65, 13.12, 11, 11.14, 10.53, 11.22, 9.9, 9.14, 9.6, 10.87, 8.66, 9.1],
-    kiteableHoursByMonth: [2.72, 3.58, 2.32, 2.41, 2.03, 2.46, 1.65, 1.21, 1.47, 2.24, 0.95, 1.18],
+    kiteableHoursByMonth: [2.6, 3.89, 2.15, 2.25, 1.85, 2.3, 1.46, 1.05, 1.29, 2.07, 0.83, 1.02],
     climatologyEstimated: true,
   },
 {
@@ -12025,7 +12025,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Olbia",
     continent: "Europe",
     meanWindKtsByMonth: [7.73, 6.89, 8.81, 9.62, 7.02, 7.69, 7.42, 7.42, 8.08, 6.7, 8.07, 6.92],
-    kiteableHoursByMonth: [0.52, 0.24, 1.03, 1.48, 0.28, 0.5, 0.4, 0.4, 0.67, 0.2, 0.66, 0.25],
+    kiteableHoursByMonth: [0.5, 0.31, 0.89, 1.3, 0.33, 0.49, 0.43, 0.43, 0.59, 0.27, 0.59, 0.31],
     climatologyEstimated: true,
   },
 {
@@ -12044,7 +12044,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Alghero",
     continent: "Europe",
     meanWindKtsByMonth: [12.62, 11.27, 12.69, 13.06, 10.11, 10.69, 11.64, 10.65, 10.79, 9.54, 12.46, 10.89],
-    kiteableHoursByMonth: [3.3, 2.49, 3.34, 3.55, 1.77, 2.13, 2.71, 2.11, 2.19, 1.43, 3.2, 2.25],
+    kiteableHoursByMonth: [3.4, 2.34, 3.47, 3.82, 1.58, 1.95, 2.59, 1.93, 2.02, 1.26, 3.26, 2.08],
     climatologyEstimated: true,
   },
 {
@@ -12063,7 +12063,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Vieste",
     continent: "Europe",
     meanWindKtsByMonth: [5.79, 5.92, 7.2, 6.28, 6.61, 5.63, 6.24, 5.97, 6.36, 5.28, 6.07, 4.98],
-    kiteableHoursByMonth: [0.05, 0.06, 0.33, 0.11, 0.18, 0.04, 0.11, 0.07, 0.13, 0.02, 0.08, 0.01],
+    kiteableHoursByMonth: [0.09, 0.11, 0.38, 0.18, 0.25, 0.08, 0.17, 0.12, 0.2, 0.03, 0.13, 0],
     climatologyEstimated: true,
   },
 {
@@ -12082,7 +12082,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Rimini",
     continent: "Europe",
     meanWindKtsByMonth: [4.48, 4.78, 6.09, 6.08, 6.26, 5.61, 5.51, 5.47, 5.86, 5.8, 5.16, 4.6],
-    kiteableHoursByMonth: [0, 0, 0.09, 0.08, 0.11, 0.04, 0.03, 0.03, 0.06, 0.05, 0.01, 0],
+    kiteableHoursByMonth: [0, 0, 0.14, 0.14, 0.17, 0.07, 0.06, 0.06, 0.1, 0.1, 0.02, 0],
     climatologyEstimated: true,
   },
 {
@@ -12137,7 +12137,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Karpathos",
     continent: "Europe",
     meanWindKtsByMonth: [8.62, 8.56, 9, 9.74, 9.09, 8.98, 8.38, 8.16, 8.64, 6.72, 7.58, 6.83],
-    kiteableHoursByMonth: [0.93, 0.9, 1.13, 1.55, 1.18, 1.12, 0.81, 0.7, 0.94, 0.2, 0.46, 0.23],
+    kiteableHoursByMonth: [0.81, 0.79, 0.97, 1.37, 1.02, 0.96, 0.72, 0.63, 0.82, 0.27, 0.46, 0.29],
     climatologyEstimated: true,
   },
 {
@@ -12156,7 +12156,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Andros",
     continent: "Europe",
     meanWindKtsByMonth: [13.67, 14.16, 12.68, 13.13, 11.8, 14.61, 17.93, 14.4, 13.46, 14.79, 12.98, 11.11],
-    kiteableHoursByMonth: [3.88, 4.14, 3.33, 3.59, 2.81, 4.37, 5.77, 4.26, 3.77, 4.46, 3.5, 2.39],
+    kiteableHoursByMonth: [4.52, 5.06, 3.46, 3.9, 2.7, 5.51, 7.57, 5.3, 4.28, 5.69, 3.73, 2.23],
     climatologyEstimated: true,
   },
 {
@@ -12175,7 +12175,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Anglesey",
     continent: "Europe",
     meanWindKtsByMonth: [9.54, 10.8, 10.1, 9.34, 7.85, 8.22, 8.23, 8.93, 8.89, 9.59, 9.45, 10.74],
-    kiteableHoursByMonth: [1.43, 2.2, 1.77, 1.32, 0.57, 0.73, 0.74, 1.09, 1.07, 1.46, 1.38, 2.16],
+    kiteableHoursByMonth: [1.26, 2.02, 1.57, 1.15, 0.53, 0.65, 0.65, 0.94, 0.92, 1.29, 1.21, 1.98],
     climatologyEstimated: true,
   },
 {
@@ -12194,7 +12194,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "West Wittering",
     continent: "Europe",
     meanWindKtsByMonth: [10.17, 11.46, 10.62, 10.23, 8.41, 8.96, 9.69, 9.13, 8.94, 9.82, 10.97, 11.39],
-    kiteableHoursByMonth: [1.81, 2.6, 2.09, 1.85, 0.82, 1.11, 1.52, 1.2, 1.1, 1.6, 2.3, 2.56],
+    kiteableHoursByMonth: [1.62, 2.47, 1.91, 1.66, 0.73, 0.95, 1.34, 1.04, 0.95, 1.41, 2.13, 2.42],
     climatologyEstimated: true,
   },
 {
@@ -12213,7 +12213,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Kerry",
     continent: "Europe",
     meanWindKtsByMonth: [10.03, 12.08, 9.94, 10.12, 8.82, 9.26, 9.24, 10.31, 9.25, 10.03, 10.6, 12],
-    kiteableHoursByMonth: [1.73, 2.98, 1.67, 1.78, 1.03, 1.27, 1.26, 1.9, 1.27, 1.73, 2.07, 2.93],
+    kiteableHoursByMonth: [1.53, 2.91, 1.48, 1.59, 0.9, 1.11, 1.1, 1.71, 1.11, 1.53, 1.89, 2.84],
     climatologyEstimated: true,
   },
 {
@@ -12232,7 +12232,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Lista",
     continent: "Europe",
     meanWindKtsByMonth: [8.83, 9.32, 7.49, 7.41, 7.35, 7.62, 7.52, 7.67, 6.81, 8.43, 7.67, 8.17],
-    kiteableHoursByMonth: [1.04, 1.31, 0.43, 0.4, 0.38, 0.48, 0.44, 0.5, 0.22, 0.83, 0.5, 0.71],
+    kiteableHoursByMonth: [0.9, 1.14, 0.44, 0.42, 0.41, 0.47, 0.45, 0.48, 0.29, 0.74, 0.48, 0.63],
     climatologyEstimated: true,
   },
 {
@@ -12251,7 +12251,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Varberg",
     continent: "Europe",
     meanWindKtsByMonth: [12.13, 12.22, 9.68, 9.52, 9.8, 8.56, 10.44, 8.57, 9.41, 11.02, 10.32, 10.28],
-    kiteableHoursByMonth: [3.01, 3.06, 1.52, 1.42, 1.59, 0.9, 1.98, 0.9, 1.36, 2.33, 1.9, 1.88],
+    kiteableHoursByMonth: [2.96, 3.04, 1.34, 1.25, 1.4, 0.79, 1.79, 0.79, 1.19, 2.16, 1.71, 1.69],
     climatologyEstimated: true,
   },
 {
@@ -12324,7 +12324,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Hel",
     continent: "Europe",
     meanWindKtsByMonth: [12.19, 12.09, 9.57, 10.39, 9.31, 8.5, 9.23, 8.13, 8.92, 10.63, 9.36, 10.3],
-    kiteableHoursByMonth: [3.04, 2.99, 1.45, 1.95, 1.3, 0.87, 1.26, 0.69, 1.09, 2.09, 1.33, 1.89],
+    kiteableHoursByMonth: [3.01, 2.92, 1.28, 1.76, 1.14, 0.77, 1.09, 0.61, 0.94, 1.91, 1.16, 1.7],
     climatologyEstimated: true,
   },
 {
@@ -12343,7 +12343,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Novalja",
     continent: "Europe",
     meanWindKtsByMonth: [7.59, 6.74, 7.12, 6.67, 5.83, 5.61, 6.1, 6.23, 6.12, 5.16, 6.45, 6.29],
-    kiteableHoursByMonth: [0.47, 0.2, 0.31, 0.19, 0.06, 0.04, 0.09, 0.11, 0.09, 0.01, 0.14, 0.11],
+    kiteableHoursByMonth: [0.47, 0.28, 0.36, 0.26, 0.1, 0.07, 0.14, 0.17, 0.15, 0.02, 0.21, 0.18],
     climatologyEstimated: true,
   },
 {
@@ -12362,7 +12362,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Bra\u010d",
     continent: "Europe",
     meanWindKtsByMonth: [5.64, 5.4, 6.3, 6, 5.69, 5.06, 5.2, 4.63, 5.32, 4.28, 4.7, 4.69],
-    kiteableHoursByMonth: [0.04, 0.02, 0.12, 0.07, 0.04, 0.01, 0.01, 0, 0.02, 0, 0, 0],
+    kiteableHoursByMonth: [0.08, 0.05, 0.18, 0.12, 0.08, 0.01, 0.02, 0, 0.04, 0, 0, 0],
     climatologyEstimated: true,
   },
 {
@@ -12568,7 +12568,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Necochea",
     continent: "Americas",
     meanWindKtsByMonth: [10.88, 10.27, 10.32, 10, 9.49, 9.3, 9.27, 10.58, 9.52, 10.49, 10.72, 10.51],
-    kiteableHoursByMonth: [2.25, 1.87, 1.9, 1.71, 1.41, 1.3, 1.28, 2.06, 1.42, 2.01, 2.15, 2.02],
+    kiteableHoursByMonth: [2.07, 1.68, 1.71, 1.51, 1.23, 1.13, 1.12, 1.88, 1.25, 1.82, 1.97, 1.84],
     climatologyEstimated: true,
   },
 {
@@ -12587,7 +12587,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Pinamar",
     continent: "Americas",
     meanWindKtsByMonth: [9.97, 9.71, 9.36, 9.08, 8.73, 8.06, 8.59, 9.87, 8.81, 10.06, 10.3, 10.18],
-    kiteableHoursByMonth: [1.69, 1.53, 1.33, 1.17, 0.98, 0.66, 0.91, 1.63, 1.03, 1.74, 1.89, 1.82],
+    kiteableHoursByMonth: [1.49, 1.35, 1.16, 1.01, 0.86, 0.58, 0.8, 1.44, 0.89, 1.55, 1.7, 1.63],
     climatologyEstimated: true,
   },
 {
@@ -12606,7 +12606,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Pichidangui",
     continent: "Americas",
     meanWindKtsByMonth: [10.27, 9.46, 9.13, 8.04, 5.61, 6.72, 6.1, 7.12, 7.85, 8.98, 10.47, 10.66],
-    kiteableHoursByMonth: [1.87, 1.39, 1.2, 0.65, 0.04, 0.2, 0.09, 0.31, 0.57, 1.12, 1.99, 2.11],
+    kiteableHoursByMonth: [1.68, 1.22, 1.04, 0.58, 0.07, 0.27, 0.14, 0.36, 0.53, 0.96, 1.81, 1.93],
     climatologyEstimated: true,
   },
 {
@@ -12657,7 +12657,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Huanchaco",
     continent: "Americas",
     meanWindKtsByMonth: [10.62, 9.83, 9.3, 11.35, 13.08, 12.71, 12.41, 12.68, 12.92, 13.23, 12.27, 11.44],
-    kiteableHoursByMonth: [2.09, 1.61, 1.3, 2.54, 3.56, 3.35, 3.17, 3.33, 3.47, 3.64, 3.09, 2.59],
+    kiteableHoursByMonth: [1.91, 1.42, 1.13, 2.39, 3.84, 3.49, 3.21, 3.46, 3.68, 4.01, 3.09, 2.45],
     climatologyEstimated: true,
   },
 {
@@ -12676,7 +12676,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Monta\u00f1ita",
     continent: "Americas",
     meanWindKtsByMonth: [7.02, 6.24, 5.53, 5.88, 7.12, 7.41, 7.66, 7.92, 7.88, 7.67, 7.78, 7.48],
-    kiteableHoursByMonth: [0.28, 0.11, 0.03, 0.06, 0.31, 0.4, 0.49, 0.6, 0.58, 0.5, 0.54, 0.42],
+    kiteableHoursByMonth: [0.33, 0.17, 0.06, 0.11, 0.36, 0.42, 0.48, 0.54, 0.53, 0.48, 0.51, 0.44],
     climatologyEstimated: true,
   },
 {
@@ -12695,7 +12695,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     closestCity: "Playas",
     continent: "Americas",
     meanWindKtsByMonth: [7.02, 6.24, 5.53, 5.88, 7.12, 7.41, 7.66, 7.92, 7.88, 7.67, 7.78, 7.48],
-    kiteableHoursByMonth: [0.28, 0.11, 0.03, 0.06, 0.31, 0.4, 0.49, 0.6, 0.58, 0.5, 0.54, 0.42],
+    kiteableHoursByMonth: [0.33, 0.17, 0.06, 0.11, 0.36, 0.42, 0.48, 0.54, 0.53, 0.48, 0.51, 0.44],
     climatologyEstimated: true,
   },
 ];

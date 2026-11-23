@@ -127,7 +127,7 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
         "longitude": f"{lon:.4f}",
         "start_date": START_DATE,
         "end_date": END_DATE,
-        "hourly": "wind_speed_10m",
+        "hourly": "wind_speed_10m,temperature_2m",
         "wind_speed_unit": "kn",
         "timezone": "auto",
     }
@@ -154,6 +154,9 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
 
     times = payload.get("hourly", {}).get("time", [])
     speeds = payload.get("hourly", {}).get("wind_speed_10m", [])
+    # Same request, no extra API call: daytime air temperature for the
+    # warm-first ranking on /deals (COLD_TRIP_C in src/lib/scoring.ts).
+    temps = payload.get("hourly", {}).get("temperature_2m", []) or [None] * len(times)
     if not times or not speeds or len(times) != len(speeds):
         return None
 
@@ -163,8 +166,10 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
     kiteable_hours_by_month = [0] * 12  # count of hours >= threshold
     # Days with at least one daytime hour, per month (for hours/day denominator)
     days_by_month: list[set[str]] = [set() for _ in range(12)]
+    temp_sum_by_month = [0.0] * 12
+    temp_count_by_month = [0] * 12
 
-    for t, s in zip(times, speeds):
+    for t, s, temp in zip(times, speeds, temps):
         if s is None:
             continue
         # 9-18 local-time window (10 hours = 9am-6pm). Open-Meteo returns
@@ -180,6 +185,9 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
         day_str = t[:10]  # "YYYY-MM-DD"
         sum_by_month[idx] += s
         count_by_month[idx] += 1
+        if temp is not None:
+            temp_sum_by_month[idx] += temp
+            temp_count_by_month[idx] += 1
         days_by_month[idx].add(day_str)
         if s >= KITEABLE_THRESHOLD_KTS:
             kiteable_hours_by_month[idx] += 1
@@ -193,14 +201,39 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
         for i in range(12)
     ]
 
+    mean_air_temp_c = [
+        round(temp_sum_by_month[i] / temp_count_by_month[i], 1) if temp_count_by_month[i] else None
+        for i in range(12)
+    ]
+
     return {
         "mean_wind_kts": mean_wind_kts,
         "kiteable_hours_per_day": kiteable_hours_per_day,
+        "mean_air_temp_c": mean_air_temp_c if all(v is not None for v in mean_air_temp_c) else None,
     }
 
 
 def fmt_array(values: list[float]) -> str:
     return "[" + ", ".join(str(v) for v in values) + "]"
+
+
+AIR_TEMP_RE = re.compile(r"\n[ \t]*meanAirTempCByMonth:\s*\[[^\]]*\],")
+
+
+def set_air_temp(block: str, temps: list[float] | None) -> str:
+    """Write meanAirTempCByMonth on the line after kiteableHoursByMonth."""
+    if not temps:
+        return block
+    block = AIR_TEMP_RE.sub("", block)
+    m = KIT_HOURS_RE.search(block)
+    if not m:
+        return block
+    line_start = block.rfind("\n", 0, m.start()) + 1
+    indent = block[line_start:m.start()]
+    eol = block.find("\n", m.end())
+    if eol < 0:
+        return block
+    return block[:eol] + f"\n{indent}meanAirTempCByMonth: {fmt_array(temps)}," + block[eol:]
 
 
 def replace_or_insert_fields(block: str, mean_wind: list[float], kiteable_hours: list[float]) -> str:
@@ -213,7 +246,7 @@ def replace_or_insert_fields(block: str, mean_wind: list[float], kiteable_hours:
     mean_str = f"meanWindKtsByMonth: {fmt_array(mean_wind)}"
     kit_str = f"kiteableHoursByMonth: {fmt_array(kiteable_hours)}"
 
-    # Measured hours replace the Rayleigh estimate written by
+    # Measured hours replace the estimate written by
     # scripts/fix_legacy_knots_climatology.mjs — drop its marker.
     block = re.sub(r"\n[ \t]*climatologyEstimated: true,", "", block)
 
@@ -369,6 +402,7 @@ def main() -> int:
 
         block = content[spot["start"]:spot["end"]]
         new_block = replace_or_insert_fields(block, result["mean_wind_kts"], result["kiteable_hours_per_day"])
+        new_block = set_air_temp(new_block, result.get("mean_air_temp_c"))
         updates[(spot["start"], spot["end"])] = new_block
         completed.add(spot["id"])
         fetched += 1

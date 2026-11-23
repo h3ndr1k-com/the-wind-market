@@ -33,3 +33,29 @@ describe("spot climatology data", () => {
     }
   });
 });
+
+describe("estimated hours calibration", () => {
+  // Measured spots = 10-yr ERA5 hours + mean knots, not flagged estimated.
+  it("matches measured medians within 0.5 h per knot bin with enough samples", async () => {
+    const { estimateKiteableHours } = await import("../../scripts/lib/kts-to-hours.mjs");
+    const bins = new Map<number, { measured: number[]; est: number[] }>();
+    for (const s of KITE_SPOTS) {
+      if (s.climatologyEstimated || !s.meanWindKtsByMonth || !s.kiteableHoursByMonth) continue;
+      s.meanWindKtsByMonth.forEach((kts, m) => {
+        const b = Math.round(kts);
+        const e = bins.get(b) ?? { measured: [], est: [] };
+        e.measured.push(s.kiteableHoursByMonth![m]);
+        e.est.push(estimateKiteableHours(kts, s.lat, m));
+        bins.set(b, e);
+      });
+    }
+    const median = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)];
+    let checked = 0;
+    for (const [b, { measured, est }] of bins) {
+      if (measured.length < 30) continue;
+      checked++;
+      expect(Math.abs(median(est) - median(measured)), `${b} kt bin`).toBeLessThanOrEqual(0.5);
+    }
+    expect(checked).toBeGreaterThanOrEqual(6);
+  });
+});

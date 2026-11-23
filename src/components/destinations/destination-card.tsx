@@ -8,6 +8,7 @@ import {
   flightValueStars,
   formatWindDealStars,
   kiteableHoursPct,
+  isColdTrip,
 } from "@/lib/scoring";
 import { useUsdConversion } from "@/hooks/useUsdConversion";
 import { airportCityLabel } from "@/lib/airports";
@@ -79,6 +80,8 @@ interface DestinationCardProps {
   // stay visible in the trip currency; this flag softens "fare pending" copy
   // so users know a Duffel quote may still land without clicking through.
   liveFarePending?: boolean;
+  /** Live lookups for every airport found no bookable fare for these dates. */
+  liveNoFare?: boolean;
   /** Parent confirmed no bookable fare for this window (not still loading). */
   fareConfirmedUnavailable?: boolean;
 }
@@ -164,6 +167,7 @@ export function DestinationCard({
   inBatch = false,
   currency: displayCurrency,
   liveFarePending = false,
+  liveNoFare = false,
   fareConfirmedUnavailable = false,
 }: DestinationCardProps) {
 
@@ -359,6 +363,7 @@ export function DestinationCard({
   })();
   // Trip straddles the forecast horizon: forecast days + typical days.
   const blendedWind = best.forecast.length > 0 && (best.typicalDays ?? 0) > 0;
+  const coldTrip = isColdTrip(best);
 
   return (
     <div className="bg-surface-container-low rounded-2xl border-2 border-white/35 hover:border-white/60 shadow-lg shadow-black/20 transition-all duration-300 overflow-hidden group">
@@ -386,6 +391,17 @@ export function DestinationCard({
                     <span className="w-1 h-1 bg-outline-variant rounded-full" />
                     <span className="text-xs font-semibold text-on-surface-variant">
                       {constituentLabel}
+                    </span>
+                  </>
+                )}
+                {coldTrip && (
+                  <>
+                    <span className="w-1 h-1 bg-outline-variant rounded-full" />
+                    <span
+                      title={`Typical daytime ${Math.round(best.tripAirTempC ?? 0)}°C — wetsuit or drysuit weather`}
+                      className="cold-tag inline-flex items-center px-1.5 py-0.5 rounded-md bg-sky-400/10 border border-sky-300/40 text-xs font-semibold text-sky-300 leading-none"
+                    >
+                      Cold · {Math.round(best.tripAirTempC ?? 0)}°C
                     </span>
                   </>
                 )}
@@ -504,6 +520,13 @@ export function DestinationCard({
                 ) : priceAmount != null ? (
                   <span className="deal-zone-metric-value">
                     {formatCurrencyAmount(priceAmount, priceCurrency)}
+                  </span>
+                ) : liveNoFare ? (
+                  <span
+                    className="deal-zone-metric-value text-on-surface-variant text-sm"
+                    data-fare-none=""
+                  >
+                    No flights found for these dates
                   </span>
                 ) : showEstimate && fare ? (
                   <EstimatedFare

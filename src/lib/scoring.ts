@@ -488,6 +488,85 @@ export function rankSpotsForWindow(
 }
 
 /**
+ * Below this mean daytime air temperature a trip counts as "cold" (wetsuit /
+ * drysuit, short days). Cold trips rank below warm ones on /deals.
+ */
+export const COLD_TRIP_C = 18;
+
+/**
+ * Typical mean daytime (9–18 local) air temperature for a spot-month, °C.
+ * Uses measured ERA5 `meanAirTempCByMonth` when the spot has it; otherwise a
+ * latitude/season ESTIMATE: ~27 °C in the tropics, cooler with latitude, with
+ * a hemisphere-aware seasonal swing (capped for coastal spots). Crude — it
+ * only has to separate "Sylt in December" (~5 °C) from "Popoyo" (~30 °C) —
+ * and is replaced spot by spot as refresh_climatology_from_ts.py runs.
+ */
+export function typicalAirTempC(spot: KiteSpot, monthZeroIndex: number): number {
+  const measured = spot.meanAirTempCByMonth?.[monthZeroIndex];
+  if (typeof measured === "number" && Number.isFinite(measured)) return measured;
+  const absLat = Math.abs(spot.lat);
+  const annualMean = 27 - 0.45 * Math.max(0, absLat - 18);
+  const amplitude = Math.min(8, 0.3 * Math.max(0, absLat - 15));
+  const warmestMonth = spot.lat >= 0 ? 6 : 0; // July north, January south
+  const seasonal = Math.cos((2 * Math.PI * (monthZeroIndex - warmestMonth)) / 12);
+  const DAYTIME_OFFSET = 3;
+  return Math.round((annualMean + amplitude * seasonal + DAYTIME_OFFSET) * 10) / 10;
+}
+
+/** Mean daytime (9–18 local) forecast temperature per date, from hourly data. */
+function forecastDayTempsC(hourly: HourlyWind[]): Map<string, number> {
+  const sums = new Map<string, { t: number; n: number }>();
+  for (const h of hourly) {
+    if (typeof h.temperatureC !== "number") continue;
+    const hour = Number(h.time.slice(11, 13));
+    if (hour < 9 || hour > 18) continue;
+    const day = h.time.slice(0, 10);
+    const e = sums.get(day) ?? { t: 0, n: 0 };
+    e.t += h.temperatureC;
+    e.n++;
+    sums.set(day, e);
+  }
+  return new Map([...sums].map(([d, { t, n }]) => [d, t / n]));
+}
+
+function tripDates(windowStart: Date, windowEnd: Date): string[] {
+  const dates: string[] = [];
+  const d = new Date(windowStart);
+  d.setHours(0, 0, 0, 0);
+  const end = new Date(windowEnd);
+  end.setHours(0, 0, 0, 0);
+  while (d <= end) {
+    dates.push(ymdLocal(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return dates;
+}
+
+/**
+ * Day-weighted trip air temperature: forecast daytime mean where the live
+ * forecast covers a day, typical temperature for that day's month otherwise.
+ */
+export function tripAirTempC(
+  spot: KiteSpot,
+  forecast: HourlyWind[],
+  windowStart: Date,
+  windowEnd: Date,
+): number {
+  const live = forecastDayTempsC(forecast);
+  const dates = tripDates(windowStart, windowEnd);
+  if (dates.length === 0) return typicalAirTempC(spot, windowStart.getMonth());
+  let sum = 0;
+  for (const ymd of dates) {
+    sum += live.get(ymd) ?? typicalAirTempC(spot, Number(ymd.slice(5, 7)) - 1);
+  }
+  return Math.round((sum / dates.length) * 10) / 10;
+}
+
+export function isColdTrip(r: RankedSpot): boolean {
+  return typeof r.tripAirTempC === "number" && r.tripAirTempC < COLD_TRIP_C;
+}
+
+/**
  * Fill the part of a trip past the live forecast with typical (climatology)
  * wind, so a trip that starts inside the 14-day forecast but ends after it is
  * ranked on the WHOLE trip — not only on the 3–4 forecast days it overlaps.
@@ -508,17 +587,13 @@ export function blendForecastWithClimatology(
   windowEnd: Date,
   userLocation: UserLocation | null,
 ): RankedSpot[] {
-  const dates: string[] = [];
-  const d = new Date(windowStart);
-  d.setHours(0, 0, 0, 0);
-  const end = new Date(windowEnd);
-  end.setHours(0, 0, 0, 0);
-  while (d <= end) {
-    dates.push(ymdLocal(d));
-    d.setDate(d.getDate() + 1);
-  }
+  const dates = tripDates(windowStart, windowEnd);
 
-  const blended = ranked.map((r) => {
+  const blended = ranked.map((raw) => {
+    const r: RankedSpot = {
+      ...raw,
+      tripAirTempC: tripAirTempC(raw.spot, raw.forecast, windowStart, windowEnd),
+    };
     const covered = new Set(r.forecast.map((h) => h.time.slice(0, 10)));
     const forecastDays = Math.min(covered.size, dates.length);
     let typicalDays = 0;
