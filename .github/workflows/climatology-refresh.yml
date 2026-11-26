@@ -1,0 +1,68 @@
+# Daily refresh of each spot's historical climatology (10-yr Open-Meteo
+# archive → measured hours/day ≥ 15 kt, mean daytime wind and daytime air
+# temperature per month), written into src/lib/spots-data.ts.
+#
+# Why a scheduled job: the website never calls the archive — the monthly
+# numbers are baked into spots-data.ts. Downloading 10 years of hourly data
+# for ~730 spots exceeds Open-Meteo's free daily limit, so one run can only do
+# part of the catalog. Each run fetches what the limit allows (estimated and
+# temperature-less spots first), commits it, and stops; the next day's run
+# continues where it left off (the script skips spots that are already
+# refreshed). Once every spot is done, runs finish in seconds with no commit.
+# Same idea as warm-wind.yml: fetch Open-Meteo from the runner, not Vercel.
+#
+# GitHub only runs schedules from the default branch, so this starts after
+# the workflow is merged to main. Commits are made with GITHUB_TOKEN, which
+# does not retrigger CI; Vercel still deploys the updated data.
+
+name: climatology-refresh
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: climatology-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch climatology (stops cleanly at the free-tier limit)
+        run: python3 scripts/refresh_climatology_from_ts.py --max-minutes 300
+      - name: Check for new data
+        id: diff
+        run: |
+          if git diff --quiet -- src/lib/spots-data.ts; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.diff.outputs.changed == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Validate data before committing
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          npm ci --ignore-scripts
+          npx vitest run src/lib/climatology-data.test.ts
+      - name: Commit and push
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/lib/spots-data.ts
+          git commit -m "Climatology refresh: next batch of measured spots"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

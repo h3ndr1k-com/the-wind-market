@@ -17,6 +17,11 @@ Run (from kite-app/):
   python scripts/refresh_climatology_from_ts.py                 # full pass, in-place
   python scripts/refresh_climatology_from_ts.py --force         # start over (clears progress)
   python scripts/refresh_climatology_from_ts.py --years 5       # cheaper requests
+  python scripts/refresh_climatology_from_ts.py --max-minutes 300  # stop cleanly (CI)
+
+Runs daily on GitHub Actions (.github/workflows/climatology-refresh.yml).
+Spots that already have measured hours + temperatures are skipped, so each
+run continues where the last one stopped.
 
 Safe to interrupt: results are written to spots-data.ts every 10 spots and
 on exit (Ctrl+C included). When Open-Meteo's free-tier limit is reached the
@@ -121,6 +126,9 @@ def parse_spot(block: str) -> dict | None:
         # Estimated hours or no temperature yet → refresh these first, so a
         # run cut short by the API limit still fixes the spots that matter.
         "priority": "climatologyEstimated: true" in block or "meanAirTempCByMonth" not in block,
+        # Measured hours + temperatures already written: nothing left to fetch.
+        # Lets a fresh checkout (CI, no .tmp progress file) resume by itself.
+        "refreshed": "meanAirTempCByMonth" in block and "climatologyEstimated: true" not in block,
     }
 
 
@@ -377,6 +385,12 @@ def main() -> int:
         help="Comma-separated spot IDs to refresh (overrides progress cache for these)",
     )
     parser.add_argument(
+        "--max-minutes",
+        type=float,
+        default=None,
+        help="Stop cleanly (everything saved) after this many minutes, e.g. before a CI job limit.",
+    )
+    parser.add_argument(
         "--years",
         type=int,
         default=YEARS_SAMPLED,
@@ -422,7 +436,9 @@ def main() -> int:
     fetched = 0
     skipped_resume = 0
     rate_limited = False
+    timed_out = False
     total = len(parsed)
+    deadline = time.monotonic() + args.max_minutes * 60 if args.max_minutes else None
 
     def flush() -> None:
         if pending:
@@ -439,14 +455,20 @@ def main() -> int:
             "years_sampled": YEARS_SAMPLED,
             "window": [START_DATE, END_DATE],
             "stopped_on_rate_limit": rate_limited,
+            "stopped_on_time_limit": timed_out,
         }
         save_progress(progress)
 
     try:
         for i, spot in enumerate(parsed, 1):
-            if spot["id"] in completed and not (id_filter and spot["id"] in id_filter):
+            forced = bool(id_filter and spot["id"] in id_filter)
+            if not forced and (spot["id"] in completed or (spot["refreshed"] and not args.force)):
                 skipped_resume += 1
                 continue
+            if deadline is not None and time.monotonic() >= deadline:
+                timed_out = True
+                print(f"\nTime limit reached at {spot['id']} ({i}/{total}). Saved; rerun to resume.", file=sys.stderr)
+                break
             try:
                 result = fetch_climatology(spot["lat"], spot["lon"])
             except RateLimited:
@@ -476,15 +498,20 @@ def main() -> int:
     finally:
         flush()
 
+    remaining = sum(
+        1 for s in parsed
+        if s["id"] not in completed and not s["refreshed"]
+    )
     print(
         f"\nWrote {target}. fetched={fetched} skipped_resume={skipped_resume} "
-        f"failed={len(failed)} total={total} done_overall={len(completed)}"
+        f"failed={len(failed)} total={total} remaining={remaining}"
     )
     if failed:
         print("Failed spots (rerun without --force to retry):")
         for fid in failed:
             print(f"  {fid}")
-    return 0 if not failed else 1
+    # Failed spots are retried on the next run; only a crash is an error.
+    return 0
 
 
 if __name__ == "__main__":
