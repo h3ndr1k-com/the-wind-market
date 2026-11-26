@@ -12,6 +12,7 @@
 // keys whenever server tz ≠ UTC, and contradicted the repo-wide ymdLocal
 // convention adopted after a documented day-drift bug.
 
+import { FLEX_DATES_ENABLED } from "@/lib/feature-flags";
 import { routeKey } from "@/lib/flight-cache";
 import { buildDestinations, representativeAirport } from "@/lib/destinations";
 import { dealsFirstPaintWindows, type DestWarmWindow } from "@/lib/warm-windows";
@@ -52,7 +53,12 @@ function ymdPlusDays(today: Date, days: number): string {
 // /deals page reads (see warm-windows.ts) so the warmed L2 keys equal the
 // page's batch read keys. Previously this warmed weekly "Z" Saturdays that the
 // page never read on first paint → cold L2 → "Find on Skyscanner" everywhere.
+//
+// Flex on hold (src/lib/feature-flags.ts): these per-spot peak windows only
+// serve the flexible-date first paint, so they are not warmed (saves Duffel
+// quota) until flex returns.
 function buildDealsPlan(origins: string[], topN: number): RoutePlan[] {
+  if (!FLEX_DATES_ENABLED) return [];
   const windows = dealsFirstPaintWindows(topN);
   const plan: RoutePlan[] = [];
   for (const origin of origins) {
@@ -276,8 +282,10 @@ export function buildOriginWarmPlan(
   for (const iata of resolveHomepageDestinations(today)) {
     push(iata, depart, returnDate);
   }
-  for (const w of dealsFirstPaintWindows(dealsCount)) {
-    push(w.destination, w.depart, w.returnDate);
+  if (FLEX_DATES_ENABLED) {
+    for (const w of dealsFirstPaintWindows(dealsCount)) {
+      push(w.destination, w.depart, w.returnDate);
+    }
   }
   return out;
 }

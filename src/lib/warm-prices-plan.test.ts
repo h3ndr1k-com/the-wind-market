@@ -1,4 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+
+// These cases cover the flex-on plan. Flex-off (the current default) is
+// covered in warm-prices-plan.flex-off.test.ts.
+vi.mock("@/lib/feature-flags", () => ({ FLEX_DATES_ENABLED: true }));
 import {
   buildWarmPlan,
   buildOriginWarmPlan,

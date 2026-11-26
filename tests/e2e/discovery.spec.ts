@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+function ymdIn(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 test("the public homepage exposes trip discovery", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page).not.toHaveURL(/\/login/);
@@ -15,7 +21,7 @@ test("the public homepage exposes trip discovery", async ({ page }) => {
 });
 
 test("deal sorting controls use literal labels", async ({ page }) => {
-  await page.goto("/deals?date_mode=flex&trip_len=7");
+  await page.goto(`/deals?date_mode=fixed&depart=${ymdIn(30)}&return=${ymdIn(37)}`);
   await expect(page.getByRole("heading", { name: /best wind deals/i })).toBeVisible();
 
   const bestValue = page.getByRole("button", { name: /best value/i });

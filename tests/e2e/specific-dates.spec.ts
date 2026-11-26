@@ -1,0 +1,126 @@
+import { expect, test } from "@playwright/test";
+
+// Flexible-date search is on hold (src/lib/feature-flags.ts). These cover the
+// specific-dates-only flow and the beyond-forecast climatology fallback.
+
+function ymd(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+test("bare /deals asks for dates and makes no wind or flight calls", async ({ page }) => {
+  const providerCalls: string[] = [];
+  page.on("request", (req) => {
+    if (/\/api\/(flights|wind)/.test(req.url())) providerCalls.push(req.url());
+  });
+
+  await page.goto("/deals?from=YUL&months=Jan&trip_len=7", { waitUntil: "domcontentloaded" });
+  const form = page.getByTestId("pick-dates");
+  await expect(form).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: /when are you going/i })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(providerCalls).toEqual([]);
+
+  const depart = new Date();
+  depart.setDate(depart.getDate() + 30);
+  await form.locator('input[type="date"]').first().fill(ymd(depart));
+  await form.getByRole("button", { name: /find deals/i }).click();
+
+  // Flex-only params are dropped, the origin is kept, return defaults to +7.
+  await expect(page).toHaveURL(/depart=/, { timeout: 15_000 });
+  const url = new URL(page.url());
+  expect(url.searchParams.get("from")).toBe("YUL");
+  expect(url.searchParams.get("months")).toBeNull();
+  expect(url.searchParams.get("trip_len")).toBeNull();
+  const ret = new Date(depart);
+  ret.setDate(ret.getDate() + 7);
+  expect(url.searchParams.get("return")).toBe(ymd(ret));
+});
+
+test("homepage Find Deals without dates opens the date picker, with no Flexible tab", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.removeItem("kite_search_filters"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator('[data-search-ready="true"]')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: /find deals/i }).filter({ visible: true }).click();
+
+  const dialog = page.getByRole("dialog", { name: /choose dates/i });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^flexible$/i })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/\/deals/);
+});
+
+test("fixed dates past the forecast show Central America on typical wind", async ({ page }) => {
+  // Next January 2–9 at least 15 days out — past the 14-day live forecast,
+  // in the Central America trade-wind season.
+  const now = new Date();
+  let year = now.getFullYear() + (now.getMonth() === 0 ? 0 : 1);
+  if (new Date(year, 0, 2).getTime() - now.getTime() < 15 * 86_400_000) year += 1;
+  const depart = ymd(new Date(year, 0, 2));
+  const ret = ymd(new Date(year, 0, 9));
+
+  await page.goto(
+    `/deals?from=YUL&date_mode=fixed&depart=${depart}&return=${ret}&dest_type=region&dest=${encodeURIComponent("Central America")}&min_wind=12`,
+    { waitUntil: "domcontentloaded" },
+  );
+  await expect(page.getByTestId("climatology-banner")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId("climatology-banner")).toContainText(/typical january wind/i);
+  await expect(page.getByText(/no wind data available/i)).toHaveCount(0);
+});
+
+function daysFromNow(n: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return ymd(d);
+}
+
+test("a trip departing exactly 14 days out uses typical wind, not an outage error", async ({
+  page,
+}) => {
+  // forecast_days=14 covers today..today+13: day 14 has no forecast at all.
+  await page.goto(
+    `/deals?from=YUL&date_mode=fixed&depart=${daysFromNow(14)}&return=${daysFromNow(21)}&dest_type=region&dest=${encodeURIComponent("Central America")}`,
+    { waitUntil: "domcontentloaded" },
+  );
+  await expect(page.getByTestId("climatology-banner")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText(/temporarily unavailable/i)).toHaveCount(0);
+  await expect(page.getByText(/no wind data available/i)).toHaveCount(0);
+});
+
+test("an in-forecast trip falls back to typical wind when the forecast fails", async ({
+  page,
+}) => {
+  await page.route("**/api/wind?**", (route) => route.fulfill({ status: 503, body: "{}" }));
+  await page.goto(
+    `/deals?from=YUL&date_mode=fixed&depart=${daysFromNow(5)}&return=${daysFromNow(12)}`,
+    { waitUntil: "domcontentloaded" },
+  );
+  const banner = page.getByTestId("climatology-banner");
+  await expect(banner).toBeVisible({ timeout: 90_000 });
+  await expect(banner).toContainText(/live forecast is unavailable/i);
+  await expect(page.getByText(/forecast service temporarily unavailable/i)).toHaveCount(0);
+});
+
+test("worldwide winter search ranks warm destinations above cold ones", async ({ page }) => {
+  // Next January 3–10, past the live forecast: typical wind + temperature.
+  const now = new Date();
+  let year = now.getFullYear() + (now.getMonth() === 0 ? 0 : 1);
+  if (new Date(year, 0, 3).getTime() - now.getTime() < 15 * 86_400_000) year += 1;
+  const url = `/deals?from=YUL&date_mode=fixed&depart=${ymd(new Date(year, 0, 3))}&return=${ymd(new Date(year, 0, 10))}`;
+
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  const cards = page.locator("[data-deal-rank]");
+  await expect(cards.first()).toBeVisible({ timeout: 90_000 });
+  const coldFlags = await cards.evaluateAll((els) =>
+    els.map((el) => el.querySelector(".cold-tag") != null),
+  );
+  expect(coldFlags.length).toBeGreaterThan(0);
+  // Once a cold card appears, no warm card follows it.
+  const firstCold = coldFlags.indexOf(true);
+  if (firstCold >= 0) expect(coldFlags.slice(firstCold).every(Boolean)).toBe(true);
+  expect(coldFlags[0]).toBe(false);
+
+  await page.goto(`${url}&warm=1`, { waitUntil: "domcontentloaded" });
+  await expect(cards.first()).toBeVisible({ timeout: 90_000 });
+  await expect(page.locator(".cold-tag")).toHaveCount(0);
+});

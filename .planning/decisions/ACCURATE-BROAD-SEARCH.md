@@ -4,6 +4,14 @@
 **Date:** 2026-08-15  
 **Context:** Partner proposed dropping Worldwide, limiting flex to a region click, capping the calendar at one month, or shrinking flex to ±3 days, because Duffel / Open-Meteo capacity makes large queries inaccurate. We want to keep search broad.
 
+> **Update 2026-11-20 — flexible dates on hold.** After partner testing, flex
+> search is paused behind `NEXT_PUBLIC_FLEX_DATES_ENABLED` (default off,
+> `src/lib/feature-flags.ts`) to protect the Duffel free-tier quota and focus
+> on fixed-date accuracy before promotion. `/deals` now requires depart +
+> return (bare links show a date picker and make no wind/flight calls); the
+> warm cron stops warming flex peak windows. All flex code is kept — set the
+> flag to `true` and redeploy to restore it.
+
 ## Decision
 
 Do **not** shrink the catalog. Shrink **live API spend**.

@@ -15,7 +15,18 @@ Run (from kite-app/):
   python scripts/refresh_climatology_from_ts.py --limit 3       # smoke test
   python scripts/refresh_climatology_from_ts.py --dry           # write to .tmp
   python scripts/refresh_climatology_from_ts.py                 # full pass, in-place
-  python scripts/refresh_climatology_from_ts.py --force         # ignore progress cache
+  python scripts/refresh_climatology_from_ts.py --force         # start over (clears progress)
+  python scripts/refresh_climatology_from_ts.py --years 5       # cheaper requests
+  python scripts/refresh_climatology_from_ts.py --max-minutes 300  # stop cleanly (CI)
+
+Runs daily on GitHub Actions (.github/workflows/climatology-refresh.yml).
+Spots that already have measured hours + temperatures are skipped, so each
+run continues where the last one stopped.
+
+Safe to interrupt: results are written to spots-data.ts every 10 spots and
+on exit (Ctrl+C included). When Open-Meteo's free-tier limit is reached the
+run saves and stops; rerun later WITHOUT --force to continue where it left
+off. Estimated spots and spots without temperatures are refreshed first.
 """
 
 from __future__ import annotations
@@ -112,7 +123,17 @@ def parse_spot(block: str) -> dict | None:
         "lat": float(lat_m.group(1)),
         "lon": float(lon_m.group(1)),
         "has_new_fields": has_new_fields,
+        # Estimated hours or no temperature yet → refresh these first, so a
+        # run cut short by the API limit still fixes the spots that matter.
+        "priority": "climatologyEstimated: true" in block or "meanAirTempCByMonth" not in block,
+        # Measured hours + temperatures already written: nothing left to fetch.
+        # Lets a fresh checkout (CI, no .tmp progress file) resume by itself.
+        "refreshed": "meanAirTempCByMonth" in block and "climatologyEstimated: true" not in block,
     }
+
+
+class RateLimited(Exception):
+    """Open-Meteo kept answering 429 after every backoff (hourly/daily cap)."""
 
 
 def fetch_climatology(lat: float, lon: float) -> dict | None:
@@ -127,7 +148,7 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
         "longitude": f"{lon:.4f}",
         "start_date": START_DATE,
         "end_date": END_DATE,
-        "hourly": "wind_speed_10m",
+        "hourly": "wind_speed_10m,temperature_2m",
         "wind_speed_unit": "kn",
         "timezone": "auto",
     }
@@ -144,6 +165,8 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
                 print(f"    429 — sleeping {backoff:.0f}s (attempt {attempt + 1}/{MAX_RETRIES})", file=sys.stderr)
                 time.sleep(backoff)
                 continue
+            if e.code == 429:
+                raise RateLimited() from e
             print(f"    ERROR fetching ({lat}, {lon}): {e}", file=sys.stderr)
             return None
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
@@ -154,6 +177,9 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
 
     times = payload.get("hourly", {}).get("time", [])
     speeds = payload.get("hourly", {}).get("wind_speed_10m", [])
+    # Same request, no extra API call: daytime air temperature for the
+    # warm-first ranking on /deals (COLD_TRIP_C in src/lib/scoring.ts).
+    temps = payload.get("hourly", {}).get("temperature_2m", []) or [None] * len(times)
     if not times or not speeds or len(times) != len(speeds):
         return None
 
@@ -163,8 +189,10 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
     kiteable_hours_by_month = [0] * 12  # count of hours >= threshold
     # Days with at least one daytime hour, per month (for hours/day denominator)
     days_by_month: list[set[str]] = [set() for _ in range(12)]
+    temp_sum_by_month = [0.0] * 12
+    temp_count_by_month = [0] * 12
 
-    for t, s in zip(times, speeds):
+    for t, s, temp in zip(times, speeds, temps):
         if s is None:
             continue
         # 9-18 local-time window (10 hours = 9am-6pm). Open-Meteo returns
@@ -180,6 +208,9 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
         day_str = t[:10]  # "YYYY-MM-DD"
         sum_by_month[idx] += s
         count_by_month[idx] += 1
+        if temp is not None:
+            temp_sum_by_month[idx] += temp
+            temp_count_by_month[idx] += 1
         days_by_month[idx].add(day_str)
         if s >= KITEABLE_THRESHOLD_KTS:
             kiteable_hours_by_month[idx] += 1
@@ -193,14 +224,39 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
         for i in range(12)
     ]
 
+    mean_air_temp_c = [
+        round(temp_sum_by_month[i] / temp_count_by_month[i], 1) if temp_count_by_month[i] else None
+        for i in range(12)
+    ]
+
     return {
         "mean_wind_kts": mean_wind_kts,
         "kiteable_hours_per_day": kiteable_hours_per_day,
+        "mean_air_temp_c": mean_air_temp_c if all(v is not None for v in mean_air_temp_c) else None,
     }
 
 
 def fmt_array(values: list[float]) -> str:
     return "[" + ", ".join(str(v) for v in values) + "]"
+
+
+AIR_TEMP_RE = re.compile(r"\n[ \t]*meanAirTempCByMonth:\s*\[[^\]]*\],")
+
+
+def set_air_temp(block: str, temps: list[float] | None) -> str:
+    """Write meanAirTempCByMonth on the line after kiteableHoursByMonth."""
+    if not temps:
+        return block
+    block = AIR_TEMP_RE.sub("", block)
+    m = KIT_HOURS_RE.search(block)
+    if not m:
+        return block
+    line_start = block.rfind("\n", 0, m.start()) + 1
+    indent = block[line_start:m.start()]
+    eol = block.find("\n", m.end())
+    if eol < 0:
+        return block
+    return block[:eol] + f"\n{indent}meanAirTempCByMonth: {fmt_array(temps)}," + block[eol:]
 
 
 def replace_or_insert_fields(block: str, mean_wind: list[float], kiteable_hours: list[float]) -> str:
@@ -212,6 +268,10 @@ def replace_or_insert_fields(block: str, mean_wind: list[float], kiteable_hours:
     """
     mean_str = f"meanWindKtsByMonth: {fmt_array(mean_wind)}"
     kit_str = f"kiteableHoursByMonth: {fmt_array(kiteable_hours)}"
+
+    # Measured hours replace the estimate written by
+    # scripts/fix_legacy_knots_climatology.mjs — drop its marker.
+    block = re.sub(r"\n[ \t]*climatologyEstimated: true,", "", block)
 
     has_mean = bool(MEAN_WIND_RE.search(block))
     has_kit = bool(KIT_HOURS_RE.search(block))
@@ -281,7 +341,31 @@ def save_progress(progress: dict) -> None:
     PROGRESS_PATH.write_text(json.dumps(progress, indent=2, sort_keys=True) + "\n")
 
 
+FLUSH_EVERY = 10  # write spots-data.ts + progress after this many fetched spots
+
+
+def apply_updates(results: dict[str, dict], target: Path) -> None:
+    """Write fetched results into spots-data.ts by spot id (offset-independent)."""
+    source = target if target.exists() else TS_PATH
+    content = source.read_text()
+    lo, hi = slice_kite_spots(content)
+    blocks = find_spot_blocks(content, lo, hi)
+    new_content = content
+    for start, end in sorted(blocks, key=lambda b: -b[0]):
+        block = content[start:end]
+        spot = parse_spot(block)
+        if spot is None or spot["id"] not in results:
+            continue
+        r = results[spot["id"]]
+        new_block = replace_or_insert_fields(block, r["mean_wind_kts"], r["kiteable_hours_per_day"])
+        new_block = set_air_temp(new_block, r.get("mean_air_temp_c"))
+        new_content = new_content[:start] + new_block + new_content[end:]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(new_content)
+
+
 def main() -> int:
+    global START_DATE, YEARS_SAMPLED
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None, help="Process only first N spots")
     parser.add_argument(
@@ -292,7 +376,7 @@ def main() -> int:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="Refetch even spots already marked completed in progress cache",
+        help="Start over: clear the progress cache once, then refetch every spot",
     )
     parser.add_argument(
         "--ids",
@@ -300,7 +384,22 @@ def main() -> int:
         default=None,
         help="Comma-separated spot IDs to refresh (overrides progress cache for these)",
     )
+    parser.add_argument(
+        "--max-minutes",
+        type=float,
+        default=None,
+        help="Stop cleanly (everything saved) after this many minutes, e.g. before a CI job limit.",
+    )
+    parser.add_argument(
+        "--years",
+        type=int,
+        default=YEARS_SAMPLED,
+        help="Years of history per request (default 10, ending 2024). Fewer = cheaper API calls.",
+    )
     args = parser.parse_args()
+    if args.years != YEARS_SAMPLED:
+        YEARS_SAMPLED = max(1, args.years)
+        START_DATE = f"{int(END_DATE[:4]) - YEARS_SAMPLED + 1}-01-01"
 
     id_filter: set[str] | None = None
     if args.ids:
@@ -309,22 +408,12 @@ def main() -> int:
     if not TS_PATH.exists():
         print(f"FATAL: spots-data.ts not found at {TS_PATH}", file=sys.stderr)
         return 1
+    target = DRY_OUT_PATH if args.dry else TS_PATH
 
-    content = TS_PATH.read_text()
+    content = (DRY_OUT_PATH if args.dry and DRY_OUT_PATH.exists() else TS_PATH).read_text()
     lo, hi = slice_kite_spots(content)
-    blocks = find_spot_blocks(content, lo, hi)
-    print(f"Found {len(blocks)} spot blocks in KITE_SPOTS")
-
-    parsed = []
-    for start, end in blocks:
-        block = content[start:end]
-        spot = parse_spot(block)
-        if spot is None:
-            print(f"  SKIP unparsable block at offset {start}", file=sys.stderr)
-            continue
-        spot["start"] = start
-        spot["end"] = end
-        parsed.append(spot)
+    parsed = [s for s in (parse_spot(content[a:b]) for a, b in find_spot_blocks(content, lo, hi)) if s]
+    print(f"Found {len(parsed)} spot blocks in KITE_SPOTS")
 
     if id_filter is not None:
         parsed = [s for s in parsed if s["id"] in id_filter]
@@ -333,99 +422,95 @@ def main() -> int:
             print(f"WARN: --ids not found in spots-data.ts: {sorted(missing)}", file=sys.stderr)
         print(f"--ids filter: {len(parsed)} spots selected")
 
+    # Estimated / temperature-less spots first (stable within each group).
+    parsed.sort(key=lambda s: 0 if s["priority"] else 1)
     if args.limit:
         parsed = parsed[: args.limit]
 
-    progress = load_progress()
-    completed = set(progress.get("completed", [])) if not args.force else set()
-
-    updates: dict[tuple[int, int], str] = {}
-    fetched = 0
+    progress = {} if args.force else load_progress()
+    # `completed` only ever lists spots whose data is already WRITTEN to
+    # spots-data.ts, so resuming can safely skip them.
+    completed = set(progress.get("completed", []))
     failed: list[str] = []
+    pending: dict[str, dict] = {}
+    fetched = 0
     skipped_resume = 0
+    rate_limited = False
+    timed_out = False
     total = len(parsed)
-    all_kiteable: list[float] = []
+    deadline = time.monotonic() + args.max_minutes * 60 if args.max_minutes else None
 
-    for i, spot in enumerate(parsed, 1):
-        if id_filter is not None and spot["id"] in id_filter:
-            pass  # --ids overrides resume cache
-        elif spot["id"] in completed and spot["has_new_fields"]:
-            # Skip only if the progress cache says done AND the field is actually
-            # present in the live file. If the field is missing (e.g. file was
-            # regenerated from Notion after the scrape), re-fetch anyway.
-            skipped_resume += 1
-            continue
-        result = fetch_climatology(spot["lat"], spot["lon"])
-        if result is None:
-            failed.append(spot["id"])
-            time.sleep(REQUEST_DELAY_SEC)
-            continue
-
-        all_kiteable.extend(result["kiteable_hours_per_day"])
-
-        block = content[spot["start"]:spot["end"]]
-        new_block = replace_or_insert_fields(block, result["mean_wind_kts"], result["kiteable_hours_per_day"])
-        updates[(spot["start"], spot["end"])] = new_block
-        completed.add(spot["id"])
-        fetched += 1
-
-        if i == 1 or fetched % 25 == 0:
-            print(
-                f"Processed {i}/{total} — {spot['id']} "
-                f"mean={result['mean_wind_kts'][0]}kts kit_hrs={result['kiteable_hours_per_day'][0]}h/day",
-                flush=True,
-            )
-            progress["completed"] = sorted(completed)
-            progress["failed"] = sorted(set(failed))
-            save_progress(progress)
-
-        time.sleep(REQUEST_DELAY_SEC)
-
-    if not updates:
-        print("No updates to write.")
+    def flush() -> None:
+        if pending:
+            apply_updates(pending, target)
+            completed.update(pending)
+            pending.clear()
         progress["completed"] = sorted(completed)
         progress["failed"] = sorted(set(failed))
+        progress["last_run"] = {
+            "fetched": fetched,
+            "skipped_resume": skipped_resume,
+            "failed": len(failed),
+            "total": total,
+            "years_sampled": YEARS_SAMPLED,
+            "window": [START_DATE, END_DATE],
+            "stopped_on_rate_limit": rate_limited,
+            "stopped_on_time_limit": timed_out,
+        }
         save_progress(progress)
-        if failed:
-            print(f"Failed: {len(failed)}")
-            for fid in failed:
-                print(f"  {fid}")
-        return 1 if failed else 0
 
-    # Apply updates in reverse order to preserve offsets.
-    new_content = content
-    for (start, end), new_block in sorted(updates.items(), key=lambda kv: -kv[0][0]):
-        new_content = new_content[:start] + new_block + new_content[end:]
+    try:
+        for i, spot in enumerate(parsed, 1):
+            forced = bool(id_filter and spot["id"] in id_filter)
+            if not forced and (spot["id"] in completed or (spot["refreshed"] and not args.force)):
+                skipped_resume += 1
+                continue
+            if deadline is not None and time.monotonic() >= deadline:
+                timed_out = True
+                print(f"\nTime limit reached at {spot['id']} ({i}/{total}). Saved; rerun to resume.", file=sys.stderr)
+                break
+            try:
+                result = fetch_climatology(spot["lat"], spot["lon"])
+            except RateLimited:
+                rate_limited = True
+                print(
+                    f"\nOpen-Meteo rate limit reached at {spot['id']} ({i}/{total}). "
+                    "Saved everything fetched so far. Rerun later WITHOUT --force to resume.",
+                    file=sys.stderr,
+                )
+                break
+            if result is None:
+                failed.append(spot["id"])
+            else:
+                pending[spot["id"]] = result
+                fetched += 1
+                if fetched == 1 or fetched % 25 == 0:
+                    print(
+                        f"Processed {i}/{total} — {spot['id']} "
+                        f"mean={result['mean_wind_kts'][0]}kts kit_hrs={result['kiteable_hours_per_day'][0]}h/day",
+                        flush=True,
+                    )
+                if len(pending) >= FLUSH_EVERY:
+                    flush()
+            time.sleep(REQUEST_DELAY_SEC)
+    except KeyboardInterrupt:
+        print("\nInterrupted — saving what was fetched.", file=sys.stderr)
+    finally:
+        flush()
 
-    if args.dry:
-        DRY_OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-        DRY_OUT_PATH.write_text(new_content)
-        print(f"\nDRY: wrote {DRY_OUT_PATH}")
-    else:
-        TS_PATH.write_text(new_content)
-        print(f"\nWrote {TS_PATH}")
-
-    if all_kiteable:
-        print(f"kiteableHoursByMonth range: {min(all_kiteable):.2f} – {max(all_kiteable):.2f} h/day")
-
-    progress["completed"] = sorted(completed)
-    progress["failed"] = sorted(set(failed))
-    progress["last_run"] = {
-        "fetched": fetched,
-        "skipped_resume": skipped_resume,
-        "failed": len(failed),
-        "total": total,
-        "years_sampled": YEARS_SAMPLED,
-        "window": [START_DATE, END_DATE],
-    }
-    save_progress(progress)
-
-    print(f"\nDone. fetched={fetched} skipped_resume={skipped_resume} failed={len(failed)} total={total}")
+    remaining = sum(
+        1 for s in parsed
+        if s["id"] not in completed and not s["refreshed"]
+    )
+    print(
+        f"\nWrote {target}. fetched={fetched} skipped_resume={skipped_resume} "
+        f"failed={len(failed)} total={total} remaining={remaining}"
+    )
     if failed:
-        print("Failed spots:")
+        print("Failed spots (rerun without --force to retry):")
         for fid in failed:
             print(f"  {fid}")
-        return 1
+    # Failed spots are retried on the next run; only a crash is an error.
     return 0
 
 
