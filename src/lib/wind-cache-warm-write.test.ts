@@ -27,15 +27,20 @@ describe("upsertWindForecastsWarm", () => {
     expect(res).toEqual({ written: 12, failed: 0 });
   });
 
-  it("retries a failed chunk once and never trips the render-path backoff", async () => {
+  it("retries a failed chunk with waits and never trips the render-path backoff", async () => {
     upsertMock
       .mockReturnValueOnce({ abortSignal: async () => { throw new Error("aborted"); } })
       .mockReturnValueOnce(respond({ error: null }))
-      .mockReturnValueOnce(respond({ error: { message: "timeout" } }))
-      .mockReturnValueOnce(respond({ error: { message: "timeout" } }));
+      .mockReturnValueOnce(respond({ error: { message: "schema cache" } }))
+      .mockReturnValueOnce(respond({ error: { message: "schema cache" } }))
+      .mockReturnValueOnce(respond({ error: { message: "schema cache" } }));
+    const sleeps: number[] = [];
     const mod = await import("./wind-cache");
-    const res = await mod.upsertWindForecastsWarm(rows(10));
-    expect(upsertMock).toHaveBeenCalledTimes(4);
+    const res = await mod.upsertWindForecastsWarm(rows(10), async (ms) => {
+      sleeps.push(ms);
+    });
+    expect(upsertMock).toHaveBeenCalledTimes(5);
+    expect(sleeps).toEqual([2_000, 2_000, 5_000]);
     expect(res).toEqual({ written: 5, failed: 5 });
     expect(mod.isWindCacheInBackoff()).toBe(false);
   });

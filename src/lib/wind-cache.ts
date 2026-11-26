@@ -521,7 +521,12 @@ export async function setCachedWindForecast(
  */
 export const WARM_WRITE_CHUNK_SIZE = 5;
 export const WARM_WRITE_TIMEOUT_MS = 15_000;
-const WARM_WRITE_ATTEMPTS = 2;
+/**
+ * Waits before each retry. PostgREST hiccups ("Could not query the database
+ * for the schema cache") last a few seconds; an immediate retry hit the same
+ * window in the first live run.
+ */
+export const WARM_WRITE_RETRY_DELAYS_MS = [2_000, 5_000];
 
 function rowsForUpsert(rows: Array<{ spotId: string; hourly: HourlyWind[] }>) {
   const now = Date.now();
@@ -544,6 +549,7 @@ function rowsForUpsert(rows: Array<{ spotId: string; hourly: HourlyWind[] }>) {
  */
 export async function upsertWindForecastsWarm(
   rows: Array<{ spotId: string; hourly: HourlyWind[] }>,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
 ): Promise<{ written: number; failed: number }> {
   const payload = rowsForUpsert(rows);
   let written = 0;
@@ -554,7 +560,8 @@ export async function upsertWindForecastsWarm(
     const chunk = payload.slice(i, i + WARM_WRITE_CHUNK_SIZE);
     let lastError = "";
     let ok = false;
-    for (let attempt = 1; attempt <= WARM_WRITE_ATTEMPTS && !ok; attempt++) {
+    for (let attempt = 0; attempt <= WARM_WRITE_RETRY_DELAYS_MS.length && !ok; attempt++) {
+      if (attempt > 0) await sleep(WARM_WRITE_RETRY_DELAYS_MS[attempt - 1]);
       try {
         const { error } = await supabase
           .from(TABLE)
