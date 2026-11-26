@@ -92,6 +92,14 @@ export function resetWindCacheBackoffForTests(): void {
   sliceRpcUnavailable = false;
 }
 
+/**
+ * Clear the instance-wide DB backoff. For batch jobs (warm-wind) that want a
+ * clean read after an earlier blip; render paths never need this.
+ */
+export function clearWindCacheBackoff(): void {
+  dbBackoffUntil = 0;
+}
+
 export function isWindCacheInBackoff(): boolean {
   return Date.now() < dbBackoffUntil;
 }
@@ -505,22 +513,75 @@ export async function setCachedWindForecast(
   await upsertWindForecastsBatch([{ spotId, hourly }]);
 }
 
+/**
+ * Write profile for bulk warm jobs. Rows are ~40–55 KB of jsonb each, so
+ * 25-row upserts (~1.2 MB) with a 2.5 s race-timeout regularly timed out, and
+ * the timeout tripped the 45 s instance backoff that made every later write
+ * in the run silently no-op (2026-11 warm-wind failures).
+ */
+export const WARM_WRITE_CHUNK_SIZE = 5;
+export const WARM_WRITE_TIMEOUT_MS = 15_000;
+const WARM_WRITE_ATTEMPTS = 2;
+
+function rowsForUpsert(rows: Array<{ spotId: string; hourly: HourlyWind[] }>) {
+  const now = Date.now();
+  return rows
+    .filter((r) => validWindForecast(r.hourly))
+    .map(({ spotId, hourly }) => ({
+      spot_id: spotId,
+      payload: hourly,
+      fetched_at: new Date(now).toISOString(),
+      expires_at: new Date(
+        now + WIND_L2_TTL_MS - Math.floor(Math.random() * WIND_L2_TTL_JITTER_MS),
+      ).toISOString(),
+    }));
+}
+
+/**
+ * Warm-job upsert: small chunks, one request in flight, a real AbortSignal
+ * timeout (so PostgREST stops the work), one retry per chunk. Ignores and
+ * never sets the render-path backoff. Returns how many rows were written.
+ */
+export async function upsertWindForecastsWarm(
+  rows: Array<{ spotId: string; hourly: HourlyWind[] }>,
+): Promise<{ written: number; failed: number }> {
+  const payload = rowsForUpsert(rows);
+  let written = 0;
+  let failed = rows.length - payload.length;
+  if (payload.length === 0) return { written, failed };
+  const supabase = createServiceClient();
+  for (let i = 0; i < payload.length; i += WARM_WRITE_CHUNK_SIZE) {
+    const chunk = payload.slice(i, i + WARM_WRITE_CHUNK_SIZE);
+    let lastError = "";
+    let ok = false;
+    for (let attempt = 1; attempt <= WARM_WRITE_ATTEMPTS && !ok; attempt++) {
+      try {
+        const { error } = await supabase
+          .from(TABLE)
+          .upsert(chunk, { onConflict: "spot_id" })
+          .abortSignal(AbortSignal.timeout(WARM_WRITE_TIMEOUT_MS));
+        if (error) lastError = error.message;
+        else ok = true;
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : "unknown";
+      }
+    }
+    if (ok) {
+      written += chunk.length;
+    } else {
+      failed += chunk.length;
+      console.warn(`[wind-cache] warm_write_failed count=${chunk.length} msg=${lastError}`);
+    }
+  }
+  return { written, failed };
+}
+
 export async function upsertWindForecastsBatch(
   rows: Array<{ spotId: string; hourly: HourlyWind[] }>,
 ): Promise<void> {
   if (rows.length === 0 || inBackoff()) return;
-  const valid = rows.filter((r) => validWindForecast(r.hourly));
-  if (valid.length === 0) return;
-
-  const now = Date.now();
-  const payload = valid.map(({ spotId, hourly }) => ({
-    spot_id: spotId,
-    payload: hourly,
-    fetched_at: new Date(now).toISOString(),
-    expires_at: new Date(
-      now + WIND_L2_TTL_MS - Math.floor(Math.random() * WIND_L2_TTL_JITTER_MS),
-    ).toISOString(),
-  }));
+  const payload = rowsForUpsert(rows);
+  if (payload.length === 0) return;
 
   const CHUNK = WIND_WRITE_BATCH_SIZE;
   try {

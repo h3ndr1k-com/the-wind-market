@@ -31,3 +31,26 @@ export function inflightDedupe<T>(
   map.set(key, pending);
   return pending;
 }
+
+/**
+ * Space calls evenly to at most `perMinute` starts per minute. Each call to
+ * the returned function waits for its reserved slot. Reservations are made
+ * synchronously, so concurrent callers queue in call order.
+ */
+export function createRatePacer(
+  perMinute: number,
+  clock: { now: () => number; sleep: (ms: number) => Promise<void> } = {
+    now: () => Date.now(),
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+  },
+): () => Promise<void> {
+  const intervalMs = 60_000 / Math.max(1, perMinute);
+  let nextSlot = 0;
+  return async function pace(): Promise<void> {
+    const now = clock.now();
+    const slot = Math.max(now, nextSlot);
+    nextSlot = slot + intervalMs;
+    const wait = slot - now;
+    if (wait > 0) await clock.sleep(wait);
+  };
+}
