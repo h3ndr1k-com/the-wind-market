@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { farTripDates } from "./trip-dates";
 
 const completedProfile = {
   name: "E2E Rider",
@@ -21,17 +22,6 @@ const completedProfile = {
     minWindValueStars: 4,
   },
 };
-
-function farTripDates() {
-  const departDate = new Date();
-  departDate.setUTCDate(departDate.getUTCDate() + 45);
-  const returnDate = new Date(departDate);
-  returnDate.setUTCDate(returnDate.getUTCDate() + 7);
-  return {
-    depart: departDate.toISOString().slice(0, 10),
-    returning: returnDate.toISOString().slice(0, 10),
-  };
-}
 
 async function mockLoggedInDeals(page: Page) {
   await page.addInitScript((profile) => {
