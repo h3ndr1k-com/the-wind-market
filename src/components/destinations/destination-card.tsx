@@ -8,6 +8,7 @@ import {
   flightValueStars,
   formatWindDealStars,
   kiteableHoursPct,
+  isColdTrip,
 } from "@/lib/scoring";
 import { useUsdConversion } from "@/hooks/useUsdConversion";
 import { airportCityLabel } from "@/lib/airports";
@@ -24,6 +25,7 @@ import {
   resolveCardFare,
   fareForDealSorting,
   shouldShowEstimateLabel,
+  isApproximateDatesQuote,
   usableQuoteAmount,
   resolveDestinationFlightCta,
   appendQuotedHandoffParams,
@@ -78,6 +80,8 @@ interface DestinationCardProps {
   // stay visible in the trip currency; this flag softens "fare pending" copy
   // so users know a Duffel quote may still land without clicking through.
   liveFarePending?: boolean;
+  /** Live lookups for every airport found no bookable fare for these dates. */
+  liveNoFare?: boolean;
   /** Parent confirmed no bookable fare for this window (not still loading). */
   fareConfirmedUnavailable?: boolean;
 }
@@ -163,6 +167,7 @@ export function DestinationCard({
   inBatch = false,
   currency: displayCurrency,
   liveFarePending = false,
+  liveNoFare = false,
   fareConfirmedUnavailable = false,
 }: DestinationCardProps) {
 
@@ -267,12 +272,18 @@ export function DestinationCard({
   const priceAmount = quoteAmount != null ? Math.round(quoteAmount) : null;
   // Live Duffel / sample fares must never wear the "est." chip — only the
   // distance-model placeholder (and only while a live quote may still land).
+  // A cached fare for other dates in the month is real money but not a quote
+  // for this trip — it wears "est." until the exact-date quote replaces it.
+  const approxDatesQuote = isApproximateDatesQuote(price);
   const showEstimate = shouldShowEstimateLabel({
     fare,
     isMock: price?.isMock,
+    datesApproximate: approxDatesQuote,
   });
   const estimateAwaitingLive =
-    liveFarePending && showEstimate && (injectedPrice === null || injectedPrice === undefined);
+    liveFarePending &&
+    showEstimate &&
+    (injectedPrice === null || injectedPrice === undefined || approxDatesQuote);
   const flightCta = resolveDestinationFlightCta({ price, fare });
 
   const cardStopsLabel = formatCardStopsLabel(
@@ -345,12 +356,14 @@ export function DestinationCard({
     if (!depart) return null;
     const d = parseISO(depart);
     if (!d) return null;
-    const horizon = new Date();
-    horizon.setDate(horizon.getDate() + 16);
-    return d > horizon
-      ? d.toLocaleDateString(undefined, { month: "short" })
-      : null;
+    // Driven by the data, not a separate horizon guess (this used 16 days
+    // while ranking used 14): no forecast attached = typical wind only.
+    if (best.forecast.length > 0) return null;
+    return d.toLocaleDateString(undefined, { month: "short" });
   })();
+  // Trip straddles the forecast horizon: forecast days + typical days.
+  const blendedWind = best.forecast.length > 0 && (best.typicalDays ?? 0) > 0;
+  const coldTrip = isColdTrip(best);
 
   return (
     <div className="bg-surface-container-low rounded-2xl border-2 border-white/35 hover:border-white/60 shadow-lg shadow-black/20 transition-all duration-300 overflow-hidden group">
@@ -378,6 +391,25 @@ export function DestinationCard({
                     <span className="w-1 h-1 bg-outline-variant rounded-full" />
                     <span className="text-xs font-semibold text-on-surface-variant">
                       {constituentLabel}
+                    </span>
+                  </>
+                )}
+                {coldTrip && (
+                  <>
+                    <span className="w-1 h-1 bg-outline-variant rounded-full" />
+                    <span
+                      title={`Typical daytime ${Math.round(best.tripAirTempC ?? 0)}°C — wetsuit or drysuit weather`}
+                      className="cold-tag inline-flex items-center px-1.5 py-0.5 rounded-md bg-sky-400/10 border border-sky-300/40 text-xs font-semibold text-sky-300 leading-none"
+                    >
+                      Cold · {Math.round(best.tripAirTempC ?? 0)}°C
+                    </span>
+                  </>
+                )}
+                {blendedWind && (
+                  <>
+                    <span className="w-1 h-1 bg-outline-variant rounded-full" />
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-tertiary/15 border border-tertiary/40 text-xs font-semibold text-tertiary leading-none">
+                      Forecast + typical
                     </span>
                   </>
                 )}
@@ -423,7 +455,7 @@ export function DestinationCard({
             }
             body={
               <span className="deal-zone-line">
-                {priceAmount != null
+                {priceAmount != null && !approxDatesQuote
                   ? "Wind + fare"
                   : estimateAwaitingLive
                     ? "Checking fare"
@@ -472,9 +504,29 @@ export function DestinationCard({
             icons={<PriceValueIcons stars={flightValue} />}
             metric={
               origin ? (
-                priceAmount != null ? (
+                priceAmount != null && approxDatesQuote ? (
+                  <span
+                    className="deal-zone-metric-value text-on-surface-variant"
+                    data-fare-approx-dates=""
+                    title={
+                      estimateAwaitingLive
+                        ? "Fare seen for other dates this month, checking your dates"
+                        : "Fare seen for other dates this month, not a quote for your dates"
+                    }
+                  >
+                    <span className="deal-zone-est mr-1">est.</span>
+                    {formatCurrencyAmount(priceAmount, priceCurrency)}
+                  </span>
+                ) : priceAmount != null ? (
                   <span className="deal-zone-metric-value">
                     {formatCurrencyAmount(priceAmount, priceCurrency)}
+                  </span>
+                ) : liveNoFare ? (
+                  <span
+                    className="deal-zone-metric-value text-on-surface-variant text-sm"
+                    data-fare-none=""
+                  >
+                    No flights found for these dates
                   </span>
                 ) : showEstimate && fare ? (
                   <EstimatedFare
@@ -662,7 +714,9 @@ function PriceValueIcons({ stars }: { stars: number | null }) {
               className="deal-glyph relative text-on-surface-variant/35"
             >
               $
-              <span className="absolute inset-0 w-1/2 overflow-hidden text-primary">
+              {/* clip-path, not w-1/2 + overflow-hidden: same half glyph,
+                  but no scroll overflow for layout checks to trip on. */}
+              <span className="absolute inset-0 text-primary [clip-path:inset(0_50%_0_0)]">
                 $
               </span>
             </span>

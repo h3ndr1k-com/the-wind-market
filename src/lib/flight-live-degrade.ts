@@ -26,6 +26,11 @@ export interface LiveDegradeHit {
   price: FlightPrice;
   cachedAt: string;
   source: "l2" | "discovery" | "travelpayouts";
+  /**
+   * The fare was quoted for other dates in the same month (same route and
+   * trip length), not the dates asked for. Surfaces must say so.
+   */
+  datesApproximate: boolean;
 }
 
 function tpToFlightPrice(
@@ -127,6 +132,7 @@ export async function findLiveDegradedQuote(
       price: exact,
       cachedAt: exact.priceCheckedAt ?? new Date().toISOString(),
       source: "l2",
+      datesApproximate: false,
     };
   }
 
@@ -137,6 +143,7 @@ export async function findLiveDegradedQuote(
       price: fuzzy.price,
       cachedAt: fuzzy.fetchedAt || fuzzy.price.priceCheckedAt || new Date().toISOString(),
       source: "discovery",
+      datesApproximate: !fuzzy.exactDates,
     };
   }
 
@@ -163,6 +170,10 @@ export async function findLiveDegradedQuote(
       price: tp.price,
       cachedAt: new Date().toISOString(),
       source: "travelpayouts",
+      // lookupTravelpayouts falls back to the month's cheapest window.
+      datesApproximate:
+        tp.depart !== route.depart ||
+        (tp.returnDate ?? null) !== (route.returnDate ?? null),
     };
   }
 

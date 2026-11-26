@@ -20,6 +20,17 @@ export function usableQuoteAmount(price: FlightPrice | null | undefined): number
   return amount;
 }
 
+/**
+ * True when the quote is a real cached fare for other dates in the same month
+ * (see FlightPrice.datesApproximate). Still the best number available for
+ * ranking, but it must wear the "est." label until an exact-date quote lands.
+ */
+export function isApproximateDatesQuote(
+  price: FlightPrice | null | undefined,
+): boolean {
+  return price?.datesApproximate === true && usableQuoteAmount(price) != null;
+}
+
 export interface DisplayedFareForScore {
   /** USD (or display-currency fallback) passed into calculateWindDealScore. */
   flightCost: number | null;
@@ -87,7 +98,9 @@ export function resolveDestinationFlightCta(input: {
   fare: ReturnType<typeof resolveCardFare>;
 }): DestinationFlightCta {
   const amount = usableQuoteAmount(input.price);
-  if (amount != null) {
+  // Another week's fare is not a quote for these dates — never hand it to
+  // /flights as the quoted price.
+  if (amount != null && !isApproximateDatesQuote(input.price)) {
     return { mode: "check_flight", attachQuoted: true };
   }
   if (input.fare?.kind === "estimate") {
@@ -175,7 +188,10 @@ export function shouldPulseFareChip(input: {
 export function shouldShowEstimateLabel(input: {
   fare: ReturnType<typeof resolveCardFare>;
   isMock?: boolean;
+  /** Real fare, but quoted for other dates in the month. */
+  datesApproximate?: boolean;
 }): boolean {
   if (input.isMock) return false;
+  if (input.datesApproximate && input.fare != null) return true;
   return input.fare?.kind === "estimate";
 }

@@ -75,6 +75,16 @@ describe("mapPriceResponse", () => {
     expect(price.priceCheckedAt).toBe("2026-10-23T12:00:00.000Z");
   });
 
+  it("passes through datesApproximate only when the server set it", () => {
+    expect(
+      mapPriceResponse({ amount: 569, currency: "USD", datesApproximate: true }, true)
+        .datesApproximate,
+    ).toBe(true);
+    expect(
+      mapPriceResponse({ amount: 569, currency: "USD" }, true).datesApproximate,
+    ).toBeUndefined();
+  });
+
   it("passes fareSource through", () => {
     const price = mapPriceResponse(
       { amount: 1215, currency: "USD", fareSource: "travelpayouts" },

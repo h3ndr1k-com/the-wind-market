@@ -16,6 +16,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/configured";
 import type { ConversationSummary, PublicProfile } from "@/types";
+import { logServerError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
     .neq("status", "declined")
     .order("last_message_at", { ascending: false, nullsFirst: false });
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("messages/conversations", error) }, { status: 500 });
   }
 
   const conversations = ((rows ?? []) as ConversationRow[]).map(conversationFromRow);
@@ -161,7 +162,7 @@ export async function POST(request: NextRequest) {
     .eq("user_b", userB)
     .maybeSingle();
   if (findError) {
-    return NextResponse.json({ error: findError.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("messages/conversations", findError) }, { status: 500 });
   }
   if (existing) {
     return respondForExisting(
@@ -194,7 +195,7 @@ export async function POST(request: NextRequest) {
         );
       }
     }
-    return NextResponse.json({ error: insertError.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("messages/conversations", insertError) }, { status: 500 });
   }
 
   const conversation = conversationFromRow(created as ConversationRow);

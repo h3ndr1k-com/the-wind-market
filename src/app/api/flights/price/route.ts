@@ -35,6 +35,8 @@ async function priceSuccessBody(
     stale: boolean;
     reason?: string;
     liveDegraded?: boolean;
+    /** Fare is for other dates in the month, not the dates requested. */
+    datesApproximate?: boolean;
     maxStops?: number | null;
     /** Headline already came from Travelpayouts — skip "seen cheaper elsewhere". */
     fromTravelpayouts?: boolean;
@@ -53,6 +55,11 @@ async function priceSuccessBody(
   });
   if (extras.reason === "mock") {
     deal.isDeal = false;
+  }
+  // A deal verdict on another week's fare says nothing about these dates.
+  if (extras.datesApproximate) {
+    deal.isDeal = false;
+    deal.discountPct = 0;
   }
   const display = await convertFlightPrice(
     { ...price, median90d: deal.median90d ?? undefined },
@@ -110,6 +117,7 @@ async function priceSuccessBody(
     typicalSource: deal.typicalSource,
     ...(extras.reason === "mock" ? { reason: "mock" as const } : {}),
     ...(extras.liveDegraded ? { liveDegraded: true as const } : {}),
+    ...(extras.datesApproximate ? { datesApproximate: true as const } : {}),
     ...(elsewhereFrom ? { elsewhereFrom } : {}),
   };
 }
@@ -139,6 +147,7 @@ async function liveDegradedResponse(
         cachedAt: hit.cachedAt,
         stale: true,
         liveDegraded: true,
+        datesApproximate: hit.datesApproximate,
         maxStops: routeKeyInput.maxStops,
         fromTravelpayouts: hit.source === "travelpayouts",
         includeElsewhereHint: hit.source !== "travelpayouts",
@@ -288,7 +297,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
 
     // Rate limit / durable budget — only before Travelpayouts or Duffel spend.
-    const budgetError = await guardProviderRequest(request, "flights");
+    const budgetError = await guardProviderRequest(request, "flights", {
+      live: forceLive,
+    });
     if (budgetError) {
       // Check flight / spot-detail use live=1. When the durable spend gate is
       // closed, degrade to the same quote the deals card already showed rather

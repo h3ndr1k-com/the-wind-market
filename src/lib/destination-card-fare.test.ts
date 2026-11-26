@@ -9,6 +9,7 @@ import {
   displayedFareForScore,
   fareForDealSorting,
   resolveDestinationFlightCta,
+  isApproximateDatesQuote,
   appendQuotedHandoffParams,
 } from "./destination-card-fare";
 
@@ -217,6 +218,49 @@ describe("Check flight handoff / Zone 3 CTA gating", () => {
     expect(resolveDestinationFlightCta({ price, fare })).toEqual({
       mode: "check_flight",
       attachQuoted: false,
+    });
+  });
+});
+
+describe("cached fare quoted for other dates in the month", () => {
+  const otherDates = {
+    amount: "811",
+    currency: "CAD",
+    amountUsd: 580,
+    isRoundTrip: true,
+    deepLinkUrl: "https://www.skyscanner.com/",
+    flightOfferId: "off_other_week",
+    lastTicketingDate: null,
+    datesApproximate: true,
+  };
+  const exactDates = { ...otherDates, datesApproximate: undefined };
+
+  it("wears the est. label even though the amount is a real fare", () => {
+    const fare = resolveCardFare({ liveAmount: 811, estimateUsd: 900, hasQuote: true });
+    expect(isApproximateDatesQuote(otherDates)).toBe(true);
+    expect(
+      shouldShowEstimateLabel({ fare, datesApproximate: isApproximateDatesQuote(otherDates) }),
+    ).toBe(true);
+  });
+
+  it("leaves an exact-date quote unlabeled", () => {
+    const fare = resolveCardFare({ liveAmount: 811, estimateUsd: 900, hasQuote: true });
+    expect(isApproximateDatesQuote(exactDates)).toBe(false);
+    expect(
+      shouldShowEstimateLabel({ fare, datesApproximate: isApproximateDatesQuote(exactDates) }),
+    ).toBe(false);
+  });
+
+  it("is not handed to Check flight as the quoted price", () => {
+    const fare = resolveCardFare({ liveAmount: 811, estimateUsd: 900, hasQuote: true });
+    expect(resolveDestinationFlightCta({ price: otherDates, fare }).attachQuoted).toBe(false);
+    expect(resolveDestinationFlightCta({ price: exactDates, fare }).attachQuoted).toBe(true);
+  });
+
+  it("still ranks on the cached fare rather than the distance model", () => {
+    expect(fareForDealSorting(otherDates, 900)).toMatchObject({
+      flightCost: 580,
+      fromQuote: true,
     });
   });
 });

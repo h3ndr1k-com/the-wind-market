@@ -4,6 +4,7 @@ import createMDX from "@next/mdx";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { DOCUMENT_REDIRECTS } from "./src/lib/canonical-redirects";
+import { SECURITY_HEADERS } from "./src/lib/security-headers";
 
 // Material Symbols guard. Whenever webpack finishes a compile in dev, fire
 // the icon-subset autofix script in the background. If a developer added a
@@ -48,6 +49,9 @@ const nextConfig: NextConfig = {
     // and re-runs its full fetch chain from scratch. 30s lets the client
     // router cache reuse the page when a user taps into a spot and back.
     staleTimes: { dynamic: 30 },
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
   async redirects() {
     return [

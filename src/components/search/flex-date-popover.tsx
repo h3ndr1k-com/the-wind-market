@@ -6,6 +6,7 @@ import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
 import { addDays, addMonths, format, parseISO, startOfMonth } from "date-fns";
 import { SearchFilters } from "@/types";
+import { FLEX_DATES_ENABLED } from "@/lib/feature-flags";
 
 // Theme react-day-picker through ITS OWN CSS variables instead of slapping
 // `!bg-primary` on the cell — the latter painted a square behind the
@@ -38,7 +39,7 @@ interface FlexDatePopoverProps {
 export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"specific" | "flex">(
-    filters.dateMode === "flex" ? "flex" : "specific",
+    FLEX_DATES_ENABLED && filters.dateMode === "flex" ? "flex" : "specific",
   );
   // Portal target (document.body) only exists client-side. Gate render on mount
   // so SSR and first hydration paint render nothing — no mismatch.
@@ -125,6 +126,8 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
         <div className="sticky top-0 z-10 bg-[#0c162a] px-5 pt-3 sm:pt-5 pb-3 border-b border-white/10">
           <div className="sm:hidden mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
           <div className="flex items-center justify-between gap-3">
+            {/* Flexible tab is on hold (src/lib/feature-flags.ts). */}
+            {FLEX_DATES_ENABLED ? (
             <div className="relative grid grid-cols-2 rounded-xl bg-surface-container/40 border border-white/10 overflow-hidden">
               {/* Sliding pill — animates between the two tabs instead of an
                   instant colour swap. */}
@@ -151,6 +154,11 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
                 </button>
               ))}
             </div>
+            ) : (
+              <h2 className="text-xs font-bold uppercase tracking-wider text-on-surface">
+                Travel dates
+              </h2>
+            )}
             <button
               onClick={onClose}
               aria-label="Close"

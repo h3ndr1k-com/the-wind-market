@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sanitizeProfileSaveBody } from "@/lib/profile-save";
+import { logServerError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -125,7 +126,7 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     console.error(`[api/profile/save] db error: ${error.message}`, error);
-    return NextResponse.json({ error: error.message }, {
+    return NextResponse.json({ error: logServerError("profile/save", error) }, {
       status: 500,
       headers: { "Cache-Control": "private, no-store, must-revalidate", Vary: "Cookie" },
     });

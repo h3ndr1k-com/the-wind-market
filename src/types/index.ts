@@ -58,6 +58,13 @@ export interface KiteSpot {
   // 12-element arrays, index 0 = January.
   meanWindKtsByMonth?: number[];    // mean daytime (8-18 local) wind speed in knots; legacy fallback
   kiteableHoursByMonth?: number[];  // avg hours/day with wind >= 15 kts (5-yr Open-Meteo scrape)
+  // true when kiteableHoursByMonth is ESTIMATED from meanWindKtsByMonth
+  // (empirical knots→hours curve, scripts/fix_legacy_knots_climatology.mjs) rather than
+  // counted from hourly ERA5. Cleared by refresh_climatology_from_ts.py.
+  climatologyEstimated?: boolean;
+  // Mean daytime (9-18 local) air temperature per month, °C, from ERA5
+  // (refresh_climatology_from_ts.py). Absent → typicalAirTempC estimates it.
+  meanAirTempCByMonth?: number[];
   // Cluster ID for the destination this spot belongs to. Spots sharing a
   // destinationId are reachable from the same airport AND within 120km of
   // each other (single-linkage). /deals aggregates by destinationId. Set
@@ -114,6 +121,12 @@ export interface RankedSpot {
   // Filled in by rankSpotsForWindow (flex/fixed trip windows)
   kiteableDays?: number;
   totalDays?: number;
+  // Trip days past the live forecast, filled with typical (climatology)
+  // wind by blendForecastWithClimatology. Included in totalDays.
+  typicalDays?: number;
+  // Day-weighted mean daytime air temperature over the trip (forecast where
+  // available, typical otherwise). Below COLD_TRIP_C the trip ranks lower.
+  tripAirTempC?: number;
   kiteableDaysPct?: number; // 0..100
   minWindKts?: number; // threshold used to compute the above
   // Distance decay applied to kiteableDaysPct for the trip-ranking sort.
@@ -369,6 +382,11 @@ export interface FlightPrice {
   // fails; it must never be replaced with "now" merely because the cache was
   // read now.
   priceCheckedAt?: string;
+  // True when this cached fare was quoted for OTHER dates in the same month
+  // (same route + trip length) because no exact-date row exists yet. It is a
+  // real fare, but not for the dates on the card — surfaces must label it as
+  // an estimate and never hand it off as the quoted price.
+  datesApproximate?: boolean;
   // Set when /api/flights/price?live=1 could not re-quote (spend gate / Duffel
   // error) and returned the L2 discovery cache instead of a hard error.
   liveDegraded?: boolean;

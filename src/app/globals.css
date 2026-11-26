@@ -1038,8 +1038,6 @@ html.light .bg-\[\#0c162a\] {
     align-items: center;
     gap: 0.35em;
     min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
     font-size: var(--trending-meta-size);
     line-height: 1.2;
     white-space: nowrap;
@@ -1097,4 +1095,12 @@ html.light .bg-\[\#0c162a\] {
       margin-top: auto;
     }
   }
+}
+
+/* "Cold · 6°C" trip tag on deal cards: sky-300 reads on the dark theme but
+   washes out on white — deepen it for the light theme. */
+html.light .cold-tag {
+  color: #0369a1;
+  border-color: rgb(3 105 161 / 0.35);
+  background-color: rgb(3 105 161 / 0.08);
 }

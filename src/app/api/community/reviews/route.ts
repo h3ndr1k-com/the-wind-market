@@ -7,6 +7,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/configured";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { logServerError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -106,7 +107,7 @@ export async function GET(request: NextRequest) {
       .order("created_at", { ascending: false })
       .limit(SPOT_LIMIT);
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: logServerError("community/reviews", error) }, { status: 500 });
     }
     return NextResponse.json({ data: await attachProfiles(supabase, (data ?? []) as RawReview[]) });
   }
@@ -119,7 +120,7 @@ export async function GET(request: NextRequest) {
     .order("created_at", { ascending: false })
     .limit(RECENT_LIMIT);
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("community/reviews", error) }, { status: 500 });
   }
   return NextResponse.json({ data: await attachProfiles(supabase, (data ?? []) as RawReview[]) });
 }
@@ -182,7 +183,7 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("community/reviews", error) }, { status: 500 });
   }
   const [review] = await attachProfiles(supabase, [data as RawReview]);
   return NextResponse.json({ data: review }, { status: 201 });

@@ -24,6 +24,16 @@ for (const withBanner of [false, true]) {
     await page.addInitScript(({ profile, withBanner: showBanner }) => {
       if (showBanner) localStorage.removeItem("kite_user_profile");
       else localStorage.setItem("kite_user_profile", JSON.stringify(profile));
+      // Flexible dates are on hold, so Find Deals needs specific dates.
+      const ymd = (offset: number) => {
+        const d = new Date();
+        d.setDate(d.getDate() + offset);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      };
+      localStorage.setItem(
+        "kite_search_filters",
+        JSON.stringify({ dateMode: "fixed", departDate: ymd(30), returnDate: ymd(37) }),
+      );
     }, seedProfile(withBanner));
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -41,7 +51,7 @@ for (const withBanner of [false, true]) {
       .filter({ visible: true });
     await expect(findDeals).toBeEnabled();
     await findDeals.click();
-    await expect(page).toHaveURL(/\/deals/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/deals\?.*depart=/, { timeout: 15_000 });
 
     const dealsHeading = page.locator("main h1").first();
     await expect(dealsHeading).toBeVisible({ timeout: 90_000 });

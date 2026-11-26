@@ -79,10 +79,10 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
           className="px-3 pt-2 pb-1.5 flex flex-col gap-0.5 text-left min-w-0"
           data-trending-body=""
         >
-          <div className="trending-meta">
-            {/* Long country names (e.g. Saint Vincent and the Grenadines) must
-                truncate — pause denylist reshuffles which countries appear. */}
-            <span className="font-semibold text-on-surface-variant min-w-0 truncate">
+          {/* Long country names ("Saint Vincent and the Grenadines") wrap
+              instead of pushing the row past the card edge. */}
+          <div className="trending-meta flex-wrap gap-y-0">
+            <span className="font-semibold text-on-surface-variant min-w-0 whitespace-normal">
               {card.country}
             </span>
             <span className="w-1 h-1 bg-outline-variant rounded-full shrink-0" />
@@ -104,12 +104,10 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
           </h4>
 
           <div className="trending-meta text-on-surface-variant uppercase tracking-widest">
-            <span className="min-w-0 truncate">
-              Water:{" "}
-              {card.conditions
-                .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
-                .join(" & ")}
-            </span>
+            Water:{" "}
+            {card.conditions
+              .map((c) => c.charAt(0).toUpperCase() + c.slice(1))
+              .join(" & ")}
           </div>
 
           <div className="flex items-center pt-0.5">
@@ -127,7 +125,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
 
           {siblingLine ? (
             <div className="trending-meta text-primary font-medium">
-              <span className="min-w-0 truncate">{siblingLine}</span>
+              {siblingLine}
             </div>
           ) : null}
         </div>
