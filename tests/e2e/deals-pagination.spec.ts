@@ -1,16 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-
-/** Beyond the live-forecast horizon so climatology fills a full page. */
-function farTripDates() {
-  const departDate = new Date();
-  departDate.setUTCDate(departDate.getUTCDate() + 45);
-  const returnDate = new Date(departDate);
-  returnDate.setUTCDate(returnDate.getUTCDate() + 7);
-  return {
-    depart: departDate.toISOString().slice(0, 10),
-    returning: returnDate.toISOString().slice(0, 10),
-  };
-}
+import { farTripDates } from "./trip-dates";
 
 // Fare depends only on the destination, never on its position in a request
 // or on which endpoint answered: Load more re-batches a larger cohort, and a
