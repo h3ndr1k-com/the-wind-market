@@ -183,6 +183,9 @@ async function assertTrendingAlign(page: Page, width: number) {
         // Icon-font ligatures ("star_half", "flight") are wider than the
         // 1em glyph box; overflow:hidden clips the ligature, not the UI.
         if (node.classList.contains("material-symbols-outlined")) continue;
+        // Long country names truncate with ellipsis — scrollWidth stays full
+        // while clientWidth is the clipped box. That is intentional, not a leak.
+        if (getComputedStyle(node).textOverflow === "ellipsis") continue;
         if (node.scrollWidth > node.clientWidth + 1) {
           bad.push(
             `${node.tagName.toLowerCase()}.${String(node.className).slice(0, 48)} sw=${node.scrollWidth} cw=${node.clientWidth} [${(node.textContent ?? "").trim().slice(0, 32)}]`,
