@@ -11,6 +11,10 @@
 # refreshed). Once every spot is done, runs finish in seconds with no commit.
 # Same idea as warm-wind.yml: fetch Open-Meteo from the runner, not Vercel.
 #
+# The repo is private, so every Actions minute counts against the free
+# 2,000/month: each run is capped at ~40 min (the free limit usually stops it
+# sooner). Once all spots are refreshed a run takes well under a minute.
+#
 # GitHub only runs schedules from the default branch, so this starts after
 # the workflow is merged to main. Commits are made with GITHUB_TOKEN, which
 # does not retrigger CI; Vercel still deploys the updated data.
@@ -31,14 +35,14 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Fetch climatology (stops cleanly at the free-tier limit)
-        run: python3 scripts/refresh_climatology_from_ts.py --max-minutes 300
+        run: python3 scripts/refresh_climatology_from_ts.py --max-minutes 40
       - name: Check for new data
         id: diff
         run: |
