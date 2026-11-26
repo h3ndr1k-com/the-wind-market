@@ -7,6 +7,9 @@ import { KiteSpot, RankedSpot, WaterCondition, SkillLevel, HourlyWind, Region, U
 import {
   rankSpotsForWindow,
   blendForecastWithClimatology,
+  tripAirTempC,
+  isColdTrip,
+  COLD_TRIP_C,
   rankSpotsByClimatology,
   scoreWind,
   scoreProximity,
@@ -475,6 +478,10 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const rideKtsPref = (RIDE_KTS_OPTIONS as readonly number[]).includes(rideKtsRaw)
     ? rideKtsRaw
     : 12;
+  // "Hide cold spots" filter (warm=1): drops trips whose typical daytime
+  // temperature is below COLD_TRIP_C. Off by default — cold spots then rank
+  // below warm ones instead (warm-first ordering).
+  const warmOnly = searchParams.get("warm") === "1";
   const minRide = searchParams.get("min_ride")
     ? Number(searchParams.get("min_ride"))
     : null;
@@ -528,6 +535,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     destValue,
     waterConditions.join(","),
     skillLevels.join(","),
+    warmOnly ? "warm" : "",
   ].join("|");
   // visibleCount: "Load more" reveals the next PAGINATION_STRIDE. Wind data
   // for the visible set is fetched eagerly; wind for climatology-ranked spots
@@ -763,7 +771,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     (skillLevels.length > 0 ? 1 : 0) +
     (destType !== "world" && destValue ? 1 : 0) +
     (allowedMonthIdxs != null ? 1 : 0) +
-    (currencyOverride ? 1 : 0);
+    (currencyOverride ? 1 : 0) +
+    (warmOnly ? 1 : 0);
 
   // Filter popover open state + click-outside to close so the panel
   // dismisses when the user clicks a card or anywhere off the dropdown.
@@ -843,6 +852,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     if (minRide == null && ranked.forecast.length > 0) {
       if (tripRidePct() < KITEABLE_MIN_PCT) return false;
     }
+
+    if (warmOnly && isColdTrip(ranked)) return false;
 
     // Water: OR semantics — spot needs ANY of the selected conditions.
     // Checking both "flat" and "wave" means "show me spots that have either".
@@ -1479,6 +1490,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           totalDays: 0,
           kiteableDays: 0,
           kiteableDaysPct: climatologyRideablePct(raw),
+          tripAirTempC: tripAirTempC(spot, [], windWindow.start, windWindow.end),
         };
       })
       .filter((r) => r.windScore > 0);
@@ -1490,6 +1502,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     liveWindFailed,
     liveCandidates,
     tripWindow,
+    windWindow,
     liveById,
     inHorizonSpotIds,
     forecasts,
@@ -2071,23 +2084,30 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         metrics.set(r.destination.id, m.windValueSort);
         return m;
       };
-      const candidates =
-        sortMode === "windValue" && userLocation
-          ? selectBestValueCandidates(
-              dedupedDestinations,
-              (ranked) => ({
-                ridePct: ridePctOf(ranked.best),
-                proximityScore: scoreProximity(ranked.best.spot, userLocation),
-              }),
-              visibleCount * PRICE_CANDIDATE_MULTIPLIER,
-            )
-          : dedupedDestinations;
-      const sorted =
-        sortMode === "windValue"
+      const rankGroup = (group: typeof dedupedDestinations) => {
+        const candidates =
+          sortMode === "windValue" && userLocation
+            ? selectBestValueCandidates(
+                group,
+                (ranked) => ({
+                  ridePct: ridePctOf(ranked.best),
+                  proximityScore: scoreProximity(ranked.best.spot, userLocation),
+                }),
+                visibleCount * PRICE_CANDIDATE_MULTIPLIER,
+              )
+            : group;
+        return sortMode === "windValue"
           ? rankBestValueTwoStage(candidates, metricFor)
-          : [...dedupedDestinations].sort((a, b) =>
+          : [...group].sort((a, b) =>
               compareDealMetrics(sortMode, metricFor(a), metricFor(b)),
             );
+      };
+      // Warm first: a kite TRIP needs more than wind. Cold-month trips
+      // (stormy North Sea in December) rank below every warm one, in the
+      // same order among themselves, instead of topping the list on wind.
+      const warm = dedupedDestinations.filter((r) => !isColdTrip(r.best));
+      const cold = dedupedDestinations.filter((r) => isColdTrip(r.best));
+      const sorted = [...rankGroup(warm), ...rankGroup(cold)];
       return { sorted, windValueByDestId: metrics };
     },
     [
@@ -2431,23 +2451,31 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       selectionScopeSig,
     );
 
+  // Destinations past the visible page that still get a live quote (main
+  // airport only) to backfill cards hidden for "no flights".
+  const LIVE_REFRESH_BACKFILL = 3;
   const selectedPriceRoutes = useMemo(() => {
     if (!origin || !fixedSelectionReady) return [];
     if (isSingleSpotFlex) return priceRoutes.slice(0, visibleCount);
     const destinationById = new Map(
       pricingDestinations.map((ranked) => [ranked.destination.id, ranked]),
     );
-    // Live-refresh the visible page plus one stride so no-flight hides can
-    // backfill from already-quoted neighbors instead of leaving 8 cards.
-    const refreshIds = (
+    // Live-refresh budget (Duffel free tier ≈ 10–15 searches/min):
+    //   1. every visible card's main airport,
+    //   2. then the visible cards' alternate airports,
+    //   3. then main airports of a few backfill destinations, so a card hidden
+    //      for "no flights" is replaced by an already-quoted neighbour.
+    // The old visible+full-stride × every-airport queue (20–40 routes) ran
+    // into Duffel 429s and left most cards on estimates.
+    const order = (
       filteredEstimateDestinations.length > 0
         ? filteredEstimateDestinations
         : filteredDestinations
-    )
-      .slice(0, visibleCount + PAGINATION_STRIDE)
-      .map((ranked) => ranked.destination.id);
-    const ids = refreshIds.length > 0 ? refreshIds : fixedSelection.ids;
-    return ids.flatMap((id, index) => {
+    ).map((ranked) => ranked.destination.id);
+    const visibleIds = order.slice(0, visibleCount);
+    const backfillIds = order.slice(visibleCount, visibleCount + LIVE_REFRESH_BACKFILL);
+    const ids = visibleIds.length > 0 ? visibleIds : fixedSelection.ids;
+    const routesFor = (id: string, index: number, withAlternates: boolean) => {
       const ranked = destinationById.get(id);
       if (!ranked) return [];
       const window = windowForDestination(id);
@@ -2455,16 +2483,23 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         representativeAirport(ranked.destination),
         ranked.destination.spots,
       );
-      return airports.map((destination) => ({
+      return (withAlternates ? airports : airports.slice(0, 1)).map((destination, a) => ({
         origin,
         destination,
         depart: window.depart,
         returnDate: window.returnDate,
-        livePriority: index,
+        // Main airports of visible cards first, then their alternates, then
+        // backfill — the refresh queue runs in livePriority order.
+        livePriority: a === 0 ? index : ids.length + LIVE_REFRESH_BACKFILL + index,
         candidateRank: index + 1,
         spot: ranked.best.spot.name,
+        destinationId: id,
       }));
-    });
+    };
+    return [
+      ...ids.flatMap((id, i) => routesFor(id, i, true)),
+      ...backfillIds.flatMap((id, i) => routesFor(id, ids.length + i, false)),
+    ];
   }, [
     origin,
     fixedSelectionReady,
@@ -2484,6 +2519,45 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     unreliable: refreshedUnreliable,
     settled: refreshSettled,
   } = useFlightPricesRefresh(selectedPriceRoutes, maxStops, currency);
+
+  // Per-card "Checking fare": only destinations whose own live lookups are
+  // still queued or in flight. Before, every estimate card said "Checking
+  // fare" until the slowest route of the whole queue finished.
+  const { livePendingDestIds, liveNoFareDestIds } = useMemo(() => {
+    const pending = new Set<string>();
+    // Every airport of the destination was live-quoted and came back with
+    // no bookable fare: show "No flights found", not an invented estimate.
+    const noFare = new Set<string>();
+    const byDest = new Map<string, string[]>();
+    for (const r of selectedPriceRoutes) {
+      if (!("destinationId" in r) || !r.destinationId) continue;
+      const keys = byDest.get(r.destinationId) ?? [];
+      keys.push(routeKey({ ...r, maxStops }));
+      byDest.set(r.destinationId, keys);
+    }
+    for (const [destId, keys] of byDest) {
+      const priced = keys.some((k) => refreshedPrices.has(k));
+      const unresolved = keys.some(
+        (k) =>
+          !refreshedPrices.has(k) &&
+          !refreshedNoFlight.has(k) &&
+          !refreshedUnreliable.has(k),
+      );
+      if (!priced && unresolved && !refreshSettled) pending.add(destId);
+      const allNoFare = keys.every(
+        (k) => refreshedNoFlight.has(k) || refreshedUnreliable.has(k),
+      );
+      if (allNoFare) noFare.add(destId);
+    }
+    return { livePendingDestIds: pending, liveNoFareDestIds: noFare };
+  }, [
+    refreshSettled,
+    selectedPriceRoutes,
+    maxStops,
+    refreshedPrices,
+    refreshedNoFlight,
+    refreshedUnreliable,
+  ]);
   useEffect(() => {
     setRefreshSnapshot((current) =>
       current.scope === fareScope &&
@@ -3345,6 +3419,28 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                     </div>
                   </FilterGroup>
 
+                  <FilterGroup label="Temperature">
+                    <div className="flex flex-col gap-1.5 w-full">
+                      <span className="text-[10px] text-on-surface-variant/70">
+                        Cold trips (under {COLD_TRIP_C}°C by day) always rank below warm ones
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        <FilterChip
+                          active={!warmOnly}
+                          onClick={() => pushParams((p) => p.delete("warm"))}
+                        >
+                          Include cold spots
+                        </FilterChip>
+                        <FilterChip
+                          active={warmOnly}
+                          onClick={() => pushParams((p) => p.set("warm", "1"))}
+                        >
+                          Warm only
+                        </FilterChip>
+                      </div>
+                    </div>
+                  </FilterGroup>
+
                   <FilterGroup label="Destination">
                     <div className="flex flex-col gap-2 w-full">
                       <select
@@ -3625,6 +3721,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                             p.delete("dest");
                             p.delete("months");
                             p.delete("currency");
+                            p.delete("warm");
                           });
                           setFilterCurrency(null);
                         }}
@@ -3897,7 +3994,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                       injectedPrice={injected}
                       pricedAirport={hit?.airport}
                       inBatch={!!origin}
-                      liveFarePending={!!origin && !refreshSettled}
+                      liveFarePending={!!origin && livePendingDestIds.has(ranked.destination.id)}
+                      liveNoFare={!!origin && liveNoFareDestIds.has(ranked.destination.id)}
                       fareConfirmedUnavailable={fareConfirmedUnavailable}
                       riderThreshold={riderThreshold}
                       ridePctOverride={ridePctOf(ranked.best)}

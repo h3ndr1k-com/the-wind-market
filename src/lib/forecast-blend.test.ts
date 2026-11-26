@@ -55,7 +55,8 @@ describe("blendForecastWithClimatology", () => {
     const r = ranked(spot("a", hoursDec(5)), dates, 70);
     const [start, end] = window("2026-12-01", "2026-12-03");
     const [out] = blendForecastWithClimatology([r], start, end, null);
-    expect(out).toBe(r);
+    expect(out.kiteableDaysPct).toBe(70);
+    expect(out.totalDays).toBe(3);
     expect(out.typicalDays).toBeUndefined();
   });
 
@@ -94,7 +95,8 @@ describe("blendForecastWithClimatology", () => {
     const r = ranked(spot("a", [], { kiteableHoursByMonth: undefined }), ["2026-12-01"], 40);
     const [start, end] = window("2026-12-01", "2026-12-05");
     const [out] = blendForecastWithClimatology([r], start, end, null);
-    expect(out).toBe(r);
+    expect(out.kiteableDaysPct).toBe(40);
+    expect(out.typicalDays).toBeUndefined();
   });
 
   it("re-sorts by the blended trip score", () => {
@@ -104,5 +106,16 @@ describe("blendForecastWithClimatology", () => {
     const [start, end] = window("2026-12-03", "2026-12-09");
     const out = blendForecastWithClimatology([b, a], start, end, null);
     expect(out.map((r) => r.spot.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("trip temperature", () => {
+  it("sets tripAirTempC from forecast days and typical days", () => {
+    const r = ranked(spot("a", hoursDec(5)), ["2026-12-01"], 70);
+    r.forecast = r.forecast.map((h) => ({ ...h, temperatureC: 30 }));
+    const [start, end] = window("2026-12-01", "2026-12-02");
+    const [out] = blendForecastWithClimatology([r], start, end, null);
+    // Dec 1 forecast 30 °C; Dec 2 typical for lat 11.4 (tropics ≈ 30 °C).
+    expect(out.tripAirTempC).toBeGreaterThan(25);
   });
 });

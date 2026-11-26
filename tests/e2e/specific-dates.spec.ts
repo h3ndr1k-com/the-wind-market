@@ -100,3 +100,27 @@ test("an in-forecast trip falls back to typical wind when the forecast fails", a
   await expect(banner).toContainText(/live forecast is unavailable/i);
   await expect(page.getByText(/forecast service temporarily unavailable/i)).toHaveCount(0);
 });
+
+test("worldwide winter search ranks warm destinations above cold ones", async ({ page }) => {
+  // Next January 3–10, past the live forecast: typical wind + temperature.
+  const now = new Date();
+  let year = now.getFullYear() + (now.getMonth() === 0 ? 0 : 1);
+  if (new Date(year, 0, 3).getTime() - now.getTime() < 15 * 86_400_000) year += 1;
+  const url = `/deals?from=YUL&date_mode=fixed&depart=${ymd(new Date(year, 0, 3))}&return=${ymd(new Date(year, 0, 10))}`;
+
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  const cards = page.locator("[data-deal-rank]");
+  await expect(cards.first()).toBeVisible({ timeout: 90_000 });
+  const coldFlags = await cards.evaluateAll((els) =>
+    els.map((el) => el.querySelector(".cold-tag") != null),
+  );
+  expect(coldFlags.length).toBeGreaterThan(0);
+  // Once a cold card appears, no warm card follows it.
+  const firstCold = coldFlags.indexOf(true);
+  if (firstCold >= 0) expect(coldFlags.slice(firstCold).every(Boolean)).toBe(true);
+  expect(coldFlags[0]).toBe(false);
+
+  await page.goto(`${url}&warm=1`, { waitUntil: "domcontentloaded" });
+  await expect(cards.first()).toBeVisible({ timeout: 90_000 });
+  await expect(page.locator(".cold-tag")).toHaveCount(0);
+});

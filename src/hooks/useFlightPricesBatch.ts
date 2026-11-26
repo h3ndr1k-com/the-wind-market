@@ -41,6 +41,14 @@ export function shouldPersistSpaPrice(value: FlightPrice | null): value is Fligh
 
 // Kept as a pure exported helper because other search surfaces and its tests
 // use the priority contract. Deals itself now admits only its fixed ten.
+/** Wait before retrying rate-limited routes: server caches `rate_limited` 45 s. */
+export const LIVE_RETRY_DELAY_MS = 46_000;
+
+/** Live results worth one delayed retry (provider throttling, not config). */
+export function isRetryableLiveResult(liveResult: string): boolean {
+  return liveResult === "rate_limited" || liveResult === "api_error" || liveResult === "http_429";
+}
+
 export function splitLiveFallbacks<T extends { livePriority?: number }>(
   routes: T[],
   maxLiveFallbacks: number,
@@ -360,10 +368,16 @@ export function useFlightPricesRefresh(
     const scheduleFlush = () => {
       if (flushTimer == null) flushTimer = window.setTimeout(flush, REFRESH_FLUSH_MS);
     };
+    // Duffel throttles the free tier (~10–15 searches/min). A route that came
+    // back rate-limited gets ONE more try after the server's 45 s
+    // rate-limit marker expires, instead of silently staying an estimate.
+    const retryQueue: typeof refreshOrder = [];
+    let queue = refreshOrder;
+    let isRetryPass = false;
     let cursor = 0;
     const worker = async () => {
-      while (active && cursor < refreshOrder.length) {
-        const r = refreshOrder[cursor++];
+      while (active && cursor < queue.length) {
+        const r = queue[cursor++];
         const startedAt = performance.now();
         const key = routeKey({ ...r, maxStops });
         try {
@@ -401,6 +415,14 @@ export function useFlightPricesRefresh(
           }));
           if (!active) continue;
           const outcome = classifyPriceOutcome(response.ok, json);
+          if (
+            outcome === "unknown" &&
+            !isRetryPass &&
+            isRetryableLiveResult(liveResult)
+          ) {
+            retryQueue.push(r);
+            continue;
+          }
           if (outcome === "no_flight" || outcome === "unreliable") {
             const spaKey = spaCacheKey(r, effectiveCurrency, maxStops);
             spaPriceCache.set(spaKey, null);
@@ -442,9 +464,26 @@ export function useFlightPricesRefresh(
         }
       }
     };
-    void Promise.all(
-      Array.from({ length: Math.min(2, refreshOrder.length) }, worker),
-    ).then(() => {
+    const runPass = () =>
+      Promise.all(Array.from({ length: Math.min(2, queue.length) }, worker));
+    void runPass()
+      .then(async () => {
+        if (!active || retryQueue.length === 0) return;
+        flush();
+        await new Promise<void>((resolve) => {
+          const t = window.setTimeout(resolve, LIVE_RETRY_DELAY_MS);
+          controller.signal.addEventListener("abort", () => {
+            window.clearTimeout(t);
+            resolve();
+          });
+        });
+        if (!active) return;
+        queue = retryQueue;
+        isRetryPass = true;
+        cursor = 0;
+        await runPass();
+      })
+      .then(() => {
       if (!active) return;
       flush();
       // Only mark the SPA "already refreshed" set after a COMPLETE pass.

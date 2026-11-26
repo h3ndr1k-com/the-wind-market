@@ -23,43 +23,28 @@
  *
  * For knots arrays:
  *   - meanWindKtsByMonth := original values
- *   - kiteableHoursByMonth := estimated hours/day ≥ 15 kt via a Rayleigh
- *     (Weibull k=2) wind distribution over the 10-hour window:
- *         hours = 10 · exp(-π/4 · (15 / mean)²)
- *     Calibrated against the 120 spots that carry real 10-yr ERA5 hours:
- *     matches the median within ~0.2 h up to 13 kt and UNDER-estimates
- *     above that (conservative — we never oversell wind).
+ *   - kiteableHoursByMonth := estimated hours/day ≥ 15 kt from the empirical
+ *     KTS_TO_HOURS_CURVE below (median measured hours per knot bin over the
+ *     spots with real 10-yr ERA5 hours).
  *     Clamped to 90% of min(daylight, 10 h).
  *   - climatologyEstimated: true  (scripts/refresh_climatology_from_ts.py
  *     removes the flag when it writes measured hours)
  *
  * Usage (from repo root):
- *   node scripts/fix_legacy_knots_climatology.mjs          # rewrite in place
- *   node scripts/fix_legacy_knots_climatology.mjs --dry    # report only
+ *   npx tsx scripts/fix_legacy_knots_climatology.mjs          # rewrite in place
+ *   npx tsx scripts/fix_legacy_knots_climatology.mjs --dry    # report only
+ *   npx tsx scripts/fix_legacy_knots_climatology.mjs --recalibrate  # re-estimate flagged spots
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { estimateKiteableHours } from "../src/lib/kts-to-hours.ts";
 
 const TS_PATH = "src/lib/spots-data.ts";
 const CLIM_PATH = "data/kitespots/spot-climatology.json";
-const THRESHOLD_KTS = 15;
 const WINDOW_HOURS = 10;
 const dry = process.argv.includes("--dry");
-
-function daylightHoursAt(latDeg, monthIdx) {
-  const dayOfYear = monthIdx * 30.5 + 15;
-  const decl = ((23.44 * Math.PI) / 180) * Math.sin((2 * Math.PI * (dayOfYear - 80)) / 365);
-  const cosH = -Math.tan((latDeg * Math.PI) / 180) * Math.tan(decl);
-  if (cosH >= 1) return 0;
-  if (cosH <= -1) return 24;
-  return (2 * Math.acos(cosH) * 12) / Math.PI;
-}
-
-export function estimateKiteableHours(meanKts, latDeg, monthIdx) {
-  if (!Number.isFinite(meanKts) || meanKts <= 0) return 0;
-  const raw = WINDOW_HOURS * Math.exp((-Math.PI / 4) * (THRESHOLD_KTS / meanKts) ** 2);
-  const cap = 0.9 * Math.min(daylightHoursAt(latDeg, monthIdx), WINDOW_HOURS);
-  return Math.round(Math.min(raw, cap) * 100) / 100;
-}
+// --recalibrate: re-estimate hours for every spot already flagged
+// climatologyEstimated (after a curve change).
+const recalibrate = process.argv.includes("--recalibrate");
 
 const clim = JSON.parse(readFileSync(CLIM_PATH, "utf8"));
 const knotSignatures = new Set(
@@ -82,6 +67,13 @@ const out = src.replace(/\{\n    id: "([^"]+)"[\s\S]*?\n {0,2}\},\n/g, (block, i
   if (!m) return block;
   const values = JSON.parse(m[2]);
   const meanMatch = block.match(MEAN_RE);
+  if (meanMatch && recalibrate && block.includes("climatologyEstimated: true")) {
+    const lat = Number((block.match(/\n\s*lat: (-?[\d.]+),/) || [])[1]);
+    const hours = JSON.parse(meanMatch[2]).map((kts, i) => estimateKiteableHours(kts, lat, i));
+    fixed++;
+    fixedIds.push(id);
+    return block.replace(KITE_RE, `${m[1]}kiteableHoursByMonth: ${JSON.stringify(hours).replace(/,/g, ", ")},\n`);
+  }
   if (meanMatch) {
     // Spot already has measured mean knots. Its hours are only rewritten when
     // impossible (> the 10 h window), e.g. Kalpitiya's 13.7 h/day.
