@@ -886,6 +886,35 @@ html.light .bg-\[\#0c162a\] {
     color: var(--color-on-surface-variant);
   }
 
+  .deal-zone-searching {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    white-space: nowrap;
+  }
+
+  .deal-zone-spinner {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    border-radius: 9999px;
+    border: 2px solid var(--color-outline-variant);
+    border-top-color: var(--color-primary);
+    animation: deal-spin 0.8s linear infinite;
+  }
+
+  @keyframes deal-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .deal-zone-spinner {
+      animation-duration: 2.4s;
+    }
+  }
+
   .deal-zone-metric-skeleton {
     display: inline-block;
     height: 0.85em;
