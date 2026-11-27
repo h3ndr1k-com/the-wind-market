@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-09-25",
+  "generatedAt": "2026-11-27",
   "sources": [
     "Hand-curated famous fly-to kite destinations (public geography / community knowledge)",
     "data/kitespots/Liste de Spots.xlsx (coord verification where overlapping)",
@@ -4042,7 +4042,7 @@
     },
     {
       "id": "icarai-de-amontada",
-      "name": "Icaraí de Amontada",
+      "name": "Icaraizinho",
       "country": "Brazil",
       "lat": -2.9,
       "lon": -39.95,
@@ -4063,7 +4063,115 @@
         "intermediate"
       ],
       "continent": "Americas",
-      "closestCity": "Icaraí"
+      "closestCity": "Icaraizinho"
+    },
+    {
+      "id": "aitutaki-cook-islands",
+      "name": "Aitutaki",
+      "country": "Cook Islands",
+      "lat": -18.858,
+      "lon": -159.785,
+      "nearestAirport": "AIT",
+      "bestMonths": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "conditions": [
+        "flat",
+        "chop"
+      ],
+      "skillLevels": [
+        "beginner",
+        "intermediate"
+      ],
+      "continent": "Oceania",
+      "closestCity": "Aitutaki"
+    },
+    {
+      "id": "nouadhibou-mauritania",
+      "name": "Nouadhibou",
+      "country": "Mauritania",
+      "lat": 20.931,
+      "lon": -17.034,
+      "nearestAirport": "NDB",
+      "bestMonths": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "conditions": [
+        "flat",
+        "chop"
+      ],
+      "skillLevels": [
+        "intermediate",
+        "advanced"
+      ],
+      "continent": "Africa",
+      "closestCity": "Nouadhibou"
+    },
+    {
+      "id": "walvis-bay-namibia",
+      "name": "Walvis Bay",
+      "country": "Namibia",
+      "lat": -22.957,
+      "lon": 14.505,
+      "nearestAirport": "WVB",
+      "bestMonths": [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "conditions": [
+        "flat",
+        "chop"
+      ],
+      "skillLevels": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ],
+      "continent": "Africa",
+      "closestCity": "Walvis Bay"
+    },
+    {
+      "id": "rodrigues-mauritius",
+      "name": "Rodrigues (Trou d'Argent)",
+      "country": "Mauritius",
+      "lat": -19.683,
+      "lon": 63.42,
+      "nearestAirport": "RRG",
+      "bestMonths": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "conditions": [
+        "flat",
+        "chop"
+      ],
+      "skillLevels": [
+        "beginner",
+        "intermediate"
+      ],
+      "continent": "Africa",
+      "closestCity": "Rodrigues"
     },
     {
       "id": "atins-lencois",
@@ -8029,28 +8137,6 @@
       ],
       "continent": "Americas",
       "closestCity": "Kitimat"
-    },
-    {
-      "id": "canada-magdalen",
-      "name": "Îles de la Madeleine",
-      "country": "Canada",
-      "lat": 47.38,
-      "lon": -61.85,
-      "nearestAirport": "YGR",
-      "bestMonths": [
-        6,
-        7,
-        8,
-        9
-      ],
-      "conditions": [
-        "chop"
-      ],
-      "skillLevels": [
-        "intermediate"
-      ],
-      "continent": "Americas",
-      "closestCity": "Magdalen Islands"
     },
     {
       "id": "argentina-necochea",

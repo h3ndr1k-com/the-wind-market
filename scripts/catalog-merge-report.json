@@ -1,7 +1,7 @@
 {
-  "beforeCount": 733,
-  "afterCount": 733,
-  "netNew": 0,
+  "beforeCount": 737,
+  "afterCount": 737,
+  "netNew": 5,
   "skippedDuplicates": [
     {
       "id": "baie-de-sakalava",
@@ -1316,10 +1316,6 @@
       "reason": "id:canada-kitimat"
     },
     {
-      "id": "canada-magdalen",
-      "reason": "id:canada-magdalen"
-    },
-    {
       "id": "argentina-necochea",
       "reason": "id:argentina-necochea"
     },
@@ -1352,5 +1348,11 @@
       "reason": "id:ecuador-playa-brujas"
     }
   ],
-  "addedIds": []
+  "addedIds": [
+    "aitutaki-cook-islands",
+    "nouadhibou-mauritania",
+    "walvis-bay-namibia",
+    "rodrigues-mauritius",
+    "canada-magdalen"
+  ]
 }
