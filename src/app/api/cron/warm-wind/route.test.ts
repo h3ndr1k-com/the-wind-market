@@ -1,74 +1,62 @@
 import { describe, expect, it, vi } from "vitest";
 
-const fetched = vi.hoisted(() => [] as string[]);
-const written = vi.hoisted(() => [] as string[][]);
 const trendingCompute = vi.hoisted(() => vi.fn(async () => ({ wrote: true })));
-const rows = vi.hoisted(() => ({ value: [] as Array<Record<string, string>> }));
+const planned = vi.hoisted(() => ({ ids: [] as string[], error: null as Error | null }));
+const runs = vi.hoisted(() => [] as string[][]);
 
 vi.mock("@/lib/cron-auth", () => ({ authorizeCron: () => ({ ok: true }) }));
 vi.mock("@/lib/spots-db", () => ({
-  getAllSpots: async () => [
-    { id: "fresh", name: "Fresh" },
-    { id: "expired", name: "Expired" },
-    { id: "missing", name: "Missing" },
-  ],
-}));
-vi.mock("@/lib/supabase/server", () => ({
-  createServiceClient: () => ({
-    from: () => ({
-      select: () => ({
-        in: () => ({ abortSignal: async () => ({ data: rows.value, error: null }) }),
-      }),
-    }),
-  }),
+  getAllSpots: async () => ["fresh", "expired", "missing"].map((id) => ({ id, name: id })),
 }));
 vi.mock("@/lib/trending-warm-compute", () => ({ computeAndStoreTrendingWarm: trendingCompute }));
-vi.mock("@/lib/wind-api", () => ({
-  SPOT_REFRESH_CONCURRENCY: 1,
-  fetchSpotForecastShared: async (spot: { id: string }) => {
-    fetched.push(spot.id);
-    return { hourly: [{ time: "2026-11-17T12:00" }], owner: true };
+vi.mock("@/lib/wind-warm", () => ({
+  planWarm: async () => {
+    if (planned.error) throw planned.error;
+    return { plan: planned.ids.map((id) => ({ id })), fresh: 0, servable: 0, total: 3 };
   },
-  WindWriteBuffer: class {
-    ids: string[] = [];
-    add(id: string) {
-      this.ids.push(id);
-    }
-    async flush() {
-      written.push(this.ids);
-    }
+  runWindWarm: async (plan: Array<{ id: string }>) => {
+    runs.push(plan.map((s) => s.id));
+    return {
+      planned: plan.length,
+      attempted: plan.length,
+      fetched: plan.length,
+      written: plan.length,
+      writeFailed: 0,
+      fetchFailed: 0,
+      rateLimited: {},
+      stoppedReason: "done",
+      durationMs: 1,
+    };
   },
 }));
 
 import { GET } from "./route";
 
 describe("/api/cron/warm-wind", () => {
-  it("skips spots whose L2 row is still fresh and writes the rest in one batch", async () => {
-    const now = Date.now();
-    rows.value = [
-      { spot_id: "fresh", fetched_at: new Date(now).toISOString(), expires_at: new Date(now + 3_600_000).toISOString() },
-      { spot_id: "expired", fetched_at: new Date(now - 7e6).toISOString(), expires_at: new Date(now - 1000).toISOString() },
-    ];
+  it("warms only the planned (stale) spots and rebuilds trending", async () => {
+    planned.ids = ["missing", "expired"];
     const res = await GET(new Request("http://x/api/cron/warm-wind") as never);
     const body = await res.json();
-    expect(fetched).toEqual(["missing", "expired"]);
-    expect(written).toEqual([["missing", "expired"]]);
+    expect(runs.at(-1)).toEqual(["missing", "expired"]);
     expect(body.planned).toBe(2);
+    expect(body.written).toBe(2);
     expect(trendingCompute).toHaveBeenCalledTimes(1);
   });
 
   it("skips the trending rebuild when nothing needed refreshing", async () => {
-    fetched.length = 0;
     trendingCompute.mockClear();
-    const later = new Date(Date.now() + 3_600_000).toISOString();
-    rows.value = ["fresh", "expired", "missing"].map((spot_id) => ({
-      spot_id,
-      fetched_at: new Date().toISOString(),
-      expires_at: later,
-    }));
+    planned.ids = [];
     const res = await GET(new Request("http://x/api/cron/warm-wind") as never);
     expect((await res.json()).planned).toBe(0);
-    expect(fetched).toEqual([]);
     expect(trendingCompute).not.toHaveBeenCalled();
+  });
+
+  it("returns 503 instead of warming everything when planning fails", async () => {
+    planned.error = new Error("db down");
+    const before = runs.length;
+    const res = await GET(new Request("http://x/api/cron/warm-wind") as never);
+    expect(res.status).toBe(503);
+    expect(runs.length).toBe(before);
+    planned.error = null;
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLimiter, inflightDedupe } from "./concurrency";
+import { createLimiter, createRatePacer, inflightDedupe } from "./concurrency";
 
 describe("createLimiter", () => {
   it("never runs more than max tasks at once", async () => {
@@ -35,5 +35,23 @@ describe("inflightDedupe", () => {
     expect(a).toBe(7);
     expect(b).toBe(7);
     expect(starts).toBe(1);
+  });
+});
+
+describe("createRatePacer", () => {
+  it("spaces call starts evenly at the configured rate", async () => {
+    let clock = 1_000;
+    const sleeps: number[] = [];
+    const pace = createRatePacer(300, {
+      now: () => clock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    await Promise.all([pace(), pace(), pace()]);
+    expect(sleeps).toEqual([200, 400]);
+    clock += 10_000;
+    await pace();
+    expect(sleeps).toEqual([200, 400]);
   });
 });

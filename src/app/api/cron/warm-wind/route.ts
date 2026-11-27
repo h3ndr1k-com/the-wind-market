@@ -12,15 +12,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeCron } from "@/lib/cron-auth";
 import { getAllSpots } from "@/lib/spots-db";
-import {
-  fetchSpotForecastShared,
-  SPOT_REFRESH_CONCURRENCY,
-  WindWriteBuffer,
-} from "@/lib/wind-api";
-import { createServiceClient } from "@/lib/supabase/server";
 import { computeAndStoreTrendingWarm } from "@/lib/trending-warm-compute";
-import { WIND_DB_TIMEOUT_MS } from "@/lib/wind-cache";
-import type { KiteSpot } from "@/types";
+import { planWarm, runWindWarm } from "@/lib/wind-warm";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -28,50 +21,6 @@ export const maxDuration = 60;
 /** Leave headroom inside maxDuration=60 for the trending-list write. */
 const TIME_BUDGET_MS = 45_000;
 const ROUTE_SPOT_CAP = 120;
-
-/** Missing or expired spots, missing first then stalest first. Fresh rows are dropped. */
-async function planStaleSpots(spots: KiteSpot[]): Promise<KiteSpot[]> {
-  if (spots.length === 0) return spots;
-  try {
-    const supabase = createServiceClient();
-    const ids = spots.map((s) => s.id);
-    const meta = new Map<string, { fetchedAt: number; expired: boolean }>();
-    const CHUNK = 100;
-    const now = Date.now();
-    for (let i = 0; i < ids.length; i += CHUNK) {
-      const slice = ids.slice(i, i + CHUNK);
-      const { data, error } = await supabase
-        .from("wind_forecast_cache")
-        .select("spot_id, fetched_at, expires_at")
-        .in("spot_id", slice)
-        .abortSignal(AbortSignal.timeout(WIND_DB_TIMEOUT_MS));
-      if (error) {
-        console.warn(`[warm-wind] recency_lookup_error msg=${error.message}`);
-        return spots;
-      }
-      for (const row of data ?? []) {
-        const r = row as { spot_id: string; fetched_at: string; expires_at: string };
-        const fetchedAt = new Date(r.fetched_at).getTime() || 0;
-        const expiresAt = new Date(r.expires_at).getTime();
-        meta.set(r.spot_id, {
-          fetchedAt,
-          expired: Number.isNaN(expiresAt) || expiresAt <= now,
-        });
-      }
-    }
-    const decorated = spots.map((spot) => {
-      const m = meta.get(spot.id);
-      const tier = !m ? 0 : m.expired ? 1 : 2;
-      return { spot, tier, fetchedAt: m?.fetchedAt ?? 0 };
-    });
-    decorated.sort((a, b) => a.tier - b.tier || a.fetchedAt - b.fetchedAt);
-    return decorated.filter((d) => d.tier < 2).map((d) => d.spot);
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "unknown";
-    console.warn(`[warm-wind] recency_lookup_exception msg=${msg}`);
-    return spots;
-  }
-}
 
 async function handle(request: NextRequest): Promise<NextResponse> {
   const auth = authorizeCron(request);
@@ -86,36 +35,17 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   const cap = userLimit ? Math.min(userLimit, ROUTE_SPOT_CAP) : ROUTE_SPOT_CAP;
 
   const allSpots = await getAllSpots();
-  const plan = (await planStaleSpots(allSpots)).slice(0, cap);
-
-  let nextIndex = 0;
-  let attempted = 0;
-  let succeeded = 0;
-  let failed = 0;
-  const writer = new WindWriteBuffer();
-
-  async function worker(): Promise<void> {
-    while (Date.now() - startedAt < TIME_BUDGET_MS && nextIndex < plan.length) {
-      const spot = plan[nextIndex++];
-      attempted += 1;
-      try {
-        const { hourly, owner } = await fetchSpotForecastShared(spot);
-        if (hourly.length > 0) {
-          if (owner) writer.add(spot.id, hourly);
-          succeeded += 1;
-        } else {
-          failed += 1;
-        }
-      } catch {
-        failed += 1;
-      }
-    }
+  let plan;
+  try {
+    plan = (await planWarm(allSpots)).plan.slice(0, cap);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "unknown";
+    console.warn(`[warm-wind] plan_failed msg=${msg}`);
+    return NextResponse.json({ error: "plan_failed" }, { status: 503 });
   }
 
-  await Promise.all(
-    Array.from({ length: SPOT_REFRESH_CONCURRENCY }, () => worker()),
-  );
-  await writer.flush();
+  const run = await runWindWarm(plan, { deadlineAt: startedAt + TIME_BUDGET_MS });
+  const succeeded = run.written;
 
   // Precompute the homepage + /api/trending card lists into one small L2 row
   // so render paths never scan ~725 forecast payloads. Skipped when this run
@@ -132,18 +62,15 @@ async function handle(request: NextRequest): Promise<NextResponse> {
 
   const durationMs = Date.now() - startedAt;
   console.log(
-    `[warm-wind] attempted=${attempted}/${plan.length} ok=${succeeded} fail=${failed} ms=${durationMs} trending_wrote=${trending?.wrote ?? false}`,
+    `[warm-wind] attempted=${run.attempted}/${plan.length} written=${run.written} fetch_fail=${run.fetchFailed} write_fail=${run.writeFailed} stop=${run.stoppedReason} ms=${durationMs} trending_wrote=${trending?.wrote ?? false}`,
   );
 
   return NextResponse.json({
-    planned: plan.length,
-    attempted,
+    ...run,
     succeeded,
-    failed,
-    skippedForTime: Math.max(0, plan.length - attempted),
+    skippedForTime: Math.max(0, plan.length - run.attempted),
     durationMs,
     timeBudgetMs: TIME_BUDGET_MS,
-    concurrency: SPOT_REFRESH_CONCURRENCY,
     cap,
     trending,
   });
