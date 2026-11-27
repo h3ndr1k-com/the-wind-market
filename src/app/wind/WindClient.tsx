@@ -15,8 +15,8 @@ import { useSportMode } from "@/components/providers/sport-mode-provider";
 import type { HourlyWind } from "@/types";
 
 // Wind that counts as "kiteable" — matches the kiteableHoursByMonth definition
-// (>= 15 kt) used across the app's climatology.
-const KITEABLE_KTS = 15;
+// (>= 12 kt, the riding threshold) used across the app's climatology.
+const KITEABLE_KTS = 12;
 
 function formatDate(iso: string): string | null {
   if (!iso) return null;

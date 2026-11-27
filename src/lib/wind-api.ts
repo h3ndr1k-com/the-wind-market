@@ -89,6 +89,14 @@ export function setOpenMeteoRequestsPerMinute(perMinute: number | null): void {
 }
 
 async function openMeteoFetch(url: string, timeoutMs: number): Promise<Response> {
+  // e2e: the Playwright dev server runs with this set so server-side wind
+  // never comes from the real API. Otherwise a test that lets /api/wind
+  // through fills the shared in-memory cache with live data, and a later
+  // test's spot page renders real wind instead of its fixture (only on CI,
+  // which has internet).
+  if (process.env.WIND_PROVIDER_OFFLINE === "1") {
+    throw new Error("Open-Meteo disabled (WIND_PROVIDER_OFFLINE=1)");
+  }
   if (pace) await pace();
   return fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
 }

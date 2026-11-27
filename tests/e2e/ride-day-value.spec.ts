@@ -116,7 +116,12 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     await expect(page.getByRole("heading", { name: "Riding Time · daylight hours" })).toBeVisible({
       timeout: 30_000,
     });
-    await expect(page.getByText(/50% of daylight hours.*daylight only/)).toBeVisible();
+    // Assert on the Riding Time card's summary line so a mismatch prints
+    // what the page actually says (getByText only reports "not found").
+    const ridingSummary = page
+      .getByRole("heading", { name: "Riding Time · daylight hours" })
+      .locator("xpath=following-sibling::p[1]");
+    await expect(ridingSummary).toHaveText(/50% of daylight hours · daylight only/);
   } finally {
     releaseRefresh();
   }

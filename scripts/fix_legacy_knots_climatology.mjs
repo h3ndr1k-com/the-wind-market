@@ -36,7 +36,7 @@
  *   npx tsx scripts/fix_legacy_knots_climatology.mjs --recalibrate  # re-estimate flagged spots
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { estimateKiteableHours } from "../src/lib/kts-to-hours.ts";
+import { estimateKiteableHours } from "../src/lib/kts-to-hours.ts"; // ≥ 12 kt hours
 
 const TS_PATH = "src/lib/spots-data.ts";
 const CLIM_PATH = "data/kitespots/spot-climatology.json";

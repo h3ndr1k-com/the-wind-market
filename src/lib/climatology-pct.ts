@@ -16,7 +16,7 @@ export function climatologyRideablePct(hoursPerDay: number): number {
 }
 
 /**
- * Average hours/day ≥ 15 kt → estimated % of days in the month that are
+ * Average hours/day ≥ 12 kt → estimated % of days in the month that are
  * "kiteable" (≥ MIN_KITEABLE_HOURS = 3 h ≥ threshold), i.e. the quantity
  * `calculateWindValueScore({ kiteableDaysPct })` is calibrated for on the live
  * forecast path. Feeding the 10 h window share (climatologyRideablePct) there
@@ -26,7 +26,9 @@ export function climatologyRideablePct(hoursPerDay: number): number {
  * Anchors come from a simple wind model, not daily observations (no hourly
  * archive in-repo): daily mean wind scattered around the monthly mean with a
  * CV of 0.25–0.35, Rayleigh-distributed hours within each day over the 9–18
- * local window, a day counting as kiteable when ≥ 3 h clear 15 kt. Values are
+ * local window, a day counting as kiteable when ≥ 3 h clear the threshold (fitted at 15 kt;
+ * the hours→days relation barely depends on the threshold, so it is reused
+ * unchanged for 12 kt hours since 2026-11). Values are
  * the midpoint of the two CV runs, rounded. Monotone piecewise-linear.
  */
 const KITEABLE_DAYS_PCT_ANCHORS: ReadonlyArray<readonly [number, number]> = [
@@ -63,7 +65,7 @@ export function interpolateAnchors(
   return last[1];
 }
 
-/** Hours/day with ≥ 15 kt → estimated % of kiteable days (0–100, rounded). */
+/** Hours/day with ≥ 12 kt → estimated % of kiteable days (0–100, rounded). */
 export function climatologyKiteableDaysPct(hoursPerDay: number): number {
   if (!Number.isFinite(hoursPerDay) || hoursPerDay <= 0) return 0;
   return Math.round(interpolateAnchors(hoursPerDay, KITEABLE_DAYS_PCT_ANCHORS));

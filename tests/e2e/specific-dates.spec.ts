@@ -22,8 +22,14 @@ test("bare /deals asks for dates and makes no wind or flight calls", async ({ pa
 
   const depart = new Date();
   depart.setDate(depart.getDate() + 30);
-  await form.locator('input[type="date"]').first().fill(ymd(depart));
-  await form.getByRole("button", { name: /find deals/i }).click();
+  // The date can land before the form hydrates (Find Deals then stays
+  // disabled): refill until the hydrated form accepts it.
+  const findDeals = form.getByRole("button", { name: /find deals/i });
+  await expect(async () => {
+    await form.locator('input[type="date"]').first().fill(ymd(depart));
+    await expect(findDeals).toBeEnabled({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await findDeals.click();
 
   // Flex-only params are dropped, the origin is kept, return defaults to +7.
   await expect(page).toHaveURL(/depart=/, { timeout: 15_000 });

@@ -5,7 +5,8 @@ historical window (2015-01-01 → 2024-12-31) from Open-Meteo Archive API.
 
 Writes TWO fields per spot per calendar month:
   - meanWindKtsByMonth: number[12]   — mean daytime (8-18 local) wind in knots
-  - kiteableHoursByMonth: number[12] — avg hours/day where wind >= 15 kts
+  - kiteableHoursByMonth: number[12] — avg hours/day where wind >= 12 kts
+    (the product's riding threshold; was 15 kt until 2026-11)
 
 Self-contained — does NOT depend on the XLSX or legacy climatology JSON.
 Parses spots directly from the TS file (id + lat + lon), fetches archive wind,
@@ -57,7 +58,7 @@ NETWORK_RETRY_DELAY_SEC = 20.0   # TLS handshake timeouts seen from GitHub runne
 RATE_LIMIT_BACKOFF_SEC = 300.0   # On 429, wait 5 min before retrying (hourly bucket)
 MAX_RETRIES = 4
 
-KITEABLE_THRESHOLD_KTS = 15.0    # hours/day above this count toward kiteableHoursByMonth
+KITEABLE_THRESHOLD_KTS = 12.0    # hours/day above this count toward kiteableHoursByMonth (matches live ride_kts default)
 
 KITE_SPOTS_HEADER = "export const KITE_SPOTS: KiteSpot[] = ["
 KITE_SPOTS_FOOTER_PATTERN = re.compile(r"^\];", re.MULTILINE)
@@ -269,7 +270,25 @@ def set_air_temp(block: str, temps: list[float] | None) -> str:
     return block[:eol] + f"\n{indent}meanAirTempCByMonth: {fmt_array(temps)}," + block[eol:]
 
 
+THRESHOLD_MARKER_RE = re.compile(r"\n[ \t]*climatologyThresholdKts: \d+,")
+
+
 def replace_or_insert_fields(block: str, mean_wind: list[float], kiteable_hours: list[float]) -> str:
+    """Write measured fields and mark the block as counted at KITEABLE_THRESHOLD_KTS."""
+    block = _replace_or_insert_fields(block, mean_wind, kiteable_hours)
+    block = THRESHOLD_MARKER_RE.sub("", block)
+    kit_match = KIT_HOURS_RE.search(block)
+    if not kit_match:
+        return block
+    eol = block.find("\n", kit_match.end())
+    if eol < 0:
+        return block
+    line_start = block.rfind("\n", 0, kit_match.start()) + 1
+    indent = block[line_start:kit_match.start()]
+    return block[:eol] + f"\n{indent}climatologyThresholdKts: {int(KITEABLE_THRESHOLD_KTS)}," + block[eol:]
+
+
+def _replace_or_insert_fields(block: str, mean_wind: list[float], kiteable_hours: list[float]) -> str:
     """
     Replace/insert both fields. Three cases:
       1. kiteableHoursByMonth already present (+ optional meanWindKtsByMonth) → update values
