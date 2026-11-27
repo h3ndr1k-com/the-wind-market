@@ -60,7 +60,9 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         run: |
           npm ci --ignore-scripts
-          npx vitest run src/lib/climatology-data.test.ts
+          # Data invariants only. The curve-calibration test in the same file
+          # checks code, not data, and must not block a data commit.
+          npx vitest run src/lib/climatology-data.test.ts -t "spot climatology data"
       - name: Commit and push
         if: steps.diff.outputs.changed == 'true'
         run: |

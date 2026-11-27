@@ -52,7 +52,8 @@ END_DATE = "2024-12-31"
 YEARS_SAMPLED = 10
 
 REQUEST_DELAY_SEC = 6.5          # Open-Meteo archive: ~600 calls/hour hard cap
-REQUEST_TIMEOUT_SEC = 60
+REQUEST_TIMEOUT_SEC = 30
+NETWORK_RETRY_DELAY_SEC = 20.0   # TLS handshake timeouts seen from GitHub runners: retry once
 RATE_LIMIT_BACKOFF_SEC = 300.0   # On 429, wait 5 min before retrying (hourly bucket)
 MAX_RETRIES = 4
 
@@ -154,6 +155,7 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
     }
     url = "https://archive-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode(params)
     payload = None
+    network_retried = False
     for attempt in range(MAX_RETRIES):
         try:
             with urllib.request.urlopen(url, timeout=REQUEST_TIMEOUT_SEC) as resp:
@@ -169,7 +171,15 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
                 raise RateLimited() from e
             print(f"    ERROR fetching ({lat}, {lon}): {e}", file=sys.stderr)
             return None
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+        except (urllib.error.URLError, TimeoutError) as e:
+            if not network_retried:
+                network_retried = True
+                print(f"    network error ({e}); retrying in {NETWORK_RETRY_DELAY_SEC:.0f}s", file=sys.stderr)
+                time.sleep(NETWORK_RETRY_DELAY_SEC)
+                continue
+            print(f"    ERROR fetching ({lat}, {lon}): {e}", file=sys.stderr)
+            return None
+        except json.JSONDecodeError as e:
             print(f"    ERROR fetching ({lat}, {lon}): {e}", file=sys.stderr)
             return None
     if payload is None:
