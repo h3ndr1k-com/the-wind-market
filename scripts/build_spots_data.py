@@ -250,7 +250,9 @@ def _daylight_hours_at(lat_deg: float, month_idx: int) -> float:
     return 2 * math.acos(cos_h) * 12 / math.pi
 
 
-# Keep in sync with KTS_TO_HOURS_CURVE in src/lib/kts-to-hours.ts
+# Keep in sync with KTS_TO_HOURS_CURVE in src/lib/kts-to-hours.ts. NOTE: this curve
+# gives hours >= 15 kt; the app stores hours >= 12 kt since 2026-11 — convert
+# with hours15To12 (src/lib/kts-to-hours.ts) before writing spots-data.ts.
 # (median measured ERA5 hours per knot bin).
 KTS_TO_HOURS_CURVE = [
     (5, 0), (6, 0.12), (7, 0.33), (8, 0.56), (9, 0.97), (10, 1.51), (11, 2.15),

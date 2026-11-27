@@ -112,8 +112,8 @@ export function WindProfileChart({
         })}
       </div>
       <p className="text-xs text-on-surface-variant mt-3 px-1">
-        % of a kiting day with rideable wind (≥ 15 kts), by month. Based on
-        5-year data (Open-Meteo).
+        % of a kiting day with rideable wind (≥ 12 kts), by month. Based on
+        10 years of Open-Meteo data.
       </p>
     </div>
   );

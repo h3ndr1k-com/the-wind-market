@@ -581,8 +581,8 @@ export function isColdTrip(r: RankedSpot): boolean {
  * other date in [windowStart, windowEnd] gets that date's month climatology.
  *
  * Approximation (documented, conservative): live % counts daylight hours at
- * the rider threshold (default 12 kt); climatology counts hours ≥ 15 kt in a
- * 10 h day, so typical days read slightly lower than an equal live day.
+ * the rider threshold (default 12 kt); climatology counts hours ≥ 12 kt in a
+ * 10 h day (same threshold; the day length differs: 8 h live vs 10 h).
  * Spots without climatology for a month rank on their forecast days only.
  */
 export function blendForecastWithClimatology(
@@ -764,8 +764,8 @@ export function prefilterByMonth(spots: KiteSpot[], monthsWindow: number[]): Kit
  * Climatology-first ranker. Pure function — no API calls, runs in <5ms for
  * the full 416-spot dataset.
  *
- * Sort key: prefers `kiteableHoursByMonth[m-1]` (avg hours/day with wind ≥ 15
- * kts, 5-yr Open-Meteo scrape) when present, falls back to `meanWindKtsByMonth
+ * Sort key: prefers `kiteableHoursByMonth[m-1]` (avg hours/day with wind ≥ 12
+ * kts, 10-yr ERA5) when present, falls back to `meanWindKtsByMonth
  * [m-1]` (legacy mean daytime kt) otherwise. The hours field is the better
  * signal ("can I actually kite there?") but isn't populated for all spots yet —
  * falling back keeps rankings sensible during rollout.
@@ -777,7 +777,7 @@ export function prefilterByMonth(spots: KiteSpot[], monthsWindow: number[]): Kit
  * `prefilterByMonth`: missing climatology = "unknown, deprioritize".
  *
  * `_sportMode` is accepted for forward-compatibility. Today the threshold
- * (15 kts in the underlying compute) is kite-tuned; per-sport climatology
+ * (12 kts in the underlying compute) is kite-tuned; per-sport climatology
  * arrays are deferred. TODO: add wing/windsurf variants and switch here.
  */
 export function rankSpotsByClimatology(
@@ -1145,13 +1145,12 @@ const KITE_WINDOW_MAX_HOURS = 10;
 
 /**
  * Plausibility check for a `kiteableHoursByMonth` cell. Returns false when
- * the value exceeds either:
- *   - 95% of astronomical daylight (catches Denmark-Oct-class winter bugs
- *     where days are short but climatology claims "every hour windy")
- *   - 95% of the script's 10-hour window (catches Netherlands-Jul-class
- *     summer bugs where daylight is plenty but the kiting window is still
- *     capped at 10h, yet climatology shows 10.5+)
- * Both ceilings apply — whichever is tighter wins.
+ * the value exceeds astronomical daylight or the 10-hour kiting window
+ * (whichever is tighter) — e.g. Denmark-Oct-class winter bugs where days are
+ * short but climatology claims "every hour windy", or Netherlands-Jul-class
+ * UTC/local bugs showing 10.5+. At the 12 kt threshold a steady trade-wind
+ * month legitimately fills the whole window, so the ceiling itself is allowed
+ * (the old 95% margin dropped those as "corrupt").
  */
 export function isPlausibleKiteableHours(
   hours: number,
@@ -1160,7 +1159,7 @@ export function isPlausibleKiteableHours(
 ): boolean {
   if (!Number.isFinite(hours) || hours <= 0) return false;
   const cap = Math.min(daylightHoursAt(latitudeDeg, monthZeroIndex), KITE_WINDOW_MAX_HOURS);
-  return hours <= cap * 0.95;
+  return hours <= cap + 0.01;
 }
 
 // Minimum avg kiteable hours/day for a spot to count as "in season" for a
@@ -1170,23 +1169,23 @@ export function isPlausibleKiteableHours(
 // destinations" dead-end.
 export const MIN_CLIMATOLOGY_HOURS_PER_DAY = 2;
 
-// Hours/day ≥ 15 kt → typical mean daytime wind (kts), for spots that only
-// carry measured hours (no meanWindKtsByMonth). Anchors are the medians of
-// ~1,400 spot-months that carry BOTH measured ERA5 hours and logged means
-// (scripts/refresh_climatology_from_ts.py output). The old `10 + 0.9·h`
-// guess read a calm 0.4 h/day month as ~10 kt; the measured median is ~7 kt.
+// Hours/day ≥ 12 kt → typical mean daytime wind (kts), for spots that only
+// carry hours (no meanWindKtsByMonth). Derived from the ≥ 15 kt anchors (the
+// medians of ~1,400 measured spot-months) by mapping each one through
+// hours15To12 at its own mean (src/lib/kts-to-hours.ts), 2026-11.
 const HOURS_TO_MEAN_KTS: ReadonlyArray<readonly [number, number]> = [
-  [0, 6],
-  [0.5, 8],
-  [1, 9.5],
-  [2, 11],
-  [3, 12.3],
-  [4, 13.3],
-  [5, 14.3],
-  [6, 15.3],
-  [7, 16.2],
-  [8, 17.2],
-  [9, 18],
+  [0, 5],
+  [0.36, 6],
+  [1.57, 8],
+  [2.66, 9.5],
+  [3.98, 11],
+  [4.93, 12.3],
+  [6.57, 13.3],
+  [7.28, 14.3],
+  [7.91, 15.3],
+  [8.49, 16.2],
+  [9.03, 17.2],
+  [9.53, 18],
 ];
 
 /** Representative monthly mean wind (kts) from climatology arrays. */

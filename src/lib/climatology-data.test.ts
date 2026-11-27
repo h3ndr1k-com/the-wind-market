@@ -16,9 +16,9 @@ describe("spot climatology data", () => {
     expect(bad).toEqual([]);
   });
 
-  it("estimated hours always come with the mean-knots source and are plausible", () => {
+  it("estimated hours are plausible (and any mean-knots source is complete)", () => {
     for (const s of KITE_SPOTS.filter((x) => x.climatologyEstimated)) {
-      expect(s.meanWindKtsByMonth, s.id).toHaveLength(12);
+      if (s.meanWindKtsByMonth) expect(s.meanWindKtsByMonth, s.id).toHaveLength(12);
       s.kiteableHoursByMonth!.forEach((h, m) => {
         if (h > 0) expect(isPlausibleKiteableHours(h, s.lat, m), `${s.id} m${m}`).toBe(true);
       });
@@ -34,6 +34,15 @@ describe("spot climatology data", () => {
   });
 });
 
+describe("historical hours count the 12 kt riding threshold", () => {
+  it("every spot with hours is on the 12 kt scale", () => {
+    const old = KITE_SPOTS.filter(
+      (s) => s.kiteableHoursByMonth && s.climatologyThresholdKts !== 12,
+    ).map((s) => s.id);
+    expect(old).toEqual([]);
+  });
+});
+
 describe("estimated hours calibration", () => {
   // Median measured hours/day ≥ 15 kt per 1-kt bin of mean daytime wind, over
   // the measured (10-yr ERA5, not estimated) spots on main on 2026-11-26 —
@@ -46,10 +55,10 @@ describe("estimated hours calibration", () => {
   };
 
   it("matches the fit-sample medians within 0.5 h per knot bin", async () => {
-    const { estimateKiteableHours } = await import("./kts-to-hours");
+    const { estimateKiteableHours15 } = await import("./kts-to-hours");
     for (const [kts, measured] of Object.entries(FIT_MEDIANS)) {
       // Low latitude, January: the daylight cap does not bind at these speeds.
-      const est = estimateKiteableHours(Number(kts), 15, 0);
+      const est = estimateKiteableHours15(Number(kts), 15, 0);
       expect(Math.abs(est - measured), `${kts} kt bin`).toBeLessThanOrEqual(0.5);
     }
   });

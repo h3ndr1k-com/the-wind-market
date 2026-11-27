@@ -23,13 +23,13 @@ describe("climatologyMeanKts", () => {
     expect(climatologyMeanKts(spot(twelve(0.4), twelve(13.2)), 0)).toBe(13.2);
   });
 
-  it("infers knots from hours using measured ERA5 medians", () => {
-    // A calm 0.4 h/day month is ~7–8 kt, not the old 10 + 0.9·h ≈ 10 kt.
+  it("infers knots from ≥ 12 kt hours using the converted ERA5 medians", () => {
+    // A calm 0.4 h/day month is ~6 kt, not the old 10 + 0.9·h ≈ 10 kt.
     const calm = climatologyMeanKts(spot(twelve(0.4)), 0)!;
-    expect(calm).toBeGreaterThanOrEqual(7);
-    expect(calm).toBeLessThanOrEqual(8);
-    expect(climatologyMeanKts(spot(twelve(3)), 0)).toBe(12.3);
-    expect(climatologyMeanKts(spot(twelve(5)), 0)).toBe(14.3);
+    expect(calm).toBeGreaterThanOrEqual(5.5);
+    expect(calm).toBeLessThanOrEqual(7);
+    expect(climatologyMeanKts(spot(twelve(3.98)), 0)).toBe(11);
+    expect(climatologyMeanKts(spot(twelve(7.91)), 0)).toBe(15.3);
   });
 
   it("returns null without climatology", () => {

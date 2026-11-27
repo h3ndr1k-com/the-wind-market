@@ -612,7 +612,7 @@ const ESTIMATE_DAYTIME_HOURS = 11;
 // Representative planing wind for the kiteable hours when only kiteable-hours
 // climatology is known. meanWindKtsByMonth covers ~77 of 416 spots;
 // kiteableHoursByMonth covers all of them — so the estimate must work off the
-// latter, treating mean wind as a bonus when present. Kiteable hours are ≥15 kt
+// latter, treating mean wind as a bonus when present. Kiteable hours are ≥12 kt
 // by definition, so this sits comfortably above that floor.
 const TYPICAL_KITEABLE_KTS = 18;
 
@@ -635,10 +635,10 @@ function synthClimatologyDaytime(spot: KiteSpot, monthIdx: number): HourlyWind[]
     ? Math.max(0, Math.min(ESTIMATE_DAYTIME_HOURS, Math.round(kiteableHrs!)))
     : ESTIMATE_DAYTIME_HOURS;
   // Wind during the kiteable hours: month mean where known, else a typical
-  // planing speed. When the spot logs kiteable hours, those hours are ≥15 kt by
+  // planing speed. When the spot logs kiteable hours, those hours are ≥12 kt by
   // definition — floor the windy hours there so the synth stays consistent.
   let windyKts = haveMean ? meanKts! : TYPICAL_KITEABLE_KTS;
-  if (windyCount > 0) windyKts = Math.max(windyKts, 15);
+  if (windyCount > 0) windyKts = Math.max(windyKts, 12);
   const LIGHT_KTS = 8;
   const mm = String(monthIdx + 1).padStart(2, "0");
   return Array.from({ length: ESTIMATE_DAYTIME_HOURS }, (_, i) => {

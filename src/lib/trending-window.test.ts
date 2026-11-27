@@ -104,7 +104,7 @@ describe("trending snapshot pool", () => {
       expect(entries.length, `month ${month}`).toBeGreaterThanOrEqual(TRENDING_COUNT);
       for (const e of entries) {
         expect(e.windValueStars).toBeGreaterThanOrEqual(3);
-        // Real hours/day ≥ 15 kt over a 10 h window — never knots-as-hours.
+        // Real hours/day ≥ 12 kt over a 10 h window — never knots-as-hours.
         expect(e.kiteableHoursPerDay).toBeLessThanOrEqual(10);
       }
     }
