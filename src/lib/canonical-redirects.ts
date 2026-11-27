@@ -20,4 +20,6 @@ export const DOCUMENT_REDIRECTS: Array<{
   // ASCII-stripped location slug → unicode-safe Alaçatı. cesme-alacat is
   // Pirlanta (different beach), not a duplicate — leave it.
   { source: "/locations/alacat-cesme", destination: "/locations/alacati", permanent: true },
+  // Renamed display hub (Icaraí → Icaraizinho); keep old slug working.
+  { source: "/locations/icarai", destination: "/locations/icaraizinho", permanent: true },
 ];

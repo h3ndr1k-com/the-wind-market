@@ -12783,7 +12783,9 @@ export const KITE_SPOTS: KiteSpot[] = [
     nearestAirport: "RRG",
     catalogTier: "A",
     destinationId: "rrg",
-    closestCity: "Rodrigues",
+    // Parenthetical island so small-island display names Rodrigues, not Mauritius
+    // (same pattern as Bequia / Union Island under SVG).
+    closestCity: "Trou d'Argent (Rodrigues)",
     continent: "Africa",
     meanWindKtsByMonth: [12.45, 14.35, 12.51, 15.03, 16.12, 17.6, 18.59, 17.47, 17.18, 14.71, 13.22, 13.11],
     kiteableHoursByMonth: [3.28, 4.57, 2.94, 5.01, 6.17, 7.78, 7.69, 7.43, 7.28, 5.12, 3.71, 3.34],
@@ -17323,7 +17325,7 @@ export const KITE_LOCATIONS: KiteLocation[] = [
   },
   {
     slug: "rodrigues",
-    name: "Rodrigues",
+    name: "Trou d'Argent (Rodrigues)",
     country: "Mauritius",
     lat: -19.683,
     lon: 63.42,
