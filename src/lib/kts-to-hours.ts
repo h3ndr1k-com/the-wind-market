@@ -110,23 +110,42 @@ function shareAbove(kts: number, c: number, k: number): number {
 
 /**
  * Shape k (within [K_MIN, K_MAX]) so a Weibull with this mean has `share15`
- * of its mass ≥ 15 kt. When no k in the band matches, the closer end of the
- * band is returned. Null only for unusable inputs.
+ * of its mass ≥ 15 kt. The share is not monotone in k (for a mean near
+ * 12–15 kt it peaks inside the band), so a sign check at the two ends can
+ * miss a root: scan the band, bisect the first bracket found, and fall back
+ * to the scanned k with the smallest error. Null only for unusable inputs.
  */
 export function fitWeibullK(meanKts: number, share15: number): number | null {
   if (!(meanKts > 0) || !(share15 > 0) || !(share15 < 1)) return null;
   const f = (k: number) => shareAbove(OLD_THRESHOLD_KTS, weibullScale(meanKts, k), k) - share15;
-  let lo = K_MIN;
-  let hi = K_MAX;
-  const flo = f(lo);
-  const fhi = f(hi);
-  if (flo * fhi > 0) return Math.abs(flo) < Math.abs(fhi) ? lo : hi;
-  for (let i = 0; i < 60; i++) {
-    const mid = (lo + hi) / 2;
-    if (f(mid) * flo > 0) lo = mid;
-    else hi = mid;
+  const STEP = 0.05;
+  let prevK = K_MIN;
+  let prevF = f(prevK);
+  let bestK = prevK;
+  let bestErr = Math.abs(prevF);
+  if (prevF === 0) return prevK;
+  for (let k = K_MIN + STEP; k <= K_MAX + 1e-9; k += STEP) {
+    const fk = f(k);
+    if (Math.abs(fk) < bestErr) {
+      bestErr = Math.abs(fk);
+      bestK = k;
+    }
+    if (fk === 0) return k;
+    if (prevF * fk < 0) {
+      let lo = prevK;
+      let hi = k;
+      const flo = prevF;
+      for (let i = 0; i < 40; i++) {
+        const mid = (lo + hi) / 2;
+        if (f(mid) * flo > 0) lo = mid;
+        else hi = mid;
+      }
+      return (lo + hi) / 2;
+    }
+    prevK = k;
+    prevF = fk;
   }
-  return (lo + hi) / 2;
+  return bestK;
 }
 
 /**

@@ -39,6 +39,20 @@ describe("hours15To12", () => {
 });
 
 describe("fitWeibullK", () => {
+  it("finds an interior root when both band ends sit below the target", () => {
+    // Mean 12 kt: share >= 15 kt peaks around k ~ 1.6, higher than at k = 1.3
+    // and at k = 3.5, so the old endpoint sign check returned an endpoint.
+    const share = (k: number) => {
+      const g = (z: number) => Math.exp(lgamma(z));
+      const c = 12 / g(1 + 1 / k);
+      return Math.exp(-Math.pow(15 / c, k));
+    };
+    const target = (share(1.6) + Math.max(share(1.3), share(3.5))) / 2;
+    expect(target).toBeGreaterThan(share(1.3));
+    const k = fitWeibullK(12, target)!;
+    expect(Math.abs(share(k) - target)).toBeLessThan(1e-4);
+  });
+
   it("recovers a Rayleigh-like shape", () => {
     // Weibull k=2, mean 12 kt → share ≥ 15 kt = exp(-(15/c)^2), c = 12/Γ(1.5).
     const c = 12 / 0.886226925;
@@ -54,3 +68,13 @@ describe("estimateKiteableHours", () => {
     }
   });
 });
+
+// Stirling-series log-gamma, accurate enough for test fixtures (z > 1).
+function lgamma(z: number): number {
+  let shift = 0;
+  while (z < 7) {
+    shift -= Math.log(z);
+    z += 1;
+  }
+  return shift + (z - 0.5) * Math.log(z) - z + 0.5 * Math.log(2 * Math.PI) + 1 / (12 * z) - 1 / (360 * z ** 3);
+}
