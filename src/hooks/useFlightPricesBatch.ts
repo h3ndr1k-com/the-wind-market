@@ -30,6 +30,8 @@ const EMPTY_REFRESH_UPDATES = new Map<string, FlightPrice>();
 const EMPTY_KEYS: ReadonlySet<string> = new Set<string>();
 // Live-refresh results are published at most this often (see flush below).
 const REFRESH_FLUSH_MS = 80;
+/** Cached fares older than this are re-quoted by the live refresh. */
+export const REFRESH_MAX_AGE_MIN = 180;
 
 function spaCacheKey(r: PriceRoute, currency: string, maxStops?: number | null): string {
   return clientRouteKey({ ...r, currency: r.currency ?? currency, maxStops });
@@ -389,6 +391,9 @@ export function useFlightPricesRefresh(
           url.searchParams.set("adults", String(r.adults ?? 1));
           url.searchParams.set("currency", r.currency ?? effectiveCurrency);
           url.searchParams.set("fast", "1");
+          // Re-quote fares cached more than 3 h ago, so the card is close to
+          // what Check flight (which re-quotes anything older than ~1 h) shows.
+          url.searchParams.set("max_age_min", String(REFRESH_MAX_AGE_MIN));
           if (maxStops != null) url.searchParams.set("max_stops", String(maxStops));
           const response = await fetch(url.toString(), {
             signal: controller.signal,
