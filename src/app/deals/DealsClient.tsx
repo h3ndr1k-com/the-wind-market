@@ -2467,14 +2467,20 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     //      for "no flights" is replaced by an already-quoted neighbour.
     // The old visible+full-stride × every-airport queue (20–40 routes) ran
     // into Duffel 429s and left most cards on estimates.
-    const order = (
+    // Refresh the cards actually on screen (the frozen selection), not the
+    // estimate-only ranking: once cached fares reorder the list those two
+    // differ, and a rendered card outside the estimate top-N never got a live
+    // search and sat on "est." forever.
+    const ids = fixedSelection.ids.slice(0, visibleCount);
+    const shown = new Set(ids);
+    const backfillIds = (
       filteredEstimateDestinations.length > 0
         ? filteredEstimateDestinations
         : filteredDestinations
-    ).map((ranked) => ranked.destination.id);
-    const visibleIds = order.slice(0, visibleCount);
-    const backfillIds = order.slice(visibleCount, visibleCount + LIVE_REFRESH_BACKFILL);
-    const ids = visibleIds.length > 0 ? visibleIds : fixedSelection.ids;
+    )
+      .map((ranked) => ranked.destination.id)
+      .filter((id) => !shown.has(id) && destinationById.has(id))
+      .slice(0, LIVE_REFRESH_BACKFILL);
     const routesFor = (id: string, index: number, withAlternates: boolean) => {
       const ranked = destinationById.get(id);
       if (!ranked) return [];
@@ -2523,8 +2529,13 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // Per-card "Checking fare": only destinations whose own live lookups are
   // still queued or in flight. Before, every estimate card said "Checking
   // fare" until the slowest route of the whole queue finished.
-  const { livePendingDestIds, liveNoFareDestIds } = useMemo(() => {
+  const { livePendingDestIds, liveNoFareDestIds, liveSettledDestIds } = useMemo(() => {
     const pending = new Set<string>();
+    // The live lookup for this destination is over: a fare landed on some
+    // airport, or every airport answered (fare / none / unreliable), or the
+    // whole refresh pass (incl. its retry) finished. Cards only stop showing
+    // "Searching fares" once their destination is in here.
+    const settled = new Set<string>();
     // Every airport of the destination was live-quoted and came back with
     // no bookable fare: show "No flights found", not an invented estimate.
     const noFare = new Set<string>();
@@ -2544,12 +2555,13 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           !refreshedUnreliable.has(k),
       );
       if (!priced && unresolved && !refreshSettled) pending.add(destId);
+      if (priced || !unresolved || refreshSettled) settled.add(destId);
       const allNoFare = keys.every(
         (k) => refreshedNoFlight.has(k) || refreshedUnreliable.has(k),
       );
       if (allNoFare) noFare.add(destId);
     }
-    return { livePendingDestIds: pending, liveNoFareDestIds: noFare };
+    return { livePendingDestIds: pending, liveNoFareDestIds: noFare, liveSettledDestIds: settled };
   }, [
     refreshSettled,
     selectedPriceRoutes,
@@ -3936,6 +3948,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                       pricedAirport={hit?.airport}
                       inBatch={!!origin}
                       liveFarePending={!!origin && !refreshSettled}
+                      liveFareSettled={refreshSettled}
                       ridePctOverride={pct}
                       minWindKts={rideableThreshold}
                       currency={currency}
@@ -3998,6 +4011,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                       inBatch={!!origin}
                       liveFarePending={!!origin && livePendingDestIds.has(ranked.destination.id)}
                       liveNoFare={!!origin && liveNoFareDestIds.has(ranked.destination.id)}
+                      liveFareSettled={liveSettledDestIds.has(ranked.destination.id)}
                       fareConfirmedUnavailable={fareConfirmedUnavailable}
                       riderThreshold={riderThreshold}
                       ridePctOverride={ridePctOf(ranked.best)}
