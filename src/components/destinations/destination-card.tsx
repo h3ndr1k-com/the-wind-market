@@ -17,6 +17,7 @@ import {
   type RankedDestination,
 } from "@/lib/destinations";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { pricingAirportsForDestination } from "@/lib/spot-airports";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
@@ -157,6 +158,10 @@ export function DestinationCard({
 
   const { destination, best, spots, spotCount } = ranked;
   const primaryAirport = representativeAirport(destination);
+  const pricedAirportsParam = useMemo(
+    () => pricingAirportsForDestination(primaryAirport, destination.spots).join(","),
+    [primaryAirport, destination.spots],
+  );
   // Prefer the airport the batch picked as cheapest when alts were priced.
   const commercialAirport = (pricedAirport || primaryAirport).toUpperCase();
 
@@ -283,6 +288,9 @@ export function DestinationCard({
     if (maxStops != null) params.set("max_stops", String(maxStops));
     if (displayCurrency) params.set("currency", displayCurrency);
     params.set("spot", best.spot.id);
+    // The airports this card priced, so Check flight compares the same set
+    // and lands on the same cheapest airport as the card.
+    params.set("airports", pricedAirportsParam);
     // Real FlightPrice (injected or live) → hand quoted_* so Check flight can
     // still show details when Duffel returns empty. Never pass distance-model
     // estimates — those are not bookable itineraries.

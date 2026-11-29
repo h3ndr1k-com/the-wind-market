@@ -16,7 +16,7 @@ import {
   findLiveDegradedQuote,
   findTravelpayoutsQuote,
 } from "@/lib/flight-live-degrade";
-import { isFreshLiveQuote } from "@/lib/live-quote-reuse";
+import { isFreshLiveQuote, isYoungerThan } from "@/lib/live-quote-reuse";
 import { quoteCheapestFare } from "@/lib/fare-quote";
 import { isCurrentFareBasis } from "@/lib/fare-selection";
 import { findCheaperElsewhereHint } from "@/lib/elsewhere-fare";
@@ -187,6 +187,11 @@ const FlightQuerySchema = z.object({
   // live=1 is reserved for a user's commitment click and the bounded
   // background refresh. It bypasses both persistent and in-memory caches.
   live: z.enum(["0", "1"]).optional(),
+  // max_age_min=N: the deals refresh's freshness bound. A cached fare older
+  // than N minutes is re-quoted (normal budget, not live=1) so the card shows
+  // roughly what Check flight will; if the re-quote fails, the older fare is
+  // still served rather than nothing.
+  max_age_min: z.coerce.number().int().min(15).max(2880).optional(),
 });
 
 export async function GET(request: Request): Promise<NextResponse> {
@@ -217,6 +222,8 @@ export async function GET(request: Request): Promise<NextResponse> {
   const fast = parsed.data.fast === "1";
   const bypassRateLimitedCache = parsed.data.retry === "1";
   const forceLive = parsed.data.live === "1";
+  const maxAgeMs =
+    parsed.data.max_age_min != null ? parsed.data.max_age_min * 60_000 : null;
 
   // Serve warm L2 cache BEFORE the paid-provider budget gate. Cached Duffel
   // quotes are not an outbound spend; gating them (#144) left deals cards on
@@ -240,8 +247,23 @@ export async function GET(request: Request): Promise<NextResponse> {
     const l2Entry = await getCachedEntry(routeKeyInput);
     const l2 = l2Entry?.kind === "price" ? l2Entry.price : null;
     const l2Current = l2 && isCurrentFareBasis(l2) ? l2 : null;
+    // Older than the caller's max age: re-quote, but keep it as the fallback.
+    const l2TooOld =
+      !forceLive && l2Current != null && maxAgeMs != null && !isYoungerThan(l2Current.priceCheckedAt, maxAgeMs);
+    const staleFallback = l2TooOld ? l2Current : null;
+    const serveStaleFallback = async () =>
+      staleFallback
+        ? NextResponse.json(
+            await priceSuccessBody(staleFallback, origin, destination, depart, returnDate, currency, {
+              cachedAt: staleFallback.priceCheckedAt ?? new Date().toISOString(),
+              stale: true,
+              maxStops: maxStops ?? null,
+            }),
+            { status: 200 },
+          )
+        : null;
     if (!forceLive) {
-      if (l2Current) {
+      if (l2Current && !l2TooOld) {
         return NextResponse.json(
           await priceSuccessBody(l2Current, origin, destination, depart, returnDate, currency, {
             cachedAt: l2Current.priceCheckedAt ?? new Date().toISOString(),
@@ -308,6 +330,8 @@ export async function GET(request: Request): Promise<NextResponse> {
         const degraded = await liveDegradedResponse(routeKeyInput, currency);
         if (degraded) return degraded;
       }
+      const fallback = await serveStaleFallback();
+      if (fallback) return fallback;
       return budgetError;
     }
 
@@ -323,7 +347,9 @@ export async function GET(request: Request): Promise<NextResponse> {
         adults,
         maxStops: maxStops ?? null,
       },
-      { fast, bypassRateLimitedCache, forceLive },
+      // A too-old row must not be answered from the in-memory L1 copy of the
+      // same old quote, so the re-quote skips L1 like live=1 does.
+      { fast, bypassRateLimitedCache, forceLive: forceLive || l2TooOld },
     );
     const { price, reason, cachedAt, stale } = quote;
 
@@ -392,6 +418,8 @@ export async function GET(request: Request): Promise<NextResponse> {
         const degraded = await liveDegradedResponse(routeKeyInput, currency);
         if (degraded) return degraded;
       }
+      const fallback = await serveStaleFallback();
+      if (fallback) return fallback;
       // reason may be "too_far_out" | "no_source" | "api_error" |
       // "rate_limited". All except api_error get a Skyscanner deep-link.
       const fallbackUrl = reason === "api_error" ? null : deepLinkUrl;

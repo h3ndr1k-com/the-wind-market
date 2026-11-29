@@ -9,12 +9,21 @@ export function isFreshLiveQuote(
   checkedAt: string | number | null | undefined,
   now = Date.now(),
 ): boolean {
+  return isYoungerThan(checkedAt, LIVE_QUOTE_REUSE_TTL_MS, now);
+}
+
+/** True when a quote checked at `checkedAt` is younger than `maxAgeMs`. Unknown age → false. */
+export function isYoungerThan(
+  checkedAt: string | number | null | undefined,
+  maxAgeMs: number,
+  now = Date.now(),
+): boolean {
   if (checkedAt == null) return false;
   const ms =
     typeof checkedAt === "number" ? checkedAt : new Date(checkedAt).getTime();
   if (!Number.isFinite(ms)) return false;
   const age = now - ms;
-  return age >= 0 && age < LIVE_QUOTE_REUSE_TTL_MS;
+  return age >= 0 && age < maxAgeMs;
 }
 
 /** sessionStorage key for a live Check-flight quote (matches route identity). */
