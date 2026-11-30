@@ -260,9 +260,15 @@ export async function runWindAsk(opts: {
     maxBackgroundRefreshes: Math.min(8, pool.length),
   });
 
+  // Coverage is hours that overlap the requested window — cached hours outside
+  // depart→return must not count as “we have forecast for this ask”.
   let withData = 0;
   forecasts.forEach((hourly) => {
-    if (hourly.length > 0) withData += 1;
+    const inWindow = hourly.some((h) => {
+      const d = h.time.split("T")[0];
+      return d >= depart && d <= ret;
+    });
+    if (inWindow) withData += 1;
   });
   const coveragePct = pool.length === 0 ? 0 : (withData / pool.length) * 100;
   const cacheAgeMin = getForecastCacheAgeMin(pool);
@@ -280,8 +286,9 @@ export async function runWindAsk(opts: {
   const cards: WindAskResultCard[] = [];
   for (const r of ranked) {
     if ((r.totalDays ?? 0) <= 0) continue;
-    // Require at least some rideable signal at the requested threshold.
-    if ((r.kiteableDaysPct ?? 0) <= 0 && r.avgWindSpeedKts < minWindKts) continue;
+    // Rideability is the gate — strong average wind alone must not surface
+    // offshore / unusable spots as top picks.
+    if ((r.kiteableDaysPct ?? 0) <= 0) continue;
     const { stars } = calculateWindValueScore({
       avgWindKts: r.avgWindSpeedKts,
       rideableHoursPct: r.kiteableDaysPct ?? 0,

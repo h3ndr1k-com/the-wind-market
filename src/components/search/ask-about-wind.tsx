@@ -46,6 +46,9 @@ export function AskAboutWind({ origin = "" }: AskAboutWindProps) {
   const [input, setInput] = useState("");
   const [turns, setTurns] = useState<AskTurn[]>([]);
   const [priorSpotIds, setPriorSpotIds] = useState<string[]>([]);
+  const [priorDepart, setPriorDepart] = useState<string | null>(null);
+  const [priorReturn, setPriorReturn] = useState<string | null>(null);
+  const [priorMinWindKts, setPriorMinWindKts] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -63,6 +66,9 @@ export function AskAboutWind({ origin = "" }: AskAboutWindProps) {
   function freshSearch() {
     setTurns([]);
     setPriorSpotIds([]);
+    setPriorDepart(null);
+    setPriorReturn(null);
+    setPriorMinWindKts(null);
     setError(null);
     setInput("");
     inputRef.current?.focus();
@@ -85,6 +91,9 @@ export function AskAboutWind({ origin = "" }: AskAboutWindProps) {
         body: JSON.stringify({
           message: trimmed,
           priorSpotIds,
+          priorDepart,
+          priorReturn,
+          priorMinWindKts,
           ...(origin ? { origin } : {}),
         }),
       });
@@ -124,6 +133,11 @@ export function AskAboutWind({ origin = "" }: AskAboutWindProps) {
         clarifyQuestion?: string | null;
         results?: AskResultCard[];
         dealsHref?: string | null;
+        filters?: {
+          minWindKts?: number;
+          depart?: string | null;
+          return?: string | null;
+        };
         forecast?: {
           source: string;
           cacheAgeMin: number | null;
@@ -135,6 +149,15 @@ export function AskAboutWind({ origin = "" }: AskAboutWindProps) {
       const results = data.results ?? [];
       if (results.length > 0) {
         setPriorSpotIds(results.map((r) => r.spotId));
+      }
+      // Keep the last successful window so “which of these?” re-ranks the same
+      // conditions instead of silently switching to a new default week.
+      if (data.filters?.depart && data.filters?.return) {
+        setPriorDepart(data.filters.depart);
+        setPriorReturn(data.filters.return);
+      }
+      if (data.filters?.minWindKts != null) {
+        setPriorMinWindKts(data.filters.minWindKts);
       }
 
       const age = data.forecast?.cacheAgeMin;

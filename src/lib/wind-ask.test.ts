@@ -41,8 +41,38 @@ describe("runWindAsk", () => {
     expect(result.results.length).toBeGreaterThan(0);
     expect(result.results[0].href).toMatch(/^\/spots\//);
     expect(result.results[0].avgWindKts).toBeGreaterThan(0);
+    expect(result.results.every((r) => r.kiteableDaysPct > 0)).toBe(true);
     expect(result.answer).toContain("Open-Meteo");
     expect(result.dealsHref).toContain("dest_type=region");
     expect(result.dealsHref).toContain("Caribbean");
+  });
+
+  it("treats out-of-window cache as zero coverage", async () => {
+    const { fetchCachedWindForecasts } = await import("@/lib/wind-api");
+    vi.mocked(fetchCachedWindForecasts).mockImplementationOnce(async (spots) => {
+      const map = new Map();
+      for (const s of spots as { id: string }[]) {
+        // Hours exist, but only in November — outside Dec 7–13 ask.
+        map.set(s.id, [
+          {
+            time: "2026-11-15T12:00",
+            windSpeedKts: 22,
+            gustSpeedKts: 26,
+            windDirectionDeg: 90,
+          },
+        ]);
+      }
+      return map;
+    });
+
+    const intent = parseWindAskIntentHeuristic(
+      "Where looks windy in the Caribbean next week?",
+      { now: new Date(2026, 10, 30) },
+    );
+    const spots = await getAllSpots();
+    const result = await runWindAsk({ intent, spots, origin: "YUL" });
+    expect(result.forecast.coveragePct).toBe(0);
+    expect(result.results).toHaveLength(0);
+    expect(result.answer).toMatch(/too thin|coverage/i);
   });
 });

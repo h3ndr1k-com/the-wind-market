@@ -56,6 +56,10 @@ export type WindAskIntent = z.infer<typeof WindAskIntentSchema>;
 export interface WindAskParseContext {
   /** Spot IDs from the previous turn's ranked results (for "which of these…"). */
   priorSpotIds?: string[];
+  /** Date / wind floor from the previous turn — reused on shortlist compares. */
+  priorDepart?: string | null;
+  priorReturn?: string | null;
+  priorMinWindKts?: number | null;
   /** Known country names from the catalog (lowercase → display). */
   countries?: string[];
   /** Known spot name/id hints (lowercase name → id). */
@@ -196,16 +200,19 @@ export function parseWindAskIntentHeuristic(
 
   let depart: string | null = null;
   let ret: string | null = null;
+  let datesFromText = false;
 
   if (/\bnext\s+week\b/i.test(text)) {
     const start = nextWeekStart(now);
     depart = ymd(start);
     ret = ymd(addDays(start, 6));
+    datesFromText = true;
     assumptions.push(`Interpreted “next week” as ${depart} → ${ret}.`);
   } else if (/\bthis\s+weekend\b/i.test(text)) {
     const w = thisWeekend(now);
     depart = w.depart;
     ret = w.return;
+    datesFromText = true;
     assumptions.push(`Interpreted “this weekend” as ${depart} → ${ret}.`);
   } else if (/\bnext\s+(\d{1,2})\s+days?\b/i.test(text)) {
     const m = text.match(/\bnext\s+(\d{1,2})\s+days?\b/i)!;
@@ -213,14 +220,8 @@ export function parseWindAskIntentHeuristic(
     const start = addDays(now, 1);
     depart = ymd(start);
     ret = ymd(addDays(start, n - 1));
+    datesFromText = true;
     assumptions.push(`Using the next ${n} days (${depart} → ${ret}).`);
-  }
-
-  if (!depart || !ret) {
-    const def = defaultWindow(now);
-    depart = def.depart;
-    ret = def.return;
-    assumptions.push(def.assumption);
   }
 
   if (compareAsk) {
@@ -233,14 +234,39 @@ export function parseWindAskIntentHeuristic(
           "Which spots should I compare? Name them, or ask a search first so I have a shortlist.",
       };
     }
+    // Reuse the prior search window / wind floor unless this turn overrides them.
+    // Otherwise “which of these is best?” silently re-ranks a new default week.
+    if (!datesFromText && ctx.priorDepart && ctx.priorReturn) {
+      depart = ctx.priorDepart;
+      ret = ctx.priorReturn;
+      assumptions.push(`Comparing on the previous window (${depart} → ${ret}).`);
+    } else if (!datesFromText) {
+      const def = defaultWindow(now);
+      depart = def.depart;
+      ret = def.return;
+      assumptions.push(def.assumption);
+    }
+    const compareMin =
+      minWindKts ??
+      (ctx.priorMinWindKts != null ? ctx.priorMinWindKts : null);
+    if (minWindKts == null && ctx.priorMinWindKts != null) {
+      assumptions.push(`Keeping the previous ≥${ctx.priorMinWindKts} kts floor.`);
+    }
     return {
       kind: "compare",
       spotIds,
-      minWindKts: minWindKts ?? null,
+      minWindKts: compareMin,
       depart,
       return: ret,
       assumptions,
     };
+  }
+
+  if (!depart || !ret) {
+    const def = defaultWindow(now);
+    depart = def.depart;
+    ret = def.return;
+    assumptions.push(def.assumption);
   }
 
   // Too vague: no place, no wind floor, and no compare cue.

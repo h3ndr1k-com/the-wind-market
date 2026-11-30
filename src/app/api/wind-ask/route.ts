@@ -23,10 +23,15 @@ const MessageSchema = z.object({
   content: z.string().min(1).max(4000),
 });
 
+const Ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
 const BodySchema = z.object({
   message: z.string().min(1).max(4000),
   messages: z.array(MessageSchema).max(20).optional(),
   priorSpotIds: z.array(z.string().min(1).max(120)).max(20).optional(),
+  priorDepart: Ymd.optional().nullable(),
+  priorReturn: Ymd.optional().nullable(),
+  priorMinWindKts: z.number().min(1).max(60).optional().nullable(),
   origin: z
     .string()
     .trim()
@@ -52,7 +57,14 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const { message, priorSpotIds, origin } = parsed.data;
+  const {
+    message,
+    priorSpotIds,
+    priorDepart,
+    priorReturn,
+    priorMinWindKts,
+    origin,
+  } = parsed.data;
   const apiKey = process.env.ANTHROPIC_API_KEY || null;
   const useLlm = Boolean(apiKey);
 
@@ -69,13 +81,21 @@ export async function POST(request: Request): Promise<Response> {
     for (const s of spots) {
       spotNameToId.set(s.name.toLowerCase(), s.id);
     }
+    const parseCtx = {
+      priorSpotIds,
+      priorDepart,
+      priorReturn,
+      priorMinWindKts,
+      countries,
+      spotNameToId,
+    };
 
     if (useLlm && apiKey) {
       if (!(await consumeProviderCall("ai"))) {
         // Budget exhausted mid-flight — still answer via heuristic.
         const { intent, source } = await resolveWindAskIntent(
           message,
-          { priorSpotIds, countries, spotNameToId },
+          parseCtx,
           { useLlm: false },
         );
         const result = await runWindAsk({ intent, spots, origin });
@@ -91,7 +111,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const { intent, source } = await resolveWindAskIntent(
       message,
-      { priorSpotIds, countries, spotNameToId },
+      parseCtx,
       { apiKey, useLlm },
     );
 

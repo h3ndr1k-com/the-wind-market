@@ -38,6 +38,23 @@ describe("parseWindAskIntentHeuristic", () => {
     expect(intent.spotIds).toEqual(["aruba", "cabarete", "le-morne"]);
   });
 
+  it("compare follow-up reuses prior dates and wind floor", () => {
+    const intent = parseWindAskIntentHeuristic(
+      "Which of these spots has the best kite conditions?",
+      {
+        now,
+        priorSpotIds: ["aruba", "cabarete", "le-morne"],
+        priorDepart: "2026-12-07",
+        priorReturn: "2026-12-13",
+        priorMinWindKts: 18,
+      },
+    );
+    expect(intent.kind).toBe("compare");
+    expect(intent.depart).toBe("2026-12-07");
+    expect(intent.return).toBe("2026-12-13");
+    expect(intent.minWindKts).toBe(18);
+  });
+
   it("asks to clarify empty input", () => {
     const intent = parseWindAskIntentHeuristic("", { now });
     expect(intent.kind).toBe("clarify");
