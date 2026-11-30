@@ -13,6 +13,7 @@ import { monthIdxToAbbrev, ymdLocal } from "@/lib/utils";
 import { FLEX_DATES_ENABLED } from "@/lib/feature-flags";
 import { FlexDatePopover } from "@/components/search/flex-date-popover";
 import { CurrencyFilterSelect } from "@/components/search/currency-filter-select";
+import { AskAboutWind } from "@/components/search/ask-about-wind";
 import { currencyForAirport, FALLBACK_CURRENCY } from "@/lib/airport-currencies";
 import { format, parseISO } from "date-fns";
 
@@ -723,6 +724,9 @@ export function SearchWindow({
           }`
         )}
       </div>
+
+      {/* Complementary NL wind search — does not replace Find Deals. */}
+      <AskAboutWind origin={origin} />
     </div>
   );
 }
