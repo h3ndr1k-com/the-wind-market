@@ -14,6 +14,7 @@ export const PUBLIC_PREFIXES = [
   "/wind",
   "/flights", // Check flight details — public handoff from deals/trending cards
   "/api/wind",
+  "/api/wind-ask",
   "/api/trending",
   "/api/search",
   "/api/flights",
