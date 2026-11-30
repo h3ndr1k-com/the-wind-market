@@ -6,7 +6,7 @@ const rankWorldwide = vi.hoisted(() =>
   vi.fn(() => [] as import("@/lib/trending-rank").TrendingLiveCard[]),
 );
 const readWarm = vi.hoisted(() =>
-  vi.fn(async (): Promise<unknown> => null),
+  vi.fn(async (_opts?: { maxStaleMs?: number }): Promise<unknown> => null),
 );
 
 vi.mock("@/lib/spots-db", () => ({
@@ -21,7 +21,8 @@ vi.mock("@/lib/trending-rank", () => ({
   rankTrendingWorldwide: rankWorldwide,
 }));
 vi.mock("@/lib/trending-warm-cache", () => ({
-  readTrendingWarmBundle: () => readWarm(),
+  TRENDING_WARM_STALE_FALLBACK_MS: 48 * 60 * 60 * 1000,
+  readTrendingWarmBundle: (opts?: { maxStaleMs?: number }) => readWarm(opts),
 }));
 
 import { GET } from "./route";
