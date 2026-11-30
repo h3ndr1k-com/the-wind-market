@@ -103,8 +103,18 @@ export async function GET(request: Request) {
         });
         const staleCards = staleWarm?.bySport[sport] ?? [];
         if (staleCards.length > 0) {
-          setCachedTrendingCards(sport, staleCards);
-          return jsonCards(staleCards, staleWarm!.computedAt, "stale-warm");
+          // Do not setCachedTrendingCards / long Cache-Control — that would
+          // mint a fresh 24h L1+CDN lifetime for expired cards and hide a
+          // recovered L2 rank until TTL ends. Serve once, then retry.
+          return NextResponse.json(
+            { cards: staleCards, computedAt: staleWarm!.computedAt },
+            {
+              headers: {
+                "Cache-Control": "no-store",
+                "X-Trending-Cache": "stale-warm",
+              },
+            },
+          );
         }
         // Do not look like a calm day: every L2 read failed and there is no
         // last-good list on this instance.

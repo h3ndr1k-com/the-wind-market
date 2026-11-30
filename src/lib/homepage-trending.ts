@@ -41,6 +41,8 @@ interface Mem {
   day: string;
   at: number;
   cards: TrendingLiveCard[];
+  /** Override — disaster fallbacks use a short TTL so recovery is not hidden. */
+  ttlMs?: number;
 }
 
 let mem: Mem | null = null;
@@ -51,8 +53,9 @@ function utcDayKey(d = new Date()): string {
   return d.toISOString().slice(0, 10);
 }
 
-function memoTtlMs(cards: TrendingLiveCard[]): number {
-  return cards.length < TRENDING_MIN_DISPLAY
+function memoTtlMs(entry: Mem): number {
+  if (entry.ttlMs != null) return entry.ttlMs;
+  return entry.cards.length < TRENDING_MIN_DISPLAY
     ? INCOMPLETE_MEM_TTL_MS
     : MEM_TTL_MS;
 }
@@ -89,7 +92,12 @@ async function serveDisasterFallback(
     console.warn(
       `[homepage-trending] serve_last_good reason=${reason} count=${lastGood.cards.length}`,
     );
-    mem = { day, at: Date.now(), cards: lastGood.cards };
+    mem = {
+      day,
+      at: Date.now(),
+      cards: lastGood.cards,
+      ttlMs: INCOMPLETE_MEM_TTL_MS,
+    };
     return lastGood.cards;
   }
 
@@ -101,8 +109,10 @@ async function serveDisasterFallback(
       `[homepage-trending] serve_stale_warm reason=${reason} count=${staleWarm.today.length}`,
     );
     const cards = staleWarm.today;
+    // Keep lastGood for the next cold miss, but only pin mem briefly so a
+    // recovered L2/warm write is not hidden for the full 30 min TTL.
     lastGood = { day, at: Date.now(), cards };
-    mem = { day, at: Date.now(), cards };
+    mem = { day, at: Date.now(), cards, ttlMs: INCOMPLETE_MEM_TTL_MS };
     return cards;
   }
 
@@ -112,7 +122,7 @@ async function serveDisasterFallback(
       console.info(
         `[homepage-trending] serve_fixture reason=${reason} count=${fixture.length}`,
       );
-      mem = { day, at: Date.now(), cards: fixture };
+      mem = { day, at: Date.now(), cards: fixture, ttlMs: INCOMPLETE_MEM_TTL_MS };
       return fixture;
     }
   }
@@ -124,7 +134,7 @@ export async function loadHomepageTrendingCards(
   today: Date = new Date(),
 ): Promise<TrendingLiveCard[]> {
   const day = utcDayKey(today);
-  if (mem && mem.day === day && Date.now() - mem.at < memoTtlMs(mem.cards)) {
+  if (mem && mem.day === day && Date.now() - mem.at < memoTtlMs(mem)) {
     return mem.cards;
   }
 

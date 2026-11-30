@@ -119,4 +119,28 @@ describe("trending outage recovery", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(rankWorldwide).not.toHaveBeenCalled();
   });
+
+  it("serves stale-warm without minting a fresh 24h L1 cache entry", async () => {
+    getAllSpots.mockResolvedValue([{ id: "a" }, { id: "b" }]);
+    fetchCached.mockResolvedValue(new Map());
+    rankWorldwide.mockReturnValue([]);
+    // Fresh warm miss, then disaster stale-warm hit.
+    readWarm
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        kind: "trending_bundle_v1",
+        computedAt: 1_700_000_000_000,
+        today: [sample],
+        bySport: { kite: [sample], wing: [], windsurf: [] },
+      });
+
+    const response = await GET(new Request("http://localhost/api/trending"));
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.cards).toEqual([sample]);
+    expect(response.headers.get("X-Trending-Cache")).toBe("stale-warm");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(getCachedTrendingCards("kite")).toBeNull();
+    expect(readWarm).toHaveBeenCalledTimes(2);
+  });
 });
