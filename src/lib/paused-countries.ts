@@ -6,8 +6,9 @@ import { isFlyToKiteDestination } from "@/lib/fly-to-spots";
  * (deals, trending, warm price plans, destination rankings).
  * Catalog spot pages and flight APIs stay intact — paused until Hendrik unpauses.
  *
- * Strings match `spot.country` / `regions.ts` exactly. Mauritania, Iran, and
- * Russia have no catalog spots today but stay listed for future imports.
+ * Strings match `spot.country` / `regions.ts` exactly. Iran and Russia have no
+ * catalog spots today but stay listed for future imports. Mauritania has
+ * Nouadhibou in the catalog; recommendations stay paused until unpaused here.
  */
 export const MANUAL_PAUSED_COUNTRIES = new Set([
   "Cuba",

@@ -68,6 +68,17 @@ describe("paused-countries", () => {
         }),
       ),
     ).toBe(false);
+    expect(MANUAL_PAUSED_COUNTRIES.has("Mauritania")).toBe(true);
+    expect(
+      isRecommendableSpot(
+        base({
+          id: "nouadhibou-mauritania",
+          country: "Mauritania",
+          nearestAirport: "NDB",
+          destinationId: "ndb",
+        }),
+      ),
+    ).toBe(false);
   });
 
   it("pauses Dakhla by spot id even though country is Morocco", () => {

@@ -33,6 +33,7 @@ describe("canonical document redirects", () => {
       "/spots/colonia-del-sacramento",
     );
     expect(bySource["/locations/alacat-cesme"]).toBe("/locations/alacati");
+    expect(bySource["/locations/icarai"]).toBe("/locations/icaraizinho");
   });
 
   it("ships the corrected spot ids (so the 301 targets 200)", () => {
@@ -59,5 +60,11 @@ describe("canonical document redirects", () => {
     expect(slugs.has("alacat-cesme")).toBe(false);
     // Pirlanta / Çeşme is a different beach — not merged.
     expect(slugs.has("cesme-alacat")).toBe(true);
+  });
+
+  it("ships the Icaraizinho location slug that /locations/icarai redirects to", () => {
+    const slugs = new Set(KITE_LOCATIONS.map((l) => l.slug));
+    expect(slugs.has("icaraizinho")).toBe(true);
+    expect(slugs.has("icarai")).toBe(false);
   });
 });

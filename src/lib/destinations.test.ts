@@ -3,6 +3,7 @@ import type { KiteSpot } from "@/types";
 import {
   buildDestinations,
   destinationDisplayName,
+  destinationDedupeKey,
   destinationForSpot,
 } from "./destinations";
 import { KITE_SPOTS } from "./spots-data";
@@ -62,5 +63,16 @@ describe("buildDestinations", () => {
     expect(ygr).toBeDefined();
     expect(destinationDisplayName(ygr!)).toBe("Îles-de-la-Madeleine");
     expect(ygr!.spots.some((s) => s.id === "canada-magdalen")).toBe(false);
+  });
+
+  it("titles Rodrigues separately from mainland Mauritius (distinct dedupe keys)", () => {
+    const destinations = buildDestinations(KITE_SPOTS);
+    const mru = destinations.find((d) => d.id === "mru");
+    const rrg = destinations.find((d) => d.id === "rrg");
+    expect(mru).toBeDefined();
+    expect(rrg).toBeDefined();
+    expect(destinationDisplayName(mru!)).toBe("Mauritius");
+    expect(destinationDisplayName(rrg!)).toBe("Rodrigues");
+    expect(destinationDedupeKey(mru!)).not.toBe(destinationDedupeKey(rrg!));
   });
 });

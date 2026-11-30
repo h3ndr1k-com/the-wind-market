@@ -223,6 +223,8 @@ export const AIRPORTS: Airport[] = [
   { iata: "CHC", city: "Christchurch", country: "New Zealand", name: "Christchurch", currency: "NZD" },
   { iata: "NOU", city: "Nouméa", country: "New Caledonia", name: "La Tontouta", currency: "XPF" },
   { iata: "PPT", city: "Papeete", country: "French Polynesia", name: "Faa'a", currency: "XPF" },
+  { iata: "RAR", city: "Rarotonga", country: "Cook Islands", name: "Rarotonga", currency: "NZD" },
+  { iata: "AIT", city: "Aitutaki", country: "Cook Islands", name: "Aitutaki", currency: "NZD" },
 
   // Africa — ZAR/EGP/MAD/KES/TND
   { iata: "JNB", city: "Johannesburg", country: "South Africa", name: "O.R. Tambo", currency: "ZAR" },
@@ -242,6 +244,11 @@ export const AIRPORTS: Airport[] = [
   { iata: "TUN", city: "Tunis", country: "Tunisia", name: "Carthage", currency: "TND" },
   { iata: "DJE", city: "Djerba", country: "Tunisia", name: "Zarzis", currency: "TND" },
   { iata: "MRU", city: "Mauritius", country: "Mauritius", name: "Sir Seewoosagur Ramgoolam", currency: "MUR" },
+  { iata: "RRG", city: "Rodrigues", country: "Mauritius", name: "Sir Gaëtan Duval", currency: "MUR" },
+  { iata: "NDB", city: "Nouadhibou", country: "Mauritania", name: "Nouadhibou", currency: "MRU" },
+  { iata: "WVB", city: "Walvis Bay", country: "Namibia", name: "Walvis Bay", currency: "NAD" },
+  { iata: "WDH", city: "Windhoek", country: "Namibia", name: "Hosea Kutako", currency: "NAD" },
+  { iata: "LUD", city: "Lüderitz", country: "Namibia", name: "Lüderitz", currency: "NAD" },
 
   // Caribbean — DOP/CVE/XCD
   { iata: "PUJ", city: "Punta Cana", country: "Dominican Republic", name: "Punta Cana", currency: "DOP" },
@@ -298,7 +305,7 @@ const COUNTRY_CURRENCY: Record<string, string> = {
   Morocco: "MAD", Tunisia: "TND", Algeria: "DZD", Egypt: "EGP",
   Libya: "LYD", "South Africa": "ZAR", Namibia: "NAD", Botswana: "BWP",
   Mozambique: "MZN", Tanzania: "TZS", Kenya: "KES", Uganda: "UGX",
-  Madagascar: "MGA", Mauritius: "MUR", Seychelles: "SCR",
+  Madagascar: "MGA", Mauritania: "MRU", Mauritius: "MUR", Seychelles: "SCR",
   "Réunion": "EUR", Reunion: "EUR", Mayotte: "EUR",
   "Cape Verde": "CVE", Senegal: "XOF", "Ivory Coast": "XOF",
   "Côte d'Ivoire": "XOF", Ghana: "GHS", Togo: "XOF", Benin: "XOF",

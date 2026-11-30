@@ -216,10 +216,11 @@ COUNTRY_TO_REGION: dict[str, str] = {
     "Algeria": "Africa", "Angola": "Africa", "Benin": "Africa", "Cape Verde": "Africa",
     "Comoros": "Africa", "Djibouti": "Africa", "Egypt": "Africa", "Eritrea": "Africa",
     "Ethiopia": "Africa", "Ghana": "Africa", "Kenya": "Africa", "Madagascar": "Africa",
-    "Mauritius": "Africa", "Morocco": "Africa", "Mozambique": "Africa",
-    "Namibia": "Africa", "Senegal": "Africa", "Seychelles": "Africa",
-    "Somalia": "Africa", "South Africa": "Africa", "Tanzania": "Africa",
-    "Togo": "Africa", "Tunisia": "Africa", "Zambia": "Africa", "Zimbabwe": "Africa",
+    "Mauritania": "Africa", "Mauritius": "Africa", "Morocco": "Africa",
+    "Mozambique": "Africa", "Namibia": "Africa", "Senegal": "Africa",
+    "Seychelles": "Africa", "Somalia": "Africa", "South Africa": "Africa",
+    "Tanzania": "Africa", "Togo": "Africa", "Tunisia": "Africa",
+    "Zambia": "Africa", "Zimbabwe": "Africa",
     # Middle East
     "Bahrain": "Middle East", "Israel": "Middle East", "Jordan": "Middle East",
     "Kuwait": "Middle East", "Lebanon": "Middle East", "Oman": "Middle East",
@@ -232,9 +233,9 @@ COUNTRY_TO_REGION: dict[str, str] = {
     "Thailand": "Asia", "Vietnam": "Asia",
     # Oceania
     "Australia": "Oceania", "Cocos (Keeling) Islands": "Oceania",
-    "Fiji": "Oceania", "French Polynesia": "Oceania",
+    "Cook Islands": "Oceania", "Fiji": "Oceania", "French Polynesia": "Oceania",
     "New Caledonia": "Oceania", "New Zealand": "Oceania", "Papua New Guinea": "Oceania",
-    "Vanuatu": "Oceania",
+    "Samoa": "Oceania", "Tonga": "Oceania", "Vanuatu": "Oceania",
 }
 
 
