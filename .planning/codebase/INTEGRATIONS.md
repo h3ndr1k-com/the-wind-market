@@ -250,8 +250,6 @@ Browser:
 NEXT_PUBLIC_SUPABASE_URL=https://xxxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJxx...
 NEXT_PUBLIC_MAPBOX_TOKEN=pk.eyxx...
-SLACK_BOT_TOKEN=xoxb-...
-SLACK_TEAM_ID=T0G9PQBBK
 PUMBLE_WEBHOOK_URL=https://api.pumble.com/workspaces/...
 ```
 
@@ -275,12 +273,10 @@ BOOKING_PARTNER_API_KEY=xxx
 **Incoming:** None currently configured.
 
 **Outgoing (planned):**
-- Slack notifications for user signups (Phase 2)
 - Pumble notifications for trip bookings (Phase 3)
 
 **Implementation Files:**
-- Slack config referenced in `.env.example` lines 15-16 (not wired into any endpoints yet)
-- Pumble webhook referenced in `.env.example` line 17 (placeholder)
+- Pumble webhook referenced in `.env.example` (placeholder, not wired into any endpoints yet)
 
 ---
 
@@ -317,7 +313,7 @@ BOOKING_PARTNER_API_KEY=xxx
 - Use only `NEXT_PUBLIC_` prefix for public keys
 - Implement rate limiting on `/api` endpoints
 - Add input validation (Zod schemas) on all POST/PUT endpoints
-- Sign all outgoing webhook requests (Slack, Pumble)
+- Sign all outgoing webhook requests (Pumble)
 
 ---
 

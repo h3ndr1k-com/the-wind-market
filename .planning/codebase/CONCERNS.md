@@ -63,7 +63,7 @@
 - Add 10-second request timeout per batch fetch
 - Implement exponential backoff (3 retries, 500ms/1s/2s delays)
 - Serve stale cache data if fresh fetch fails (with "Offline" badge)
-- Log Open-Meteo errors to Slack/monitoring (Phase 2)
+- Log Open-Meteo errors to monitoring (Phase 2)
 - Add circuit breaker: if >50% of spot fetches fail, return 503 with stale cache instead of 500
 
 ---
@@ -451,7 +451,7 @@
 
 ## Environment Configuration Issues
 
-**Issue:** `.env.example` lists Supabase, Mapbox, and notifications keys (Slack, Pumble) but they are not wired into the application yet.
+**Issue:** `.env.example` lists Supabase, Mapbox, and notifications keys (Pumble) but they are not wired into the application yet.
 
 **Files:** `.env.example`
 
