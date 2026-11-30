@@ -109,8 +109,6 @@ npm run lint       # Run ESLint
 - `NEXT_PUBLIC_SUPABASE_URL` - Supabase project URL
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` - Supabase public anon key
 - `NEXT_PUBLIC_MAPBOX_TOKEN` - Mapbox API token (Phase 2, not yet integrated)
-- `SLACK_BOT_TOKEN` - Slack integration token (deployment notifications)
-- `SLACK_TEAM_ID` - Slack workspace ID
 - `PUMBLE_WEBHOOK_URL` - Pumble webhook for notifications
 
 **Credentials (gitignored):**
