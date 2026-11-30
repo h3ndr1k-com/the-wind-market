@@ -2,15 +2,46 @@ import { NextResponse } from "next/server";
 import { trustedClientIdentity } from "@/lib/client-identity";
 import { consumeRateLimit } from "@/lib/durable-rate-limit";
 
-/** Request-level protection shared by all public paid-provider entry points. */
-export async function guardProviderRequest(request: Request, provider: "flights" | "ai") {
+// Per-client flight ceilings. The global outbound budget below is shared by
+// every visitor (5000 calls/day), so the per-minute burst limit alone let one
+// client spend the whole day's budget in under an hour.
+/** Burst limit: one deals search fans out to many cards / month windows. */
+export const FLIGHTS_PER_MINUTE = 120;
+/** Requests per client per day that may reach a paid provider. */
+export const FLIGHTS_PER_DAY = 1500;
+/** live=1 skips every cache, so each request is a guaranteed provider spend. */
+export const FLIGHTS_LIVE_PER_MINUTE = 20;
+
+/**
+ * Request-level protection shared by all public paid-provider entry points.
+ * `live` marks a cache-bypassing request (Check flight) and adds a tighter
+ * per-minute ceiling on top of the shared ones.
+ */
+export async function guardProviderRequest(
+  request: Request,
+  provider: "flights" | "ai",
+  options: { live?: boolean } = {},
+) {
   const paid = provider === "ai" ? !!process.env.ANTHROPIC_API_KEY
     : !!(process.env.DUFFEL_ACCESS_TOKEN || process.env.TRAVELPAYOUTS_TOKEN);
   const identity = trustedClientIdentity(request);
   const rate = await consumeRateLimit(`provider:${provider}:client:${identity.key}`,
-    provider === "ai" ? 10 : 120, provider === "ai" ? 300000 : 60000,
+    provider === "ai" ? 10 : FLIGHTS_PER_MINUTE, provider === "ai" ? 300000 : 60000,
     { requireDurable: paid });
   if (!rate.allowed) return denied(rate);
+  // Untrusted callers (no platform IP) share one bucket; per-client ceilings
+  // there would let one caller lock everyone out, so only the burst limit and
+  // the global outbound budget apply to them.
+  if (provider === "flights" && identity.trusted) {
+    if (options.live) {
+      const live = await consumeRateLimit(`provider:flights:live:${identity.key}`,
+        FLIGHTS_LIVE_PER_MINUTE, 60000, { requireDurable: paid });
+      if (!live.allowed) return denied(live);
+    }
+    const daily = await consumeRateLimit(`provider:flights:daily:${identity.key}`,
+      FLIGHTS_PER_DAY, 86400000, { requireDurable: paid });
+    if (!daily.allowed) return denied(daily);
+  }
   if (provider === "ai") {
     const daily = await consumeRateLimit(`provider:ai:daily:${identity.key}`, 30, 86400000,
       { requireDurable: paid });

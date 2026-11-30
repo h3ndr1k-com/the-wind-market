@@ -19,7 +19,10 @@ import { estimateRouteFareUsd } from "@/lib/price-estimate";
 // Mirrors FlightPrice in src/types/index.ts. Optional fields stay optional so
 // older cached rows (pre-dating the flight-detail / deal-history fields) still
 // validate. Used to guard stored JSON payloads before trusting them.
-const FlightPriceSchema = z.object({
+// z.object() STRIPS keys it doesn't list: a FlightPrice field missing here is
+// silently dropped from every cached read (this hid the return leg's times on
+// Check flight). flight-cache.schema.test.ts guards the detail fields.
+export const FlightPriceSchema = z.object({
   amount: z.string(),
   currency: z.string(),
   isRoundTrip: z.boolean(),
@@ -35,7 +38,11 @@ const FlightPriceSchema = z.object({
   returnStops: z.number().optional(),
   stopsExceedFilter: z.boolean().optional(),
   outboundDurationMin: z.number().optional(),
+  returnDurationMin: z.number().optional(),
   outboundDepartTime: z.string().optional(),
+  outboundArrivalTime: z.string().optional(),
+  returnDepartTime: z.string().optional(),
+  returnArrivalTime: z.string().optional(),
   carrier: z.string().optional(),
   carrierIata: z.string().optional(),
   median90d: z.number().nullable().optional(),

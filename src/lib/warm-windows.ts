@@ -18,6 +18,7 @@ import { KITE_SPOTS } from "@/lib/spots-data";
 import { findSpotsBestMonths, MIN_CLIMATOLOGY_HOURS_PER_DAY } from "@/lib/scoring";
 import { windowsByDestination } from "@/lib/candidate-windows";
 import { buildDestinations, representativeAirport } from "@/lib/destinations";
+import { filterRecommendableSpots } from "@/lib/paused-countries";
 import type { KiteSpot } from "@/types";
 
 const FLEX_HORIZON_MONTHS = 6;
@@ -35,14 +36,17 @@ export function dealsFirstPaintWindows(
   topN: number,
   spots: readonly KiteSpot[] = KITE_SPOTS,
 ): DestWarmWindow[] {
+  const eligible = filterRecommendableSpots([...spots]);
   const entries = findSpotsBestMonths(
-    [...spots],
+    eligible,
     FLEX_HORIZON_MONTHS,
     TRIP_LEN,
     MIN_CLIMATOLOGY_HOURS_PER_DAY,
   );
   const byDest = windowsByDestination(entries, TRIP_LEN);
-  const destById = new Map(buildDestinations().map((d) => [d.id, d]));
+  const destById = new Map(
+    buildDestinations(eligible).map((d) => [d.id, d]),
+  );
   const out: DestWarmWindow[] = [];
   let clusters = 0;
   for (const [destId, windows] of byDest) {

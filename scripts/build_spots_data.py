@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import shutil
 import sys
@@ -215,10 +216,11 @@ COUNTRY_TO_REGION: dict[str, str] = {
     "Algeria": "Africa", "Angola": "Africa", "Benin": "Africa", "Cape Verde": "Africa",
     "Comoros": "Africa", "Djibouti": "Africa", "Egypt": "Africa", "Eritrea": "Africa",
     "Ethiopia": "Africa", "Ghana": "Africa", "Kenya": "Africa", "Madagascar": "Africa",
-    "Mauritius": "Africa", "Morocco": "Africa", "Mozambique": "Africa",
-    "Namibia": "Africa", "Senegal": "Africa", "Seychelles": "Africa",
-    "Somalia": "Africa", "South Africa": "Africa", "Tanzania": "Africa",
-    "Togo": "Africa", "Tunisia": "Africa", "Zambia": "Africa", "Zimbabwe": "Africa",
+    "Mauritania": "Africa", "Mauritius": "Africa", "Morocco": "Africa",
+    "Mozambique": "Africa", "Namibia": "Africa", "Senegal": "Africa",
+    "Seychelles": "Africa", "Somalia": "Africa", "South Africa": "Africa",
+    "Tanzania": "Africa", "Togo": "Africa", "Tunisia": "Africa",
+    "Zambia": "Africa", "Zimbabwe": "Africa",
     # Middle East
     "Bahrain": "Middle East", "Israel": "Middle East", "Jordan": "Middle East",
     "Kuwait": "Middle East", "Lebanon": "Middle East", "Oman": "Middle East",
@@ -231,20 +233,52 @@ COUNTRY_TO_REGION: dict[str, str] = {
     "Thailand": "Asia", "Vietnam": "Asia",
     # Oceania
     "Australia": "Oceania", "Cocos (Keeling) Islands": "Oceania",
-    "Fiji": "Oceania", "French Polynesia": "Oceania",
+    "Cook Islands": "Oceania", "Fiji": "Oceania", "French Polynesia": "Oceania",
     "New Caledonia": "Oceania", "New Zealand": "Oceania", "Papua New Guinea": "Oceania",
-    "Vanuatu": "Oceania",
+    "Samoa": "Oceania", "Tonga": "Oceania", "Vanuatu": "Oceania",
 }
 
 
-def slugify(text: str) -> str:
-    """ASCII slug, lowercase, hyphen-separated. Strips diacritics."""
-    text = unicodedata.normalize("NFKD", text)
-    text = text.encode("ascii", "ignore").decode("ascii")
-    text = text.lower()
-    text = re.sub(r"[^a-z0-9]+", "-", text)
-    text = text.strip("-")
-    return text or "spot"
+
+def _daylight_hours_at(lat_deg: float, month_idx: int) -> float:
+    day_of_year = month_idx * 30.5 + 15
+    decl = math.radians(23.44) * math.sin(2 * math.pi * (day_of_year - 80) / 365)
+    cos_h = -math.tan(math.radians(lat_deg)) * math.tan(decl)
+    if cos_h >= 1:
+        return 0.0
+    if cos_h <= -1:
+        return 24.0
+    return 2 * math.acos(cos_h) * 12 / math.pi
+
+
+# Keep in sync with KTS_TO_HOURS_CURVE in src/lib/kts-to-hours.ts. NOTE: this curve
+# gives hours >= 15 kt; the app stores hours >= 12 kt since 2026-11 — convert
+# with hours15To12 (src/lib/kts-to-hours.ts) before writing spots-data.ts.
+# (median measured ERA5 hours per knot bin).
+KTS_TO_HOURS_CURVE = [
+    (5, 0), (6, 0.12), (7, 0.33), (8, 0.56), (9, 0.97), (10, 1.51), (11, 2.15),
+    (12, 2.84), (13, 3.75), (14, 4.9), (15, 5.9), (16, 6.6), (17, 7.2),
+    (18, 7.6), (20, 8.2), (25, 8.8),
+]
+
+
+def estimate_kiteable_hours(mean_kts: float, lat_deg: float, month_idx: int) -> float:
+    """Hours/day >= 15 kt from mean daytime knots (empirical curve)."""
+    if not mean_kts or mean_kts <= 0:
+        return 0.0
+    c = KTS_TO_HOURS_CURVE
+    if mean_kts <= c[0][0]:
+        raw = 0.0
+    elif mean_kts >= c[-1][0]:
+        raw = c[-1][1]
+    else:
+        raw = 0.0
+        for (x0, y0), (x1, y1) in zip(c, c[1:]):
+            if mean_kts <= x1:
+                raw = y0 + (mean_kts - x0) / (x1 - x0) * (y1 - y0)
+                break
+    cap = 0.9 * min(_daylight_hours_at(lat_deg, month_idx), 10)
+    return round(min(raw, cap), 2)
 
 
 def clean_coord(raw: Any, kind: str) -> float | None:
@@ -492,9 +526,17 @@ def emit_ts(spots: list[dict[str, Any]], xlsx_mtime: float) -> str:
             hotels_json = json.dumps(s["nearbyHotels"])
             out.append(f"    nearbyHotels: {hotels_json},")
         if s.get("meanKtsByMonth"):
-            # Store as kiteableHoursByMonth in TS (per the type) — name preserved
-            # for future-proofing even though the values are mean-kts not pct.
-            out.append(f"    kiteableHoursByMonth: {json.dumps(s['meanKtsByMonth'])},")
+            # meanKtsByMonth is mean daytime KNOTS — it belongs in
+            # meanWindKtsByMonth. Writing it into kiteableHoursByMonth (hours/day
+            # >= 15 kt) made the plausibility gate drop the windiest months.
+            # Hours are estimated with the same empirical knots→hours curve as
+            # scripts/fix_legacy_knots_climatology.mjs until
+            # refresh_climatology_from_ts.py writes measured hours.
+            kts = s["meanKtsByMonth"]
+            hours = [estimate_kiteable_hours(v, s["lat"], i) for i, v in enumerate(kts)]
+            out.append(f"    meanWindKtsByMonth: {json.dumps(kts)},")
+            out.append(f"    kiteableHoursByMonth: {json.dumps(hours)},")
+            out.append("    climatologyEstimated: true,")
         out.append("  },")
     out.append("];")
     out.append("")

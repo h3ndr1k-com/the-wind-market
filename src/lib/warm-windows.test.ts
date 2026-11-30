@@ -8,6 +8,7 @@ import {
 } from "./scoring";
 import { KITE_SPOTS } from "./spots-data";
 import { buildDestinations, representativeAirport } from "./destinations";
+import { filterRecommendableSpots } from "./paused-countries";
 
 const TRIP_LEN = 7;
 const FLEX_HORIZON_MONTHS = 6;
@@ -50,13 +51,14 @@ describe("dealsFirstPaintWindows ↔ flexCandidateWindows alignment", () => {
 });
 
 function reconstruct() {
+  const eligible = filterRecommendableSpots([...KITE_SPOTS]);
   const entries = findSpotsBestMonths(
-    [...KITE_SPOTS],
+    eligible,
     FLEX_HORIZON_MONTHS,
     TRIP_LEN,
     MIN_CLIMATOLOGY_HOURS_PER_DAY,
   );
-  const destById = new Map(buildDestinations().map((d) => [d.id, d]));
+  const destById = new Map(buildDestinations(eligible).map((d) => [d.id, d]));
   const seen = new Set<string>();
   const out: Array<{ destination: string; depart: string; returnDate: string }> = [];
   for (const e of entries) {
@@ -79,13 +81,14 @@ function reconstruct() {
 }
 
 function clusterWindowCounts(): Map<string, number> {
+  const eligible = filterRecommendableSpots([...KITE_SPOTS]);
   const entries = findSpotsBestMonths(
-    [...KITE_SPOTS],
+    eligible,
     FLEX_HORIZON_MONTHS,
     TRIP_LEN,
     MIN_CLIMATOLOGY_HOURS_PER_DAY,
   );
-  const destById = new Map(buildDestinations().map((d) => [d.id, d]));
+  const destById = new Map(buildDestinations(eligible).map((d) => [d.id, d]));
   const seen = new Set<string>();
   const counts = new Map<string, number>();
   for (const e of entries) {

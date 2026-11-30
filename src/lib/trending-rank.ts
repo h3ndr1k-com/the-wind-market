@@ -3,7 +3,7 @@
 // - rankTrendingWorldwide: GET /api/trending — 7-day Wind Value (≥4★, may backfill).
 
 import type { SportMode } from "@/components/providers/sport-mode-provider";
-import { filterFlyToDestinations } from "@/lib/fly-to-spots";
+import { filterRecommendableSpots } from "@/lib/paused-countries";
 import { summarizeSpotPageWind } from "@/lib/scoring";
 import { todayWindSummary } from "@/lib/today-wind";
 import {
@@ -48,7 +48,7 @@ function scoreFlyToSpots(
   forecasts: Map<string, HourlyWind[]>,
   sport: SportMode,
 ): ScoredSpot[] {
-  const flyTo = filterFlyToDestinations(spots);
+  const flyTo = filterRecommendableSpots(spots);
   const scored: ScoredSpot[] = [];
   for (const spot of flyTo) {
     const hourly = forecasts.get(spot.id);
@@ -179,7 +179,7 @@ function scoreTodayFlyTo(
   spots: KiteSpot[],
   forecasts: Map<string, HourlyWind[]>,
 ): ScoredSpot[] {
-  const flyTo = filterFlyToDestinations(spots);
+  const flyTo = filterRecommendableSpots(spots);
   const scored: ScoredSpot[] = [];
   for (const spot of flyTo) {
     const hourly = forecasts.get(spot.id);

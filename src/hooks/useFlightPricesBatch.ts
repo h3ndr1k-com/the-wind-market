@@ -28,6 +28,10 @@ const spaNoFlight = new Set<string>();
 const refreshedSearches = new Set<string>();
 const EMPTY_REFRESH_UPDATES = new Map<string, FlightPrice>();
 const EMPTY_KEYS: ReadonlySet<string> = new Set<string>();
+// Live-refresh results are published at most this often (see flush below).
+const REFRESH_FLUSH_MS = 80;
+/** Cached fares older than this are re-quoted by the live refresh. */
+export const REFRESH_MAX_AGE_MIN = 180;
 
 function spaCacheKey(r: PriceRoute, currency: string, maxStops?: number | null): string {
   return clientRouteKey({ ...r, currency: r.currency ?? currency, maxStops });
@@ -39,6 +43,14 @@ export function shouldPersistSpaPrice(value: FlightPrice | null): value is Fligh
 
 // Kept as a pure exported helper because other search surfaces and its tests
 // use the priority contract. Deals itself now admits only its fixed ten.
+/** Wait before retrying rate-limited routes: server caches `rate_limited` 45 s. */
+export const LIVE_RETRY_DELAY_MS = 46_000;
+
+/** Live results worth one delayed retry (provider throttling, not config). */
+export function isRetryableLiveResult(liveResult: string): boolean {
+  return liveResult === "rate_limited" || liveResult === "api_error" || liveResult === "http_429";
+}
+
 export function splitLiveFallbacks<T extends { livePriority?: number }>(
   routes: T[],
   maxLiveFallbacks: number,
@@ -255,7 +267,17 @@ export function useFlightPricesRefresh(
   const [unreliable, setUnreliable] = useState<ReadonlySet<string>>(EMPTY_KEYS);
   const [settledSig, setSettledSig] = useState<string | null>(null);
   const updatesRef = useRef(updates);
-  const [updatesSig, setUpdatesSig] = useState<string | null>(null);
+  const withdrawnRef = useRef({
+    noFlight: new Set<string>(),
+    unreliable: new Set<string>(),
+  });
+  // Results stay valid for as long as the fare scope (stops cap + display
+  // currency) is unchanged — NOT per route list. Load more grows the list,
+  // and dropping the already-refreshed fares of the cards on screen made
+  // them fall back to their cached fare, re-sort, then re-sort again as the
+  // re-quotes landed (the list reshuffled under the reader).
+  const scope = `${maxStops ?? ""}#${effectiveCurrency}`;
+  const [updatesScope, setUpdatesScope] = useState<string | null>(null);
   const sig = useMemo(
     () =>
       `${maxStops ?? ""}#` +
@@ -283,12 +305,31 @@ export function useFlightPricesRefresh(
       };
     }
 
-    setUpdatesSig(sig);
-    updatesRef.current = new Map();
-    setUpdates(new Map());
+    // Keep results for routes that are still requested under the same fare
+    // scope; drop everything else (other dates, currency or stops cap).
+    const wanted = new Set(routes.map((r) => routeKey({ ...r, maxStops })));
+    const sameScope = updatesScope === scope;
+    const kept = new Map<string, FlightPrice>();
     const withdrawn = { noFlight: new Set<string>(), unreliable: new Set<string>() };
-    setNoFlight(EMPTY_KEYS);
-    setUnreliable(EMPTY_KEYS);
+    if (sameScope) {
+      for (const [key, price] of updatesRef.current) {
+        if (wanted.has(key)) kept.set(key, price);
+      }
+      for (const key of withdrawnRef.current.noFlight) {
+        if (wanted.has(key)) withdrawn.noFlight.add(key);
+      }
+      for (const key of withdrawnRef.current.unreliable) {
+        if (wanted.has(key)) withdrawn.unreliable.add(key);
+      }
+    }
+    withdrawnRef.current = withdrawn;
+    setUpdatesScope(scope);
+    updatesRef.current = kept;
+    setUpdates(kept);
+    setNoFlight(withdrawn.noFlight.size > 0 ? new Set(withdrawn.noFlight) : EMPTY_KEYS);
+    setUnreliable(
+      withdrawn.unreliable.size > 0 ? new Set(withdrawn.unreliable) : EMPTY_KEYS,
+    );
 
     // Same search already completed this SPA session — do not re-block the
     // page, and do not re-burn provider quota. Settlement is immediate.
@@ -302,13 +343,43 @@ export function useFlightPricesRefresh(
     // Fairness without raising Duffel concurrency: hydrate cache-miss cards
     // (still showing EST.) before reconfirming routes that already have a
     // discovery fare. Keeps concurrency at 2.
-    const refreshOrder = prioritizeCacheMissesForRefresh(routes, (r) =>
-      spaPriceCache.get(spaCacheKey(r, effectiveCurrency, maxStops)) != null,
-    );
+    // A fare cached for other dates still shows "est.", so it counts as a
+    // miss here and is re-quoted ahead of exact-date reconfirmations.
+    const refreshOrder = prioritizeCacheMissesForRefresh(routes, (r) => {
+      const cached = spaPriceCache.get(spaCacheKey(r, effectiveCurrency, maxStops));
+      return cached != null && cached.datesApproximate !== true;
+    });
+    // Publish results in batches. One state update per fare made every
+    // result its own render cascade through /deals (fare map → ranking →
+    // price routes); when responses arrive back to back (warm cache) the
+    // cascades stacked up past React's nested-update limit and threw
+    // "Maximum update depth exceeded".
+    let flushTimer: number | null = null;
+    const flush = () => {
+      if (flushTimer != null) {
+        window.clearTimeout(flushTimer);
+        flushTimer = null;
+      }
+      if (!active) return;
+      setUpdates(new Map(updatesRef.current));
+      setNoFlight(withdrawn.noFlight.size > 0 ? new Set(withdrawn.noFlight) : EMPTY_KEYS);
+      setUnreliable(
+        withdrawn.unreliable.size > 0 ? new Set(withdrawn.unreliable) : EMPTY_KEYS,
+      );
+    };
+    const scheduleFlush = () => {
+      if (flushTimer == null) flushTimer = window.setTimeout(flush, REFRESH_FLUSH_MS);
+    };
+    // Duffel throttles the free tier (~10–15 searches/min). A route that came
+    // back rate-limited gets ONE more try after the server's 45 s
+    // rate-limit marker expires, instead of silently staying an estimate.
+    const retryQueue: typeof refreshOrder = [];
+    let queue = refreshOrder;
+    let isRetryPass = false;
     let cursor = 0;
     const worker = async () => {
-      while (active && cursor < refreshOrder.length) {
-        const r = refreshOrder[cursor++];
+      while (active && cursor < queue.length) {
+        const r = queue[cursor++];
         const startedAt = performance.now();
         const key = routeKey({ ...r, maxStops });
         try {
@@ -320,6 +391,9 @@ export function useFlightPricesRefresh(
           url.searchParams.set("adults", String(r.adults ?? 1));
           url.searchParams.set("currency", r.currency ?? effectiveCurrency);
           url.searchParams.set("fast", "1");
+          // Re-quote fares cached more than 3 h ago, so the card is close to
+          // what Check flight (which re-quotes anything older than ~1 h) shows.
+          url.searchParams.set("max_age_min", String(REFRESH_MAX_AGE_MIN));
           if (maxStops != null) url.searchParams.set("max_stops", String(maxStops));
           const response = await fetch(url.toString(), {
             signal: controller.signal,
@@ -346,20 +420,37 @@ export function useFlightPricesRefresh(
           }));
           if (!active) continue;
           const outcome = classifyPriceOutcome(response.ok, json);
+          if (
+            outcome === "unknown" &&
+            !isRetryPass &&
+            isRetryableLiveResult(liveResult)
+          ) {
+            retryQueue.push(r);
+            continue;
+          }
           if (outcome === "no_flight" || outcome === "unreliable") {
             const spaKey = spaCacheKey(r, effectiveCurrency, maxStops);
             spaPriceCache.set(spaKey, null);
+            // The newest verdict wins over a fare kept from an earlier pass.
+            if (updatesRef.current.has(key)) {
+              const pruned = new Map(updatesRef.current);
+              pruned.delete(key);
+              updatesRef.current = pruned;
+            }
             if (outcome === "no_flight") {
               spaNoFlight.add(spaKey);
+              withdrawn.unreliable.delete(key);
               withdrawn.noFlight.add(key);
-              setNoFlight(new Set(withdrawn.noFlight));
             } else {
+              withdrawn.noFlight.delete(key);
               withdrawn.unreliable.add(key);
-              setUnreliable(new Set(withdrawn.unreliable));
             }
+            scheduleFlush();
             continue;
           }
           if (outcome !== "price") continue;
+          withdrawn.noFlight.delete(key);
+          withdrawn.unreliable.delete(key);
           spaNoFlight.delete(spaCacheKey(r, effectiveCurrency, maxStops));
           const refreshed: FlightPrice = {
             ...mapPriceResponse(json, !!r.returnDate),
@@ -372,16 +463,34 @@ export function useFlightPricesRefresh(
             spaCacheKey(r, effectiveCurrency, maxStops),
             refreshed,
           );
-          setUpdates(new Map(next));
+          scheduleFlush();
         } catch {
           // Keep the cached discovery fare; still counts as attempted.
         }
       }
     };
-    void Promise.all(
-      Array.from({ length: Math.min(2, refreshOrder.length) }, worker),
-    ).then(() => {
+    const runPass = () =>
+      Promise.all(Array.from({ length: Math.min(2, queue.length) }, worker));
+    void runPass()
+      .then(async () => {
+        if (!active || retryQueue.length === 0) return;
+        flush();
+        await new Promise<void>((resolve) => {
+          const t = window.setTimeout(resolve, LIVE_RETRY_DELAY_MS);
+          controller.signal.addEventListener("abort", () => {
+            window.clearTimeout(t);
+            resolve();
+          });
+        });
+        if (!active) return;
+        queue = retryQueue;
+        isRetryPass = true;
+        cursor = 0;
+        await runPass();
+      })
+      .then(() => {
       if (!active) return;
+      flush();
       // Only mark the SPA "already refreshed" set after a COMPLETE pass.
       // Adding earlier made aborted mid-flight searches skip forever and
       // left the reveal gate hanging on a cold reopen of the same sig.
@@ -390,15 +499,16 @@ export function useFlightPricesRefresh(
     });
     return () => {
       active = false;
+      if (flushTimer != null) window.clearTimeout(flushTimer);
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 
   return {
-    updates: updatesSig === sig ? updates : EMPTY_REFRESH_UPDATES,
-    noFlight: updatesSig === sig ? noFlight : EMPTY_KEYS,
-    unreliable: updatesSig === sig ? unreliable : EMPTY_KEYS,
+    updates: updatesScope === scope ? updates : EMPTY_REFRESH_UPDATES,
+    noFlight: updatesScope === scope ? noFlight : EMPTY_KEYS,
+    unreliable: updatesScope === scope ? unreliable : EMPTY_KEYS,
     settled: settledSig === sig,
   };
 }

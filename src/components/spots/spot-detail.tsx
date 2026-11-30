@@ -10,13 +10,14 @@ import { getSpotImage } from "@/lib/spot-images";
 import { getSpotAboutTeaser } from "@/lib/spot-content";
 import { ymdLocal } from "@/lib/utils";
 import { historicalRidingSummary, selectPeriodHourly } from "@/lib/trip-wind-period";
-import { climatologyRideablePct } from "@/lib/climatology-pct";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { useSportMode, type SportMode } from "@/components/providers/sport-mode-provider";
 import {
   calculateWindValueScore,
+  climatologyMeanKts,
+  climatologyWindValueScore,
   groupForecastByDay,
   isDayKiteable,
   KITEABLE_MIN_PCT,
@@ -470,13 +471,15 @@ function WindValueForSpotContent({
     spot.kiteableHoursByMonth.length === 12
   ) {
     const hoursPerDay = spot.kiteableHoursByMonth[climMonthIdx];
-    const climRidePct = climatologyRideablePct(hoursPerDay);
-    const climScore = calculateWindValueScore({
-      avgWindKts: spot.meanWindKtsByMonth?.[climMonthIdx] ?? avgWindKts,
-      rideableHoursPct: climRidePct,
-      estimatedFlightCost,
-      kiteableDaysPct: climRidePct,
-    });
+    // Same function the homepage trending snapshot uses, so the two agree.
+    const climScore =
+      climatologyWindValueScore(spot, climMonthIdx, estimatedFlightCost) ??
+      calculateWindValueScore({
+        avgWindKts: 0,
+        rideableHoursPct: 0,
+        estimatedFlightCost,
+        kiteableDaysPct: 0,
+      });
     return (
       <div className="flex flex-col gap-2 h-full">
         <WindValueBlock score={climScore} variant="full" showBreakdown={false} />
@@ -609,7 +612,7 @@ const ESTIMATE_DAYTIME_HOURS = 11;
 // Representative planing wind for the kiteable hours when only kiteable-hours
 // climatology is known. meanWindKtsByMonth covers ~77 of 416 spots;
 // kiteableHoursByMonth covers all of them — so the estimate must work off the
-// latter, treating mean wind as a bonus when present. Kiteable hours are ≥15 kt
+// latter, treating mean wind as a bonus when present. Kiteable hours are ≥12 kt
 // by definition, so this sits comfortably above that floor.
 const TYPICAL_KITEABLE_KTS = 18;
 
@@ -632,10 +635,10 @@ function synthClimatologyDaytime(spot: KiteSpot, monthIdx: number): HourlyWind[]
     ? Math.max(0, Math.min(ESTIMATE_DAYTIME_HOURS, Math.round(kiteableHrs!)))
     : ESTIMATE_DAYTIME_HOURS;
   // Wind during the kiteable hours: month mean where known, else a typical
-  // planing speed. When the spot logs kiteable hours, those hours are ≥15 kt by
+  // planing speed. When the spot logs kiteable hours, those hours are ≥12 kt by
   // definition — floor the windy hours there so the synth stays consistent.
   let windyKts = haveMean ? meanKts! : TYPICAL_KITEABLE_KTS;
-  if (windyCount > 0) windyKts = Math.max(windyKts, 15);
+  if (windyCount > 0) windyKts = Math.max(windyKts, 12);
   const LIGHT_KTS = 8;
   const mm = String(monthIdx + 1).padStart(2, "0");
   return Array.from({ length: ESTIMATE_DAYTIME_HOURS }, (_, i) => {
@@ -680,16 +683,6 @@ function prevailingWindDeg(spotId: string): number {
   return (Math.round((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360;
 }
 
-// Representative monthly mean wind for the estimate: the logged mean where we
-// have it (~77 spots), otherwise inferred from kiteable-hours/day (all 416).
-function estimatedMeanKts(spot: KiteSpot, monthIdx: number): number | null {
-  const m = spot.meanWindKtsByMonth?.[monthIdx];
-  if (m != null && Number.isFinite(m)) return m;
-  const k = spot.kiteableHoursByMonth?.[monthIdx];
-  if (k != null && Number.isFinite(k)) return Math.round(10 + Math.min(11, Math.max(0, k)) * 0.9);
-  return null;
-}
-
 // Build a forecast-shaped series from monthly climatology so a beyond-window
 // trip renders in the SAME table as the live 14-day forecast — just flagged as
 // an estimate. Spans the trip dates (min 5 days for a readable graph, cap 14),
@@ -700,7 +693,7 @@ function synthClimatologyForecast(
   departStr: string,
   returnStr: string | null,
 ): HourlyWind[] {
-  const base = estimatedMeanKts(spot, monthIdx);
+  const base = climatologyMeanKts(spot, monthIdx);
   if (base == null) return [];
   const prevailing = prevailingWindDeg(spot.id);
   const start = new Date(departStr + "T12:00:00Z");

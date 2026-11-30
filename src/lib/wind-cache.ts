@@ -2,7 +2,7 @@ import { validWindForecast } from "@/lib/wind-validation";
 // src/lib/wind-cache.ts
 // SERVER-ONLY. L2 persistent cache for Open-Meteo wind forecasts, backed by
 // Supabase. The in-memory CACHE in wind-api.ts is L1 (per-instance, fast but
-// lost on cold start). This module persists forecasts for 30 minutes so
+// lost on cold start). This module persists forecasts (WIND_L2_TTL_MS) so
 // cold-started serverless instances skip the Open-Meteo fan-out.
 //
 // Public API:
@@ -15,14 +15,28 @@ import { validWindForecast } from "@/lib/wind-validation";
 import type { HourlyWind } from "@/types";
 import { createServiceClient } from "@/lib/supabase/server";
 
-// 3 hours. Was 30 min, but that freshness bought nothing — the product is
-// trip planning on 14-day forecasts, where 3h staleness is invisible — and it
-// cost everything: keeping 416 spots fresh at 30-min TTL needs a fan-out
-// cadence that Open-Meteo's per-IP burst throttling won't sustain from
-// Vercel, GitHub runners, OR a residential IP (all three got limited on
-// 2026-07-03). At 3h + a 2h warm cadence the call volume stays under the
-// radar. The 24h stale fallback in wind-api covers missed warms.
-export const WIND_L2_TTL_MS = 3 * 60 * 60 * 1000;
+// 6 hours. History: 30 min → 3h (2026-07, Open-Meteo per-IP throttling) →
+// 6h (2026-11, Supabase free-tier Disk IO budget). The product is trip
+// planning on 14-day forecasts, where a few hours of staleness is invisible,
+// but every refresh rewrites a ~7 KB jsonb row (TOAST + WAL + index). At 3h
+// TTL with a 2h warm cadence each spot was rewritten every ~4h (~2,400
+// writes/day, ~94% of all DB writes). At 6h + 2h cadence each run refreshes
+// roughly a third of the spots and each spot is rewritten every ~6h.
+// The 48h stale fallback in wind-api covers missed warms.
+export const WIND_L2_TTL_MS = 6 * 60 * 60 * 1000;
+/**
+ * Random reduction applied to each row's expires_at. Without it, spots that
+ * were written in the same run (e.g. after an outage) expire together forever
+ * and every later warm run is either a burst or idle. Jitter spreads them out.
+ */
+export const WIND_L2_TTL_JITTER_MS = 45 * 60 * 1000;
+/** Rows per upsert request (one transaction / WAL flush per request). */
+export const WIND_WRITE_BATCH_SIZE = 25;
+/**
+ * Postgres function (migration 020) that returns only the first N hours of
+ * each payload, so trending rebuilds don't ship full 14-day forecasts.
+ */
+const SERVE_SLICE_RPC = "wind_forecast_serve_slice";
 const TABLE = "wind_forecast_cache";
 
 /** Fail fast on wedged Postgres — never hold a render on a connection storm. */
@@ -49,8 +63,8 @@ export const WARM_SERVE_READ_CHUNK_TIMEOUT_MS = 5_000;
 /**
  * Hours kept from each L2 payload for trending rank (7 local days).
  * Full Open-Meteo rows are ~336h; ranking only needs the first week.
- * Applied client-side after read — PostgREST cannot slice jsonb arrays in
- * `select` without a DB function (no schema change allowed).
+ * Sliced in Postgres by wind_forecast_serve_slice (migration 020); also
+ * re-applied client-side after read as a guard / pre-migration fallback.
  */
 export const TRENDING_SERVE_PAYLOAD_HOURS = 7 * 24;
 /** After a DB error, skip L2 reads/writes briefly so retries don't amplify outages. */
@@ -64,14 +78,25 @@ export interface ServeReadOptions {
   chunkTimeoutMs?: number;
   /**
    * When true, truncate each forecast to TRENDING_SERVE_PAYLOAD_HOURS after
-   * the row arrives (transfer is still full; see constant comment).
+   * the row arrives. With migration 020 the DB returns only that slice.
    */
   trimPayloadHours?: number;
 }
 
 let dbBackoffUntil = 0;
+/** Set once the slice RPC is known missing (migration 020 not applied yet). */
+let sliceRpcUnavailable = false;
 
 export function resetWindCacheBackoffForTests(): void {
+  dbBackoffUntil = 0;
+  sliceRpcUnavailable = false;
+}
+
+/**
+ * Clear the instance-wide DB backoff. For batch jobs (warm-wind) that want a
+ * clean read after an earlier blip; render paths never need this.
+ */
+export function clearWindCacheBackoff(): void {
   dbBackoffUntil = 0;
 }
 
@@ -251,6 +276,51 @@ function trimHourlyPayload(
   return payload.slice(0, maxHours);
 }
 
+type ServeChunkResult = { data: unknown[] | null; error: { message: string } | null };
+
+function isMissingRpcError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error ? String((error as { code: unknown }).code) : "";
+  if (code === "PGRST202" || code === "42883") return true;
+  const message =
+    "message" in error ? String((error as { message: unknown }).message) : "";
+  return /could not find the function|function .* does not exist/i.test(message);
+}
+
+/**
+ * One serve-read chunk. When the caller only needs the first `trimHours`
+ * hours, ask Postgres for just that slice (migration 020) instead of the full
+ * 336-hour payload. Falls back to the plain table read if the function isn't
+ * deployed yet, so code and migration can ship in either order.
+ */
+async function queryServeChunk(
+  supabase: ReturnType<typeof createServiceClient>,
+  chunkIds: string[],
+  timeoutMs: number,
+  trimHours: number | undefined,
+): Promise<ServeChunkResult> {
+  if (
+    trimHours != null &&
+    trimHours > 0 &&
+    !sliceRpcUnavailable &&
+    typeof (supabase as { rpc?: unknown }).rpc === "function"
+  ) {
+    const res = (await supabase
+      .rpc(SERVE_SLICE_RPC, { p_spot_ids: chunkIds, p_hours: trimHours })
+      .abortSignal(AbortSignal.timeout(timeoutMs))) as ServeChunkResult;
+    if (!res.error || !isMissingRpcError(res.error)) return res;
+    sliceRpcUnavailable = true;
+    console.warn(
+      `[wind-cache] serve_slice_rpc_missing msg=${res.error.message} fallback=full_payload`,
+    );
+  }
+  return (await supabase
+    .from(TABLE)
+    .select("spot_id, payload, fetched_at, expires_at")
+    .in("spot_id", chunkIds)
+    .abortSignal(AbortSignal.timeout(timeoutMs))) as ServeChunkResult;
+}
+
 /**
  * Chunked L2 read for SSR / render paths: serves expired rows as degraded
  * data and reports which spots still need a background warm.
@@ -316,11 +386,12 @@ export async function readWindForecastsForServe(
     }
     const chunkTimeoutMs = Math.min(defaultChunkTimeout, remaining);
     try {
-      const { data, error } = await supabase
-        .from(TABLE)
-        .select("spot_id, payload, fetched_at, expires_at")
-        .in("spot_id", chunkIds)
-        .abortSignal(AbortSignal.timeout(chunkTimeoutMs));
+      const { data, error } = await queryServeChunk(
+        supabase,
+        chunkIds,
+        chunkTimeoutMs,
+        trimHours,
+      );
       if (error) {
         if (isTimeoutError(error)) {
           incomplete = true;
@@ -442,22 +513,84 @@ export async function setCachedWindForecast(
   await upsertWindForecastsBatch([{ spotId, hourly }]);
 }
 
+/**
+ * Write profile for bulk warm jobs. Rows are ~40–55 KB of jsonb each, so
+ * 25-row upserts (~1.2 MB) with a 2.5 s race-timeout regularly timed out, and
+ * the timeout tripped the 45 s instance backoff that made every later write
+ * in the run silently no-op (2026-11 warm-wind failures).
+ */
+export const WARM_WRITE_CHUNK_SIZE = 5;
+export const WARM_WRITE_TIMEOUT_MS = 15_000;
+/**
+ * Waits before each retry. PostgREST hiccups ("Could not query the database
+ * for the schema cache") last a few seconds; an immediate retry hit the same
+ * window in the first live run.
+ */
+export const WARM_WRITE_RETRY_DELAYS_MS = [2_000, 5_000];
+
+function rowsForUpsert(rows: Array<{ spotId: string; hourly: HourlyWind[] }>) {
+  const now = Date.now();
+  return rows
+    .filter((r) => validWindForecast(r.hourly))
+    .map(({ spotId, hourly }) => ({
+      spot_id: spotId,
+      payload: hourly,
+      fetched_at: new Date(now).toISOString(),
+      expires_at: new Date(
+        now + WIND_L2_TTL_MS - Math.floor(Math.random() * WIND_L2_TTL_JITTER_MS),
+      ).toISOString(),
+    }));
+}
+
+/**
+ * Warm-job upsert: small chunks, one request in flight, a real AbortSignal
+ * timeout (so PostgREST stops the work), one retry per chunk. Ignores and
+ * never sets the render-path backoff. Returns how many rows were written.
+ */
+export async function upsertWindForecastsWarm(
+  rows: Array<{ spotId: string; hourly: HourlyWind[] }>,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<{ written: number; failed: number }> {
+  const payload = rowsForUpsert(rows);
+  let written = 0;
+  let failed = rows.length - payload.length;
+  if (payload.length === 0) return { written, failed };
+  const supabase = createServiceClient();
+  for (let i = 0; i < payload.length; i += WARM_WRITE_CHUNK_SIZE) {
+    const chunk = payload.slice(i, i + WARM_WRITE_CHUNK_SIZE);
+    let lastError = "";
+    let ok = false;
+    for (let attempt = 0; attempt <= WARM_WRITE_RETRY_DELAYS_MS.length && !ok; attempt++) {
+      if (attempt > 0) await sleep(WARM_WRITE_RETRY_DELAYS_MS[attempt - 1]);
+      try {
+        const { error } = await supabase
+          .from(TABLE)
+          .upsert(chunk, { onConflict: "spot_id" })
+          .abortSignal(AbortSignal.timeout(WARM_WRITE_TIMEOUT_MS));
+        if (error) lastError = error.message;
+        else ok = true;
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : "unknown";
+      }
+    }
+    if (ok) {
+      written += chunk.length;
+    } else {
+      failed += chunk.length;
+      console.warn(`[wind-cache] warm_write_failed count=${chunk.length} msg=${lastError}`);
+    }
+  }
+  return { written, failed };
+}
+
 export async function upsertWindForecastsBatch(
   rows: Array<{ spotId: string; hourly: HourlyWind[] }>,
 ): Promise<void> {
   if (rows.length === 0 || inBackoff()) return;
-  const valid = rows.filter((r) => validWindForecast(r.hourly));
-  if (valid.length === 0) return;
+  const payload = rowsForUpsert(rows);
+  if (payload.length === 0) return;
 
-  const now = Date.now();
-  const payload = valid.map(({ spotId, hourly }) => ({
-    spot_id: spotId,
-    payload: hourly,
-    fetched_at: new Date(now).toISOString(),
-    expires_at: new Date(now + WIND_L2_TTL_MS).toISOString(),
-  }));
-
-  const CHUNK = 25;
+  const CHUNK = WIND_WRITE_BATCH_SIZE;
   try {
     const supabase = createServiceClient();
     for (let i = 0; i < payload.length; i += CHUNK) {

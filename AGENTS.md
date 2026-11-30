@@ -29,7 +29,7 @@ To enable these features, set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_
 
 ### Trending cache (homepage)
 
-`GET /api/trending` ranks worldwide fly-to spots (≥4★) from cached wind data. The ranked card list is cached **~24h per sport** in server memory (`src/lib/trending-cache.ts`, `TRENDING_CACHE_TTL_MS`) and advertised via `Cache-Control: public, max-age=86400`. The client also keeps a sessionStorage copy so sport toggles and back-navigation skip repeat fetches. Wind L2 (`wind_forecast_cache`, 3h TTL) is separate — trending cache avoids re-ranking hundreds of spots on every homepage load.
+`GET /api/trending` ranks worldwide fly-to spots (≥4★) from cached wind data. The ranked card list is cached **~24h per sport** in server memory (`src/lib/trending-cache.ts`, `TRENDING_CACHE_TTL_MS`) and advertised via `Cache-Control: public, max-age=86400`. The client also keeps a sessionStorage copy so sport toggles and back-navigation skip repeat fetches. Wind L2 (`wind_forecast_cache`, 6h TTL, warmed only by `.github/workflows/warm-wind.yml`) is separate — trending cache avoids re-ranking hundreds of spots on every homepage load.
 
 ### E2E tests
 

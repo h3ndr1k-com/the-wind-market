@@ -41,7 +41,8 @@ function checkFlightUrl(depart: string, returning: string) {
     quoted_samples: "12",
     quoted_typical_source: "history",
     quoted_mock: "1",
-    quoted_checked_at: new Date().toISOString(),
+    // Older than the 1 h handoff window, so Check flight re-quotes live.
+    quoted_checked_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
   });
   return `/flights?${params.toString()}`;
 }
@@ -91,7 +92,7 @@ test("Check flight does not flash fare-source copy while the live quote loads", 
   await expect(page.getByText("Sample price")).toBeVisible();
   await expect(page.getByText("Typical CAD $900")).toBeVisible();
   await expect(page.getByText("32% below typical")).toBeVisible();
-  await expect(page.getByText("Price checked just now")).toBeVisible();
+  await expect(page.getByText("Price checked 2h ago")).toBeVisible();
 
   const before = await priceCard.boundingBox();
   expect(before).not.toBeNull();

@@ -7,10 +7,6 @@
     {
       "path": "/api/cron/prune-caches",
       "schedule": "0 3 * * *"
-    },
-    {
-      "path": "/api/cron/warm-wind",
-      "schedule": "17 */2 * * *"
     }
   ]
 }

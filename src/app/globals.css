@@ -344,6 +344,13 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Deals Load more appends cards below the fold. Chromium scroll anchoring
+   otherwise shifts window.scrollY (up or to the bottom) and knocks mid-list
+   ranks out of view. data-deals-page is set on DealsClient <main>. */
+html:has([data-deals-page]) {
+  overflow-anchor: none;
+}
+
 .skip-link {
   position: fixed;
   top: 0.75rem;
@@ -879,6 +886,35 @@ html.light .bg-\[\#0c162a\] {
     color: var(--color-on-surface-variant);
   }
 
+  .deal-zone-searching {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    white-space: nowrap;
+  }
+
+  .deal-zone-spinner {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    border-radius: 9999px;
+    border: 2px solid var(--color-outline-variant);
+    border-top-color: var(--color-primary);
+    animation: deal-spin 0.8s linear infinite;
+  }
+
+  @keyframes deal-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .deal-zone-spinner {
+      animation-duration: 2.4s;
+    }
+  }
+
   .deal-zone-metric-skeleton {
     display: inline-block;
     height: 0.85em;
@@ -1088,4 +1124,12 @@ html.light .bg-\[\#0c162a\] {
       margin-top: auto;
     }
   }
+}
+
+/* "Cold · 6°C" trip tag on deal cards: sky-300 reads on the dark theme but
+   washes out on white — deepen it for the light theme. */
+html.light .cold-tag {
+  color: #0369a1;
+  border-color: rgb(3 105 161 / 0.35);
+  background-color: rgb(3 105 161 / 0.08);
 }

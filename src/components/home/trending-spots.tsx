@@ -79,8 +79,10 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
           className="px-3 pt-2 pb-1.5 flex flex-col gap-0.5 text-left min-w-0"
           data-trending-body=""
         >
-          <div className="trending-meta">
-            <span className="font-semibold text-on-surface-variant shrink-0">
+          {/* Long country names ("Saint Vincent and the Grenadines") wrap
+              instead of pushing the row past the card edge. */}
+          <div className="trending-meta flex-wrap gap-y-0">
+            <span className="font-semibold text-on-surface-variant min-w-0 whitespace-normal">
               {card.country}
             </span>
             <span className="w-1 h-1 bg-outline-variant rounded-full shrink-0" />

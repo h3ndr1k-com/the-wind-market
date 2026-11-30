@@ -7,7 +7,7 @@
 // Same list for every viewer — never filtered by home airport / geolocation.
 
 import { fetchCachedWindForecasts } from "@/lib/wind-api";
-import { filterFlyToDestinations } from "@/lib/fly-to-spots";
+import { filterRecommendableSpots } from "@/lib/paused-countries";
 import { getAllSpots } from "@/lib/spots-db";
 import type { HourlyWind } from "@/types";
 import {
@@ -82,7 +82,7 @@ export async function loadHomepageTrendingCards(
     return cards;
   }
 
-  const spots = filterFlyToDestinations(await getAllSpots());
+  const spots = filterRecommendableSpots(await getAllSpots());
   const forecasts: Map<string, HourlyWind[]> = await fetchCachedWindForecasts(
     spots,
     { backgroundRefresh: false },

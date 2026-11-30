@@ -36,7 +36,7 @@ export function buildSitemapEntries(input: {
     { url: `${site}/spots`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${site}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: `${site}/community`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
-    { url: `${site}/welcome`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
+    // /welcome is an auth onboarding page (noindex) — keep it out of the sitemap.
     { url: `${site}/safety`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: `${site}/support`, lastModified: now, changeFrequency: "monthly", priority: 0.3 },
   ];
@@ -48,6 +48,8 @@ export function buildSitemapEntries(input: {
     priority: 0.7,
   }));
 
+  // Callers should omit near-duplicate location slugs (sole spot id === slug)
+  // before passing `locations` — those pages canonicalize to /spots/{slug}.
   const locationRoutes: MetadataRoute.Sitemap = input.locations.map((location) => ({
     url: `${site}/locations/${location.slug}`,
     lastModified: now,

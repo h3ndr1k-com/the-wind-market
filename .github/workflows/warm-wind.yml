@@ -7,13 +7,22 @@
 # that a full warm from a Vercel function wrote zero rows in 5 minutes.
 #
 # Cadence: every 6h (was 2h until 2026-10-30) to stay within the free 2,000
-# Actions minutes/month. L2 TTL is 3h, so rows go stale between runs; the
-# 24h stale fallback in wind-api.ts keeps cards filled meanwhile. Runs stay
-# under Open-Meteo's per-IP burst limits (runner IPs get throttled too — the script
-# does paced retry passes and skips already-fresh spots, so consecutive runs
-# converge even when one pass can't finish). The 24h stale fallback in
-# wind-api.ts covers any fully-missed runs. Minute offset dodges the
-# top-of-hour GH scheduler congestion.
+# Actions minutes/month. L2 TTL is 6h (with up to 45 min of per-row jitter),
+# so a successful run refreshes expired rows; GitHub drops many scheduled
+# runs, so the script is built to converge across whatever runs do fire: it
+# plans from row metadata only (missing first, then stalest), paces
+# Open-Meteo under the free per-minute limit, stops cleanly on an hourly/daily
+# 429, and writes in small sequential upserts. The 48h stale fallback in
+# wind-api.ts covers missed runs. Minute offset dodges top-of-hour congestion.
+# This is the ONLY scheduled wind warmer (no Vercel cron for /api/cron/warm-wind).
+#
+# Exit code: a run cut short by Open-Meteo's quota (common on shared runner
+# IPs) is green with a warning and a job summary; red means real breakage
+# (DB unreadable, writes rejected, or nothing written while the cache is thin).
+#
+# Actions minutes: the repo is private (2,000 free min/month, shared with
+# climatology-refresh), so the fetch phase is capped at 6 min
+# (WARM_WIND_BUDGET_SEC) and a steady-state run takes ~3 min.
 #
 # Requires repo secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 
@@ -23,10 +32,14 @@ on:
     - cron: "17 */6 * * *"
   workflow_dispatch: {}
 
+concurrency:
+  group: warm-wind
+  cancel-in-progress: false
+
 jobs:
   warm:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

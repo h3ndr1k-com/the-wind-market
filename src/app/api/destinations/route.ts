@@ -10,6 +10,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { buildDestinations, representativeAirport } from "@/lib/destinations";
+import { filterRecommendableSpots } from "@/lib/paused-countries";
+import { KITE_SPOTS } from "@/lib/spots-data";
 import { commercialHubFor } from "@/lib/airport-hubs";
 import {
   rankDestinations,
@@ -103,7 +105,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const fromDate = new Date(fromIso + "T00:00:00Z");
   const toDate = new Date(toIso + "T23:59:59Z");
 
-  const destinations = buildDestinations();
+  const destinations = buildDestinations(filterRecommendableSpots(KITE_SPOTS));
   const allSpots = destinations.flatMap((d) => d.spots);
   const forecasts = await fetchCachedWindForecasts(allSpots, {
     backgroundRefresh: false,

@@ -5,14 +5,16 @@ import {
   getStaleWindForecasts,
   readWindForecastsForServe,
   upsertWindForecastsBatch,
+  upsertWindForecastsWarm,
 } from "@/lib/wind-cache";
-import { createLimiter, inflightDedupe } from "@/lib/concurrency";
+import { createLimiter, createRatePacer, inflightDedupe } from "@/lib/concurrency";
 
 // Two-layer cache:
 // 1. In-memory Map below: free same-instance reuse (back-to-back requests
 //    on a warm Vercel function). Lost on cold start.
 // 2. Supabase L2 cache (wind-cache.ts): survives cold starts; warmed by
-//    the warm-wind cron (GitHub Actions + /api/cron/warm-wind). Per-spot granularity.
+//    the warm-wind job (GitHub Actions; /api/cron/warm-wind for manual runs).
+//    Per-spot granularity, batched writes.
 //
 // Deliberately NOT using the Next.js data cache (`next: { revalidate }`) on
 // the Open-Meteo fetches: it silently served multi-day-old responses (a
@@ -28,15 +30,85 @@ const INCOMPLETE_CACHE_TTL = 2 * 60 * 1000;
 const OPEN_METEO_LIMIT = createLimiter(8);
 const IN_FLIGHT = new Map<string, Promise<Map<string, HourlyWind[]>>>();
 const SPOT_REFRESH_IN_FLIGHT = new Map<string, Promise<HourlyWind[]>>();
-/** Cap concurrent per-spot refreshes (Open-Meteo + L2 write) per instance. */
+const SPOT_FETCH_IN_FLIGHT = new Map<string, Promise<SpotFetchResult>>();
+/** Cap concurrent per-spot Open-Meteo fetches for refresh/warm per instance. */
 export const SPOT_REFRESH_CONCURRENCY = 3;
 const SPOT_REFRESH_LIMIT = createLimiter(SPOT_REFRESH_CONCURRENCY);
+/** Rows per L2 upsert during warm runs (matches wind-cache's write chunk). */
+export const WARM_WRITE_BATCH_SIZE = 25;
 
 // Upstream latency guards. Open-Meteo normally answers in <1s; when it's
 // degraded, an unbounded await turned /api/wind into a 20s+ hang. Better to
 // abort fast and serve the stale-L2 fallback.
 const FORECAST_TIMEOUT_MS = 8000;
 const MARINE_TIMEOUT_MS = 5000;
+
+/**
+ * Open-Meteo free tier: 600 calls/min, 5,000/hour, 10,000/day per IP. The 429
+ * body names which one tripped ("Minutely/Hourly/Daily API request limit
+ * exceeded"). Warm runs need the scope: a minute limit is worth a short pause,
+ * an hour/day limit means stop and let the next scheduled run continue.
+ */
+export type OpenMeteoLimitScope = "minute" | "hour" | "day";
+
+export class OpenMeteoRateLimitError extends Error {
+  constructor(
+    readonly scope: OpenMeteoLimitScope,
+    readonly reason: string,
+  ) {
+    super(`Open-Meteo rate limited (${scope}): ${reason}`);
+    this.name = "OpenMeteoRateLimitError";
+  }
+}
+
+export function classifyOpenMeteoLimit(reason: string): OpenMeteoLimitScope {
+  if (/daily/i.test(reason)) return "day";
+  if (/hourly/i.test(reason)) return "hour";
+  // "Minutely …" or an unrecognised body: assume the short limit.
+  return "minute";
+}
+
+async function rateLimitErrorFrom(res: Response): Promise<OpenMeteoRateLimitError> {
+  let reason = "";
+  try {
+    const body = (await res.json()) as { reason?: unknown };
+    if (typeof body?.reason === "string") reason = body.reason;
+  } catch {
+    // body missing or not JSON
+  }
+  return new OpenMeteoRateLimitError(classifyOpenMeteoLimit(reason), reason || "HTTP 429");
+}
+
+// Optional request pacing for bulk warm runs (off by default: render-path
+// refreshes make a handful of calls). Applies to forecast and marine calls.
+let pace: (() => Promise<void>) | null = null;
+
+/** Pace all Open-Meteo calls in this process to `perMinute` (null = off). */
+export function setOpenMeteoRequestsPerMinute(perMinute: number | null): void {
+  pace = perMinute && perMinute > 0 ? createRatePacer(perMinute) : null;
+}
+
+async function openMeteoFetch(url: string, timeoutMs: number): Promise<Response> {
+  // e2e: the Playwright dev server runs with this set so server-side wind
+  // never comes from the real API. Otherwise a test that lets /api/wind
+  // through fills the shared in-memory cache with live data, and a later
+  // test's spot page renders real wind instead of its fixture (only on CI,
+  // which has internet).
+  if (process.env.WIND_PROVIDER_OFFLINE === "1") {
+    throw new Error("Open-Meteo disabled (WIND_PROVIDER_OFFLINE=1)");
+  }
+  if (pace) await pace();
+  return fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+}
+
+// Marine data is optional. After a marine 429 we stop asking for a while so
+// the shared quota goes to wind, which the product cannot do without.
+let marineDisabledUntil = 0;
+const MARINE_PAUSE_MS: Record<OpenMeteoLimitScope, number> = {
+  minute: 2 * 60 * 1000,
+  hour: 60 * 60 * 1000,
+  day: 6 * 60 * 60 * 1000,
+};
 
 function isComplete(data: Map<string, HourlyWind[]>, spots: KiteSpot[]): boolean {
   return spots.every((s) => (data.get(s.id)?.length ?? 0) > 0);
@@ -123,11 +195,15 @@ async function fetchMarineByTime(
   lat: number,
   lon: number
 ): Promise<Map<string, { seaTempC?: number; waveHeightM?: number }> | null> {
+  if (Date.now() < marineDisabledUntil) return null;
   try {
-    const res = await fetch(buildMarineUrl(lat, lon), {
-      cache: "no-store",
-      signal: AbortSignal.timeout(MARINE_TIMEOUT_MS),
-    });
+    const res = await openMeteoFetch(buildMarineUrl(lat, lon), MARINE_TIMEOUT_MS);
+    if (res.status === 429) {
+      const err = await rateLimitErrorFrom(res);
+      marineDisabledUntil = Date.now() + MARINE_PAUSE_MS[err.scope];
+      console.warn(`[wind-api] marine_rate_limited scope=${err.scope} reason=${err.reason}`);
+      return null;
+    }
     if (!res.ok) return null;
     const data: OpenMeteoMarineResponse = await res.json();
     const { time, sea_surface_temperature, wave_height } = data.hourly ?? {};
@@ -161,10 +237,13 @@ async function fetchSpotForecastUncapped(spot: KiteSpot): Promise<HourlyWind[]> 
 
   let wind: HourlyWind[] | null = null;
   try {
-    const res = await fetch(buildForecastUrl(spot.lat, spot.lon, preferred), {
-      cache: "no-store",
-      signal: AbortSignal.timeout(FORECAST_TIMEOUT_MS),
-    });
+    const res = await openMeteoFetch(
+      buildForecastUrl(spot.lat, spot.lon, preferred),
+      FORECAST_TIMEOUT_MS,
+    );
+    // A 429 is not a model problem: falling back to best_match would only
+    // spend a second call against the same exhausted quota.
+    if (res.status === 429) throw await rateLimitErrorFrom(res);
     if (res.ok) {
       const data: OpenMeteoResponse = await res.json();
       // Some models return arrays with all-null values for out-of-grid points —
@@ -173,15 +252,23 @@ async function fetchSpotForecastUncapped(spot: KiteSpot): Promise<HourlyWind[]> 
         wind = parseWindResponse(data);
       }
     }
-  } catch {
-    // swallow and fall back
+  } catch (err) {
+    if (err instanceof OpenMeteoRateLimitError) {
+      await marinePromise;
+      throw err;
+    }
+    // otherwise swallow and fall back
   }
 
   if (!wind) {
-    const res = await fetch(buildForecastUrl(spot.lat, spot.lon, null), {
-      cache: "no-store",
-      signal: AbortSignal.timeout(FORECAST_TIMEOUT_MS),
-    });
+    const res = await openMeteoFetch(
+      buildForecastUrl(spot.lat, spot.lon, null),
+      FORECAST_TIMEOUT_MS,
+    );
+    if (res.status === 429) {
+      await marinePromise;
+      throw await rateLimitErrorFrom(res);
+    }
     if (!res.ok) {
       throw new Error(`Open-Meteo request failed for ${spot.name}: ${res.status}`);
     }
@@ -202,25 +289,123 @@ async function fetchSpotForecastUncapped(spot: KiteSpot): Promise<HourlyWind[]> 
   return wind;
 }
 
-export async function refreshOneSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
-  return inflightDedupe(SPOT_REFRESH_IN_FLIGHT, spot.id, () =>
-    SPOT_REFRESH_LIMIT(async () => {
-      try {
-        const forecast = await fetchSpotForecast(spot);
-        if (!isFreshPayload(forecast)) {
-          throw new Error(`stale payload (starts ${forecast[0]?.time ?? "empty"})`);
-        }
-        await upsertWindForecastsBatch([{ spotId: spot.id, hourly: forecast }]);
-        return forecast;
-      } catch (err) {
-        console.error(
-          `Failed to fetch forecast for ${spot.name}:`,
-          err instanceof Error ? err.message : "Unknown error",
-        );
-        return [];
+export interface SpotFetchResult {
+  hourly: HourlyWind[];
+  /** Set when Open-Meteo answered 429 for this spot's wind request. */
+  rateLimited?: OpenMeteoLimitScope;
+}
+
+/** Fetch + validate one spot's forecast. hourly is [] on any failure (logged). */
+async function fetchValidatedSpotForecast(spot: KiteSpot): Promise<SpotFetchResult> {
+  return SPOT_REFRESH_LIMIT(async () => {
+    try {
+      const forecast = await fetchSpotForecast(spot);
+      if (!isFreshPayload(forecast)) {
+        throw new Error(`stale payload (starts ${forecast[0]?.time ?? "empty"})`);
       }
-    }),
-  );
+      return { hourly: forecast };
+    } catch (err) {
+      console.error(
+        `Failed to fetch forecast for ${spot.name}:`,
+        err instanceof Error ? err.message : "Unknown error",
+      );
+      return err instanceof OpenMeteoRateLimitError
+        ? { hourly: [], rateLimited: err.scope }
+        : { hourly: [] };
+    }
+  });
+}
+
+/**
+ * Fetch one spot's forecast WITHOUT writing L2, deduped per spot per
+ * instance: concurrent callers for the same spot share one Open-Meteo
+ * request. `owner` is true only for the caller that started the fetch —
+ * only that caller should persist the row, so overlapping requests don't
+ * write it twice. Warm callers buffer owned rows (WindWriteBuffer).
+ */
+export async function fetchSpotForecastShared(
+  spot: KiteSpot,
+): Promise<SpotFetchResult & { owner: boolean }> {
+  const existing = SPOT_FETCH_IN_FLIGHT.get(spot.id);
+  if (existing) return { ...(await existing), owner: false };
+  const pending = fetchValidatedSpotForecast(spot).finally(() => {
+    if (SPOT_FETCH_IN_FLIGHT.get(spot.id) === pending) {
+      SPOT_FETCH_IN_FLIGHT.delete(spot.id);
+    }
+  });
+  SPOT_FETCH_IN_FLIGHT.set(spot.id, pending);
+  return { ...(await pending), owner: true };
+}
+
+/** Single-spot refresh + immediate L2 write (render-path background refresh). */
+export async function refreshOneSpotForecast(spot: KiteSpot): Promise<HourlyWind[]> {
+  return inflightDedupe(SPOT_REFRESH_IN_FLIGHT, spot.id, async () => {
+    const { hourly, owner } = await fetchSpotForecastShared(spot);
+    if (owner && hourly.length > 0) {
+      await upsertWindForecastsBatch([{ spotId: spot.id, hourly }]);
+    }
+    return hourly;
+  });
+}
+
+/**
+ * Collects fetched forecasts and writes them WARM_WRITE_BATCH_SIZE rows per
+ * upsert (one request/transaction instead of one per spot). Call flush() at
+ * the end of a run so the tail is persisted.
+ *
+ * mode "warm" (bulk jobs): drains run one after another through
+ * upsertWindForecastsWarm, and `written`/`failed` count rows the database
+ * actually accepted/rejected. Default mode: parallel fire-and-forget drains
+ * via upsertWindForecastsBatch; `written` counts rows queued.
+ */
+export class WindWriteBuffer {
+  private pending: Array<{ spotId: string; hourly: HourlyWind[] }> = [];
+  private writes: Promise<void>[] = [];
+  private chain: Promise<void> = Promise.resolve();
+  written = 0;
+  failed = 0;
+
+  constructor(
+    private readonly batchSize = WARM_WRITE_BATCH_SIZE,
+    private readonly mode: "default" | "warm" = "default",
+  ) {}
+
+  add(spotId: string, hourly: HourlyWind[]): void {
+    if (hourly.length === 0) return;
+    this.pending.push({ spotId, hourly });
+    if (this.pending.length >= this.batchSize) this.drain();
+  }
+
+  private drain(): void {
+    if (this.pending.length === 0) return;
+    const rows = this.pending;
+    this.pending = [];
+    if (this.mode === "warm") {
+      this.chain = this.chain.then(async () => {
+        try {
+          const res = await upsertWindForecastsWarm(rows);
+          this.written += res.written;
+          this.failed += res.failed;
+        } catch (err) {
+          this.failed += rows.length;
+          console.warn(
+            `[wind-api] warm_write_exception count=${rows.length} msg=${err instanceof Error ? err.message : "unknown"}`,
+          );
+        }
+      });
+      return;
+    }
+    this.written += rows.length;
+    this.writes.push(upsertWindForecastsBatch(rows));
+  }
+
+  async flush(): Promise<void> {
+    this.drain();
+    await this.chain;
+    const writes = this.writes;
+    this.writes = [];
+    await Promise.all(writes);
+  }
 }
 
 /** Fire-and-forget: at most one in-flight refresh per spot per instance. */
@@ -233,13 +418,18 @@ export function scheduleBackgroundWindRefresh(spots: KiteSpot[]): void {
   }
 }
 
-async function fetchBatch(spots: KiteSpot[]): Promise<Map<string, HourlyWind[]>> {
+async function fetchBatch(
+  spots: KiteSpot[],
+  writer: WindWriteBuffer,
+): Promise<Map<string, HourlyWind[]>> {
   const results = new Map<string, HourlyWind[]>();
-  const refreshed = await Promise.all(
-    spots.map((spot) => refreshOneSpotForecast(spot)),
+  const fetched = await Promise.all(
+    spots.map((spot) => fetchSpotForecastShared(spot)),
   );
   spots.forEach((spot, i) => {
-    results.set(spot.id, refreshed[i] ?? []);
+    const { hourly, owner } = fetched[i] ?? { hourly: [], owner: false };
+    results.set(spot.id, hourly);
+    if (owner) writer.add(spot.id, hourly);
   });
   return results;
 }
@@ -337,9 +527,10 @@ async function fetchAllWindForecastsWork(
   const missingSpots = spots.filter((s) => !allResults.has(s.id));
   if (missingSpots.length > 0) {
     const batchSize = 5;
+    const writer = new WindWriteBuffer();
     for (let i = 0; i < missingSpots.length; i += batchSize) {
       const batch = missingSpots.slice(i, i + batchSize);
-      const batchResults = await fetchBatch(batch);
+      const batchResults = await fetchBatch(batch, writer);
       batchResults.forEach((value, key) => {
         allResults.set(key, value);
       });
@@ -348,6 +539,7 @@ async function fetchAllWindForecastsWork(
         await new Promise((resolve) => setTimeout(resolve, 200));
       }
     }
+    await writer.flush();
   }
 
   // Disaster fallback: spots the live fan-out couldn't fill (Open-Meteo down,
@@ -380,6 +572,9 @@ async function fetchAllWindForecastsWork(
 /** Test hook: clear per-spot refresh dedupe state. */
 export function resetWindRefreshStateForTests(): void {
   SPOT_REFRESH_IN_FLIGHT.clear();
+  SPOT_FETCH_IN_FLIGHT.clear();
+  marineDisabledUntil = 0;
+  pace = null;
 }
 
 export function countSpotRefreshesInFlightForTests(): number {

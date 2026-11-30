@@ -18,7 +18,10 @@ describe("search accuracy policy", () => {
 
   it("uses live forecast inside 14 days and climatology beyond it", () => {
     expect(windSourceForTrip(0)).toBe("forecast");
-    expect(windSourceForTrip(FORECAST_HORIZON_DAYS)).toBe("forecast");
+    // forecast_days=14 covers today..today+13: day 13 is the last forecast day,
+    // a trip departing on day 14 has no forecast at all.
+    expect(windSourceForTrip(FORECAST_HORIZON_DAYS - 1)).toBe("forecast");
+    expect(windSourceForTrip(FORECAST_HORIZON_DAYS)).toBe("climatology");
     expect(windSourceForTrip(FORECAST_HORIZON_DAYS + 1)).toBe("climatology");
     expect(windSourceForTrip(45)).toBe("climatology");
   });

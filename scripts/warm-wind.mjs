@@ -1,83 +1,142 @@
-// Warms the L2 (Supabase) wind-forecast cache for every spot by fetching
-// Open-Meteo DIRECTLY from the machine running this script and writing
-// through wind-api's normal L2 path (service-role key).
+// Warms the L2 (Supabase) wind-forecast cache by fetching Open-Meteo
+// DIRECTLY from the machine running this script and writing rows with the
+// service-role key.
 //
 // Run via:  npx tsx scripts/warm-wind.mjs
 // Env:      NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+//           OPEN_METEO_RPM (optional, default 300 requests/min)
+//           WARM_WIND_BUDGET_SEC (optional, default 360)
 //
-// Success is measured against the DATABASE (rows with a future expires_at),
-// never against fetchAllWindForecasts' return value — the stale-L2 fallback
-// inside it fills failed spots with old data, which made a run where
-// Open-Meteo was fully down (2026-07-03 incident) report 416/416 "warmed"
-// while writing zero rows. The DB count can't be fooled.
+// How a run works (src/lib/wind-warm.ts):
+//   1. Plan from metadata only (spot_id, fetched_at, expires_at): missing
+//      rows first, then expired stalest-first; fresh rows are skipped.
+//   2. Fetch paced under Open-Meteo's free per-minute limit. A per-minute 429
+//      pauses briefly; an hourly/daily 429 stops the run. Whatever wasn't
+//      reached is first in line next run, so consecutive runs converge.
+//   3. Write in small sequential upserts with a real abort timeout.
+// It never reads forecast payloads in bulk: a 675-row full-payload read timed
+// out, tripped the instance-wide DB backoff, and silently dropped every write
+// that followed (2026-11 incident; also made the trending write see nothing).
 //
-// Why not the /api/cron/warm-wind endpoint? Vercel Hobby caps crons at
-// 2/day, and Vercel egress is the worst-served IP pool for Open-Meteo.
-// Runner + retry passes + fresh-skip converge across scheduled runs; the
-// 48h stale fallback in wind-api covers upstream incidents.
+// Success is measured against the DATABASE (a re-plan after the run), never
+// against fetch results alone (2026-07-03: a run "warmed" 416/416 spots
+// while writing zero rows).
+//
+// Exit code: 1 only for real breakage (DB unreadable, most writes rejected,
+// or nothing written while the servable cache is thin). A run cut short by
+// Open-Meteo's quota is normal on shared runner IPs: exit 0 with a warning.
 
-import { createClient } from "@supabase/supabase-js";
+import { appendFileSync } from "node:fs";
 import { KITE_SPOTS } from "../src/lib/spots-data.ts";
-import { fetchAllWindForecasts } from "../src/lib/wind-api.ts";
+import { planWarm, runWindWarm } from "../src/lib/wind-warm.ts";
+import { clearWindCacheBackoff } from "../src/lib/wind-cache.ts";
 
-const RETRY_PASSES = 2;
-const RETRY_COOLDOWN_MS = 90_000;
+const budgetSec = Number(process.env.WARM_WIND_BUDGET_SEC) || 360;
+const rpm = Number(process.env.OPEN_METEO_RPM) || undefined;
+/** Below this share of servable spots, a run that wrote nothing is a failure. */
+const MIN_SERVABLE_SHARE = 0.8;
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY,
-);
+function summary(lines) {
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (!file) return;
+  try {
+    appendFileSync(file, `${lines.join("\n")}\n`);
+  } catch {
+    // summary is best-effort
+  }
+}
 
-async function freshSpotIds() {
-  const { data, error } = await supabase
-    .from("wind_forecast_cache")
-    .select("spot_id")
-    .gt("expires_at", new Date().toISOString());
-  if (error) throw new Error(`fresh-count query failed: ${error.message}`);
-  return new Set((data ?? []).map((r) => r.spot_id));
+function fail(message) {
+  console.error(`::error::warm-wind: ${message}`);
+  summary([`**warm-wind failed:** ${message}`]);
+  process.exit(1);
 }
 
 const startedAt = Date.now();
-let fresh = await freshSpotIds();
 
-for (let pass = 0; pass <= RETRY_PASSES; pass++) {
-  const remaining = KITE_SPOTS.filter((s) => !fresh.has(s.id));
-  if (remaining.length === 0) break;
-  if (pass > 0) {
-    console.log(`pass ${pass}: ${remaining.length} spots still cold, cooling down ${RETRY_COOLDOWN_MS / 1000}s…`);
-    await new Promise((r) => setTimeout(r, RETRY_COOLDOWN_MS));
-  }
-  await fetchAllWindForecasts(remaining);
-  fresh = await freshSpotIds();
+let before;
+try {
+  before = await planWarm(KITE_SPOTS);
+} catch (err) {
+  fail(err instanceof Error ? err.message : String(err));
 }
-
-const succeeded = KITE_SPOTS.filter((s) => fresh.has(s.id)).length;
 console.log(
-  JSON.stringify({
-    attempted: KITE_SPOTS.length,
-    freshInDb: succeeded,
-    failed: KITE_SPOTS.length - succeeded,
-    durationMs: Date.now() - startedAt,
-  }),
+  JSON.stringify({ phase: "plan", total: before.total, fresh: before.fresh, servable: before.servable, planned: before.plan.length }),
 );
 
-// Precompute trending card lists into one small wind_forecast_cache row so
-// `/` and `/api/trending` never scan every forecast on render.
-try {
-  const { computeAndStoreTrendingWarm } = await import(
-    "../src/lib/trending-warm-compute.ts"
-  );
-  const trending = await computeAndStoreTrendingWarm();
-  console.log(JSON.stringify({ trending }));
-} catch (err) {
-  const msg = err instanceof Error ? err.message : String(err);
-  console.warn(`warm-wind: trending compute failed: ${msg}`);
+const run =
+  before.plan.length > 0
+    ? await runWindWarm(before.plan, {
+        deadlineAt: startedAt + budgetSec * 1000,
+        requestsPerMinute: rpm,
+      })
+    : null;
+if (run) console.log(JSON.stringify({ phase: "warm", ...run }));
+
+// Rebuild the homepage trending bundle from whatever L2 holds (fresh + up to
+// 48h stale) whenever this run changed something. Clear any render-path
+// backoff first so an earlier blip can't make the rank read come back empty.
+let trending = null;
+if (run && run.written > 0) {
+  clearWindCacheBackoff();
+  try {
+    const { computeAndStoreTrendingWarm } = await import(
+      "../src/lib/trending-warm-compute.ts"
+    );
+    trending = await computeAndStoreTrendingWarm();
+    console.log(JSON.stringify({ phase: "trending", ...trending }));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn(`::warning::warm-wind: trending compute failed: ${msg}`);
+  }
+} else {
+  console.log(JSON.stringify({ phase: "trending", skipped: "no_changes" }));
 }
 
-// Tolerate stragglers (out-of-grid points, transient blips); fail the run
-// when warming substantially didn't happen — e.g. an upstream outage. The
-// 2h schedule keeps retrying; the stale fallback keeps the site serving.
-if (succeeded < KITE_SPOTS.length * 0.9) {
-  console.error(`warm-wind: only ${succeeded}/${KITE_SPOTS.length} spots fresh in DB`);
-  process.exit(1);
+let after;
+try {
+  after = await planWarm(KITE_SPOTS);
+} catch (err) {
+  fail(`post-run count failed: ${err instanceof Error ? err.message : String(err)}`);
+}
+
+const result = {
+  total: after.total,
+  freshBefore: before.fresh,
+  freshInDb: after.fresh,
+  servableInDb: after.servable,
+  stillCold: after.plan.length,
+  written: run?.written ?? 0,
+  writeFailed: run?.writeFailed ?? 0,
+  fetchFailed: run?.fetchFailed ?? 0,
+  rateLimited: run?.rateLimited ?? {},
+  stoppedReason: run?.stoppedReason ?? "nothing_to_do",
+  trendingWrote: trending?.wrote ?? null,
+  durationMs: Date.now() - startedAt,
+};
+console.log(JSON.stringify(result));
+summary([
+  "### warm-wind",
+  "",
+  "| fresh before | fresh after | servable (≤48h) | written | fetch failed | write failed | stop | trending |",
+  "|---|---|---|---|---|---|---|---|",
+  `| ${before.fresh}/${after.total} | ${after.fresh}/${after.total} | ${after.servable}/${after.total} | ${result.written} | ${result.fetchFailed} | ${result.writeFailed} | ${result.stoppedReason} | ${result.trendingWrote ?? "skipped"} |`,
+]);
+
+const writeAttempts = result.written + result.writeFailed;
+if (writeAttempts > 0 && result.writeFailed / writeAttempts > 0.5) {
+  fail(`${result.writeFailed}/${writeAttempts} row writes rejected by Supabase`);
+}
+if (run && result.written === 0 && after.servable < after.total * MIN_SERVABLE_SHARE) {
+  fail(
+    `wrote 0 rows and only ${after.servable}/${after.total} spots are servable (stop=${result.stoppedReason})`,
+  );
+}
+if (after.plan.length > 0) {
+  console.log(
+    `::warning::warm-wind: partial run, ${after.fresh}/${after.total} fresh (stop=${result.stoppedReason}); the next run continues with the stalest spots`,
+  );
+}
+if (trending && !trending.wrote) {
+  console.log("::warning::warm-wind: trending bundle not written");
 }

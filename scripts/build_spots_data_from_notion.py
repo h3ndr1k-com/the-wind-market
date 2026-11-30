@@ -112,6 +112,12 @@ def parse_existing_climatology(ts_path: Path) -> dict[str, dict[str, Any]]:
     best_months_re = re.compile(r"bestMonths:\s*(\[[^\]]*\])")
     kite_hrs_re = re.compile(r"kiteableHoursByMonth:\s*(\[[^\]]*\])")
     mean_wind_re = re.compile(r"meanWindKtsByMonth:\s*(\[[^\]]*\])")
+    # Climatology provenance written by refresh_climatology_from_ts.py and
+    # convert_climatology_to_12kt.mjs. Dropping the threshold marker would
+    # make the converter treat 12 kt hours as 15 kt data and inflate them.
+    air_temp_re = re.compile(r"meanAirTempCByMonth:\s*(\[[^\]]*\])")
+    threshold_re = re.compile(r"climatologyThresholdKts:\s*(\d+)")
+    estimated_re = re.compile(r"climatologyEstimated:\s*true")
     # description field is hand-written and absent from Notion — preserve it
     # forward so we don't lose curated copy on every sync. Handles both
     # escaped quotes and basic Unicode.
@@ -146,6 +152,17 @@ def parse_existing_climatology(ts_path: Path) -> dict[str, dict[str, Any]]:
                 entry["meanWindKtsByMonth"] = json.loads(mw.group(1))
             except json.JSONDecodeError:
                 pass
+        at = air_temp_re.search(block)
+        if at:
+            try:
+                entry["meanAirTempCByMonth"] = json.loads(at.group(1))
+            except json.JSONDecodeError:
+                pass
+        th = threshold_re.search(block)
+        if th:
+            entry["climatologyThresholdKts"] = int(th.group(1))
+        if estimated_re.search(block):
+            entry["climatologyEstimated"] = True
         dm = description_re.search(block)
         if dm:
             try:
@@ -438,6 +455,12 @@ def emit_ts(spots: list[dict[str, Any]], csv_path: Path, climatology: dict[str, 
             out.append(f"    meanWindKtsByMonth: {json.dumps(mean_wind)},")
         if kite_hrs is not None:
             out.append(f"    kiteableHoursByMonth: {json.dumps(kite_hrs)},")
+            if carried.get("climatologyThresholdKts") is not None:
+                out.append(f"    climatologyThresholdKts: {carried['climatologyThresholdKts']},")
+            if carried.get("climatologyEstimated"):
+                out.append("    climatologyEstimated: true,")
+        if carried.get("meanAirTempCByMonth") is not None:
+            out.append(f"    meanAirTempCByMonth: {json.dumps(carried['meanAirTempCByMonth'])},")
         out.append("  },")
     out.append("];")
     out.append("")

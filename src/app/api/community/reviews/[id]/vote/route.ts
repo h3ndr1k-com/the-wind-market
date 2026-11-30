@@ -4,6 +4,7 @@ import {
   authUnconfiguredResponse,
   isSupabaseConfigured,
 } from "@/lib/supabase/configured";
+import { logServerError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -64,7 +65,7 @@ export async function POST(
     if (insertErr.code === "23503") {
       return NextResponse.json({ error: "review_not_found" }, { status: 404 });
     }
-    return NextResponse.json({ error: insertErr.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("community/review-vote", insertErr) }, { status: 500 });
   }
 
   return NextResponse.json({
@@ -93,7 +94,7 @@ export async function DELETE(
     .eq("user_id", user.id);
 
   if (delErr) {
-    return NextResponse.json({ error: delErr.message }, { status: 500 });
+    return NextResponse.json({ error: logServerError("community/review-vote", delErr) }, { status: 500 });
   }
 
   return NextResponse.json({

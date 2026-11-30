@@ -7,6 +7,9 @@ export const DOCUMENT_REDIRECTS: Array<{
   permanent: boolean;
 }> = [
   { source: "/signup", destination: "/welcome", permanent: true },
+  // Legacy discovery URL — homepage is the entry; soft page redirect was not
+  // a reliable 301 for crawlers (prod still served a 200 shell).
+  { source: "/explore", destination: "/", permanent: true },
   { source: "/spots/eliat", destination: "/spots/eilat", permanent: true },
   { source: "/spots/mikonos", destination: "/spots/mykonos", permanent: true },
   { source: "/spots/grado-pinieta", destination: "/spots/grado-pineta", permanent: true },
@@ -17,4 +20,6 @@ export const DOCUMENT_REDIRECTS: Array<{
   // ASCII-stripped location slug → unicode-safe Alaçatı. cesme-alacat is
   // Pirlanta (different beach), not a duplicate — leave it.
   { source: "/locations/alacat-cesme", destination: "/locations/alacati", permanent: true },
+  // Renamed display hub (Icaraí → Icaraizinho); keep old slug working.
+  { source: "/locations/icarai", destination: "/locations/icaraizinho", permanent: true },
 ];

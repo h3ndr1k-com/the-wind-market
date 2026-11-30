@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getLocationBySlug, getSpotsByLocationSlug } from "@/lib/locations-data-helpers";
+import {
+  getLocationBySlug,
+  getSpotsByLocationSlug,
+  preferredLocationCanonicalPath,
+} from "@/lib/locations-data-helpers";
 import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { LocationDetail } from "@/components/locations/location-detail";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -30,7 +34,7 @@ export async function generateMetadata({
     description,
     openGraph: { title, description, type: "article" },
     twitter: { card: "summary_large_image", title, description },
-    alternates: { canonical: `/locations/${location.slug}` },
+    alternates: { canonical: preferredLocationCanonicalPath(location.slug) },
   };
 }
 

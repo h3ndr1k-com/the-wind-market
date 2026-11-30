@@ -8,8 +8,8 @@ import {
   flightValueStars,
   formatWindDealStars,
   kiteableHoursPct,
+  isColdTrip,
 } from "@/lib/scoring";
-import { useUsdConversion } from "@/hooks/useUsdConversion";
 import { airportCityLabel } from "@/lib/airports";
 import {
   destinationDisplayName,
@@ -17,13 +17,14 @@ import {
   type RankedDestination,
 } from "@/lib/destinations";
 import { useFlightPrice } from "@/hooks/useFlightPrice";
+import { pricingAirportsForDestination } from "@/lib/spot-airports";
 import { useRegisterPrice } from "@/contexts/price-registry";
 import { formatCurrencyAmount } from "@/lib/currencies";
 import { estimateRouteFareUsd } from "@/lib/price-estimate";
 import {
   resolveCardFare,
   fareForDealSorting,
-  shouldShowEstimateLabel,
+  isApproximateDatesQuote,
   usableQuoteAmount,
   resolveDestinationFlightCta,
   appendQuotedHandoffParams,
@@ -78,8 +79,17 @@ interface DestinationCardProps {
   // stay visible in the trip currency; this flag softens "fare pending" copy
   // so users know a Duffel quote may still land without clicking through.
   liveFarePending?: boolean;
+  /** Live lookups for every airport found no bookable fare for these dates. */
+  liveNoFare?: boolean;
   /** Parent confirmed no bookable fare for this window (not still loading). */
   fareConfirmedUnavailable?: boolean;
+  /**
+   * The live lookup for this card is over (a fare landed, every airport
+   * answered, or the refresh pass finished). Until then the price zone shows
+   * a "Searching fares" spinner instead of any estimate. Defaults to
+   * !liveFarePending for callers that don't track it.
+   */
+  liveFareSettled?: boolean;
 }
 
 function formatDateRange(
@@ -111,37 +121,16 @@ function destinationLabel(ranked: RankedDestination): string {
   return destinationDisplayName(ranked.destination);
 }
 
-function EstimatedFare({
-  usd,
-  currency,
-  className,
-  pendingLive,
-}: {
-  usd: number;
-  currency: string;
-  className: string;
-  pendingLive?: boolean;
-}) {
-  const { amount, loading } = useUsdConversion(usd, currency);
-  const displayAmount = amount ?? usd;
-  const displayCurrency = amount != null ? currency : "USD";
+function SearchingFare() {
   return (
     <span
-      className={className}
-      title={
-        pendingLive
-          ? "Estimated fare, checking live quote"
-          : "Estimated fare, not a live quote"
-      }
+      className="deal-zone-metric-value deal-zone-searching text-on-surface-variant text-sm"
+      data-fare-searching=""
+      role="status"
+      aria-live="polite"
     >
-      <span className="deal-zone-est mr-1">
-        est.
-      </span>
-      {loading ? (
-        <span className="inline-block h-4 w-16 rounded bg-surface-container animate-pulse align-middle" />
-      ) : (
-        formatCurrencyAmount(Math.round(displayAmount), displayCurrency)
-      )}
+      <span className="deal-zone-spinner" aria-hidden="true" />
+      Searching fares…
     </span>
   );
 }
@@ -163,11 +152,16 @@ export function DestinationCard({
   inBatch = false,
   currency: displayCurrency,
   liveFarePending = false,
-  fareConfirmedUnavailable = false,
+  liveNoFare = false,
+  liveFareSettled,
 }: DestinationCardProps) {
 
   const { destination, best, spots, spotCount } = ranked;
   const primaryAirport = representativeAirport(destination);
+  const pricedAirportsParam = useMemo(
+    () => pricingAirportsForDestination(primaryAirport, destination.spots).join(","),
+    [primaryAirport, destination.spots],
+  );
   // Prefer the airport the batch picked as cheapest when alts were priced.
   const commercialAirport = (pricedAirport || primaryAirport).toUpperCase();
 
@@ -267,12 +261,17 @@ export function DestinationCard({
   const priceAmount = quoteAmount != null ? Math.round(quoteAmount) : null;
   // Live Duffel / sample fares must never wear the "est." chip — only the
   // distance-model placeholder (and only while a live quote may still land).
-  const showEstimate = shouldShowEstimateLabel({
-    fare,
-    isMock: price?.isMock,
-  });
-  const estimateAwaitingLive =
-    liveFarePending && showEstimate && (injectedPrice === null || injectedPrice === undefined);
+  // A cached fare for other dates in the month is real money but not a quote
+  // for this trip — it wears "est." until the exact-date quote replaces it.
+  const approxDatesQuote = isApproximateDatesQuote(price);
+  // No estimates on cards: a real fare for these exact dates, a spinner while
+  // the live lookup runs, or an honest "No live fare" once it's over. The
+  // distance model and other-dates cached fares still order cards (parent
+  // sort), they are just never shown as a price.
+  const realFare = priceAmount != null && !approxDatesQuote;
+  const fareSettled = liveFareSettled ?? !liveFarePending;
+  const searchingFare = !!origin && !realFare && (!fareSettled || awaitingBatch);
+  const noLiveFare = !!origin && !realFare && !searchingFare;
   const flightCta = resolveDestinationFlightCta({ price, fare });
 
   const cardStopsLabel = formatCardStopsLabel(
@@ -289,6 +288,9 @@ export function DestinationCard({
     if (maxStops != null) params.set("max_stops", String(maxStops));
     if (displayCurrency) params.set("currency", displayCurrency);
     params.set("spot", best.spot.id);
+    // The airports this card priced, so Check flight compares the same set
+    // and lands on the same cheapest airport as the card.
+    params.set("airports", pricedAirportsParam);
     // Real FlightPrice (injected or live) → hand quoted_* so Check flight can
     // still show details when Duffel returns empty. Never pass distance-model
     // estimates — those are not bookable itineraries.
@@ -345,12 +347,14 @@ export function DestinationCard({
     if (!depart) return null;
     const d = parseISO(depart);
     if (!d) return null;
-    const horizon = new Date();
-    horizon.setDate(horizon.getDate() + 16);
-    return d > horizon
-      ? d.toLocaleDateString(undefined, { month: "short" })
-      : null;
+    // Driven by the data, not a separate horizon guess (this used 16 days
+    // while ranking used 14): no forecast attached = typical wind only.
+    if (best.forecast.length > 0) return null;
+    return d.toLocaleDateString(undefined, { month: "short" });
   })();
+  // Trip straddles the forecast horizon: forecast days + typical days.
+  const blendedWind = best.forecast.length > 0 && (best.typicalDays ?? 0) > 0;
+  const coldTrip = isColdTrip(best);
 
   return (
     <div className="bg-surface-container-low rounded-2xl border-2 border-white/35 hover:border-white/60 shadow-lg shadow-black/20 transition-all duration-300 overflow-hidden group">
@@ -378,6 +382,25 @@ export function DestinationCard({
                     <span className="w-1 h-1 bg-outline-variant rounded-full" />
                     <span className="text-xs font-semibold text-on-surface-variant">
                       {constituentLabel}
+                    </span>
+                  </>
+                )}
+                {coldTrip && (
+                  <>
+                    <span className="w-1 h-1 bg-outline-variant rounded-full" />
+                    <span
+                      title={`Typical daytime ${Math.round(best.tripAirTempC ?? 0)}°C — wetsuit or drysuit weather`}
+                      className="cold-tag inline-flex items-center px-1.5 py-0.5 rounded-md bg-sky-400/10 border border-sky-300/40 text-xs font-semibold text-sky-300 leading-none"
+                    >
+                      Cold · {Math.round(best.tripAirTempC ?? 0)}°C
+                    </span>
+                  </>
+                )}
+                {blendedWind && (
+                  <>
+                    <span className="w-1 h-1 bg-outline-variant rounded-full" />
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-tertiary/15 border border-tertiary/40 text-xs font-semibold text-tertiary leading-none">
+                      Forecast + typical
                     </span>
                   </>
                 )}
@@ -423,12 +446,12 @@ export function DestinationCard({
             }
             body={
               <span className="deal-zone-line">
-                {priceAmount != null
+                {realFare
                   ? "Wind + fare"
-                  : estimateAwaitingLive
+                  : searchingFare
                     ? "Checking fare"
-                    : showEstimate
-                      ? "Est. fare"
+                    : origin
+                      ? "Wind only"
                       : "Fare pending"}
               </span>
             }
@@ -472,28 +495,19 @@ export function DestinationCard({
             icons={<PriceValueIcons stars={flightValue} />}
             metric={
               origin ? (
-                priceAmount != null ? (
+                realFare ? (
                   <span className="deal-zone-metric-value">
-                    {formatCurrencyAmount(priceAmount, priceCurrency)}
+                    {formatCurrencyAmount(priceAmount!, priceCurrency)}
                   </span>
-                ) : showEstimate && fare ? (
-                  <EstimatedFare
-                    usd={fare.amount}
-                    currency={priceCurrency}
-                    pendingLive={estimateAwaitingLive}
-                    className="deal-zone-metric-value text-on-surface-variant"
-                  />
-                ) : loading ? (
-                  <span
-                    className="deal-zone-metric-skeleton"
-                    aria-label="Loading fare"
-                  />
-                ) : fareConfirmedUnavailable ? (
-                  <span className="deal-zone-metric-value text-on-surface-variant text-sm">
-                    No fare yet
-                  </span>
+                ) : searchingFare || loading ? (
+                  <SearchingFare />
                 ) : (
-                  <span className="deal-zone-metric-value">-</span>
+                  <span
+                    className="deal-zone-metric-value text-on-surface-variant text-sm"
+                    data-fare-none=""
+                  >
+                    {liveNoFare ? "No flights found for these dates" : "No live fare"}
+                  </span>
                 )
               ) : (
                 <span className="deal-zone-metric-value">-</span>
@@ -519,9 +533,9 @@ export function DestinationCard({
                   {cardStopsLabel ? (
                     <span className="deal-zone-line">{cardStopsLabel}</span>
                   ) : null}
-                  {fareConfirmedUnavailable ? (
+                  {noLiveFare ? (
                     <span className="deal-zone-line text-on-surface-variant">
-                      No fare found yet. Check flight or try Skyscanner.
+                      Check flight for other dates and airlines.
                     </span>
                   ) : null}
                 </>
@@ -662,7 +676,9 @@ function PriceValueIcons({ stars }: { stars: number | null }) {
               className="deal-glyph relative text-on-surface-variant/35"
             >
               $
-              <span className="absolute inset-0 w-1/2 overflow-hidden text-primary">
+              {/* clip-path, not w-1/2 + overflow-hidden: same half glyph,
+                  but no scroll overflow for layout checks to trip on. */}
+              <span className="absolute inset-0 text-primary [clip-path:inset(0_50%_0_0)]">
                 $
               </span>
             </span>

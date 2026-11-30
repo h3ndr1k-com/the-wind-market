@@ -5,9 +5,9 @@
 //
 // Run via:  npx tsx scripts/build-trending-snapshot.mjs   (or npm run build:trending)
 //
-// The snapshot stars are computed with the EXACT climatology branch the spot
-// detail page uses (spot-detail.tsx ~L438) so a spot reads the same rating on
-// the home row and on its own page — consistency is load-bearing.
+// The snapshot stars come from climatologyWindValueScore() in scoring.ts —
+// the same function the spot detail page's beyond-forecast rating calls — so a
+// spot reads the same rating on the home row and on its own page.
 //
 // This runs at build time in Node, so Date.now()/new Date() are fine here.
 
@@ -16,14 +16,14 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 import { KITE_SPOTS } from "../src/lib/spots-data.ts";
-import { filterFlyToDestinations } from "../src/lib/fly-to-spots.ts";
+import { filterRecommendableSpots } from "../src/lib/paused-countries.ts";
 import {
   rankSpotsByClimatology,
-  calculateWindValueScore,
+  climatologyWindValueScore,
   isClimatologyKiteable,
 } from "../src/lib/scoring.ts";
 
-const FLY_TO_SPOTS = filterFlyToDestinations(KITE_SPOTS);
+const FLY_TO_SPOTS = filterRecommendableSpots(KITE_SPOTS);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(__dirname, "../src/lib/trending-snapshot.json");
@@ -31,45 +31,26 @@ const OUT = resolve(__dirname, "../src/lib/trending-snapshot.json");
 const VERSION = 1;
 
 // Pool membership floor (climatology stars). Distinct from the live display
-// floor MIN_TRENDING_STARS = 4.5 in trending-window.ts — climatology scores
-// cluster around 4.4★, so a 4.5 snapshot floor would leave almost empty months.
-// Keep a wide in-season candidate list; the live row culls calm cards after
-// the 14-day forecast hydrates. Cap at 40 so the homepage wind summary stays
-// under /api/wind MAX_SPOT_IDS (50).
-const MIN_SNAPSHOT_STARS = 4.0;
+// floor MIN_TRENDING_STARS = 4 in trending-window.ts. With honest climatology
+// (real hours/day ≥ 15 kt, not mean knots read as hours) only ~5–20
+// destinations per month clear 4★ — shoulder months (Apr, Sep) have ~5 — so a
+// 4★ floor cannot fill TRENDING_COUNT (16). 3★ matches
+// TRENDING_BACKFILL_MIN_STARS: the pool is a candidate list for the warm-price
+// cron and cold fill, cards keep their own honest stars, and the row is sorted
+// best-first so 4★+ spots still lead. Cap at 40 so the homepage wind summary
+// stays under /api/wind MAX_SPOT_IDS (50).
+const MIN_SNAPSHOT_STARS = 3.0;
 // Keep in sync with TRENDING_POOL_MAX in src/lib/trending-window.ts.
 const KEEP_PER_MONTH = 40;
 
-// Representative monthly mean wind for a spot. Logged mean where present
-// (~77/416 spots), else inferred from kiteable-hours/day. This mirrors
-// estimatedMeanKts() in spot-detail.tsx so the seeded card's kts and stars
-// match what the detail page would synthesize for the same month.
-function meanKtsFor(spot, monthIdx) {
-  const m = spot.meanWindKtsByMonth?.[monthIdx];
-  if (m != null && Number.isFinite(m)) return m;
-  const k = spot.kiteableHoursByMonth?.[monthIdx];
-  if (k != null && Number.isFinite(k)) {
-    return Math.round(10 + Math.min(11, Math.max(0, k)) * 0.9);
-  }
-  return null;
-}
-
-// EXACT climatology star formula from spot-detail.tsx (~L438-445): the month's
-// kiteable hours/day → ride %, mean wind → strength, fed through the same
-// calculateWindValueScore the whole app speaks in. No flight cost in the
-// snapshot (pure wind), so the star is pure wind quality.
 function climatologyStars(spot, monthIdx) {
-  const hoursPerDay = spot.kiteableHoursByMonth?.[monthIdx];
-  if (hoursPerDay == null || !Number.isFinite(hoursPerDay)) return null;
-  const climRidePct = Math.min(100, (hoursPerDay / 10) * 100);
-  const avgWindKts = meanKtsFor(spot, monthIdx);
-  if (avgWindKts == null) return null;
-  const { stars } = calculateWindValueScore({
-    avgWindKts,
-    rideableHoursPct: climRidePct,
-    kiteableDaysPct: climRidePct,
-  });
-  return { stars, hoursPerDay, meanWindKts: avgWindKts };
+  const score = climatologyWindValueScore(spot, monthIdx);
+  if (!score) return null;
+  return {
+    stars: score.stars,
+    hoursPerDay: score.hoursPerDay,
+    meanWindKts: score.meanWindKts,
+  };
 }
 
 function buildMonth(month) {

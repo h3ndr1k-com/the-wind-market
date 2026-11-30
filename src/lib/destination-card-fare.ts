@@ -20,6 +20,17 @@ export function usableQuoteAmount(price: FlightPrice | null | undefined): number
   return amount;
 }
 
+/**
+ * True when the quote is a real cached fare for other dates in the same month
+ * (see FlightPrice.datesApproximate). Still the best number available for
+ * ranking, but it must wear the "est." label until an exact-date quote lands.
+ */
+export function isApproximateDatesQuote(
+  price: FlightPrice | null | undefined,
+): boolean {
+  return price?.datesApproximate === true && usableQuoteAmount(price) != null;
+}
+
 export interface DisplayedFareForScore {
   /** USD (or display-currency fallback) passed into calculateWindDealScore. */
   flightCost: number | null;
@@ -87,7 +98,9 @@ export function resolveDestinationFlightCta(input: {
   fare: ReturnType<typeof resolveCardFare>;
 }): DestinationFlightCta {
   const amount = usableQuoteAmount(input.price);
-  if (amount != null) {
+  // Another week's fare is not a quote for these dates — never hand it to
+  // /flights as the quoted price.
+  if (amount != null && !isApproximateDatesQuote(input.price)) {
     return { mode: "check_flight", attachQuoted: true };
   }
   if (input.fare?.kind === "estimate") {
@@ -112,7 +125,12 @@ export function appendQuotedHandoffParams(
   if (price.returnDurationMin != null) {
     params.set("quoted_ret_dur", String(price.returnDurationMin));
   }
+  if (price.outboundDepartTime) params.set("quoted_out_dep", price.outboundDepartTime);
+  if (price.outboundArrivalTime) params.set("quoted_out_arr", price.outboundArrivalTime);
+  if (price.returnDepartTime) params.set("quoted_ret_dep", price.returnDepartTime);
+  if (price.returnArrivalTime) params.set("quoted_ret_arr", price.returnArrivalTime);
   if (price.carrier) params.set("quoted_carrier", price.carrier);
+  if (price.carrierIata) params.set("quoted_carrier_iata", price.carrierIata);
   if (price.deepLinkUrl) params.set("quoted_link", price.deepLinkUrl);
   if (
     price.median90d != null &&
@@ -175,7 +193,10 @@ export function shouldPulseFareChip(input: {
 export function shouldShowEstimateLabel(input: {
   fare: ReturnType<typeof resolveCardFare>;
   isMock?: boolean;
+  /** Real fare, but quoted for other dates in the month. */
+  datesApproximate?: boolean;
 }): boolean {
   if (input.isMock) return false;
+  if (input.datesApproximate && input.fare != null) return true;
   return input.fare?.kind === "estimate";
 }

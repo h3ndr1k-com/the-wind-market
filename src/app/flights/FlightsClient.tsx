@@ -7,7 +7,13 @@ import { useFlightPrice } from "@/hooks/useFlightPrice";
 import { useCheapestFlightPrice } from "@/hooks/useCheapestFlightPrice";
 import { useProfile } from "@/hooks/useProfile";
 import { resolveFlightsPreviewCurrency } from "@/lib/flights-preview-currency";
-import { pickFlightsPreviewPrice } from "@/lib/flights-preview-price";
+import {
+  HANDOFF_FRESH_MS,
+  fareChangedFromCard,
+  parseAirportsParam,
+  pickFlightsPreviewPrice,
+} from "@/lib/flights-preview-price";
+import { isYoungerThan } from "@/lib/live-quote-reuse";
 import {
   flightsEmptyStateCopy,
   isFlightsPreviewAwaitingLiveUpgrade,
@@ -110,7 +116,12 @@ export function FlightsClient() {
       returnStops: retStops != null ? Number(retStops) : undefined,
       outboundDurationMin: outDur != null ? Number(outDur) : undefined,
       returnDurationMin: retDur != null ? Number(retDur) : undefined,
+      outboundDepartTime: searchParams.get("quoted_out_dep") || undefined,
+      outboundArrivalTime: searchParams.get("quoted_out_arr") || undefined,
+      returnDepartTime: searchParams.get("quoted_ret_dep") || undefined,
+      returnArrivalTime: searchParams.get("quoted_ret_arr") || undefined,
       carrier: searchParams.get("quoted_carrier") || undefined,
+      carrierIata: searchParams.get("quoted_carrier_iata") || undefined,
       liveDegraded: true,
       median90d: Number.isFinite(medianN) && medianN > 0 ? medianN : undefined,
       sampleCount: Number.isFinite(samplesN) ? samplesN : undefined,
@@ -125,17 +136,29 @@ export function FlightsClient() {
     [spotId],
   );
 
-  // Price nearest + altAirports on Check flight; take the cheapest.
+  // The card's quote is only minutes old: show the same number the card
+  // showed instead of re-quoting (which costs a search and can land on a
+  // different fare). Older handoffs are re-quoted live.
+  const handoffFresh =
+    quotedFromCard != null &&
+    isYoungerThan(searchParams.get("quoted_checked_at"), HANDOFF_FRESH_MS);
+  const liveOrigin = handoffFresh ? null : origin || null;
+
+  // Price the airports the card priced (passed as `airports`), else the
+  // spot's nearest + alternates; take the cheapest.
+  const airportsParam = searchParams.get("airports");
   const altAirports = useMemo(() => {
-    if (!spot) return destination ? [destination] : [];
-    const set = new Set(pricingAirportsForSpot(spot));
+    const fromCard = parseAirportsParam(airportsParam);
+    const set = new Set(
+      fromCard.length > 0 ? fromCard : spot ? pricingAirportsForSpot(spot) : [],
+    );
     if (destination) set.add(destination);
     return [...set];
-  }, [spot, destination]);
+  }, [airportsParam, spot, destination]);
 
   const multiAirport = altAirports.length > 1;
   const single = useFlightPrice({
-    origin: multiAirport ? null : origin || null,
+    origin: multiAirport ? null : liveOrigin,
     destination,
     depart: depart || null,
     returnDate: returnDate || null,
@@ -144,7 +167,7 @@ export function FlightsClient() {
     live: true,
   });
   const multi = useCheapestFlightPrice({
-    origin: multiAirport ? origin || null : null,
+    origin: multiAirport ? liveOrigin : null,
     airports: altAirports,
     depart: depart || null,
     returnDate: returnDate || null,
@@ -165,7 +188,10 @@ export function FlightsClient() {
 
   // Prefer live when it matches trip currency; otherwise keep the Find Deals
   // handoff so CAD never flickers to USD after a mismatched live fetch.
-  const price = pickFlightsPreviewPrice(livePrice, quotedFromCard, tripCurrency);
+  const price = handoffFresh
+    ? { ...quotedFromCard, liveDegraded: undefined }
+    : pickFlightsPreviewPrice(livePrice, quotedFromCard, tripCurrency);
+  const cardAmount = handoffFresh ? null : fareChangedFromCard(price, quotedFromCard);
   const awaitingLiveUpgrade = isFlightsPreviewAwaitingLiveUpgrade({
     loading,
     hasQuotedHandoff: !!quotedFromCard,
@@ -378,10 +404,22 @@ export function FlightsClient() {
                     <div>
                       <span className="text-xs uppercase tracking-widest font-bold text-on-surface-variant block mb-1">
                         {price.isRoundTrip ? "Cheapest Round-Trip" : "Cheapest One-Way"}
-                        {price.liveDegraded && !awaitingLiveUpgrade
-                          ? " · cached"
-                          : ""}
+                        {price.datesApproximate && !awaitingLiveUpgrade
+                          ? " · est., other dates"
+                          : price.liveDegraded && !awaitingLiveUpgrade
+                            ? " · cached"
+                            : ""}
                       </span>
+                      {price.datesApproximate && !awaitingLiveUpgrade ? (
+                        <p
+                          className="text-xs text-on-surface-variant mb-1 max-w-sm"
+                          data-fare-approx-dates=""
+                        >
+                          No live quote for your dates right now. This fare was
+                          seen for other dates this month, so the price for
+                          your dates may differ.
+                        </p>
+                      ) : null}
                       <div className="flex items-baseline gap-2">
                         <span className="text-4xl md:text-5xl font-headline font-bold text-primary tabular-nums">
                           {price.currency} {totalAmount}
@@ -401,6 +439,15 @@ export function FlightsClient() {
                           </span>
                         )}
                       </div>
+                      {cardAmount != null && price && (
+                        <p
+                          className="mt-1 text-sm text-on-surface-variant"
+                          data-fare-changed=""
+                        >
+                          Fare changed since the deals list: was{" "}
+                          {formatCurrencyAmount(cardAmount, price.currency)}.
+                        </p>
+                      )}
                       {typicalLine && (
                         <p
                           className="mt-2 text-sm text-on-surface-variant"

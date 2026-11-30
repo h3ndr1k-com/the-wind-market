@@ -77,7 +77,7 @@ export function trendingEntriesToCards(
 }
 
 /**
- * Climatology candidate pool for `today`'s UTC month (worldwide, ≥4★ at
+ * Climatology candidate pool for `today`'s UTC month (worldwide, ≥3★ at
  * snapshot build). Homepage display ranking is live 10 kt in
  * loadHomepageTrendingCards(); this helper is the cold Open-Meteo fill set
  * and the warm-price pool — sync, no forecast I/O.
