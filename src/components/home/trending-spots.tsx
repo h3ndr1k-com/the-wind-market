@@ -9,6 +9,10 @@ import { useResolvedOrigin } from "@/hooks/useResolvedOrigin";
 import { buildTrendingFlightUrl } from "@/lib/affiliate-links";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
 import {
+  resolveTrendingDisplayCards,
+  writeSessionTrendingCards,
+} from "@/lib/trending-session-cache";
+import {
   TRENDING_CARD_MIN_HEIGHT_CLASS,
   TRENDING_CARD_PHOTO_HEIGHT_CLASS,
   TRENDING_CARD_SCROLL_PX,
@@ -223,12 +227,24 @@ export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const storedOrigin = useResolvedOrigin("");
   const [origin, setOrigin] = useState("");
+  // SSR may return [] on a cold instance; keep the last non-empty row from
+  // this browser session so soft-nav / refresh does not blank the section.
+  const [displayCards, setDisplayCards] = useState(cards);
 
   // Origin is for Check-flights URLs only. Read it after mount so SSR HTML
   // matches the first client paint (no searchParams, no spot-list filter).
   useEffect(() => {
     setOrigin(storedOrigin);
   }, [storedOrigin]);
+
+  useEffect(() => {
+    if (cards.length > 0) {
+      writeSessionTrendingCards(cards);
+      setDisplayCards(cards);
+      return;
+    }
+    setDisplayCards(resolveTrendingDisplayCards(cards));
+  }, [cards]);
 
   const scroll = (direction: "left" | "right") => {
     if (scrollContainerRef.current) {
@@ -255,12 +271,12 @@ export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
         ref={scrollContainerRef}
         className={`flex items-stretch overflow-x-auto gap-3 px-6 md:px-12 no-scrollbar pb-4 ${TRENDING_ROW_MIN_HEIGHT_CLASS}`}
       >
-        {cards.length === 0 ? (
+        {displayCards.length === 0 ? (
           <div className="text-sm text-on-surface-variant px-2">
             {EMPTY_TRENDING}
           </div>
         ) : (
-          cards.map((card, i) => (
+          displayCards.map((card, i) => (
             <TrendingCard
               key={card.destinationId}
               card={card}

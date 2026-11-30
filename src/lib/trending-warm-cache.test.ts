@@ -117,6 +117,26 @@ describe("trending-warm-cache", () => {
     expect(abortSignals.length).toBe(1);
   });
 
+  it("returns expired row when maxStaleMs still covers it", async () => {
+    const payload = {
+      kind: TRENDING_WARM_KIND,
+      computedAt: Date.now() - 2 * 60 * 60 * 1000,
+      today: [sample],
+      bySport: { kite: [sample], wing: [], windsurf: [] },
+    };
+    maybeSingle.mockResolvedValue({
+      data: {
+        payload,
+        expires_at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+      },
+      error: null,
+    });
+    expect(await readTrendingWarmBundle({ maxStaleMs: 48 * 60 * 60 * 1000 })).toEqual(
+      payload,
+    );
+    expect(await readTrendingWarmBundle({ maxStaleMs: 30 * 60 * 1000 })).toBeNull();
+  });
+
   it("returns bundle when fresh", async () => {
     const payload = {
       kind: TRENDING_WARM_KIND,

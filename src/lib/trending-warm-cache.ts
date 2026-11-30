@@ -71,11 +71,24 @@ export function isTrendingWarmSpotId(spotId: string): boolean {
 }
 
 /**
+ * How long past expires_at a warm row may still be served as a disaster
+ * fallback (homepage empty / soft-nav cold instance). Fresh reads keep
+ * maxStaleMs unset / 0 so TTL still applies for the happy path.
+ */
+export const TRENDING_WARM_STALE_FALLBACK_MS = 48 * 60 * 60 * 1000;
+
+/**
  * Read the warm bundle if present and within TTL (expires_at).
  * Returns null on miss, expiry, bad payload, or DB errors (no instance backoff —
  * a bad warm row must not poison forecast L2 reads).
+ *
+ * Pass `maxStaleMs` to accept a recently-expired row instead of null — used
+ * when a live re-rank would otherwise paint an empty Trending row.
  */
-export async function readTrendingWarmBundle(): Promise<TrendingWarmBundle | null> {
+export async function readTrendingWarmBundle(options?: {
+  maxStaleMs?: number;
+}): Promise<TrendingWarmBundle | null> {
+  const maxStaleMs = Math.max(0, options?.maxStaleMs ?? 0);
   try {
     const supabase = createServiceClient();
     // AbortSignal cancels the PostgREST request on timeout (Promise.race alone
@@ -92,8 +105,15 @@ export async function readTrendingWarmBundle(): Promise<TrendingWarmBundle | nul
     }
     if (!data) return null;
     const expiresAt = new Date(data.expires_at as string).getTime();
-    if (Number.isNaN(expiresAt) || expiresAt <= Date.now()) return null;
+    if (Number.isNaN(expiresAt)) return null;
+    const staleBy = Date.now() - expiresAt;
+    if (staleBy > maxStaleMs) return null;
     if (!isTrendingWarmBundle(data.payload)) return null;
+    if (staleBy > 0) {
+      console.warn(
+        `[trending-warm] serve_stale age_ms=${staleBy} max_stale_ms=${maxStaleMs}`,
+      );
+    }
     return data.payload;
   } catch (err) {
     const msg = err instanceof Error ? err.message : "unknown";

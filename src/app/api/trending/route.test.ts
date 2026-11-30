@@ -6,7 +6,7 @@ const rankWorldwide = vi.hoisted(() =>
   vi.fn(() => [] as import("@/lib/trending-rank").TrendingLiveCard[]),
 );
 const readWarm = vi.hoisted(() =>
-  vi.fn(async (): Promise<unknown> => null),
+  vi.fn(async (_opts?: { maxStaleMs?: number }): Promise<unknown> => null),
 );
 
 vi.mock("@/lib/spots-db", () => ({
@@ -21,7 +21,8 @@ vi.mock("@/lib/trending-rank", () => ({
   rankTrendingWorldwide: rankWorldwide,
 }));
 vi.mock("@/lib/trending-warm-cache", () => ({
-  readTrendingWarmBundle: () => readWarm(),
+  TRENDING_WARM_STALE_FALLBACK_MS: 48 * 60 * 60 * 1000,
+  readTrendingWarmBundle: (opts?: { maxStaleMs?: number }) => readWarm(opts),
 }));
 
 import { GET } from "./route";
@@ -117,5 +118,29 @@ describe("trending outage recovery", () => {
     expect(response.headers.get("X-Trending-Cache")).toBe("read-failed");
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(rankWorldwide).not.toHaveBeenCalled();
+  });
+
+  it("serves stale-warm without minting a fresh 24h L1 cache entry", async () => {
+    getAllSpots.mockResolvedValue([{ id: "a" }, { id: "b" }]);
+    fetchCached.mockResolvedValue(new Map());
+    rankWorldwide.mockReturnValue([]);
+    // Fresh warm miss, then disaster stale-warm hit.
+    readWarm
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        kind: "trending_bundle_v1",
+        computedAt: 1_700_000_000_000,
+        today: [sample],
+        bySport: { kite: [sample], wing: [], windsurf: [] },
+      });
+
+    const response = await GET(new Request("http://localhost/api/trending"));
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.cards).toEqual([sample]);
+    expect(response.headers.get("X-Trending-Cache")).toBe("stale-warm");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(getCachedTrendingCards("kite")).toBeNull();
+    expect(readWarm).toHaveBeenCalledTimes(2);
   });
 });

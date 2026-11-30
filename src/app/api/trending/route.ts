@@ -13,7 +13,10 @@ import {
   setCachedTrendingCards,
   TRENDING_CACHE_TTL_MS,
 } from "@/lib/trending-cache";
-import { readTrendingWarmBundle } from "@/lib/trending-warm-cache";
+import {
+  readTrendingWarmBundle,
+  TRENDING_WARM_STALE_FALLBACK_MS,
+} from "@/lib/trending-warm-cache";
 import type { SportMode } from "@/components/providers/sport-mode-provider";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
 
@@ -95,6 +98,24 @@ export async function GET(request: Request) {
         return jsonCards(lastGood.cards, lastGood.computedAt, "last-good");
       }
       if (readFailed) {
+        const staleWarm = await readTrendingWarmBundle({
+          maxStaleMs: TRENDING_WARM_STALE_FALLBACK_MS,
+        });
+        const staleCards = staleWarm?.bySport[sport] ?? [];
+        if (staleCards.length > 0) {
+          // Do not setCachedTrendingCards / long Cache-Control — that would
+          // mint a fresh 24h L1+CDN lifetime for expired cards and hide a
+          // recovered L2 rank until TTL ends. Serve once, then retry.
+          return NextResponse.json(
+            { cards: staleCards, computedAt: staleWarm!.computedAt },
+            {
+              headers: {
+                "Cache-Control": "no-store",
+                "X-Trending-Cache": "stale-warm",
+              },
+            },
+          );
+        }
         // Do not look like a calm day: every L2 read failed and there is no
         // last-good list on this instance.
         return NextResponse.json(
