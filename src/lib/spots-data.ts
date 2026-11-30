@@ -13487,6 +13487,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     meanWindKtsByMonth: [12.43, 10.97, 9.5, 11.06, 12.16, 13.77, 14.19, 14.02, 14.37, 14.94, 14.04, 12.39],
     kiteableHoursByMonth: [2.81, 1.91, 1.1, 2.43, 2.92, 4.16, 4.6, 4.03, 4.81, 5.21, 4.59, 3.01],
     meanAirTempCByMonth: [26.2, 26.6, 27.0, 26.7, 26.0, 25.0, 24.5, 24.1, 24.4, 24.5, 24.8, 25.8],
+    climatologyThresholdKts: 12,
   },
 {
     id: "nouadhibou-mauritania",
@@ -13506,6 +13507,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     meanWindKtsByMonth: [10.74, 12.39, 13.99, 15.28, 16.41, 16.37, 14.23, 12.71, 13.07, 12.46, 9.67, 9.99],
     kiteableHoursByMonth: [1.39, 2.73, 4.17, 5.31, 6.84, 6.73, 4.91, 3.54, 3.77, 2.89, 1.12, 0.84],
     meanAirTempCByMonth: [22.8, 23.2, 23.2, 23.6, 24.2, 26.2, 25.1, 26.9, 28.1, 27.5, 25.8, 23.1],
+    climatologyThresholdKts: 12,
   },
 {
     id: "walvis-bay-namibia",
@@ -13525,6 +13527,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     meanWindKtsByMonth: [9.68, 9.27, 9.3, 8.65, 8.23, 9.29, 9.29, 8.88, 9.95, 9.76, 10.46, 10.07],
     kiteableHoursByMonth: [0.96, 0.76, 1.23, 0.85, 0.55, 1.51, 1.52, 1.39, 1.95, 1.36, 1.84, 1.59],
     meanAirTempCByMonth: [22.5, 22.5, 22.2, 22.4, 22.8, 22.0, 20.9, 18.1, 18.0, 18.9, 20.4, 21.0],
+    climatologyThresholdKts: 12,
   },
 {
     id: "rodrigues-mauritius",
@@ -13546,6 +13549,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     meanWindKtsByMonth: [12.45, 14.35, 12.51, 15.03, 16.12, 17.6, 18.59, 17.47, 17.18, 14.71, 13.22, 13.11],
     kiteableHoursByMonth: [3.28, 4.57, 2.94, 5.01, 6.17, 7.78, 7.69, 7.43, 7.28, 5.12, 3.71, 3.34],
     meanAirTempCByMonth: [26.8, 26.8, 26.9, 26.3, 25.1, 23.6, 22.6, 22.2, 22.5, 23.4, 24.6, 25.7],
+    climatologyThresholdKts: 12,
   },
 ];
 
