@@ -49,15 +49,23 @@ export async function POST(request: NextRequest) {
     email: email.trim().toLowerCase(),
     password,
   });
+  const noStore = {
+    "Cache-Control": "private, no-store, must-revalidate",
+    Vary: "Cookie",
+  } as const;
+
   if (error || !data.session) {
     return NextResponse.json(
       { error: "Invalid email or password." },
-      { status: 401 },
+      { status: 401, headers: noStore },
     );
   }
 
   const { access_token, refresh_token } = data.session;
-  const response = NextResponse.json({ ok: true, access_token, refresh_token });
+  const response = NextResponse.json(
+    { ok: true, access_token, refresh_token },
+    { headers: noStore },
+  );
   pendingCookies.forEach(({ name, value, options }) =>
     response.cookies.set(name, value, options),
   );

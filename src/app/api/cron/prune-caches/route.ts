@@ -13,6 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeCron } from "@/lib/cron-auth";
 import { createServiceClient } from "@/lib/supabase/server";
+import { logServerError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -30,11 +31,8 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     const { data, error } = await supabase.rpc("prune_expired_flight_caches");
 
     if (error) {
-      console.error("[prune-caches] rpc_failed:", error.message);
-      return NextResponse.json(
-        { error: "prune_failed", message: error.message },
-        { status: 500 },
-      );
+      logServerError("prune-caches", error);
+      return NextResponse.json({ error: "prune_failed" }, { status: 500 });
     }
 
     console.log(
@@ -47,17 +45,11 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       durationMs: Date.now() - startedAt,
     });
   } catch (err) {
-    console.error(
-      "[prune-caches] cron_failed:",
-      err instanceof Error ? err.message : err,
+    logServerError(
+      "prune-caches",
+      err instanceof Error ? err : { message: "unknown" },
     );
-    return NextResponse.json(
-      {
-        error: "cron_failed",
-        message: err instanceof Error ? err.message : "unknown",
-      },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "cron_failed" }, { status: 500 });
   }
 }
 

@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createServiceClient } from "@/lib/supabase/server";
 import { sanitizeProfileSaveBody } from "@/lib/profile-save";
 import { logServerError } from "@/lib/api-errors";
+import { matchesDeclaredImageMime } from "@/lib/image-magic";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -100,6 +101,11 @@ export async function POST(request: NextRequest) {
         throw new Error("avatar_unsupported_type");
       }
       const buffer = Buffer.from(b64, "base64");
+      // Header MIME alone is forgeable — require magic bytes to match.
+      if (!matchesDeclaredImageMime(buffer, mime)) {
+        console.error(`[api/profile/save] avatar rejected: magic mismatch for ${mime}`);
+        throw new Error("avatar_magic_mismatch");
+      }
       const path = `${user.id}/avatar.${ext}`;
       const { error: upErr } = await service.storage
         .from("avatars")

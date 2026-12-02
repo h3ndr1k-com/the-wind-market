@@ -26,15 +26,15 @@ describe("evaluateSignupResponse", () => {
     }
   });
 
-  it("maps duplicate users to 409 without exposing internals", () => {
+  it("maps duplicate users to the same success shape (no existence oracle)", () => {
     const dup = evaluateSignupResponse({
       error: { message: "User already registered", status: 422 },
       user: null,
       session: null,
     });
-    expect(dup.status).toBe(409);
-    if (dup.status === 409) {
-      expect(dup.body.error).toMatch(/already exists/i);
-    }
+    expect(dup).toEqual({
+      status: 200,
+      body: { ok: true, needs_email_confirmation: true },
+    });
   });
 });
