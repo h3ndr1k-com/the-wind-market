@@ -10,6 +10,11 @@ import { getSpotImage } from "@/lib/spot-images";
 import { getSpotAboutTeaser } from "@/lib/spot-content";
 import { ymdLocal } from "@/lib/utils";
 import { historicalRidingSummary, selectPeriodHourly } from "@/lib/trip-wind-period";
+import {
+  FORECAST_INTERVALS,
+  roseDayLabel,
+  toForecastIntervals,
+} from "@/lib/forecast-series";
 import { TopNav } from "@/components/layout/top-nav";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
@@ -66,7 +71,7 @@ function shortDate(iso: string): string {
 }
 import { SportToggle } from "@/components/ui/sport-toggle";
 import { WindValueBlock } from "@/components/ui/wind-value-block";
-import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useOriginAirport } from "@/hooks/useOriginAirport";
 import { useProfile } from "@/hooks/useProfile";
 import { resolveRiderThreshold, riderSessionLabel } from "@/lib/rider-threshold";
@@ -652,9 +657,9 @@ function synthClimatologyDaytime(spot: KiteSpot, monthIdx: number): HourlyWind[]
   });
 }
 
-// 3-hour intervals the forecast table renders, mirrored here so the estimate's
-// synthetic series lands in the same columns.
-const ESTIMATE_INTERVALS = [0, 3, 6, 9, 12, 15, 18, 21];
+// 3-hour intervals the forecast table renders (shared so the estimate's
+// synthetic series lands in the same columns).
+const ESTIMATE_INTERVALS: readonly number[] = FORECAST_INTERVALS;
 // Sea-breeze diurnal shape (lighter mornings, mid-afternoon peak), averaging
 // ~1.0 so the estimate looks like a real forecast instead of a flat block.
 const ESTIMATE_DIURNAL = [0.8, 0.74, 0.82, 0.96, 1.12, 1.2, 1.06, 0.9];
@@ -724,28 +729,38 @@ function synthClimatologyForecast(
 // Live 14-Day Forecast table when the trip is in range (or no dates chosen).
 // When the trip is entirely beyond the live window, render the SAME table shape
 // from climatology — captioned as an estimate — so a far-future trip reads as a
-// forecast, not "0 wind". Suspense-wrapped (reads the date param); the fallback
-// is the live table (the common case) so the normal path never flashes.
-function ForecastOrEstimateContent({
+// forecast, not "0 wind". The estimate is computed once in the page component
+// and shared with the wind rose so both describe the same series.
+type ClimatologyEstimate = { series: HourlyWind[]; monthIdx: number } | null;
+
+function ForecastOrEstimate({
   spot,
   hourly,
   sportMode,
-  table,
+  estimate,
 }: {
   spot: KiteSpot;
   hourly: HourlyWind[];
   sportMode: SportMode;
-  table: ReactNode;
+  estimate: ClimatologyEstimate;
 }) {
-  const searchParams = useSearchParams();
-  const departStr = searchParams.get("depart");
-  const returnStr = searchParams.get("return");
-  if (!departStr || !tripBeyondForecast(hourly, departStr, returnStr)) return <>{table}</>;
-  const monthIdx = new Date(departStr + "T12:00:00").getMonth();
-  const estimate = synthClimatologyForecast(spot, monthIdx, departStr, returnStr);
-  if (estimate.length === 0) return <>{table}</>;
+  if (!estimate) {
+    return (
+      <section>
+        <div className="flex items-center gap-3 mb-4">
+          <span className="material-symbols-outlined text-primary">calendar_today</span>
+          <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
+            14-Day Forecast
+          </h3>
+        </div>
+        <ForecastTable hourly={hourly} sportMode={sportMode} />
+      </section>
+    );
+  }
+
+  const { series, monthIdx } = estimate;
   const avgKts = Math.round(
-    estimate.reduce((sum, h) => sum + h.windSpeedKts, 0) / estimate.length,
+    series.reduce((sum, h) => sum + h.windSpeedKts, 0) / series.length,
   );
   return (
     <section>
@@ -763,40 +778,8 @@ function ForecastOrEstimateContent({
         averaging <span className="font-semibold text-on-surface">{avgKts} kts</span>. The live
         daily forecast appears here once your trip is within ~14 days.
       </p>
-      <ForecastTable hourly={estimate} sportMode={sportMode} hideEnvRows />
+      <ForecastTable hourly={series} sportMode={sportMode} hideEnvRows />
     </section>
-  );
-}
-
-function ForecastOrEstimate({
-  spot,
-  hourly,
-  sportMode,
-}: {
-  spot: KiteSpot;
-  hourly: HourlyWind[];
-  sportMode: SportMode;
-}) {
-  const table = (
-    <section>
-      <div className="flex items-center gap-3 mb-4">
-        <span className="material-symbols-outlined text-primary">calendar_today</span>
-        <h3 className="font-headline text-2xl font-bold uppercase tracking-tight">
-          14-Day Forecast
-        </h3>
-      </div>
-      <ForecastTable hourly={hourly} sportMode={sportMode} />
-    </section>
-  );
-  return (
-    <Suspense fallback={table}>
-      <ForecastOrEstimateContent
-        spot={spot}
-        hourly={hourly}
-        sportMode={sportMode}
-        table={table}
-      />
-    </Suspense>
   );
 }
 
@@ -1067,7 +1050,25 @@ export function SpotDetail({
   const dir = SPOT_DIRECTIONS[spot.id];
 
 
-  const hourlyForRose = roseDayIndex === -1 ? hourly : days[roseDayIndex]?.all || hourly;
+  // Beyond the live window the table shows a climatology estimate; the rose
+  // must show the same series (not the stale live 14-day data the user can't
+  // see anywhere else on the page).
+  const estimate = useMemo<ClimatologyEstimate>(() => {
+    if (!summaryDepart || !tripBeyondForecast(hourly, summaryDepart, summaryReturn)) {
+      return null;
+    }
+    const monthIdx = new Date(summaryDepart + "T12:00:00").getMonth();
+    const series = synthClimatologyForecast(spot, monthIdx, summaryDepart, summaryReturn);
+    return series.length > 0 ? { series, monthIdx } : null;
+  }, [spot, hourly, summaryDepart, summaryReturn]);
+
+  const roseSeries = toForecastIntervals(estimate?.series ?? hourly);
+  const roseDays = useMemo(
+    () => groupForecastByDay(roseSeries, sportMode, spot.id, rideableThreshold),
+    [roseSeries, sportMode, spot.id, rideableThreshold],
+  );
+  const hourlyForRose =
+    roseDayIndex === -1 ? roseSeries : roseDays[roseDayIndex]?.all || roseSeries;
 
   return (
     <>
@@ -1291,9 +1292,11 @@ export function SpotDetail({
                     </button>
                     
                     <span className="text-xs font-semibold text-primary" style={{ fontFeatureSettings: "'tnum'" }}>
-                      {roseDayIndex === -1 
-                        ? "14-Day Forecast" 
-                        : days[roseDayIndex] ? new Date(days[roseDayIndex].date).toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'}) : ''}
+                      {roseDayIndex === -1
+                        ? estimate ? "Estimated Forecast" : "14-Day Forecast"
+                        : roseDays[roseDayIndex]
+                          ? roseDayLabel(roseDays[roseDayIndex].date)
+                          : ''}
                     </span>
                   </div>
                   
@@ -1302,7 +1305,7 @@ export function SpotDetail({
                     <div className="absolute left-0 right-0 h-2 bg-surface-dim rounded-full overflow-hidden shadow-inner border-2 border-white/20">
                       <div 
                         className="absolute left-0 top-0 bottom-0 bg-primary transition-all duration-150 ease-out" 
-                        style={{ width: `${((roseDayIndex + 1) / days.length) * 100}%` }}
+                        style={{ width: `${((roseDayIndex + 1) / Math.max(1, roseDays.length)) * 100}%` }}
                       ></div>
                     </div>
                     
@@ -1310,7 +1313,7 @@ export function SpotDetail({
                     <input
                       type="range"
                       min={-1}
-                      max={days.length - 1}
+                      max={Math.max(0, roseDays.length - 1)}
                       value={roseDayIndex}
                       onChange={(e) => setRoseDayIndex(Number(e.target.value))}
                       className="absolute inset-0 w-full opacity-0 cursor-grab active:cursor-grabbing z-10"
@@ -1320,7 +1323,7 @@ export function SpotDetail({
                     <div 
                       className="absolute h-6 w-6 bg-on-surface border-[2px] border-white rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.3)] pointer-events-none transition-all duration-150 ease-out group-active:scale-95 group-active:shadow-sm flex items-center justify-center"
                       style={{ 
-                        left: `calc(12px + (100% - 24px) * ${((roseDayIndex + 1) / Math.max(1, days.length))})`,
+                        left: `calc(12px + (100% - 24px) * ${((roseDayIndex + 1) / Math.max(1, roseDays.length))})`,
                         transform: 'translateX(-50%)'
                       }}
                     >
@@ -1331,6 +1334,11 @@ export function SpotDetail({
                       </div>
                     </div>
                   </div>
+                  <p className="mt-3 text-[10px] leading-snug text-on-surface-variant/70">
+                    Same 3-hourly slots as the forecast table below. Petal
+                    length = peak sustained wind; the dashed arc marks the peak
+                    gust in that direction.
+                  </p>
                 </div>
 
               </div>
@@ -1353,7 +1361,12 @@ export function SpotDetail({
               "Expected Conditions" estimate card when it's beyond the live
               window — far-future trips have no live data, so the table would
               read empty/zero for a spot that's actually reliably windy then. */}
-          <ForecastOrEstimate spot={spot} hourly={hourly} sportMode={sportMode} />
+          <ForecastOrEstimate
+            spot={spot}
+            hourly={hourly}
+            sportMode={sportMode}
+            estimate={estimate}
+          />
 
           {/* Wind by Month chart + month-context "Best Windows" panel.
               MonthPanel reads ?month= from URL: if present, the chart

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { HourlyWind } from "@/types";
 import { recommendKiteSize } from "@/lib/scoring";
 import { hourFromTime } from "@/lib/utils";
+import { FORECAST_INTERVALS } from "@/lib/forecast-series";
 import { SportMode } from "@/components/providers/sport-mode-provider";
 import { SPORT_CONFIG } from "@/lib/sport-config";
 import {
@@ -13,8 +14,9 @@ import {
   windGustStyle,
 } from "@/lib/wind-color";
 
-// 3-hour intervals to display (matches Windy.app)
-const INTERVALS = [0, 3, 6, 9, 12, 15, 18, 21];
+// 3-hour intervals to display (matches Windy.app). Shared with the wind rose
+// so both read the same hours — see src/lib/forecast-series.ts.
+const INTERVALS = FORECAST_INTERVALS;
 
 interface DayColumn {
   date: string; // "2026-03-28"
