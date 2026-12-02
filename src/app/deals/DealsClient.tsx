@@ -467,6 +467,17 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const returnStr = searchParams.get("return") || "";
   const tripLenParam = searchParams.get("trip_len") || "";
 
+  // Date inputs keep a local draft and commit on blur/Enter. Pushing on every
+  // onChange navigated the whole server page per keystroke — typing a year
+  // fired several navigations, each re-sending all spots as RSC props.
+  const [dateDraft, setDateDraft] = useState({ depart: departStr, ret: returnStr });
+  const [dateDraftSource, setDateDraftSource] = useState({ depart: departStr, ret: returnStr });
+  // Re-sync only when the URL dates actually change (a commit), not while typing.
+  if (dateDraftSource.depart !== departStr || dateDraftSource.ret !== returnStr) {
+    setDateDraftSource({ depart: departStr, ret: returnStr });
+    setDateDraft({ depart: departStr, ret: returnStr });
+  }
+
   // Filters from search window (see search-window.tsx handleSearch)
   const minWind = searchParams.get("min_wind")
     ? Number(searchParams.get("min_wind"))
@@ -899,6 +910,38 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           )
         )
       : 7;
+
+  // Commit the date draft in ONE navigation. Returns early when nothing changed.
+  const commitDates = useCallback(
+    (next: { depart: string; ret: string }) => {
+      if (!next.depart && !FLEX_DATES_ENABLED) {
+        // Dates are required while flex is on hold — restore the URL value.
+        setDateDraft({ depart: departStr, ret: returnStr });
+        return;
+      }
+      let ret = next.ret;
+      if (next.depart && !FLEX_DATES_ENABLED && (!ret || next.depart >= ret)) {
+        const r = new Date(`${next.depart}T00:00:00`);
+        r.setDate(r.getDate() + Math.max(1, tripDays));
+        ret = ymdLocal(r);
+      }
+      setDateDraft({ depart: next.depart, ret });
+      if (next.depart === departStr && ret === returnStr) return;
+      pushParams((p) => {
+        if (!next.depart) {
+          p.delete("depart");
+          p.delete("return");
+          return;
+        }
+        p.set("depart", next.depart);
+        if (ret) p.set("return", ret);
+        else p.delete("return");
+      });
+    },
+    // pushParams closes over router + pageSearchParams, stable enough per render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [departStr, returnStr, tripDays],
+  );
 
   // Build the trip window:
   //   fixed dates → [depart, return]
@@ -3638,27 +3681,19 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                             </span>
                             <input
                               type="date"
-                              value={departStr}
+                              value={dateDraft.depart}
                               onChange={(e) =>
-                                pushParams((p) => {
-                                  const v = e.target.value;
-                                  if (!v) {
-                                    // Dates are required while flex is on hold —
-                                    // ignore clearing instead of dropping to the
-                                    // pick-dates screen mid-edit.
-                                    if (FLEX_DATES_ENABLED) p.delete("depart");
-                                    return;
-                                  }
-                                  p.set("depart", v);
-                                  // Keep the trip length when the new depart
-                                  // lands on/after the current return.
-                                  if (!FLEX_DATES_ENABLED && returnStr && v >= returnStr) {
-                                    const r = new Date(`${v}T00:00:00`);
-                                    r.setDate(r.getDate() + Math.max(1, tripDays));
-                                    p.set("return", ymdLocal(r));
-                                  }
-                                })
+                                setDateDraft((d) => ({ ...d, depart: e.target.value }))
                               }
+                              onBlur={(e) =>
+                                commitDates({ depart: e.target.value, ret: dateDraft.ret })
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  commitDates({ depart: e.currentTarget.value, ret: dateDraft.ret });
+                                  e.currentTarget.blur();
+                                }
+                              }}
                               className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
                             />
                           </label>
@@ -3668,15 +3703,20 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                             </span>
                             <input
                               type="date"
-                              value={returnStr}
-                              min={departStr || undefined}
+                              value={dateDraft.ret}
+                              min={dateDraft.depart || undefined}
                               onChange={(e) =>
-                                pushParams((p) => {
-                                  const v = e.target.value;
-                                  if (v) p.set("return", v);
-                                  else if (FLEX_DATES_ENABLED) p.delete("return");
-                                })
+                                setDateDraft((d) => ({ ...d, ret: e.target.value }))
                               }
+                              onBlur={(e) =>
+                                commitDates({ depart: dateDraft.depart, ret: e.target.value })
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  commitDates({ depart: dateDraft.depart, ret: e.currentTarget.value });
+                                  e.currentTarget.blur();
+                                }
+                              }}
                               className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
                             />
                           </label>

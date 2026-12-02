@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { createPortal } from "react-dom";
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
@@ -36,11 +43,33 @@ interface FlexDatePopoverProps {
   onClose: () => void;
 }
 
+interface DateDraft {
+  dateMode: SearchFilters["dateMode"];
+  departDate: string;
+  returnDate: string;
+  flexMonths: number[];
+  tripLength: number | null;
+}
+
+// The popover edits a local draft and only writes to the search bar on Done.
+// Writing through on every day click re-rendered the whole SearchWindow
+// (including ~450 spot <option>s) and persisted to localStorage per click.
 export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"specific" | "flex">(
     FLEX_DATES_ENABLED && filters.dateMode === "flex" ? "flex" : "specific",
   );
+  const [draft, setDraft] = useState<DateDraft>(() => ({
+    dateMode: filters.dateMode,
+    departDate: filters.departDate,
+    returnDate: filters.returnDate,
+    flexMonths: [...filters.flexMonths],
+    tripLength: filters.tripLength,
+  }));
+  const commit = useCallback(() => {
+    onChange(draft);
+    onClose();
+  }, [draft, onChange, onClose]);
   // Portal target (document.body) only exists client-side. Gate render on mount
   // so SSR and first hydration paint render nothing — no mismatch.
   const [mounted, setMounted] = useState(false);
@@ -58,49 +87,77 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const maxDate = addDays(today, 365);
+  const today = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
+  const maxDate = useMemo(() => addDays(today, 365), [today]);
+  const disabledDays = useMemo(
+    () => [{ before: today }, { after: maxDate }],
+    [today, maxDate],
+  );
 
   // ─── Specific tab: range calendar ──────────────────────────────────────
-  const selectedRange: DateRange | undefined =
-    filters.departDate
-      ? {
-          from: parseISO(filters.departDate),
-          to: filters.returnDate ? parseISO(filters.returnDate) : undefined,
-        }
-      : undefined;
+  const selectedRange: DateRange | undefined = useMemo(
+    () =>
+      draft.departDate
+        ? {
+            from: parseISO(draft.departDate),
+            to: draft.returnDate ? parseISO(draft.returnDate) : undefined,
+          }
+        : undefined,
+    [draft.departDate, draft.returnDate],
+  );
 
-  function handleRangeSelect(range: DateRange | undefined) {
-    onChange({
+  const handleRangeSelect = useCallback((range: DateRange | undefined) => {
+    setDraft((prev) => ({
+      ...prev,
       dateMode: "fixed",
       departDate: range?.from ? format(range.from, "yyyy-MM-dd") : "",
       returnDate: range?.to ? format(range.to, "yyyy-MM-dd") : "",
       // Clear flex state so a later toggle is clean.
       flexMonths: [],
-    });
-  }
+    }));
+  }, []);
 
   // ─── Flexible tab: next-12-months grid, SINGLE select ────────────────────
-  const months = Array.from({ length: 12 }, (_, i) => {
-    const d = addMonths(startOfMonth(today), i);
-    return { monthIdx: d.getMonth(), label: format(d, "MMM"), year: d.getFullYear() };
-  });
+  const months = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => {
+        const d = addMonths(startOfMonth(today), i);
+        return { monthIdx: d.getMonth(), label: format(d, "MMM"), year: d.getFullYear() };
+      }),
+    [today],
+  );
 
-  function pickMonth(monthIdx: number) {
+  const pickMonth = useCallback((monthIdx: number) => {
     // One month at a time: picking a new month replaces the previous; tapping
     // the active month clears back to "any". Clears fixed dates so the two
     // modes never fight over the URL. Trip length defaults to a week — the
     // search button used to sit dead until it was set (hidden requirement).
-    const active = filters.flexMonths.includes(monthIdx);
-    onChange({
+    setDraft((prev) => {
+      const active = prev.flexMonths.includes(monthIdx);
+      return {
+        ...prev,
+        dateMode: "flex",
+        flexMonths: active ? [] : [monthIdx],
+        tripLength: prev.tripLength ?? 7,
+        departDate: "",
+        returnDate: "",
+      };
+    });
+  }, []);
+
+  const pickTripLength = useCallback((days: number) => {
+    setDraft((prev) => ({
+      ...prev,
       dateMode: "flex",
-      flexMonths: active ? [] : [monthIdx],
-      tripLength: filters.tripLength ?? 7,
+      tripLength: days,
       departDate: "",
       returnDate: "",
-    });
-  }
+    }));
+  }, []);
 
   const TRIP_LENGTHS = [5, 7, 10, 14];
 
@@ -108,7 +165,7 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4"
       onMouseDown={(e) => {
         if (cardRef.current && !cardRef.current.contains(e.target as Node)) onClose();
       }}
@@ -176,8 +233,9 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
                 mode="range"
                 selected={selectedRange}
                 onSelect={handleRangeSelect}
-                disabled={[{ before: today }, { after: maxDate }]}
+                disabled={disabledDays}
                 numberOfMonths={1}
+                fixedWeeks
                 style={RDP_THEME}
                 className="text-on-surface text-sm"
               />
@@ -193,7 +251,7 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
               </p>
               <div className="grid grid-cols-3 gap-2">
                 {months.map(({ monthIdx, label, year }) => {
-                  const active = filters.flexMonths.includes(monthIdx);
+                  const active = draft.flexMonths.includes(monthIdx);
                   return (
                     <button
                       key={`${label}-${year}`}
@@ -219,20 +277,11 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
                 </label>
                 <div className="flex gap-2">
                   {TRIP_LENGTHS.map((days) => {
-                    const active = (filters.tripLength ?? 7) === days;
+                    const active = (draft.tripLength ?? 7) === days;
                     return (
                       <button
                         key={days}
-                        onClick={() =>
-                          // Entering flex via the trip-length chip must also
-                          // drop any leftover fixed dates, same as pickMonth.
-                          onChange({
-                            dateMode: "flex",
-                            tripLength: days,
-                            departDate: "",
-                            returnDate: "",
-                          })
-                        }
+                        onClick={() => pickTripLength(days)}
                         aria-pressed={active}
                         className={`flex-1 px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
                           active
@@ -257,7 +306,7 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
         {/* Footer */}
         <div className="sticky bottom-0 bg-[#0c162a] px-5 py-4 border-t border-white/10 flex justify-end">
           <button
-            onClick={onClose}
+            onClick={commit}
             className="bg-primary hover:bg-primary/90 text-on-primary font-bold px-8 py-2.5 rounded-xl text-sm uppercase tracking-wider transition-colors"
           >
             Done
