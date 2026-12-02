@@ -78,14 +78,15 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
     setMounted(true);
   }, []);
 
-  // Close on backdrop click + Escape.
+  // Backdrop click and Escape commit the current draft so a user does not
+  // lose a date they just picked. The explicit X button still cancels.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") commit();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [commit]);
 
   const today = useMemo(() => {
     const d = new Date();
@@ -167,7 +168,7 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
     <div
       className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4"
       onMouseDown={(e) => {
-        if (cardRef.current && !cardRef.current.contains(e.target as Node)) onClose();
+        if (cardRef.current && !cardRef.current.contains(e.target as Node)) commit();
       }}
     >
       <div

@@ -943,6 +943,21 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     [departStr, returnStr, tripDays],
   );
 
+  // Native date inputs on mobile/Chrome commit on blur or Enter, but picking
+  // from the calendar popup can leave focus in the field. Debounce a commit
+  // so the page navigates shortly after the user picks or finishes typing.
+  const dateCommitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
+  }, []);
+  const debouncedCommitDates = useCallback(
+    (next: { depart: string; ret: string }) => {
+      if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
+      dateCommitTimeoutRef.current = setTimeout(() => commitDates(next), 600);
+    },
+    [commitDates],
+  );
+
   // Build the trip window:
   //   fixed dates → [depart, return]
   //   flex mode   → [today+30, today+30+trip_len]
@@ -3682,14 +3697,18 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                             <input
                               type="date"
                               value={dateDraft.depart}
-                              onChange={(e) =>
-                                setDateDraft((d) => ({ ...d, depart: e.target.value }))
-                              }
-                              onBlur={(e) =>
-                                commitDates({ depart: e.target.value, ret: dateDraft.ret })
-                              }
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                setDateDraft((d) => ({ ...d, depart: value }));
+                                debouncedCommitDates({ depart: value, ret: dateDraft.ret });
+                              }}
+                              onBlur={(e) => {
+                                if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
+                                commitDates({ depart: e.target.value, ret: dateDraft.ret });
+                              }}
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") {
+                                  if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
                                   commitDates({ depart: e.currentTarget.value, ret: dateDraft.ret });
                                   e.currentTarget.blur();
                                 }
@@ -3705,14 +3724,18 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                               type="date"
                               value={dateDraft.ret}
                               min={dateDraft.depart || undefined}
-                              onChange={(e) =>
-                                setDateDraft((d) => ({ ...d, ret: e.target.value }))
-                              }
-                              onBlur={(e) =>
-                                commitDates({ depart: dateDraft.depart, ret: e.target.value })
-                              }
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                setDateDraft((d) => ({ ...d, ret: value }));
+                                debouncedCommitDates({ depart: dateDraft.depart, ret: value });
+                              }}
+                              onBlur={(e) => {
+                                if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
+                                commitDates({ depart: dateDraft.depart, ret: e.target.value });
+                              }}
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") {
+                                  if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
                                   commitDates({ depart: dateDraft.depart, ret: e.currentTarget.value });
                                   e.currentTarget.blur();
                                 }
