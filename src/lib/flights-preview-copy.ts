@@ -43,13 +43,16 @@ export function flightsEmptyStateCopy(reason: string | null | undefined): {
       body: "The only quote we found is far above typical prices for this route, so we are not showing it. Search Skyscanner for the cheapest itinerary, including extra stops.",
     };
   }
-  if (
-    reason === "provider_budget_unavailable" ||
-    reason === "rate_limited"
-  ) {
+  if (reason === "provider_budget_unavailable") {
     return {
-      title: "Couldn't load live prices for this route.",
-      body: "Live pricing is temporarily rate-limited. The route may still be flyable. Try Skyscanner, or go back and open this trip again in a minute.",
+      title: "Live prices are temporarily unavailable.",
+      body: "We couldn't check live prices just now. The route may still be flyable. Try Skyscanner or check again later.",
+    };
+  }
+  if (reason === "rate_limited") {
+    return {
+      title: "Flight searches are temporarily limited.",
+      body: "Our flight provider is limiting requests for a moment. The route may still be flyable. Try Skyscanner or check again shortly.",
     };
   }
   if (reason && reason !== "no_results") {

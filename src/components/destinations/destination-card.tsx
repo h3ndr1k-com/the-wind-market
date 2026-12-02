@@ -28,6 +28,7 @@ import {
   usableQuoteAmount,
   resolveDestinationFlightCta,
   appendQuotedHandoffParams,
+  liveFareEmptyLabel,
 } from "@/lib/destination-card-fare";
 import { rankAdjustedFare } from "@/lib/deal-sort";
 import { formatCardStopsLabel } from "@/lib/flight-stops";
@@ -81,6 +82,8 @@ interface DestinationCardProps {
   liveFarePending?: boolean;
   /** Live lookups for every airport found no bookable fare for these dates. */
   liveNoFare?: boolean;
+  /** Live lookups found only a fare rejected as an outlier. */
+  liveFareUnreliable?: boolean;
   /** Parent confirmed no bookable fare for this window (not still loading). */
   fareConfirmedUnavailable?: boolean;
   /**
@@ -153,6 +156,7 @@ export function DestinationCard({
   currency: displayCurrency,
   liveFarePending = false,
   liveNoFare = false,
+  liveFareUnreliable = false,
   liveFareSettled,
 }: DestinationCardProps) {
 
@@ -506,7 +510,10 @@ export function DestinationCard({
                     className="deal-zone-metric-value text-on-surface-variant text-sm"
                     data-fare-none=""
                   >
-                    {liveNoFare ? "No flights found for these dates" : "No live fare"}
+                    {liveFareEmptyLabel({
+                      noFare: liveNoFare,
+                      unreliable: liveFareUnreliable,
+                    })}
                   </span>
                 )
               ) : (

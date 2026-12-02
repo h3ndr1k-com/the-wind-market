@@ -10,7 +10,7 @@
 import type { FlightPrice } from "@/types";
 
 /** Stamped on every fare picked here. Cached rows without it are legacy. */
-export const FARE_BASIS = "cheapest-any-stops-v1";
+export const FARE_BASIS = "cheapest-any-stops-route-typical-v2";
 
 export type FareSource = NonNullable<FlightPrice["fareSource"]>;
 
@@ -23,23 +23,11 @@ export interface FareCandidate {
   price: FlightPrice;
 }
 
-// A fare above MARKET x the cheapest fare the market saw this month (same trip
-// length) is not believable unless a second provider corroborates it.
-export const MARKET_OUTLIER_MULTIPLIER = 2;
-// Without a market reference, compare against the distance-model baseline.
-// Two one-way tickets summed when no round trip exists run roughly double a
-// round trip on long haul, so the split threshold is tighter.
-//
-// Scaled 2026-11-13 (2.5 → 4, 1.6 → 2.6) when the baseline model was re-fit:
-// the old curve ran ~1.6× above real fares, so these keep the same dollar
-// thresholds against the now-accurate baseline. Against 467 real route
-// medians, 0.2% exceed 4× and ~1% exceed 2.6× — the same share as before.
-export const BASELINE_OUTLIER_MULTIPLIER = 4;
-export const SPLIT_BASELINE_OUTLIER_MULTIPLIER = 2.6;
+export const ROUTE_TYPICAL_OUTLIER_MULTIPLIER = 2;
 // Another provider within this ratio of the chosen fare confirms it.
 export const CORROBORATION_RATIO = 1.25;
 
-export type FareOutlierReason = "above_market" | "above_baseline";
+export type FareOutlierReason = "above_route_typical";
 
 /** Cheapest candidate regardless of stop count; ties go to fewer stops. */
 export function selectCheapestFare(candidates: readonly FareCandidate[]): FareCandidate | null {
@@ -59,20 +47,14 @@ export function selectCheapestFare(candidates: readonly FareCandidate[]): FareCa
 
 export function fareOutlierReason(input: {
   totalUsd: number;
-  isSplit?: boolean;
-  baselineUsd?: number | null;
-  marketUsd?: number | null;
+  typicalUsd?: number | null;
 }): FareOutlierReason | null {
-  const { totalUsd, isSplit, baselineUsd, marketUsd } = input;
+  const { totalUsd, typicalUsd } = input;
   if (!Number.isFinite(totalUsd) || totalUsd <= 0) return null;
-  if (marketUsd != null && Number.isFinite(marketUsd) && marketUsd > 0) {
-    return totalUsd > marketUsd * MARKET_OUTLIER_MULTIPLIER ? "above_market" : null;
-  }
-  if (baselineUsd != null && Number.isFinite(baselineUsd) && baselineUsd > 0) {
-    const mult = isSplit ? SPLIT_BASELINE_OUTLIER_MULTIPLIER : BASELINE_OUTLIER_MULTIPLIER;
-    return totalUsd > baselineUsd * mult ? "above_baseline" : null;
-  }
-  return null;
+  if (typicalUsd == null || !Number.isFinite(typicalUsd) || typicalUsd <= 0) return null;
+  return totalUsd > typicalUsd * ROUTE_TYPICAL_OUTLIER_MULTIPLIER
+    ? "above_route_typical"
+    : null;
 }
 
 function provider(source: FareSource): "duffel" | "travelpayouts" {
@@ -95,17 +77,14 @@ export function isCorroborated(
 
 /** Outlier verdict for the chosen fare; null when corroborated or in range. */
 export function assessSelectedFare(
-  chosen: FareCandidate,
-  candidates: readonly FareCandidate[],
-  ctx: { baselineUsd: number | null; marketUsd: number | null },
+  ctx: {
+    totalUsd: number;
+    typicalUsd: number | null;
+    corroborated: boolean;
+  },
 ): FareOutlierReason | null {
-  if (isCorroborated(chosen, candidates)) return null;
-  return fareOutlierReason({
-    totalUsd: chosen.totalUsd,
-    isSplit: chosen.source === "duffel_split",
-    baselineUsd: ctx.baselineUsd,
-    marketUsd: ctx.marketUsd,
-  });
+  if (ctx.corroborated) return null;
+  return fareOutlierReason({ totalUsd: ctx.totalUsd, typicalUsd: ctx.typicalUsd });
 }
 
 /** Canonical USD amount of a cached (USD) row. */
@@ -123,13 +102,12 @@ export function isCurrentFareBasis(price: Pick<FlightPrice, "fareBasis">): boole
 
 /**
  * Whether a cached row may be shown at all. Rows from the current selector
- * passed the outlier check when written. Legacy rows (Duffel-only, at most two
- * connections, sometimes two one-ways summed) are shown only when they are not
- * outliers against the route baseline.
+ * passed the outlier check when written. Legacy rows are checked against the
+ * route typical before they are shown.
  */
 export function isUsableCachedFare(
   price: FlightPrice,
-  ctx: { baselineUsd: number | null },
+  ctx: { typicalUsd?: number | null },
 ): boolean {
   if (price.isMock) return false;
   const usd = cachedFareUsd(price);
@@ -138,8 +116,7 @@ export function isUsableCachedFare(
   return (
     fareOutlierReason({
       totalUsd: usd,
-      isSplit: price.isSplit,
-      baselineUsd: ctx.baselineUsd,
+      typicalUsd: ctx.typicalUsd ?? price.median90d,
     }) == null
   );
 }

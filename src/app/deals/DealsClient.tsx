@@ -2529,7 +2529,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // Per-card "Checking fare": only destinations whose own live lookups are
   // still queued or in flight. Before, every estimate card said "Checking
   // fare" until the slowest route of the whole queue finished.
-  const { livePendingDestIds, liveNoFareDestIds, liveSettledDestIds } = useMemo(() => {
+  const { livePendingDestIds, liveNoFareDestIds, liveUnreliableDestIds, liveSettledDestIds } = useMemo(() => {
     const pending = new Set<string>();
     // The live lookup for this destination is over: a fare landed on some
     // airport, or every airport answered (fare / none / unreliable), or the
@@ -2539,6 +2539,9 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // Every airport of the destination was live-quoted and came back with
     // no bookable fare: show "No flights found", not an invented estimate.
     const noFare = new Set<string>();
+    // Subset of noFare where at least one airport's quote was hidden as an
+    // outlier: the card says "Fare hidden", not "No flights found".
+    const unreliableOnly = new Set<string>();
     const byDest = new Map<string, string[]>();
     for (const r of selectedPriceRoutes) {
       if (!("destinationId" in r) || !r.destinationId) continue;
@@ -2559,9 +2562,17 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       const allNoFare = keys.every(
         (k) => refreshedNoFlight.has(k) || refreshedUnreliable.has(k),
       );
-      if (allNoFare) noFare.add(destId);
+      if (allNoFare) {
+        noFare.add(destId);
+        if (keys.some((k) => refreshedUnreliable.has(k))) unreliableOnly.add(destId);
+      }
     }
-    return { livePendingDestIds: pending, liveNoFareDestIds: noFare, liveSettledDestIds: settled };
+    return {
+      livePendingDestIds: pending,
+      liveNoFareDestIds: noFare,
+      liveUnreliableDestIds: unreliableOnly,
+      liveSettledDestIds: settled,
+    };
   }, [
     refreshSettled,
     selectedPriceRoutes,
@@ -4011,6 +4022,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                       inBatch={!!origin}
                       liveFarePending={!!origin && livePendingDestIds.has(ranked.destination.id)}
                       liveNoFare={!!origin && liveNoFareDestIds.has(ranked.destination.id)}
+                      liveFareUnreliable={!!origin && liveUnreliableDestIds.has(ranked.destination.id)}
                       liveFareSettled={liveSettledDestIds.has(ranked.destination.id)}
                       fareConfirmedUnavailable={fareConfirmedUnavailable}
                       riderThreshold={riderThreshold}
