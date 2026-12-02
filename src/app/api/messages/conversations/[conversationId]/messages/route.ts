@@ -114,7 +114,7 @@ export async function POST(
     return NextResponse.json({ error: "not_authenticated" }, { status: 401 });
   }
 
-  const limit = checkMessageRateLimit(user.id);
+  const limit = await checkMessageRateLimit(user.id);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "rate_limited" },

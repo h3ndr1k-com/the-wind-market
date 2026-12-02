@@ -2,6 +2,7 @@ import { isSupabaseConfigured, authUnconfiguredResponse } from "@/lib/supabase/c
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createServiceClient } from "@/lib/supabase/server";
+import { safeInternalPath } from "@/lib/safe-redirect";
 
 // Token-hash callback (Supabase Server-Side Auth pattern). The invite email
 // template links here with ?token_hash=…&type=invite&next=/auth/setup. We
@@ -26,8 +27,8 @@ export async function GET(request: NextRequest) {
     | null;
   const rawNext = searchParams.get("next") ?? "/";
   // Defense-in-depth: only allow internal redirects so a poisoned email
-  // template can't bounce users to a phishing page.
-  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
+  // template can't bounce users to a phishing page (blocks // and /\ too).
+  const next = safeInternalPath(rawNext) ?? "/";
 
   if (!tokenHash || !type) {
     return NextResponse.redirect(`${origin}/login?error=invalid-link`);

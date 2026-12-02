@@ -1,46 +1,38 @@
-// src/lib/message-rate-limiter.ts
-// In-memory sliding-window limiter for the messaging endpoints — the first
-// community write surface with a spam vector (open text to another user).
-// Keyed on user.id (all callers are authenticated). Same trade-offs as
-// auth-rate-limiter: resets on cold start, per-instance only; good enough to
-// blunt casual abuse for beta, migrate to @upstash/ratelimit for production.
+// Messaging write limits. Prefer the shared Postgres bucket via
+// consumeRateLimit so multiple instances share state; fall back to memory
+// when Supabase is unset (local/dev), matching auth-rate-limiter.
 
-interface Window {
-  count: number;
-  windowStart: number;
-}
-
-const MESSAGE_MAP = new Map<string, Window>();
-const CONVO_MAP = new Map<string, Window>();
-const NOTIFY_MAP = new Map<string, number>();
+import { consumeRateLimit } from "@/lib/durable-rate-limit";
 
 const WINDOW_MS = 60 * 1000;
 const MESSAGE_MAX = 30; // messages per user per minute
-const CONVO_MAX = 10;   // new-conversation requests per user per minute
+const CONVO_MAX = 10; // new-conversation requests per user per minute
 export const MESSAGE_REQUEST_NOTIFY_COOLDOWN_MS = 60 * 1000;
 
-function hit(map: Map<string, Window>, key: string, max: number): { ok: boolean; retryAfter?: number } {
-  const now = Date.now();
-  const entry = map.get(key);
-  if (!entry || now - entry.windowStart > WINDOW_MS) {
-    map.set(key, { count: 1, windowStart: now });
-    return { ok: true };
-  }
-  if (entry.count >= max) {
-    return { ok: false, retryAfter: Math.ceil((WINDOW_MS - (now - entry.windowStart)) / 1000) };
-  }
-  entry.count++;
-  return { ok: true };
+const NOTIFY_MAP = new Map<string, number>();
+
+export async function checkMessageRateLimit(
+  userId: string,
+): Promise<{ allowed: boolean; retryAfter?: number }> {
+  const result = await consumeRateLimit(`msg:user:${userId}`, MESSAGE_MAX, WINDOW_MS, {
+    requireDurable: false,
+  });
+  return {
+    allowed: result.allowed,
+    retryAfter: result.allowed ? undefined : result.retryAfterSec,
+  };
 }
 
-export function checkMessageRateLimit(userId: string): { allowed: boolean; retryAfter?: number } {
-  const res = hit(MESSAGE_MAP, userId, MESSAGE_MAX);
-  return { allowed: res.ok, retryAfter: res.retryAfter };
-}
-
-export function checkConvoCreateRateLimit(userId: string): { allowed: boolean; retryAfter?: number } {
-  const res = hit(CONVO_MAP, userId, CONVO_MAX);
-  return { allowed: res.ok, retryAfter: res.retryAfter };
+export async function checkConvoCreateRateLimit(
+  userId: string,
+): Promise<{ allowed: boolean; retryAfter?: number }> {
+  const result = await consumeRateLimit(`msg:convo:${userId}`, CONVO_MAX, WINDOW_MS, {
+    requireDurable: false,
+  });
+  return {
+    allowed: result.allowed,
+    retryAfter: result.allowed ? undefined : result.retryAfterSec,
+  };
 }
 
 /** One message-request email per conversation per minute (pending retries). */

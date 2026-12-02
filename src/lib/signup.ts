@@ -10,7 +10,7 @@ export type SignupSuccess = {
 };
 
 export type SignupFailure = {
-  status: 400 | 409 | 500 | 503;
+  status: 400 | 500 | 503;
   body: { error: string };
 };
 
@@ -38,13 +38,12 @@ export function evaluateSignupResponse(input: {
   session: unknown;
 }): SignupOutcome {
   if (input.error) {
+    // Same shape as a successful signup so the response is not an
+    // account-existence oracle (matches reset-password's constant ok).
     if (isExistingUserError(input.error.message, input.error.status)) {
       return {
-        status: 409,
-        body: {
-          error:
-            "An account with this email already exists. Sign in instead — or if you got an invite email, use the link in it to set your password. If you just signed up, check your inbox for the confirmation link.",
-        },
+        status: 200,
+        body: { ok: true, needs_email_confirmation: true },
       };
     }
     return { status: 400, body: { error: input.error.message } };

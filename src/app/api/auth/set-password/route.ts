@@ -1,6 +1,7 @@
 import { isSupabaseConfigured, authUnconfiguredResponse } from "@/lib/supabase/configured";
 import { NextRequest, NextResponse } from "next/server";
 import { createSessionClient, createServiceClient } from "@/lib/supabase/server";
+import { logServerError } from "@/lib/api-errors";
 
 // POST { password } → { ok: true } on success.
 //
@@ -57,7 +58,10 @@ export async function POST(request: NextRequest) {
     password,
   });
   if (updateErr) {
-    return NextResponse.json({ error: updateErr.message }, { status: 500 });
+    return NextResponse.json(
+      { error: logServerError("auth/set-password", updateErr) },
+      { status: 500 },
+    );
   }
 
   return NextResponse.json({ ok: true });

@@ -22,7 +22,7 @@ vi.mock("@supabase/ssr", () => ({
 }));
 
 vi.mock("@/lib/message-rate-limiter", () => ({
-  checkMessageRateLimit: () => ({ allowed: true }),
+  checkMessageRateLimit: async () => ({ allowed: true }),
 }));
 
 import { NextRequest } from "next/server";

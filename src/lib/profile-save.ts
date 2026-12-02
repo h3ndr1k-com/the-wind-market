@@ -69,6 +69,15 @@ function isIsoTimestamp(value: string): boolean {
   return Number.isFinite(t);
 }
 
+/** Only accept public URLs from this project's avatars Storage bucket. */
+export function isAllowedAvatarUrl(url: string): boolean {
+  if (url.length > 2048 || url.startsWith("data:")) return false;
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
+  if (!base) return false;
+  const prefix = `${base}/storage/v1/object/public/avatars/`;
+  return url.startsWith(prefix);
+}
+
 export function sanitizeProfileSaveBody(
   body: Record<string, unknown>,
   user: { id: string; email?: string | null },
@@ -118,9 +127,7 @@ export function sanitizeProfileSaveBody(
       row.avatar_url = null;
     } else if (
       typeof body.avatar_url === "string" &&
-      /^https:\/\//i.test(body.avatar_url) &&
-      body.avatar_url.length <= 2048 &&
-      !body.avatar_url.startsWith("data:")
+      isAllowedAvatarUrl(body.avatar_url)
     ) {
       row.avatar_url = body.avatar_url;
     } else if (typeof body.avatar_url === "string" && body.avatar_url.startsWith("data:")) {

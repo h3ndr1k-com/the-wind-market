@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "cannot_message_self" }, { status: 400 });
   }
 
-  const limit = checkConvoCreateRateLimit(user.id);
+  const limit = await checkConvoCreateRateLimit(user.id);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "rate_limited" },

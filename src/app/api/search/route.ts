@@ -54,6 +54,10 @@ const Query = z.object({
 });
 
 async function writeTrace(trace: unknown) {
+  // Dev/debug only — never write on every anonymous production request.
+  if (process.env.SEARCH_TRACE !== "1" && process.env.NODE_ENV === "production") {
+    return;
+  }
   try {
     const dir = path.join(process.cwd(), ".tmp");
     await fs.mkdir(dir, { recursive: true });

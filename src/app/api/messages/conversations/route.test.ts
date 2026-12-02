@@ -32,7 +32,7 @@ vi.mock("@/lib/notify-message-request", () => ({
 }));
 
 vi.mock("@/lib/message-rate-limiter", () => ({
-  checkConvoCreateRateLimit: () => ({ allowed: true }),
+  checkConvoCreateRateLimit: async () => ({ allowed: true }),
   checkMessageRequestNotifyRateLimit: (...args: unknown[]) =>
     checkMessageRequestNotifyRateLimit(...args),
 }));

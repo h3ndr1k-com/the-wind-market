@@ -119,8 +119,13 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  // Local dev bypass — set BYPASS_AUTH=true in .env.local to skip auth checks.
-  if (process.env.BYPASS_AUTH === "true") return response;
+  // Local/dev bypass only — never honor BYPASS_AUTH in production deployments.
+  if (process.env.NODE_ENV !== "production" && process.env.BYPASS_AUTH === "true") {
+    return response;
+  }
+  if (process.env.NODE_ENV === "production" && process.env.BYPASS_AUTH === "true") {
+    console.error("[proxy] BYPASS_AUTH is set in production and was ignored");
+  }
 
   // getUser() validates the JWT with Supabase — safe to use for auth decisions.
   // Don't use getSession() here: it reads from the cookie without re-validation.
