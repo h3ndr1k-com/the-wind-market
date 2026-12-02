@@ -2,9 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { createBrowserSupabaseClient } from "@/lib/supabase/client";
-
-const SETSESSION_TIMEOUT_MS = 2000;
 
 export function LoginClient({ error, from }: { error?: string; from?: string }) {
   const [email, setEmail] = useState("");
@@ -25,32 +22,21 @@ export function LoginClient({ error, from }: { error?: string; from?: string }) 
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setFormError(body.error ?? "Sign in failed. Try again.");
+        setLoading(false);
         return;
       }
-      // Dual-write: HTTP cookies are set on the response (for middleware);
-      // setSession() writes to the browser client's storage. Race the
-      // opportunistic refresh call against a 2s ceiling so the button can't hang.
-      if (body.access_token && body.refresh_token) {
-        const supabase = createBrowserSupabaseClient();
-        if (supabase) {
-          await Promise.race([
-            supabase.auth
-              .setSession({
-                access_token: body.access_token,
-                refresh_token: body.refresh_token,
-              })
-              .catch(() => undefined),
-            new Promise<void>((resolve) => setTimeout(resolve, SETSESSION_TIMEOUT_MS)),
-          ]);
-        }
-      }
+      // The signin route already set the auth cookies on this response, and
+      // the browser client reads its session from those cookies after the
+      // reload. Navigate now: awaiting setSession() here cost up to 2 s and
+      // could leave a gotrue Web Lock held mid-flight for the next page.
       // Honor ?from=<path> when the middleware (or the profile icon / banner)
       // deep-linked us here. Falls back to "/" when missing. The page-level
       // server component already filtered `from` through safeInternalPath.
+      // Keep "Signing in…" until the next page replaces this one; resetting
+      // it here flashed an enabled button while the navigation was loading.
       window.location.replace(from || "/");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong. Try again.");
-    } finally {
       setLoading(false);
     }
   }

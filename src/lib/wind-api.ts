@@ -492,6 +492,54 @@ export async function fetchCachedWindForecasts(
   return results;
 }
 
+function windCacheKey(spots: KiteSpot[]): string {
+  return spots.map((s) => s.id).sort().join(",");
+}
+
+/**
+ * L1-only read for request paths that must stay cheap: the fresh, complete
+ * in-memory forecasts for exactly this spot set, or null. No I/O.
+ */
+export function peekWindForecastsL1(spots: KiteSpot[]): Map<string, HourlyWind[]> | null {
+  const cached = CACHE.get(windCacheKey(spots));
+  if (!cached || !cached.complete) return null;
+  return Date.now() - cached.timestamp < cacheTtlFor(cached) ? cached.data : null;
+}
+
+/** Store a complete, fresh result under this spot set's L1 key. */
+export function rememberWindForecastsL1(
+  spots: KiteSpot[],
+  data: Map<string, HourlyWind[]>,
+): void {
+  if (!isComplete(data, spots)) return;
+  CACHE.set(windCacheKey(spots), { data, timestamp: Date.now(), complete: true });
+}
+
+/**
+ * Stale-while-revalidate L2 read: serves rows up to `staleMaxAgeMs` old and
+ * reports which served spots are past their fresh TTL (`stale`). Spots with
+ * no row inside that window are absent from `forecasts`. Never calls
+ * Open-Meteo; callers decide whether to fan out for the gaps.
+ */
+export async function readServeableWindForecasts(
+  spots: KiteSpot[],
+  staleMaxAgeMs: number,
+): Promise<{ forecasts: Map<string, HourlyWind[]>; stale: string[] }> {
+  try {
+    const served = await readWindForecastsForServe(
+      spots.map((s) => s.id),
+      staleMaxAgeMs,
+    );
+    const forecasts = new Map(
+      [...served.forecasts].filter(([, hourly]) => hourly.length > 0),
+    );
+    const stale = served.needsRefresh.filter((id) => forecasts.has(id));
+    return { forecasts, stale };
+  } catch {
+    return { forecasts: new Map(), stale: [] };
+  }
+}
+
 export async function fetchAllWindForecasts(
   spots: KiteSpot[],
 ): Promise<Map<string, HourlyWind[]>> {

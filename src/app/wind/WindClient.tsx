@@ -5,14 +5,13 @@ import { useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
-import { KITE_SPOTS } from "@/lib/spots-data";
 import { countryToFlag } from "@/lib/country-flag";
 import { ForecastTable } from "@/components/spots/forecast-table";
 import { WindProfileChart } from "@/components/spots/wind-profile-chart";
 import { groupForecastByDay, isDayKiteableAt } from "@/lib/scoring";
 import { useWindData } from "@/hooks/useWindData";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
-import type { HourlyWind } from "@/types";
+import type { HourlyWind, KiteSpot } from "@/types";
 
 // Wind that counts as "kiteable" — matches the kiteableHoursByMonth definition
 // (>= 12 kt, the riding threshold) used across the app's climatology.
@@ -53,7 +52,15 @@ function forecastStats(hourly: HourlyWind[], spotId: string) {
   };
 }
 
-export function WindClient() {
+export function WindClient({
+  spot: spotProp,
+  initialHourly,
+}: {
+  /** Resolved on the server from ?spot=; null when unknown. */
+  spot: KiteSpot | null;
+  /** Server-read cached forecast for first paint; null when not available. */
+  initialHourly: HourlyWind[] | null;
+}) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { sportMode } = useSportMode();
@@ -63,12 +70,20 @@ export function WindClient() {
   const returnDate = searchParams.get("return") || "";
   const origin = searchParams.get("origin") || "";
 
-  const spot = useMemo(
-    () => (spotId ? KITE_SPOTS.find((s) => s.id === spotId) : undefined),
-    [spotId],
+  // The server resolves the spot for the URL it rendered; guard against a
+  // client-side ?spot= change racing the next server render.
+  const spot = spotProp && spotProp.id === spotId ? spotProp : undefined;
+  const initialForecasts = useMemo(
+    () =>
+      spotProp && initialHourly && initialHourly.length > 0
+        ? new Map([[spotProp.id, initialHourly]])
+        : null,
+    [spotProp, initialHourly],
   );
 
-  const { forecasts, loading } = useWindData(spotId ? [spotId] : []);
+  const { forecasts, loading } = useWindData(spotId ? [spotId] : [], {
+    initial: initialForecasts,
+  });
   const hourly = useMemo<HourlyWind[]>(
     () => forecasts?.get(spotId) ?? [],
     [forecasts, spotId],
@@ -155,6 +170,21 @@ export function WindClient() {
           )}
 
           {/* Wind at a glance */}
+          {loading && hourly.length === 0 ? (
+            <div
+              className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8"
+              data-testid="wind-tiles-loading"
+              aria-busy="true"
+              aria-label="Loading forecast"
+            >
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-[76px] rounded-xl border border-white/15 bg-surface-container-low animate-pulse"
+                />
+              ))}
+            </div>
+          ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
             <StatTile
               label="Kiteable days"
@@ -169,6 +199,7 @@ export function WindClient() {
               hint={stats.waterTempC != null ? "sea temp" : "inland / n/a"}
             />
           </div>
+          )}
 
           {/* 14-day forecast */}
           <section className="mb-10">
