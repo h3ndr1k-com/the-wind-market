@@ -534,7 +534,7 @@ export function DestinationCard({
                     <span className="deal-zone-line">{cardStopsLabel}</span>
                   ) : null}
                   {noLiveFare ? (
-                    <span className="deal-zone-line text-on-surface-variant">
+                    <span className="deal-zone-note text-on-surface-variant">
                       Check flight for other dates and airlines.
                     </span>
                   ) : null}

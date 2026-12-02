@@ -943,6 +943,18 @@ html.light .bg-\[\#0c162a\] {
     white-space: nowrap;
   }
 
+  /* Long explanatory lines ("Check flight for other dates and airlines.") used
+     to be clipped mid-word by .deal-zone-line's nowrap inside .deal-zone's
+     overflow:clip. Let them wrap to at most two lines. */
+  .deal-zone-note {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
   /* City pair may wrap to two lines (origin then destination). Never clip
      mid-word: each city is a wrap unit; ellipsis only if one name is wider
      than the zone. */

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- Sun -->
+  <circle cx="160" cy="40" r="14" fill="#F59E0B" opacity="0.9"/>
+  <!-- Calm water -->
+  <path d="M10 150 Q40 142 70 150 T130 150 T190 150" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+  <path d="M10 168 Q50 158 90 168 T170 168 T190 168" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+  <!-- Beach -->
+  <path d="M0 180 C60 172 140 172 200 180 V200 H0 Z" fill="#0B1220"/>
+  <!-- Grounded kite -->
+  <path d="M55 178 L115 118 L145 174 Z" fill="#EF4444" opacity="0.85"/>
+  <!-- Kite lines, slack -->
+  <path d="M115 118 L115 78" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M115 78 Q125 88 138 82" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <!-- Bar -->
+  <circle cx="115" cy="73" r="4" fill="#94A3B8"/>
+</svg>

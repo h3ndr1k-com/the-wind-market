@@ -523,8 +523,14 @@ export function FlightsClient() {
                         <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
                           Duration
                         </span>
-                        <span className="text-lg font-bold text-on-surface">
-                          {durationLabel ?? "—"}
+                        <span
+                          className={
+                            durationLabel
+                              ? "text-lg font-bold text-on-surface"
+                              : "text-sm font-semibold text-on-surface-variant"
+                          }
+                        >
+                          {durationLabel ?? "At booking"}
                         </span>
                       </div>
                       <div>
@@ -574,8 +580,14 @@ export function FlightsClient() {
                           <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
                             Duration
                           </span>
-                          <span className="text-lg font-bold text-on-surface">
-                            {returnDurationLabel ?? "—"}
+                          <span
+                            className={
+                              returnDurationLabel
+                                ? "text-lg font-bold text-on-surface"
+                                : "text-sm font-semibold text-on-surface-variant"
+                            }
+                          >
+                            {returnDurationLabel ?? "At booking"}
                           </span>
                         </div>
                         <div>
