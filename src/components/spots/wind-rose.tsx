@@ -287,7 +287,7 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
           const gustR = kToR(bucket.maxGustKts);
 
           return (
-            <>
+            <g key={`petal-${bucket.direction}`}>
               {wedges.map((w, wi) => (
                 <path
                   key={`${bucket.direction}-${wi}`}
@@ -319,7 +319,7 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
                   strokeDasharray="2.5 2"
                 />
               )}
-            </>
+            </g>
           );
         })}
 

@@ -1062,7 +1062,10 @@ export function SpotDetail({
     return series.length > 0 ? { series, monthIdx } : null;
   }, [spot, hourly, summaryDepart, summaryReturn]);
 
-  const roseSeries = toForecastIntervals(estimate?.series ?? hourly);
+  const roseSeries = useMemo(
+    () => toForecastIntervals(estimate?.series ?? hourly),
+    [estimate, hourly],
+  );
   const roseDays = useMemo(
     () => groupForecastByDay(roseSeries, sportMode, spot.id, rideableThreshold),
     [roseSeries, sportMode, spot.id, rideableThreshold],
