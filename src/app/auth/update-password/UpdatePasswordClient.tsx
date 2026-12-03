@@ -26,6 +26,7 @@ export function UpdatePasswordClient() {
     const supabase = createBrowserSupabaseClient();
     let cancelled = false;
     if (!supabase) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no Supabase client on this page: resolve the session check immediately instead of waiting forever.
       setHasSession(false);
       setReady(true);
       return;

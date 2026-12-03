@@ -40,12 +40,14 @@ export function useConversations(eager = false) {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount / sign-in; refetch sets loading before it awaits.
     if (eager) void refetch();
   }, [eager, refetch]);
 
   useEffect(() => {
     if (!mounted) return;
     if (!user) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount / sign-in; refetch sets loading before it awaits.
       if (!eager) setLoading(false);
       return;
     }

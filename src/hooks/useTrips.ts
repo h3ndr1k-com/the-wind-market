@@ -66,6 +66,7 @@ function useCachedTrips(cacheKey: string | null, url: string | null) {
 
   useEffect(() => {
     if (!cacheKey || !url) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- serve the module cache (or empty) for a new key before any fetch.
       setTrips([]);
       return;
     }
