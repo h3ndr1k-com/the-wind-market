@@ -20,6 +20,14 @@ export { buildSkyscannerUrl };
 const DUFFEL_BASE_URL = "https://api.duffel.com";
 const DUFFEL_TOKEN = process.env.DUFFEL_ACCESS_TOKEN ?? "";
 const DUFFEL_VERSION = process.env.DUFFEL_API_VERSION ?? "v2";
+const DUFFEL_SUPPLIER_TIMEOUT_MS = 8_000;
+
+export function duffelOfferRequestUrl(): string {
+  const url = new URL(`${DUFFEL_BASE_URL}/air/offer_requests`);
+  url.searchParams.set("return_offers", "true");
+  url.searchParams.set("supplier_timeout", String(DUFFEL_SUPPLIER_TIMEOUT_MS));
+  return url.toString();
+}
 
 // Live tokens (duffel_live_*) are always honored. Test tokens (duffel_test_*)
 // are honored ONLY in non-production builds so sandbox "Duffel Airways" fares
@@ -360,7 +368,7 @@ async function duffelSearch(
     for (let attempt = 1; ; attempt++) {
       if (!await consumeProviderCall("duffel")) throw new Error("provider_budget_unavailable");
       const res = await fetch(
-        `${DUFFEL_BASE_URL}/air/offer_requests?return_offers=true`,
+        duffelOfferRequestUrl(),
         {
           method: "POST",
           signal: AbortSignal.timeout(10000),
@@ -412,8 +420,8 @@ async function duffelSearch(
 // one-way inventory). Below this threshold we re-price as two independent
 // one-ways and take whichever total is cheaper.
 const MIN_RT_OFFERS_FOR_TRUST = 8;
-// 4× the re-fit baseline is the same dollar threshold as 2.5× the old one.
-const FAST_SPLIT_RECHECK_MULTIPLIER = 4;
+// Split-check sparse fast-path quotes above twice the route baseline.
+const FAST_SPLIT_RECHECK_MULTIPLIER = 2;
 
 export function shouldCompareSplitFare({
   returnDate,

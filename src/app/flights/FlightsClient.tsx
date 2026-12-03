@@ -466,6 +466,14 @@ export function FlightsClient() {
                           {checkedLabel}
                         </p>
                       )}
+                      {price.fareCorroborated === false && !price.isMock && (
+                        <p
+                          className="mt-1 text-xs text-on-surface-variant"
+                          data-fare-single-provider=""
+                        >
+                          From one provider; not cross-checked
+                        </p>
+                      )}
                       {price.elsewhereFrom && (
                         <p className="mt-2 text-sm text-on-surface-variant">
                           <a

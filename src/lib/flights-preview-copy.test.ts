@@ -76,7 +76,7 @@ describe("isFlightsPreviewAwaitingLiveUpgrade", () => {
 
 describe("flightsEmptyStateCopy", () => {
   it("does not use em dashes", () => {
-    for (const reason of [null, "no_results", "unreliable_quote", "rate_limited", "api_error"]) {
+    for (const reason of [null, "no_results", "unreliable_quote", "rate_limited", "provider_budget_unavailable", "api_error"]) {
       const copy = flightsEmptyStateCopy(reason);
       expect(copy.title).not.toMatch(/\u2014|\u2013/);
       expect(copy.body).not.toMatch(/\u2014|\u2013/);
@@ -93,8 +93,17 @@ describe("flightsEmptyStateCopy", () => {
     expect(flightsEmptyStateCopy("no_results").title).toBe("No flights found for these dates.");
   });
 
+  it("distinguishes a request-limit response from a pricing-service outage", () => {
+    const limited = flightsEmptyStateCopy("rate_limited");
+    const unavailable = flightsEmptyStateCopy("provider_budget_unavailable");
+    expect(limited.title).toMatch(/limited/i);
+    expect(limited.body).toMatch(/provider/i);
+    expect(unavailable.title).toMatch(/unavailable/i);
+    expect(unavailable.body).not.toMatch(/rate.?limit/i);
+  });
+
   it("empty-state copy is not the transient fare-source status flash", () => {
-    for (const reason of [null, "no_results", "unreliable_quote", "rate_limited", "api_error"]) {
+    for (const reason of [null, "no_results", "unreliable_quote", "rate_limited", "provider_budget_unavailable", "api_error"]) {
       const copy = flightsEmptyStateCopy(reason);
       for (const pattern of forbiddenFareSourceStatus) {
         expect(copy.title).not.toMatch(pattern);

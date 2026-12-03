@@ -28,8 +28,10 @@ import {
   usableQuoteAmount,
   resolveDestinationFlightCta,
   appendQuotedHandoffParams,
+  liveFareEmptyLabel,
 } from "@/lib/destination-card-fare";
 import { rankAdjustedFare } from "@/lib/deal-sort";
+import { useConvertUsd } from "@/hooks/useConvertUsd";
 import { formatCardStopsLabel } from "@/lib/flight-stops";
 import { StarRating } from "@/components/ui/star-rating";
 import { formatWindScoreDisplay } from "@/lib/format-wind-score";
@@ -81,6 +83,10 @@ interface DestinationCardProps {
   liveFarePending?: boolean;
   /** Live lookups for every airport found no bookable fare for these dates. */
   liveNoFare?: boolean;
+  /** Live lookups found only a fare rejected as an outlier. */
+  liveFareUnreliable?: boolean;
+  /** Typical route fare (USD, whole party) shown when the quote was hidden. */
+  hiddenFareEstimateUsd?: number;
   /** Parent confirmed no bookable fare for this window (not still loading). */
   fareConfirmedUnavailable?: boolean;
   /**
@@ -153,6 +159,8 @@ export function DestinationCard({
   currency: displayCurrency,
   liveFarePending = false,
   liveNoFare = false,
+  liveFareUnreliable = false,
+  hiddenFareEstimateUsd,
   liveFareSettled,
 }: DestinationCardProps) {
 
@@ -190,6 +198,10 @@ export function DestinationCard({
     spotId: hasInjected || inBatch ? undefined : destination.id,
   });
   const price = hasInjected ? injectedPrice : live.price;
+  const hiddenEstimate = useConvertUsd(
+    liveFareUnreliable ? hiddenFareEstimateUsd : null,
+    displayCurrency ?? "USD",
+  );
   const liveAmount =
     price != null && Number.isFinite(parseFloat(price.amount))
       ? parseFloat(price.amount)
@@ -506,7 +518,19 @@ export function DestinationCard({
                     className="deal-zone-metric-value text-on-surface-variant text-sm"
                     data-fare-none=""
                   >
-                    {liveNoFare ? "No flights found for these dates" : "No live fare"}
+                    {liveFareEmptyLabel({
+                      noFare: liveNoFare,
+                      unreliable: liveFareUnreliable,
+                    })}
+                    {liveFareUnreliable && hiddenEstimate.amount != null ? (
+                      <span className="block text-xs" data-fare-hidden-estimate="">
+                        Usually ~
+                        {formatCurrencyAmount(
+                          Math.round(hiddenEstimate.amount),
+                          hiddenEstimate.currency,
+                        )}
+                      </span>
+                    ) : null}
                   </span>
                 )
               ) : (

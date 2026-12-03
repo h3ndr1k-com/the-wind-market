@@ -20,6 +20,7 @@ export const REGIONAL_AIRPORT_HUBS: Record<string, string> = {
   MYD: "MBA", // Malindi → Mombasa (Kenya coast, ~120km / 2h drive)
   PHH: "SGN", // Phan Thiet → Ho Chi Minh City (Vietnam, ~200km / 4h drive)
   HFA: "TLV", // Haifa → Tel Aviv Ben Gurion (no intl service at HFA, ~1.5h drive)
+  TSA: "TPE", // Taipei Songshan → Taoyuan (international long-haul hub)
 };
 
 export function commercialHubFor(iata: string): string {

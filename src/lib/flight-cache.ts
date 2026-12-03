@@ -13,8 +13,8 @@ import { z } from "zod";
 import type { FlightPrice } from "@/types";
 import { createServiceClient } from "@/lib/supabase/server";
 import { cacheKeysCompatible, cacheRouteKey } from "@/lib/route-key";
-import { isUsableCachedFare } from "@/lib/fare-selection";
-import { estimateRouteFareUsd } from "@/lib/price-estimate";
+import { isCurrentFareBasis, isUsableCachedFare } from "@/lib/fare-selection";
+import { resolveRouteTypical } from "@/lib/route-typical";
 
 // Mirrors FlightPrice in src/types/index.ts. Optional fields stay optional so
 // older cached rows (pre-dating the flight-detail / deal-history fields) still
@@ -33,6 +33,8 @@ export const FlightPriceSchema = z.object({
   isSplit: z.boolean().optional(),
   fareBasis: z.string().optional(),
   fareSource: z.enum(["duffel", "duffel_split", "travelpayouts"]).optional(),
+  fareCorroborated: z.boolean().optional(),
+  typicalSource: z.enum(["history", "baseline", "estimate"]).nullable().optional(),
   amountUsd: z.number().optional(),
   outboundStops: z.number().optional(),
   returnStops: z.number().optional(),
@@ -317,21 +319,30 @@ export async function getDiscoveryPricesBatch(
       }
       const requestedMonth = requested.depart.slice(0, 7);
       const requestedTripLength = tripLengthDays(requested.depart, requested.returnDate);
-      const baselinePerSeat = estimateRouteFareUsd(requested.origin, requested.destination, {
-        oneWay: !requested.returnDate,
-      });
-      const baselineUsd =
-        baselinePerSeat != null ? baselinePerSeat * Math.max(1, requested.adults ?? 1) : null;
-      const candidates = rows.filter((row) => {
+      const matchingRows = rows.filter((row) => {
         return (
           row.origin.toUpperCase() === requested.origin.toUpperCase() &&
           row.destination.toUpperCase() === requested.destination.toUpperCase() &&
           row.depart.slice(0, 7) === requestedMonth &&
           tripLengthDays(row.depart, row.return_date) === requestedTripLength &&
-          cacheKeysCompatible(row.route_key, requested) &&
-          isUsableCachedFare(row.price, { baselineUsd })
+          cacheKeysCompatible(row.route_key, requested)
         );
       });
+      const needsTypical = matchingRows.some((row) => !isCurrentFareBasis(row.price));
+      const typical = needsTypical
+        ? await resolveRouteTypical(
+            requested.origin,
+            requested.destination,
+            1,
+            { departDate: requested.depart, isRoundTrip: !!requested.returnDate },
+          )
+        : null;
+      const candidates = matchingRows.filter((row) =>
+        isUsableCachedFare(row.price, {
+          typicalUsd: typical?.median90d,
+          adults: requested.adults,
+        }),
+      );
       const exact = candidates.find((row) => row.route_key === requestedKey);
       const chosen = exact ?? candidates[0];
       if (!chosen) continue;

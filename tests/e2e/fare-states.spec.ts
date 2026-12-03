@@ -93,3 +93,25 @@ test("a card with no live fare says so instead of showing an estimate", async ({
   await expect(first.getByText(/check flight for other dates/i)).toBeVisible();
   await expect(page.getByText(/^est\.$/i)).toHaveCount(0);
 });
+
+// A quote hidden as an outlier is not "no flights": the card says why and
+// shows the route's typical fare so the rider knows what to look for.
+test("a hidden outlier fare shows the typical route price", async ({ page }) => {
+  test.setTimeout(90_000);
+  await stub(page, async () => ({
+    amount: null,
+    currency: "USD",
+    reason: "unreliable_quote",
+    estimateUsd: 912,
+  }));
+  const { depart, ret } = trip();
+  await page.goto(`/deals?from=YUL&date_mode=fixed&depart=${depart}&return=${ret}&currency=USD`, {
+    waitUntil: "domcontentloaded",
+  });
+  const first = page.locator("[data-deal-rank='1']");
+  await expect(first.locator("[data-fare-none]")).toContainText("Fare hidden: looks unreliable", {
+    timeout: 60_000,
+  });
+  await expect(first.locator("[data-fare-hidden-estimate]")).toContainText("912");
+  await expect(first.getByText(/no flights found/i)).toHaveCount(0);
+});

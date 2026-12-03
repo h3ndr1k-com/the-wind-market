@@ -11,6 +11,7 @@ import {
   resolveDestinationFlightCta,
   isApproximateDatesQuote,
   appendQuotedHandoffParams,
+  liveFareEmptyLabel,
 } from "./destination-card-fare";
 
 describe("destination card fare while batch pending", () => {
@@ -74,6 +75,17 @@ describe("destination card fare while batch pending", () => {
   it("resolves JFK and LGA origin estimates for catalog destinations", () => {
     expect(estimateRouteFareUsd("JFK", "CUN")).not.toBeNull();
     expect(estimateRouteFareUsd("LGA", "AUA")).not.toBeNull();
+  });
+});
+
+describe("destination card empty fare status", () => {
+  it("does not label a hidden outlier as no flights", () => {
+    expect(liveFareEmptyLabel({ noFare: false, unreliable: true })).toBe(
+      "Fare hidden: looks unreliable",
+    );
+    expect(liveFareEmptyLabel({ noFare: true, unreliable: false })).toBe(
+      "No flights found for these dates",
+    );
   });
 });
 

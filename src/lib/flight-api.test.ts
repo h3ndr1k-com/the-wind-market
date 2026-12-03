@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   buildSkyscannerUrl,
+  duffelOfferRequestUrl,
   noResultsCacheTtlMs,
   shouldCompareSplitFare,
   sliceStops,
@@ -125,6 +126,14 @@ describe("noResultsCacheTtlMs", () => {
   });
 });
 
+describe("duffelOfferRequestUrl", () => {
+  it("bounds supplier search time below the HTTP request timeout", () => {
+    const url = new URL(duffelOfferRequestUrl());
+    expect(url.searchParams.get("return_offers")).toBe("true");
+    expect(url.searchParams.get("supplier_timeout")).toBe("8000");
+  });
+});
+
 describe("shouldCompareSplitFare", () => {
   it("keeps the fast path to one request for ordinary sparse quotes", () => {
     expect(
@@ -145,6 +154,27 @@ describe("shouldCompareSplitFare", () => {
         rtCount: 3,
         roundTripAmount: 5000,
         baselineAmount: 800,
+        fast: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("split-checks sparse quotes above twice the route baseline", () => {
+    expect(
+      shouldCompareSplitFare({
+        returnDate: "2026-09-08",
+        rtCount: 3,
+        roundTripAmount: 1999.99,
+        baselineAmount: 1000,
+        fast: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldCompareSplitFare({
+        returnDate: "2026-09-08",
+        rtCount: 3,
+        roundTripAmount: 2000,
+        baselineAmount: 1000,
         fast: true,
       }),
     ).toBe(true);
