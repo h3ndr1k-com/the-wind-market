@@ -46,6 +46,7 @@ export function useCheapestFlightPrice(opts: Options): Result {
 
   useEffect(() => {
     if (!opts.origin || !opts.depart || airports.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset the result when the route inputs go missing; deriving it instead would briefly show the previous route's fare when inputs return.
       setPrice(null);
       setAirport(null);
       setLoading(false);
