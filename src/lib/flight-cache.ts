@@ -338,7 +338,10 @@ export async function getDiscoveryPricesBatch(
           )
         : null;
       const candidates = matchingRows.filter((row) =>
-        isUsableCachedFare(row.price, { typicalUsd: typical?.median90d }),
+        isUsableCachedFare(row.price, {
+          typicalUsd: typical?.median90d,
+          adults: requested.adults,
+        }),
       );
       const exact = candidates.find((row) => row.route_key === requestedKey);
       const chosen = exact ?? candidates[0];

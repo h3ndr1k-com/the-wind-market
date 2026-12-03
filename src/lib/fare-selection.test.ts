@@ -150,3 +150,18 @@ describe("isUsableCachedFare", () => {
     expect(isUsableCachedFare(row("n/a"), { typicalUsd: 1000 })).toBe(false);
   });
 });
+
+describe("isUsableCachedFare party size", () => {
+  const legacy = {
+    amount: "1500.00",
+    currency: "USD",
+    isRoundTrip: true,
+    deepLinkUrl: "",
+    flightOfferId: "",
+    lastTicketingDate: null,
+  } as unknown as Parameters<typeof isUsableCachedFare>[0];
+  it("scales the per-seat typical to the party before the 2x check", () => {
+    expect(isUsableCachedFare(legacy, { typicalUsd: 700 })).toBe(false);
+    expect(isUsableCachedFare(legacy, { typicalUsd: 700, adults: 2 })).toBe(true);
+  });
+});

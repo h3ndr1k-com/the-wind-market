@@ -107,16 +107,18 @@ export function isCurrentFareBasis(price: Pick<FlightPrice, "fareBasis">): boole
  */
 export function isUsableCachedFare(
   price: FlightPrice,
-  ctx: { typicalUsd?: number | null },
+  ctx: { typicalUsd?: number | null; adults?: number },
 ): boolean {
   if (price.isMock) return false;
   const usd = cachedFareUsd(price);
   if (usd == null) return false;
   if (isCurrentFareBasis(price)) return true;
+  // The route typical is per passenger; the cached amount is the party total.
+  const perSeat = ctx.typicalUsd ?? price.median90d;
   return (
     fareOutlierReason({
       totalUsd: usd,
-      typicalUsd: ctx.typicalUsd ?? price.median90d,
+      typicalUsd: perSeat != null ? perSeat * Math.max(1, ctx.adults ?? 1) : null,
     }) == null
   );
 }

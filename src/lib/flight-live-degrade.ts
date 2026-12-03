@@ -136,7 +136,10 @@ export async function findLiveDegradedQuote(
       parseFloat(exact.amount),
       { departDate: route.depart, isRoundTrip: !!route.returnDate },
     );
-    if (isUsableCachedFare(exact, { typicalUsd: typical.median90d })) {
+    if (isUsableCachedFare(exact, {
+        typicalUsd: typical.median90d,
+        adults: route.adults,
+      })) {
       return {
         price: exact,
         cachedAt: exact.priceCheckedAt ?? new Date().toISOString(),
