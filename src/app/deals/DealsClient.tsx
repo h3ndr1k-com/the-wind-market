@@ -1551,7 +1551,10 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           tripAirTempC: tripAirTempC(spot, [], windWindow.start, windWindow.end),
         };
       })
-      .filter((r) => r.windScore > 0);
+      // Same in-season bar the candidate pool uses: off-season spots padded
+      // into the pool (e.g. El Médano at 1.8 h/day in January) must not
+      // surface as 0-star results.
+      .filter((r) => r.windScore >= MIN_CLIMATOLOGY_HOURS);
   }, [
     flexSpotMonths,
     sortMode,
@@ -2160,12 +2163,11 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
               compareDealMetrics(sortMode, metricFor(a), metricFor(b)),
             );
       };
-      // Warm first: a kite TRIP needs more than wind. Cold-month trips
-      // (stormy North Sea in December) rank below every warm one, in the
-      // same order among themselves, instead of topping the list on wind.
-      const warm = dedupedDestinations.filter((r) => !isColdTrip(r.best));
-      const cold = dedupedDestinations.filter((r) => isColdTrip(r.best));
-      const sorted = [...rankGroup(warm), ...rankGroup(cold)];
+      // Wind first (owner decision 2026-12): one ranking for warm and cold
+      // trips. A warm tier above every cold one put weak winter spots (the
+      // Canaries at 2-4 h/day) above Sylt or Rømø at 7 h/day. Riders who
+      // want warmth use the "Hide cold spots" filter (warm=1).
+      const sorted = rankGroup(dedupedDestinations);
       return { sorted, windValueByDestId: metrics };
     },
     [
@@ -3522,7 +3524,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                   <FilterGroup label="Temperature">
                     <div className="flex flex-col gap-1.5 w-full">
                       <span className="text-[10px] text-on-surface-variant/70">
-                        Cold trips (under {COLD_TRIP_C}°C by day) always rank below warm ones
+                        Ranked by wind. Cold means under {COLD_TRIP_C}°C by day
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         <FilterChip

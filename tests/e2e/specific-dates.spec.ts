@@ -107,26 +107,42 @@ test("an in-forecast trip falls back to typical wind when the forecast fails", a
   await expect(page.getByText(/forecast service temporarily unavailable/i)).toHaveCount(0);
 });
 
-test("worldwide winter search ranks warm destinations above cold ones", async ({ page }) => {
+function nextJanuaryUrl(extra = "") {
   // Next January 3–10, past the live forecast: typical wind + temperature.
   const now = new Date();
   let year = now.getFullYear() + (now.getMonth() === 0 ? 0 : 1);
   if (new Date(year, 0, 3).getTime() - now.getTime() < 15 * 86_400_000) year += 1;
-  const url = `/deals?from=YUL&date_mode=fixed&depart=${ymd(new Date(year, 0, 3))}&return=${ymd(new Date(year, 0, 10))}`;
+  return `/deals?from=YUL&date_mode=fixed&depart=${ymd(new Date(year, 0, 3))}&return=${ymd(new Date(year, 0, 10))}${extra}`;
+}
 
-  await page.goto(url, { waitUntil: "domcontentloaded" });
+// BUG_REVIEW D, owner decision: wind first. Warm trips used to form a tier
+// above every cold one, which forced all four Canary destinations onto the
+// first January page (El Médano at 1.8 h/day, 0 stars) ahead of windier cold
+// spots. Now the page is filled by wind, and below-bar spots are dropped.
+test("winter Europe search ranks by wind, not warm-first", async ({ page }) => {
+  await page.goto(nextJanuaryUrl("&dest_type=region&dest=Europe"), {
+    waitUntil: "domcontentloaded",
+  });
   const cards = page.locator("[data-deal-rank]");
   await expect(cards.first()).toBeVisible({ timeout: 90_000 });
-  const coldFlags = await cards.evaluateAll((els) =>
-    els.map((el) => el.querySelector(".cold-tag") != null),
+  const rows = await cards.evaluateAll((els) =>
+    els.map((el) => ({
+      cold: el.querySelector(".cold-tag") != null,
+      text: el.textContent ?? "",
+    })),
   );
-  expect(coldFlags.length).toBeGreaterThan(0);
-  // Once a cold card appears, no warm card follows it.
-  const firstCold = coldFlags.indexOf(true);
-  if (firstCold >= 0) expect(coldFlags.slice(firstCold).every(Boolean)).toBe(true);
-  expect(coldFlags[0]).toBe(false);
+  expect(rows.length).toBeGreaterThan(0);
+  // Below the 2 h/day in-season bar: never a result.
+  expect(rows.some((r) => r.text.includes("El Médano"))).toBe(false);
+  // Warm trips are not padded onto the page ahead of windier cold ones.
+  expect(rows.filter((r) => !r.cold).length).toBeLessThan(4);
+  expect(rows[0].cold).toBe(true);
+});
 
-  await page.goto(`${url}&warm=1`, { waitUntil: "domcontentloaded" });
+test("Hide cold spots still removes cold trips in winter", async ({ page }) => {
+  const cards = page.locator("[data-deal-rank]");
+  await page.goto(nextJanuaryUrl("&warm=1"), { waitUntil: "domcontentloaded" });
   await expect(cards.first()).toBeVisible({ timeout: 90_000 });
   await expect(page.locator(".cold-tag")).toHaveCount(0);
 });
+
