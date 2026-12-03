@@ -20,11 +20,11 @@ const DIRECTIONS = [
 ] as const;
 const SLICE_DEG = 360 / DIRECTIONS.length; // 22.5°
 
-// Radial scale = wind SPEED in knots. FIXED at 50 kt — the top of the last
-// colour bracket — so the axis doesn't shift between days and a 40+ kt day is
-// no longer flattened against a 40 kt cap. Rings sit at the bracket
-// boundaries so the coloured bands hand off exactly at each ring.
-export const ROSE_MAX_KTS = 50;
+// Radial scale = wind SPEED in knots. Fixed at 60 kt so the axis stays
+// comparable between days, 40+ kt days are not flattened, and gusts above
+// 50 kt still show on the chart instead of being clipped at the rim.
+// Rings sit at the colour-bracket boundaries.
+export const ROSE_MAX_KTS = 60;
 export const ROSE_RING_KTS = [10, 15, 20, 30, 50];
 
 export function roseRadiusForKts(

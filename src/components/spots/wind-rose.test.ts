@@ -27,16 +27,16 @@ describe("wind rose model", () => {
     expect(south.maxGustKts).toBe(20);
   });
 
-  it("keeps the 50 kt scale so a 45 kn petal is not clamped flat at 40", () => {
-    expect(ROSE_MAX_KTS).toBe(50);
+  it("keeps a 60 kt scale so 45–50 kn petals are not clamped flat at the rim", () => {
+    expect(ROSE_MAX_KTS).toBe(60);
     expect(ROSE_RING_KTS.at(-1)).toBe(50);
     const min = 18;
     const max = 130;
-    expect(roseRadiusForKts(50, min, max)).toBeCloseTo(max);
-    // 40 kt now sits inside the ring instead of on the old outer edge.
-    expect(roseRadiusForKts(40, min, max)).toBeLessThan(max);
-    expect(roseRadiusForKts(40, min, max)).toBeGreaterThan(
-      roseRadiusForKts(30, min, max),
+    expect(roseRadiusForKts(60, min, max)).toBeCloseTo(max);
+    // 50 kt now sits just inside the rim instead of on the outer edge.
+    expect(roseRadiusForKts(50, min, max)).toBeLessThan(max);
+    expect(roseRadiusForKts(50, min, max)).toBeGreaterThan(
+      roseRadiusForKts(40, min, max),
     );
     // Over-scale gusts clamp to the outer ring rather than overflow the chart.
     expect(roseRadiusForKts(80, min, max)).toBeCloseTo(max);

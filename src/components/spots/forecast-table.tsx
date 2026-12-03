@@ -110,8 +110,11 @@ export function ForecastTable({ hourly, sportMode = "kite", hideEnvRows = false 
     const sorted = Array.from(dayMap.entries()).sort(([a], [b]) => a.localeCompare(b));
 
     for (const [date, allHours] of sorted) {
-      const d = new Date(date + "T12:00:00Z");
-      const dayOfWeek = d.getUTCDay();
+      // Local noon so the weekday/date label matches the rose and the user's
+      // spot-local calendar, even east of UTC+12 (UTC noon can name the wrong
+      // weekday). Same convention as roseDayLabel in forecast-series.ts.
+      const d = new Date(date + "T12:00:00");
+      const dayOfWeek = d.getDay();
 
       // Map hours to 3h intervals
       const hourMap = new Map<number, HourlyWind>();
@@ -125,7 +128,7 @@ export function ForecastTable({ hourly, sportMode = "kite", hideEnvRows = false 
       result.push({
         date,
         dayLabel: DAY_LABELS[dayOfWeek],
-        dateLabel: d.getUTCDate().toString(),
+        dateLabel: d.getDate().toString(),
         isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
         hours,
       });
