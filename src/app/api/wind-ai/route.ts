@@ -3,12 +3,11 @@
 // Two modes:
 //   - spotId provided → grounded answers for that spot's live forecast
 //   - spotId absent    → general catalog mode (no live forecast)
-// Streams plain text back from Claude Haiku 4.5. Server-only — the Anthropic
-// key never touches the client. Same rate-limit + Zod patterns as
-// /api/flights/price (RATE-02, SEC-03).
+// Streams plain text back from the configured AI provider (free Google Gemini
+// or OpenRouter by default; Anthropic opt-in). Server-only.
 
-import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { streamAiResponse, detectAiProvider } from "@/lib/ai-provider";
 import { guardProviderRequest, consumeProviderCall } from "@/lib/provider-budget";
 import { getSpotBySlug, getAllSpots } from "@/lib/spots-db";
 import { fetchAllWindForecasts, getForecastCacheAgeMin } from "@/lib/wind-api";
@@ -17,9 +16,6 @@ import { buildSystemPrompt, buildGeneralSystemPrompt } from "@/lib/wind-ai-promp
 
 export const runtime = "nodejs";
 
-// Haiku 4.5: grounded factual Q&A doesn't need Sonnet's reasoning headroom;
-// Haiku is ~4× cheaper and faster-to-first-token, which matters for streaming.
-const MODEL = "claude-haiku-4-5-20251001";
 const MAX_TOKENS = 1024;
 
 const MessageSchema = z.object({
@@ -33,8 +29,7 @@ const BodySchema = z.object({
 });
 
 export async function POST(request: Request): Promise<Response> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
+  if (!detectAiProvider()) {
     return Response.json({ error: "ai_unconfigured" }, { status: 503 });
   }
 
@@ -52,21 +47,18 @@ export async function POST(request: Request): Promise<Response> {
   if (!parsed.success) {
     return Response.json(
       { error: "invalid_params", details: parsed.error.flatten().fieldErrors },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   const { spotId, messages } = parsed.data;
 
-  // Branch on spotId: spot mode (grounded) vs general mode (catalog only).
   let systemPrompt: string;
   if (spotId) {
     const spot = await getSpotBySlug(spotId);
     if (!spot) {
       return Response.json({ error: "spot_not_found" }, { status: 404 });
     }
-    // Only this spot's forecast is used — fetch for [spot], not the full
-    // catalog. On a cache miss the old code fanned out to every spot.
     const forecasts = await fetchAllWindForecasts([spot]);
     const hourly = forecasts.get(spot.id) ?? [];
     const cacheAgeMin = getForecastCacheAgeMin([spot]);
@@ -76,44 +68,14 @@ export async function POST(request: Request): Promise<Response> {
     systemPrompt = buildGeneralSystemPrompt(allSpots);
   }
 
-  if (!await consumeProviderCall("ai")) {
+  if (!(await consumeProviderCall("ai"))) {
     return Response.json({ error: "provider_budget_unavailable" }, { status: 503 });
   }
-  const client = new Anthropic({ apiKey, maxRetries: 0 });
 
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream({
-    async start(controller) {
-      try {
-        const response = await client.messages.stream({
-          model: MODEL,
-          max_tokens: MAX_TOKENS,
-          // Cache the system prompt — context is stable across a chat
-          // session, so follow-up turns hit cache at ~10% of the input cost.
-          // In general mode the cached blob is the full catalog (~big);
-          // in spot mode it's the spot + forecast (small but still worth it).
-          system: [
-            { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
-          ],
-          messages: messages.map((m) => ({ role: m.role, content: m.content })),
-        });
-
-        for await (const event of response) {
-          if (
-            event.type === "content_block_delta" &&
-            event.delta.type === "text_delta"
-          ) {
-            controller.enqueue(encoder.encode(event.delta.text));
-          }
-        }
-        controller.close();
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : "unknown";
-        console.error(`[wind-ai] ${msg}`);
-        controller.enqueue(encoder.encode("\n\n[Wind AI is temporarily unavailable.]"));
-        controller.close();
-      }
-    },
+  const stream = await streamAiResponse({
+    systemPrompt,
+    messages,
+    maxTokens: MAX_TOKENS,
   });
 
   return new Response(stream, {

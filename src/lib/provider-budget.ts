@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { trustedClientIdentity } from "@/lib/client-identity";
 import { consumeRateLimit } from "@/lib/durable-rate-limit";
+import { isPaidAiProvider } from "@/lib/ai-provider";
 
 // Per-client flight ceilings. The global outbound budget below is shared by
 // every visitor (5000 calls/day), so the per-minute burst limit alone let one
@@ -22,8 +23,10 @@ export async function guardProviderRequest(
   provider: "flights" | "ai",
   options: { live?: boolean } = {},
 ) {
-  const paid = provider === "ai" ? !!process.env.ANTHROPIC_API_KEY
-    : !!(process.env.DUFFEL_ACCESS_TOKEN || process.env.TRAVELPAYOUTS_TOKEN);
+  const paid =
+    provider === "ai"
+      ? isPaidAiProvider()
+      : !!(process.env.DUFFEL_ACCESS_TOKEN || process.env.TRAVELPAYOUTS_TOKEN);
   const identity = trustedClientIdentity(request);
   const rate = await consumeRateLimit(`provider:${provider}:client:${identity.key}`,
     provider === "ai" ? 10 : FLIGHTS_PER_MINUTE, provider === "ai" ? 300000 : 60000,
