@@ -2,10 +2,15 @@
 
 import { useState, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
+import {
+  WindAskResults,
+  type WindAskResultsData,
+} from "@/components/wind-ask-results";
 
 interface ChatMessage {
   role: "assistant" | "user";
   text: string;
+  ranking?: WindAskResultsData;
 }
 
 // Spot mode is auto-detected from the URL — when the user is on /spots/[slug],
@@ -36,6 +41,12 @@ export function WindTipPanel() {
     { role: "assistant", text: getGreeting(spotId) },
   ]);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [lastRank, setLastRank] = useState<{
+    spotIds: string[];
+    depart: string | null;
+    return: string | null;
+    minWindKts: number | null;
+  } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -49,6 +60,7 @@ export function WindTipPanel() {
       lastSpotIdRef.current = spotId;
       setMessages([{ role: "assistant", text: getGreeting(spotId) }]);
       setIsStreaming(false);
+      setLastRank(null);
       abortRef.current?.abort();
     }
   }, [spotId]);
@@ -92,15 +104,79 @@ export function WindTipPanel() {
 
     const userMsg: ChatMessage = { role: "user", text: trimmed };
     const history = [...messages, userMsg];
-
-    setMessages([...history, { role: "assistant", text: "" }]);
     setInput("");
-    setIsStreaming(true);
 
     const controller = new AbortController();
     abortRef.current = controller;
 
+    setIsStreaming(true);
+
     try {
+      // In browse mode, try the structured ranking endpoint first. If it
+      // returns real spots, render those cards; otherwise fall through to the
+      // conversational AI so general questions still work.
+      if (!spotId) {
+        const rankRes = await fetch("/api/wind-ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: trimmed,
+            priorSpotIds: lastRank?.spotIds,
+            priorDepart: lastRank?.depart,
+            priorReturn: lastRank?.return,
+            priorMinWindKts: lastRank?.minWindKts,
+          }),
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) return;
+
+        if (rankRes.ok) {
+          const rankData = (await rankRes.json()) as WindAskResultsData & {
+            filters?: {
+              depart?: string | null;
+              return?: string | null;
+              minWindKts?: number | null;
+            };
+          };
+
+          if (rankData.results?.length) {
+            setMessages([
+              ...history,
+              { role: "assistant", text: rankData.answer, ranking: rankData },
+            ]);
+            setLastRank({
+              spotIds: rankData.results.map((r) => r.spotId),
+              depart: rankData.filters?.depart ?? null,
+              return: rankData.filters?.return ?? null,
+              minWindKts: rankData.filters?.minWindKts ?? null,
+            });
+            return;
+          }
+        } else if (rankRes.status === 429 || rankRes.status === 503) {
+          const body = await rankRes.json().catch(() => ({}));
+          let fallback: string;
+          if (rankRes.status === 429) {
+            if (body.reason === "daily") {
+              fallback =
+                "You've hit Wind AI's daily limit (30 questions per day during the beta). Comes back tomorrow.";
+            } else {
+              const minutes = body.retryAfter
+                ? Math.max(1, Math.ceil(body.retryAfter / 60))
+                : 5;
+              fallback = `Slow down a sec — too many questions in a short window. Try again in ~${minutes} min.`;
+            }
+          } else {
+            fallback =
+              "Wind AI isn't configured yet (missing API key on the server).";
+          }
+          setMessages([...history, { role: "assistant", text: fallback }]);
+          return;
+        }
+      }
+
+      setMessages([...history, { role: "assistant", text: "" }]);
+
       const res = await fetch("/api/wind-ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -124,13 +200,17 @@ export function WindTipPanel() {
           // differently from a 24-hour one.
           const body = await res.json().catch(() => ({}));
           if (body.reason === "daily") {
-            fallback = "You've hit Wind AI's daily limit (30 questions per day during the beta). Comes back tomorrow.";
+            fallback =
+              "You've hit Wind AI's daily limit (30 questions per day during the beta). Comes back tomorrow.";
           } else {
-            const minutes = body.retryAfter ? Math.max(1, Math.ceil(body.retryAfter / 60)) : 5;
+            const minutes = body.retryAfter
+              ? Math.max(1, Math.ceil(body.retryAfter / 60))
+              : 5;
             fallback = `Slow down a sec — too many questions in a short window. Try again in ~${minutes} min.`;
           }
         } else if (res.status === 503) {
-          fallback = "Wind AI isn't configured yet (missing API key on the server).";
+          fallback =
+            "Wind AI isn't configured yet (missing API key on the server).";
         } else {
           fallback = "Wind AI hit a snag. Try again?";
         }
@@ -276,26 +356,32 @@ export function WindTipPanel() {
                       key={i}
                       className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                     >
-                      <div
-                        className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed backdrop-blur-md border shadow-lg whitespace-pre-wrap ${
-                          msg.role === "user"
-                            ? "bg-primary/80 text-on-primary rounded-br-sm border-primary/50"
-                            : "bg-surface-dim/70 text-on-surface rounded-bl-sm border-primary/20"
-                        }`}
-                      >
-                        {msg.role === "assistant" && (
-                          <span className="text-primary text-xs mr-1">&#10022;</span>
-                        )}
-                        {showTypingDot ? (
-                          <span className="inline-flex gap-1 align-middle">
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse" />
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse [animation-delay:150ms]" />
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse [animation-delay:300ms]" />
-                          </span>
-                        ) : (
-                          msg.text
-                        )}
-                      </div>
+                      {msg.role === "assistant" && msg.ranking ? (
+                        <div className="w-full rounded-2xl px-4 py-3 bg-surface-dim/70 text-on-surface border border-primary/20 shadow-lg">
+                          <WindAskResults {...msg.ranking} />
+                        </div>
+                      ) : (
+                        <div
+                          className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed backdrop-blur-md border shadow-lg whitespace-pre-wrap ${
+                            msg.role === "user"
+                              ? "bg-primary/80 text-on-primary rounded-br-sm border-primary/50"
+                              : "bg-surface-dim/70 text-on-surface rounded-bl-sm border-primary/20"
+                          }`}
+                        >
+                          {msg.role === "assistant" && (
+                            <span className="text-primary text-xs mr-1">&#10022;</span>
+                          )}
+                          {showTypingDot ? (
+                            <span className="inline-flex gap-1 align-middle">
+                              <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse [animation-delay:150ms]" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-pulse [animation-delay:300ms]" />
+                            </span>
+                          ) : (
+                            msg.text
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
