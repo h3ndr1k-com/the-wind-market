@@ -189,16 +189,19 @@ function releaseDuffelSlot(): void {
 // Monotonically increasing call counter for OBS-01 logging.
 let callCount = 0;
 
-// Parses Duffel's ISO 8601 duration ("PT13H45M") to total minutes.
-// Returns undefined for missing/malformed input — callers leave the field unset
-// rather than show a misleading "0h 0m".
-function parseDurationToMinutes(iso: string | undefined): number | undefined {
+// Parses an ISO 8601 duration to total minutes. Duffel uses "PT13H45M" for
+// legs under a day and "P1DT2H30M" (day part) for anything 24 h or longer —
+// the day part used to be rejected, which is why those fares showed "—".
+// Returns undefined for missing/malformed input — callers leave the field
+// unset rather than show a misleading "0h 0m".
+export function parseDurationToMinutes(iso: string | undefined): number | undefined {
   if (!iso) return undefined;
-  const m = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/);
-  if (!m) return undefined;
-  const hours = m[1] ? Number(m[1]) : 0;
-  const minutes = m[2] ? Number(m[2]) : 0;
-  return hours * 60 + minutes;
+  const m = iso.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/);
+  if (!m || (!m[1] && !m[2] && !m[3])) return undefined;
+  const days = m[1] ? Number(m[1]) : 0;
+  const hours = m[2] ? Number(m[2]) : 0;
+  const minutes = m[3] ? Number(m[3]) : 0;
+  return days * 24 * 60 + hours * 60 + minutes;
 }
 
 // Stops on a single Duffel slice = segments - 1. Returns undefined for an
