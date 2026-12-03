@@ -3,11 +3,17 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
 } from "react";
+
+// Client-only components still SSR, so use useLayoutEffect only in the
+// browser to avoid the Next.js SSR warning while painting synchronously.
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { createPortal } from "react-dom";
 import { DayPicker, type DateRange } from "react-day-picker";
 import "react-day-picker/style.css";
@@ -70,12 +76,15 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
     onChange(draft);
     onClose();
   }, [draft, onChange, onClose]);
-  // Portal target (document.body) only exists client-side. Gate render on mount
-  // so SSR and first hydration paint render nothing — no mismatch.
+  // Portal target (document.body) only exists client-side. Use a layout
+  // effect so the popover paints synchronously on mount instead of flashing
+  // a blank first frame. A short opacity transition smooths the appear.
   const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- canonical client-mount gate for createPortal.
+  const [visible, setVisible] = useState(false);
+  useIsomorphicLayoutEffect(() => {
     setMounted(true);
+    const raf = requestAnimationFrame(() => setVisible(true));
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   // Backdrop click and Escape commit the current draft so a user does not
@@ -166,7 +175,7 @@ export function FlexDatePopover({ filters, onChange, onClose }: FlexDatePopoverP
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4"
+      className={`fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}
       onMouseDown={(e) => {
         if (cardRef.current && !cardRef.current.contains(e.target as Node)) commit();
       }}
