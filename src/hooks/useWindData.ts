@@ -170,15 +170,26 @@ async function fetchWindChunks(
  * Re-fetches whenever the ID list changes (sport toggle / month change).
  * Chunks transparently when ids.length > the per-request cap.
  */
-export function useWindData(spotIds: string[]) {
+export function useWindData(
+  spotIds: string[],
+  options?: {
+    /**
+     * Server-rendered forecasts for first paint. Same on server and client,
+     * so no hydration mismatch. The usual cache/fetch still runs and
+     * replaces it with the latest data.
+     */
+    initial?: Map<string, HourlyWind[]> | null;
+  },
+) {
   const idsKey = spotIds.join(",");
+  const initial = options?.initial && hasUsableData(options.initial) ? options.initial : null;
 
   // Initial state intentionally `null` on both SSR and client first paint —
   // localStorage access is deferred to useEffect to avoid a hydration mismatch
   // (server can't see LS; client can). Cache hits land synchronously inside the
   // first useEffect tick, so users still see data before any network round-trip.
-  const [forecasts, setForecasts] = useState<Map<string, HourlyWind[]> | null>(null);
-  const [loading, setLoading] = useState(spotIds.length > 0);
+  const [forecasts, setForecasts] = useState<Map<string, HourlyWind[]> | null>(initial);
+  const [loading, setLoading] = useState(spotIds.length > 0 && !initial);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

@@ -11,7 +11,7 @@ test.describe("home trending card alignment", () => {
       testInfo.project.name !== "desktop-chromium",
       "viewport loop covers mobile and tablet on one project",
     );
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/", { waitUntil: "load" });
     await expect(page.locator("[data-trending-card]").first()).toBeVisible({
       timeout: 30_000,
     });

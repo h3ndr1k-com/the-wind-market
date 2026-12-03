@@ -17,13 +17,14 @@ export async function checkAuthRateLimit(identity: string, email?: string) {
       limit: 5,
     });
   }
-  for (const { key, limit } of keys) {
-    const result = await consumeRateLimit(key, limit, 900_000, {
-      requireDurable: false,
-    });
-    if (!result.allowed) {
-      return { allowed: false, retryAfter: result.retryAfterSec };
-    }
-  }
+  // Both buckets are independent RPCs; run them together instead of paying
+  // two sequential Supabase round trips before signInWithPassword.
+  const results = await Promise.all(
+    keys.map(({ key, limit }) =>
+      consumeRateLimit(key, limit, 900_000, { requireDurable: false }),
+    ),
+  );
+  const denied = results.find((result) => !result.allowed);
+  if (denied) return { allowed: false, retryAfter: denied.retryAfterSec };
   return { allowed: true };
 }
