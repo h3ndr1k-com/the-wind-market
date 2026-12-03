@@ -12,21 +12,26 @@ const cache: Record<CacheKey, { data: Rider[]; expiresAt: number } | null> = {
   compact: null,
 };
 
+function freshRiders(key: CacheKey): Rider[] | null {
+  const hit = cache[key];
+  return hit !== null && hit.expiresAt > Date.now() ? hit.data : null;
+}
+
 export function useRiders(options?: { compact?: boolean }) {
   const compact = options?.compact === true;
   const key: CacheKey = compact ? "compact" : "full";
   // Freshness, not riders.length, decides the initial loading state — a
   // fresh-but-empty cached result must render the empty state, not a skeleton
   // that nothing ever clears (the effect early-returns on fresh cache).
-  const hit = cache[key];
-  const cacheFresh = hit !== null && hit.expiresAt > Date.now();
-  const [riders, setRiders] = useState<Rider[]>(() => (cacheFresh ? hit!.data : []));
-  const [loading, setLoading] = useState(!cacheFresh);
+  // Read the clock in lazy initializers, not during every render (purity).
+  const [riders, setRiders] = useState<Rider[]>(() => freshRiders(key) ?? []);
+  const [loading, setLoading] = useState(() => freshRiders(key) === null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const existing = cache[key];
     if (existing && existing.expiresAt > Date.now()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- serve the module cache before any fetch.
       setRiders(existing.data);
       setLoading(false);
       setError(null);
