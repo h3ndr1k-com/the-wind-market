@@ -20,6 +20,25 @@ const DIRECTIONS = [
 ] as const;
 const SLICE_DEG = 360 / DIRECTIONS.length; // 22.5°
 
+// Radial scale = wind SPEED in knots. Fixed at 60 kt so the axis stays
+// comparable between days, 40+ kt days are not flattened, and gusts above
+// 50 kt still show on the chart instead of being clipped at the rim.
+// Rings sit at the colour-bracket boundaries.
+export const ROSE_MAX_KTS = 60;
+export const ROSE_RING_KTS = [10, 15, 20, 30, 50];
+
+export function roseRadiusForKts(
+  kts: number,
+  minRadius: number,
+  maxRadius: number,
+): number {
+  return (
+    minRadius +
+    ((maxRadius - minRadius) * Math.min(Math.max(kts, 0), ROSE_MAX_KTS)) /
+      ROSE_MAX_KTS
+  );
+}
+
 const SPEED_BANDS: [number, number, string, string][] = WIND_BRACKETS.map(
   (b) => [
     b.minKts,
@@ -29,16 +48,17 @@ const SPEED_BANDS: [number, number, string, string][] = WIND_BRACKETS.map(
   ],
 );
 
-interface DirectionBucket {
+export interface DirectionBucket {
   direction: string;
   angleDeg: number;
   total: number;
   bands: number[];
   avgKts: number;
   maxKts: number;
+  maxGustKts: number;
 }
 
-function bucketize(hourly: HourlyWind[]): DirectionBucket[] {
+export function bucketize(hourly: HourlyWind[]): DirectionBucket[] {
   const buckets: DirectionBucket[] = DIRECTIONS.map((dir, i) => ({
     direction: dir,
     angleDeg: i * SLICE_DEG,
@@ -46,6 +66,7 @@ function bucketize(hourly: HourlyWind[]): DirectionBucket[] {
     bands: new Array(SPEED_BANDS.length).fill(0),
     avgKts: 0,
     maxKts: 0,
+    maxGustKts: 0,
   }));
 
   const sumKts = new Array(DIRECTIONS.length).fill(0);
@@ -57,6 +78,10 @@ function bucketize(hourly: HourlyWind[]): DirectionBucket[] {
     sumKts[idx] += h.windSpeedKts;
     if (h.windSpeedKts > buckets[idx].maxKts) {
       buckets[idx].maxKts = h.windSpeedKts;
+    }
+    const gust = h.gustSpeedKts ?? h.windSpeedKts;
+    if (gust > buckets[idx].maxGustKts) {
+      buckets[idx].maxGustKts = gust;
     }
     for (let b = 0; b < SPEED_BANDS.length; b++) {
       const [min, max] = SPEED_BANDS[b];
@@ -72,6 +97,18 @@ function bucketize(hourly: HourlyWind[]): DirectionBucket[] {
   }
 
   return buckets;
+}
+
+function gustArcPath(
+  angleDeg: number,
+  halfWidth: number,
+  radius: number,
+  cx: number,
+  cy: number,
+): string {
+  const p1 = polarToCart(angleDeg - halfWidth, radius, cx, cy);
+  const p2 = polarToCart(angleDeg + halfWidth, radius, cx, cy);
+  return `M ${p1.x} ${p1.y} A ${radius} ${radius} 0 0 1 ${p2.x} ${p2.y}`;
 }
 
 function polarToCart(angle: number, radius: number, cx: number, cy: number) {
@@ -110,14 +147,12 @@ function petalPath(
 export function WindRose({ hourly, size = 320 }: WindRoseProps) {
   const buckets = useMemo(() => bucketize(hourly), [hourly]);
 
-  // Radial scale = wind SPEED in knots. FIXED at 40 kt so the rings don't
-  // shift as you toggle between days (a marginal 12-kt day and a stormy
-  // 35-kt day both render on the same axis). Petal length per direction
-  // = MAX wind observed there, capped at the scale. Rings sit at the
-  // WIND_BRACKETS boundaries so the colored bands hand off exactly at
-  // each ring (10/15/20/30 + the outer 40 axis).
-  const maxKts = 40;
-  const ringKts = [10, 15, 20, 30, 40];
+  const ringKts = ROSE_RING_KTS;
+
+  const peakGustKts = useMemo(
+    () => Math.round(Math.max(0, ...buckets.map((b) => b.maxGustKts))),
+    [buckets],
+  );
 
   const dominant = useMemo(() => {
     const best = buckets.reduce((a, b) => (b.total > a.total ? b : a), buckets[0]);
@@ -162,7 +197,7 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
         height="100%"
         preserveAspectRatio="xMidYMid meet"
         role="img"
-        aria-label={`Wind rose: dominant ${dominant.direction} at ${dominant.avgSpeed} kts`}
+        aria-label={`Wind rose: dominant ${dominant.direction} at ${dominant.avgSpeed} kts sustained, peak gust ${peakGustKts} kts`}
       >
         {/* No disc background — rose is fully see-through so the map
             beneath (coastline, place names) reads through the chart. */}
@@ -199,7 +234,7 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
             (10/15/20/30/40 kt) so the ring scale visually divides the
             same speed tiers used by the petal colors. */}
         {ringKts.map((k) => {
-          const r = (k / maxKts) * (maxRadius - minRadius) + minRadius;
+          const r = roseRadiusForKts(k, minRadius, maxRadius);
           return (
             <circle
               key={`ring-${k}`}
@@ -235,8 +270,7 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
           // sweep. Skips the "did any hour land in this exact bracket"
           // check — that gave you "only blue" when wind was concentrated.
           if (bucket.total === 0) return null;
-          const kToR = (k: number) =>
-            minRadius + ((maxRadius - minRadius) * Math.min(k, maxKts)) / maxKts;
+          const kToR = (k: number) => roseRadiusForKts(k, minRadius, maxRadius);
 
           const wedges: { innerR: number; outerR: number; color: string }[] = [];
           for (let bi = 0; bi < SPEED_BANDS.length; bi++) {
@@ -250,27 +284,48 @@ export function WindRose({ hourly, size = 320 }: WindRoseProps) {
             });
           }
 
-          return wedges.map((w, wi) => (
-            <path
-              key={`${bucket.direction}-${wi}`}
-              d={petalPath(
-                bucket.angleDeg,
-                w.innerR,
-                w.outerR,
-                petalHalfWidth,
-                cx,
-                cy,
+          const gustR = kToR(bucket.maxGustKts);
+
+          return (
+            <g key={`petal-${bucket.direction}`}>
+              {wedges.map((w, wi) => (
+                <path
+                  key={`${bucket.direction}-${wi}`}
+                  d={petalPath(
+                    bucket.angleDeg,
+                    w.innerR,
+                    w.outerR,
+                    petalHalfWidth,
+                    cx,
+                    cy,
+                  )}
+                  fill={w.color}
+                  stroke="rgba(0,0,0,0.5)"
+                  strokeWidth={0.6}
+                />
+              ))}
+              {bucket.maxGustKts > bucket.maxKts + 0.5 && (
+                <path
+                  d={gustArcPath(
+                    bucket.angleDeg,
+                    petalHalfWidth,
+                    gustR,
+                    cx,
+                    cy,
+                  )}
+                  fill="none"
+                  stroke={INK_HEAVY}
+                  strokeWidth={1.6}
+                  strokeDasharray="2.5 2"
+                />
               )}
-              fill={w.color}
-              stroke="rgba(0,0,0,0.5)"
-              strokeWidth={0.6}
-            />
-          ));
+            </g>
+          );
         })}
 
         {/* Ring labels — wind speed in knots at each bracket boundary. */}
         {ringKts.map((k) => {
-          const r = (k / maxKts) * (maxRadius - minRadius) + minRadius;
+          const r = roseRadiusForKts(k, minRadius, maxRadius);
           return (
             <text
               key={`ring-label-${k}`}

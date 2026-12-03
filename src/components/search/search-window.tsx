@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useCallback, useState, useMemo, useEffect, memo } from "react";
 import { useRouter } from "next/navigation";
 import {
   SearchFilters,
@@ -66,6 +66,24 @@ const DEST_SELECT_BASE =
   "bg-transparent border border-primary/30 rounded-md px-2 py-1 outline-none focus-visible:outline-none cursor-pointer";
 const DEST_TYPE_SELECT = `${DEST_SELECT_BASE} text-xs font-bold text-primary uppercase shrink-0`;
 const DEST_VALUE_SELECT = `${DEST_SELECT_BASE} flex-1 min-w-0 text-sm font-medium text-on-surface`;
+
+// ~450 <option>s. Memoised so any other SearchWindow state update (e.g. a date
+// change) doesn't rebuild the whole spot dropdown list.
+const SpotOptions = memo(function SpotOptions({
+  spots,
+}: {
+  spots: { id: string; name: string; country: string }[];
+}) {
+  return (
+    <>
+      {spots.map((s) => (
+        <option key={s.id} value={s.id}>
+          {s.name} — {s.country}
+        </option>
+      ))}
+    </>
+  );
+});
 
 export function SearchWindow({
   spots,
@@ -139,9 +157,11 @@ export function SearchWindow({
     [spots]
   );
 
-  function update(patch: Partial<SearchFilters>) {
+  const update = useCallback((patch: Partial<SearchFilters>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
-  }
+  }, []);
+
+  const closeDatePicker = useCallback(() => setDateOpen(false), []);
 
   function handleSearch() {
     // Flex on hold: dates are required. The CTA stays enabled (see the
@@ -382,11 +402,7 @@ export function SearchWindow({
                         className={`${DEST_VALUE_SELECT} truncate`}
                       >
                         <option value="">Any spot</option>
-                        {spotNames.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} — {s.country}
-                          </option>
-                        ))}
+                        <SpotOptions spots={spotNames} />
                       </select>
                     )}
                     {filters.destinationType === "world" && (
@@ -453,7 +469,7 @@ export function SearchWindow({
           <FlexDatePopover
             filters={filters}
             onChange={update}
-            onClose={() => setDateOpen(false)}
+            onClose={closeDatePicker}
           />
         )}
 

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { HourlyWind } from "@/types";
 import { recommendKiteSize } from "@/lib/scoring";
 import { hourFromTime } from "@/lib/utils";
+import { FORECAST_INTERVALS } from "@/lib/forecast-series";
 import { SportMode } from "@/components/providers/sport-mode-provider";
 import { SPORT_CONFIG } from "@/lib/sport-config";
 import {
@@ -13,8 +14,9 @@ import {
   windGustStyle,
 } from "@/lib/wind-color";
 
-// 3-hour intervals to display (matches Windy.app)
-const INTERVALS = [0, 3, 6, 9, 12, 15, 18, 21];
+// 3-hour intervals to display (matches Windy.app). Shared with the wind rose
+// so both read the same hours — see src/lib/forecast-series.ts.
+const INTERVALS = FORECAST_INTERVALS;
 
 interface DayColumn {
   date: string; // "2026-03-28"
@@ -108,8 +110,11 @@ export function ForecastTable({ hourly, sportMode = "kite", hideEnvRows = false 
     const sorted = Array.from(dayMap.entries()).sort(([a], [b]) => a.localeCompare(b));
 
     for (const [date, allHours] of sorted) {
-      const d = new Date(date + "T12:00:00Z");
-      const dayOfWeek = d.getUTCDay();
+      // Local noon so the weekday/date label matches the rose and the user's
+      // spot-local calendar, even east of UTC+12 (UTC noon can name the wrong
+      // weekday). Same convention as roseDayLabel in forecast-series.ts.
+      const d = new Date(date + "T12:00:00");
+      const dayOfWeek = d.getDay();
 
       // Map hours to 3h intervals
       const hourMap = new Map<number, HourlyWind>();
@@ -123,7 +128,7 @@ export function ForecastTable({ hourly, sportMode = "kite", hideEnvRows = false 
       result.push({
         date,
         dayLabel: DAY_LABELS[dayOfWeek],
-        dateLabel: d.getUTCDate().toString(),
+        dateLabel: d.getDate().toString(),
         isWeekend: dayOfWeek === 0 || dayOfWeek === 6,
         hours,
       });
