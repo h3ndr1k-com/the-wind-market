@@ -49,7 +49,11 @@ export function useMessages(conversationId: string) {
   const [error, setError] = useState<string | null>(null);
   const seenIds = useRef(new Set<string>());
   const detailRef = useRef<ConversationDetail | null>(null);
-  detailRef.current = detail;
+  // Mirror the latest detail for event/realtime callbacks after commit, not
+  // during render (refs must not be written while rendering).
+  useEffect(() => {
+    detailRef.current = detail;
+  }, [detail]);
 
   const appendMessage = useCallback((msg: Message) => {
     if (seenIds.current.has(msg.id)) return;
@@ -106,6 +110,7 @@ export function useMessages(conversationId: string) {
 
   useEffect(() => {
     if (!mounted) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount / conversation change; refetch sets loading before it awaits.
     void refetch();
   }, [mounted, conversationId, refetch]);
 

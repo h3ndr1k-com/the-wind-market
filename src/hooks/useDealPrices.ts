@@ -59,6 +59,7 @@ export function useDealPrices({ origin, dests, depart, returnDate, cacheDays }: 
   useEffect(() => {
     if (!origin || !depart || uniqueDests.length === 0) {
       reqIdRef.current++;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset the result when the route inputs go missing; deriving it instead would briefly show the previous route's fares when inputs return.
       setPrices(new Map());
       setLoading(false);
       setSettledSig(signature);

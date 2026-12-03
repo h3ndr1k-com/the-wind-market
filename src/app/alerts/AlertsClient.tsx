@@ -17,6 +17,7 @@ export function AlertsClient() {
   useEffect(() => {
     if (!mounted) return;
     if (!email) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the list when the signed-in email goes away; the fetch path below owns the populated case.
       setAlerts([]);
       return;
     }

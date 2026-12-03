@@ -90,6 +90,7 @@ export function useDeals(query: UseDealsQuery): UseDealsResult {
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- start-of-fetch loading flag for a query change; the fetch itself is async.
     setLoading(true);
     setError(null);
 

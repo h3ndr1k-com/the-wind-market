@@ -13,19 +13,22 @@ interface RiderDetail {
 
 const cache = new Map<string, { data: RiderDetail; expiresAt: number }>();
 
+function freshRider(userId: string | null): RiderDetail | null {
+  const hit = userId ? cache.get(userId) : undefined;
+  return hit && hit.expiresAt > Date.now() ? hit.data : null;
+}
+
 export function useRider(userId: string | null) {
-  const cached = userId ? cache.get(userId) : undefined;
-  const cacheFresh = !!cached && cached.expiresAt > Date.now();
-  const [detail, setDetail] = useState<RiderDetail | null>(() =>
-    cacheFresh ? cached!.data : null,
-  );
-  const [loading, setLoading] = useState(!cacheFresh && !!userId);
+  // Read the clock in lazy initializers, not during every render (purity).
+  const [detail, setDetail] = useState<RiderDetail | null>(() => freshRider(userId));
+  const [loading, setLoading] = useState(() => !!userId && freshRider(userId) === null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId) return;
     const fresh = cache.get(userId);
     if (fresh && fresh.expiresAt > Date.now()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- serve the module cache for a new rider id before any fetch.
       setDetail(fresh.data);
       setLoading(false);
       return;
