@@ -234,12 +234,14 @@ export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
   // Origin is for Check-flights URLs only. Read it after mount so SSR HTML
   // matches the first client paint (no searchParams, no spot-list filter).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only value (localStorage origin / sessionStorage cards) applied after mount so SSR HTML matches the first client paint.
     setOrigin(storedOrigin);
   }, [storedOrigin]);
 
   useEffect(() => {
     if (cards.length > 0) {
       writeSessionTrendingCards(cards);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only value (localStorage origin / sessionStorage cards) applied after mount so SSR HTML matches the first client paint.
       setDisplayCards(cards);
       return;
     }

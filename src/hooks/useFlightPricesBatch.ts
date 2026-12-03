@@ -150,6 +150,7 @@ export function useFlightPricesBatch(
       if (spaNoFlight.has(spaKey)) noFlightSeed.add(routeKey({ ...r, maxStops }));
     }
     pricesRef.current = cacheSeed;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- seed from the SPA price cache / settle an empty pass for the new route signature before any fetch.
     setPrices(new Map(cacheSeed));
     setNoFlight(noFlightSeed.size > 0 ? noFlightSeed : EMPTY_KEYS);
 
@@ -298,6 +299,7 @@ export function useFlightPricesRefresh(
     // partial live updates — that cleared chips 2–3 deep and restarted the
     // abort storm. Only clear when starting a real non-empty refresh pass.
     if (routes.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- seed from the SPA price cache / settle an empty pass for the new route signature before any fetch.
       setSettledSig(sig);
       return () => {
         active = false;

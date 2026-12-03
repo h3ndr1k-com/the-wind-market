@@ -93,6 +93,7 @@ export function useOriginAirport(): {
     ).toUpperCase();
 
     if (urlParam && IATA_RE.test(urlParam)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync from external sources (URL param, geolocation) and persist to localStorage.
       setOriginState(urlParam);
       setOriginSource("manual");
       try {
@@ -136,6 +137,7 @@ export function useOriginAirport(): {
       legacyDist >= 250;
     const shouldAdopt = !origin || originSource === "geo" || shouldRepairLegacy;
     if (shouldAdopt && dist <= GEO_MAX_KM && IATA_RE.test(airport.code)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync from external sources (URL param, geolocation) and persist to localStorage.
       setOriginState(airport.code);
       setOriginSource("geo");
       try {
