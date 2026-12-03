@@ -2523,13 +2523,20 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     updates: refreshedPrices,
     noFlight: refreshedNoFlight,
     unreliable: refreshedUnreliable,
+    unreliableEstimateUsd: refreshedUnreliableEstimateUsd,
     settled: refreshSettled,
   } = useFlightPricesRefresh(selectedPriceRoutes, maxStops, currency);
 
   // Per-card "Checking fare": only destinations whose own live lookups are
   // still queued or in flight. Before, every estimate card said "Checking
   // fare" until the slowest route of the whole queue finished.
-  const { livePendingDestIds, liveNoFareDestIds, liveUnreliableDestIds, liveSettledDestIds } = useMemo(() => {
+  const {
+    livePendingDestIds,
+    liveNoFareDestIds,
+    liveUnreliableDestIds,
+    liveHiddenFareEstimateUsd,
+    liveSettledDestIds,
+  } = useMemo(() => {
     const pending = new Set<string>();
     // The live lookup for this destination is over: a fare landed on some
     // airport, or every airport answered (fare / none / unreliable), or the
@@ -2542,6 +2549,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // Subset of noFare where at least one airport's quote was hidden as an
     // outlier: the card says "Fare hidden", not "No flights found".
     const unreliableOnly = new Set<string>();
+    const hiddenEstimate = new Map<string, number>();
     const byDest = new Map<string, string[]>();
     for (const r of selectedPriceRoutes) {
       if (!("destinationId" in r) || !r.destinationId) continue;
@@ -2564,13 +2572,21 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       );
       if (allNoFare) {
         noFare.add(destId);
-        if (keys.some((k) => refreshedUnreliable.has(k))) unreliableOnly.add(destId);
+        if (keys.some((k) => refreshedUnreliable.has(k))) {
+          unreliableOnly.add(destId);
+          // Lowest typical fare across the destination's hidden quotes.
+          const estimates = keys
+            .map((k) => refreshedUnreliableEstimateUsd.get(k))
+            .filter((v): v is number => v != null);
+          if (estimates.length > 0) hiddenEstimate.set(destId, Math.min(...estimates));
+        }
       }
     }
     return {
       livePendingDestIds: pending,
       liveNoFareDestIds: noFare,
       liveUnreliableDestIds: unreliableOnly,
+      liveHiddenFareEstimateUsd: hiddenEstimate,
       liveSettledDestIds: settled,
     };
   }, [
@@ -2580,6 +2596,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     refreshedPrices,
     refreshedNoFlight,
     refreshedUnreliable,
+    refreshedUnreliableEstimateUsd,
   ]);
   useEffect(() => {
     setRefreshSnapshot((current) =>
@@ -4023,6 +4040,9 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                       liveFarePending={!!origin && livePendingDestIds.has(ranked.destination.id)}
                       liveNoFare={!!origin && liveNoFareDestIds.has(ranked.destination.id)}
                       liveFareUnreliable={!!origin && liveUnreliableDestIds.has(ranked.destination.id)}
+                      hiddenFareEstimateUsd={
+                        origin ? liveHiddenFareEstimateUsd.get(ranked.destination.id) : undefined
+                      }
                       liveFareSettled={liveSettledDestIds.has(ranked.destination.id)}
                       fareConfirmedUnavailable={fareConfirmedUnavailable}
                       riderThreshold={riderThreshold}
