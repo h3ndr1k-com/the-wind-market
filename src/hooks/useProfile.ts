@@ -476,6 +476,10 @@ function useProfileController() {
     }
 
     let cleanupRealtime: (() => void) | undefined;
+    // User whose profile load already started on this mount. SIGNED_IN fires
+    // for the same user when the initial resolution primes the session; a
+    // second /api/profile/load for that user only re-renders the same data.
+    let profileLoadUserId: string | null = null;
     // Set on unmount. Checked after every await in the async resolution paths
     // below so a late-resolving fetch can't call state setters or subscribe to
     // realtime after this effect has torn down.
@@ -508,6 +512,7 @@ function useProfileController() {
           if (me?.user) {
             authedUserRef.current = me.user;
             setUser(me.user);
+            profileLoadUserId = me.user.id;
             await loadAuthedProfile(me.user);
             if (disposed) return;
             // Cleanup-before-subscribe so a late-completing normal path can't
@@ -605,6 +610,7 @@ function useProfileController() {
       // The signed-out view must not inherit the previous account's cache.
       try { releaseAccountProfileCache(localStorage, null); } catch {}
       const ls = readLocalProfile();
+      profileLoadUserId = null;
       authedUserRef.current = null;
       setUser(null);
       setProfileState(ls);
@@ -628,6 +634,7 @@ function useProfileController() {
       if (mountedRef.current) return;
       authedUserRef.current = user;
       setUser(user);  // <-- expose as state so consumers can gate render
+      profileLoadUserId = user.id;
       await loadAuthedProfile(user);
       if (disposed) return;
       cleanupRealtime?.();
@@ -657,6 +664,8 @@ function useProfileController() {
       // remaining authed-event we react to here (TOKEN_REFRESHED keeps the
       // same user and doesn't need a profile reload).
       if (event === "SIGNED_IN") {
+        if (!shouldLoadProfileOnSignedIn(user.id, profileLoadUserId)) return;
+        profileLoadUserId = user.id;
         await loadAuthedProfile(user);
         // Cleanup-before-subscribe: a stray re-fire (e.g. a late-completing
         // setSession) must not leave a second live channel behind.
@@ -801,6 +810,17 @@ const ProfileContext = createContext<ProfileContextValue | null>(null);
 // Single instance of the controller for the whole app. Wrap the app body in
 // this (see src/app/layout.tsx). Written with createElement so this file can
 // stay a .ts module (no JSX).
+/**
+ * SIGNED_IN needs a profile load only when no load has started for this user
+ * on the current mount (a different account, or none yet).
+ */
+export function shouldLoadProfileOnSignedIn(
+  userId: string,
+  loadStartedForUserId: string | null,
+): boolean {
+  return loadStartedForUserId !== userId;
+}
+
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const value = useProfileController();
   return createElement(ProfileContext.Provider, { value }, children);

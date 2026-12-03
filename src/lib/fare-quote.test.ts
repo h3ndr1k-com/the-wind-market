@@ -15,6 +15,7 @@ function deps(opts: {
   tpExact?: TpCurrent | null;
   tpMonthUsd?: number | null;
   baselineUsd?: number | null;
+  typicalUsd?: number | null;
 }): FareQuoteDeps & { duffelCalls: unknown[][] } {
   const duffelCalls: unknown[][] = [];
   return {
@@ -30,10 +31,17 @@ function deps(opts: {
       };
     }) as unknown as FareQuoteDeps["duffel"],
     tpExact: opts.tpExact === undefined ? null : async () => opts.tpExact ?? null,
-    tpMonthCheapestUsd:
-      opts.tpMonthUsd === undefined ? null : async () => opts.tpMonthUsd ?? null,
-    baselineUsd: (o, d, oneWay) =>
-      opts.baselineUsd !== undefined ? opts.baselineUsd : estimateRouteFareUsd(o, d, { oneWay }),
+    routeTypical: async (o, d, _amountUsd, routeOpts) => ({
+      median90d:
+        opts.typicalUsd ??
+        opts.tpMonthUsd ??
+        opts.baselineUsd ??
+        estimateRouteFareUsd(o, d, { oneWay: !routeOpts.isRoundTrip }),
+      sampleCount: 0,
+      isDeal: false,
+      discountPct: 0,
+      typicalSource: "baseline",
+    }),
   };
 }
 
@@ -73,7 +81,7 @@ describe("quoteCheapestFare: YUL regression fixtures", () => {
       );
       expect(viaMarket.price).toBeNull();
       expect(viaMarket.reason).toBe("unreliable_quote");
-      expect(viaMarket.outlier?.reason).toBe("above_market");
+      expect(viaMarket.outlier?.reason).toBe("above_route_typical");
       expect(viaMarket.estimateUsd).toBe(f.tpMonthUsd);
 
       const viaModel = await quoteCheapestFare(
@@ -82,7 +90,7 @@ describe("quoteCheapestFare: YUL regression fixtures", () => {
         deps({ duffel: { price: f.duffel } }),
       );
       expect(viaModel.reason).toBe("unreliable_quote");
-      expect(viaModel.outlier?.reason).toBe("above_baseline");
+      expect(viaModel.outlier?.reason).toBe("above_route_typical");
     },
   );
 
@@ -156,6 +164,39 @@ describe("quoteCheapestFare: selection rules", () => {
       }),
     );
     expect(q.price?.amount).toBe("3600.00");
+  });
+
+  it("hides a single-provider fare above 2x the route typical (H)", async () => {
+    const shown = await quoteCheapestFare(
+      route("XRY"),
+      {},
+      deps({ duffel: { price: duffelRt("2000.00") }, typicalUsd: 1000 }),
+    );
+    expect(shown.price?.amount).toBe("2000.00");
+    expect(shown.price?.fareCorroborated).toBe(false);
+    expect(shown.price?.median90d).toBe(1000);
+
+    const hidden = await quoteCheapestFare(
+      route("XRY"),
+      {},
+      deps({ duffel: { price: duffelRt("2000.01") }, typicalUsd: 1000 }),
+    );
+    expect(hidden.price).toBeNull();
+    expect(hidden.reason).toBe("unreliable_quote");
+    expect(hidden.outlier).toEqual({
+      reason: "above_route_typical",
+      rejectedUsd: 2000.01,
+      referenceUsd: 1000,
+    });
+  });
+
+  it("scales the per-seat route typical to the party size", async () => {
+    const q = await quoteCheapestFare(
+      route("XRY", { adults: 2 }),
+      {},
+      deps({ duffel: { price: duffelRt("3000.00") }, typicalUsd: 1000 }),
+    );
+    expect(q.price?.amount).toBe("3000.00");
   });
 
   it("no provider fare means no_results (the deals card is hidden)", async () => {

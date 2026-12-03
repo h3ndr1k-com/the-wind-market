@@ -77,6 +77,7 @@ export function ConversationClient({ conversationId }: { conversationId: string 
     try {
       const notice = sessionStorage.getItem(MESSAGE_REQUEST_EMAIL_NOTICE_KEY);
       if (notice) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot read of a sessionStorage notice after mount; sessionStorage is not available during SSR.
         setEmailNotice(notice);
         sessionStorage.removeItem(MESSAGE_REQUEST_EMAIL_NOTICE_KEY);
       }

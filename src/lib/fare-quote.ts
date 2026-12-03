@@ -16,11 +16,10 @@ import {
 } from "@/lib/flight-api";
 import {
   getCurrentCached,
-  getMonthWindows,
   TRAVELPAYOUTS_CONFIGURED,
   type TpCurrent,
 } from "@/lib/travelpayouts";
-import { estimateRouteFareUsd } from "@/lib/price-estimate";
+import { resolveRouteTypical, type RouteTypicalResult } from "@/lib/route-typical";
 import {
   assessSelectedFare,
   FARE_BASIS,
@@ -51,12 +50,14 @@ export interface FareQuote {
   cachedAt: string;
   stale: boolean;
   candidates: Array<{ source: FareSource; totalUsd: number; stops: number | null }>;
+  typical?: RouteTypicalResult;
+  corroborated?: boolean;
   outlier?: {
     reason: FareOutlierReason;
     rejectedUsd: number;
     referenceUsd: number | null;
   };
-  // Labelled-estimate fare for an unreliable quote (market month fare, else model).
+  // Route-typical fare used to label an unreliable quote.
   estimateUsd?: number | null;
 }
 
@@ -68,36 +69,20 @@ export interface FareQuoteDeps {
     depart: string,
     returnDate?: string,
   ) => Promise<TpCurrent | null>) | null;
-  tpMonthCheapestUsd: ((
+  routeTypical: (
     origin: string,
     dest: string,
-    month: string,
-    tripLenDays: number,
-    maxStops: number | null,
-  ) => Promise<number | null>) | null;
-  baselineUsd: (origin: string, dest: string, oneWay: boolean) => number | null;
+    amountUsd: number,
+    opts: { departDate: string; isRoundTrip: boolean },
+  ) => Promise<RouteTypicalResult>;
 }
 
 function defaultDeps(): FareQuoteDeps {
   return {
     duffel: fetchCheapestPrice,
     tpExact: TRAVELPAYOUTS_CONFIGURED ? getCurrentCached : null,
-    tpMonthCheapestUsd: TRAVELPAYOUTS_CONFIGURED
-      ? async (origin, dest, month, tripLenDays, maxStops) => {
-          const windows = await getMonthWindows(origin, dest, month, tripLenDays, maxStops);
-          return windows?.[0]?.value ?? null;
-        }
-      : null,
-    baselineUsd: (origin, dest, oneWay) => estimateRouteFareUsd(origin, dest, { oneWay }),
+    routeTypical: resolveRouteTypical,
   };
-}
-
-function tripLengthDays(depart: string, returnDate?: string): number | null {
-  if (!returnDate) return null;
-  const days = Math.round(
-    (Date.parse(`${returnDate}T12:00:00Z`) - Date.parse(`${depart}T12:00:00Z`)) / 86_400_000,
-  );
-  return Number.isFinite(days) ? days : null;
 }
 
 export function travelpayoutsCandidate(
@@ -204,38 +189,39 @@ export async function quoteCheapestFare(
     };
   }
 
-  const baselineRaw = deps.baselineUsd(origin, destination, !r.returnDate);
-  const baselineUsd = baselineRaw != null ? baselineRaw * r.adults : null;
-  const tripLen = tripLengthDays(r.depart, r.returnDate);
-  let marketUsd: number | null = null;
-  if (!isCorroborated(chosen, candidates) && deps.tpMonthCheapestUsd && tripLen != null) {
-    const perSeat = await deps
-      .tpMonthCheapestUsd(origin, destination, r.depart.slice(0, 7), tripLen, r.maxStops)
-      .catch(() => null);
-    if (perSeat != null && Number.isFinite(perSeat) && perSeat > 0) {
-      marketUsd = perSeat * r.adults;
-    }
-  }
-  const verdict = assessSelectedFare(chosen, candidates, { baselineUsd, marketUsd });
+  const typical = await deps.routeTypical(origin, destination, chosen.totalUsd, {
+    departDate: r.depart,
+    isRoundTrip: !!r.returnDate,
+  });
+  // History medians and baselines are per one passenger; scale to the party.
+  const typicalUsd =
+    typical.median90d != null ? typical.median90d * Math.max(1, r.adults) : null;
+  const corroborated = isCorroborated(chosen, candidates);
+  const verdict = assessSelectedFare({
+    totalUsd: chosen.totalUsd,
+    typicalUsd,
+    corroborated,
+  });
 
   const log =
     `[fare] quote origin=${origin} dest=${destination} depart=${r.depart} return=${r.returnDate ?? "OW"}` +
     ` pax=${r.adults} live=${!!opts.forceLive}` +
     ` candidates=${summary.map((c) => `${c.source}:${c.totalUsd.toFixed(2)}/${c.stops ?? "?"}stops`).join(",")}` +
-    ` chosen=${chosen.source}:${chosen.totalUsd.toFixed(2)} market=${marketUsd ?? "-"} baseline=${baselineUsd ?? "-"}` +
+    ` chosen=${chosen.source}:${chosen.totalUsd.toFixed(2)} typical=${typicalUsd ?? "-"}` +
     ` outlier=${verdict ?? "none"}`;
   console.log(log);
 
   if (verdict) {
-    const referenceUsd = verdict === "above_market" ? marketUsd : baselineUsd;
     return {
       price: null,
       reason: "unreliable_quote",
       cachedAt: nowIso,
       stale: false,
       candidates: summary,
-      outlier: { reason: verdict, rejectedUsd: chosen.totalUsd, referenceUsd },
-      estimateUsd: marketUsd != null ? Math.round(marketUsd) : baselineUsd,
+      typical,
+      corroborated,
+      outlier: { reason: verdict, rejectedUsd: chosen.totalUsd, referenceUsd: typicalUsd },
+      estimateUsd: typicalUsd != null ? Math.round(typicalUsd) : null,
     };
   }
 
@@ -248,10 +234,16 @@ export async function quoteCheapestFare(
       currency: "USD",
       fareBasis: FARE_BASIS,
       fareSource: chosen.source,
+      fareCorroborated: corroborated,
+      median90d: typical.median90d,
+      sampleCount: typical.sampleCount,
+      typicalSource: typical.typicalSource,
     },
     reason: fromDuffel ? duffel?.reason : undefined,
     cachedAt: fromDuffel && duffel ? duffel.cachedAt : nowIso,
     stale: fromDuffel && duffel ? duffel.stale : false,
     candidates: summary,
+    typical,
+    corroborated,
   };
 }

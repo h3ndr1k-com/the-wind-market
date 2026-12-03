@@ -200,3 +200,12 @@ export function shouldShowEstimateLabel(input: {
   if (input.datesApproximate && input.fare != null) return true;
   return input.fare?.kind === "estimate";
 }
+
+export function liveFareEmptyLabel(input: {
+  noFare: boolean;
+  unreliable: boolean;
+}): string {
+  if (input.unreliable) return "Fare hidden: looks unreliable";
+  if (input.noFare) return "No flights found for these dates";
+  return "No live fare";
+}

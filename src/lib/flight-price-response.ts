@@ -20,6 +20,7 @@ export interface PriceApiJson {
   reason?: string;
   isSplit?: boolean;
   fareSource?: FlightPrice["fareSource"];
+  fareCorroborated?: boolean;
   outboundStops?: number;
   returnStops?: number;
   stopsExceedFilter?: boolean;
@@ -62,6 +63,8 @@ export function mapPriceResponse(
     lastTicketingDate: json.lastTicketingDate ?? null,
     isSplit: json.isSplit,
     fareSource: json.fareSource,
+    fareCorroborated:
+      typeof json.fareCorroborated === "boolean" ? json.fareCorroborated : undefined,
     isMock: json.reason === "mock",
     outboundStops: json.outboundStops,
     returnStops: json.returnStops,

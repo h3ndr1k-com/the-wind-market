@@ -3,6 +3,13 @@ import { Suspense } from "react";
 import { WindClient } from "./WindClient";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
+import { getSpotsByIds } from "@/lib/spots-db";
+import { fetchCachedWindForecasts } from "@/lib/wind-api";
+import type { HourlyWind, KiteSpot } from "@/types";
+
+// Server-render budget for the cache-only forecast read. A slower L2 read
+// falls back to the client fetch instead of holding the HTML.
+const INITIAL_WIND_BUDGET_MS = 1200;
 
 // Tool / deep-link page: query params (spot, dates, origin) create many URL
 // variants that overlap /spots/{id}. Keep them out of the index and declare a
@@ -39,10 +46,31 @@ function WindShell() {
   );
 }
 
-export default function WindPage() {
+async function initialWindFor(spot: KiteSpot): Promise<HourlyWind[] | null> {
+  // Cache-only (L1 → L2, never Open-Meteo); schedules its own refresh.
+  const read = fetchCachedWindForecasts([spot])
+    .then((m) => m.get(spot.id) ?? null)
+    .catch(() => null);
+  const timeout = new Promise<null>((resolve) =>
+    setTimeout(() => resolve(null), INITIAL_WIND_BUDGET_MS),
+  );
+  const hourly = await Promise.race([read, timeout]);
+  return hourly && hourly.length > 0 ? hourly : null;
+}
+
+export default async function WindPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const spotId = typeof params.spot === "string" ? params.spot : "";
+  // Resolved on the server so the client bundle doesn't ship all of spots-data.
+  const spot = spotId ? (getSpotsByIds([spotId])[0] ?? null) : null;
+  const initialHourly = spot ? await initialWindFor(spot) : null;
   return (
     <Suspense fallback={<WindShell />}>
-      <WindClient />
+      <WindClient spot={spot} initialHourly={initialHourly} />
     </Suspense>
   );
 }

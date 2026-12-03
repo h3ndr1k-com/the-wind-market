@@ -1,7 +1,14 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSpotsByIds } from "@/lib/spots-db";
-import { fetchAllWindForecasts } from "@/lib/wind-api";
+import {
+  fetchAllWindForecasts,
+  peekWindForecastsL1,
+  readServeableWindForecasts,
+  refreshOneSpotForecast,
+  rememberWindForecastsL1,
+} from "@/lib/wind-api";
+import type { HourlyWind, KiteSpot } from "@/types";
 import { scoreWind, summarizeSpotPageWind } from "@/lib/scoring";
 import type { SportMode } from "@/components/providers/sport-mode-provider";
 import { trustedClientIdentity } from "@/lib/client-identity";
@@ -19,6 +26,14 @@ const MAX_SPOT_IDS = 50;
 const WIND_PER_CLIENT_LIMIT = 30;
 const WIND_UNTRUSTED_LIMIT = 10;
 const WIND_WINDOW_MS = 60_000;
+// L2 rows past their fresh TTL but younger than this are served at once and
+// refreshed after the response (stale-while-revalidate). Older rows fall
+// through to the blocking Open-Meteo fetch.
+const SERVE_STALE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+
+const FULL_CACHE_CONTROL =
+  "public, max-age=1800, s-maxage=1800, stale-while-revalidate=1800";
+const SHORT_CACHE_CONTROL = "public, max-age=120";
 
 // Comma-separated spot IDs. Required — no fan-out fallback.
 // Capped at MAX_SPOT_IDS so a stale or malicious client can't trigger a
@@ -33,6 +48,66 @@ const WindQuerySchema = z.object({
   sport: z.enum(["kite", "wing", "windsurf"]).optional(),
 });
 
+function rateLimitedResponse(retryAfterSec: number) {
+  return NextResponse.json(
+    { error: "rate_limited" },
+    {
+      status: 429,
+      headers: {
+        "Retry-After": String(retryAfterSec),
+        "Cache-Control": "no-store",
+      },
+    },
+  );
+}
+
+function runAfterResponse(task: () => Promise<unknown>): void {
+  try {
+    after(task);
+  } catch {
+    // Outside a request scope (unit tests): run detached.
+    void task().catch(() => undefined);
+  }
+}
+
+type ResolvedWind =
+  | { kind: "ok"; forecasts: Map<string, HourlyWind[]>; fresh: boolean }
+  | { kind: "rate_limited"; retryAfterSec: number };
+
+/**
+ * L1 hit → serve with no I/O (not even the rate-limit RPC). Otherwise the
+ * rate-limit RPC and the L2 read run together; L2 rows up to 6 h old are
+ * served immediately and refreshed after the response. Only spots with no
+ * usable L2 row wait on Open-Meteo, and only after the rate limit passes.
+ */
+async function resolveWind(request: Request, spots: KiteSpot[]): Promise<ResolvedWind> {
+  const l1 = peekWindForecastsL1(spots);
+  if (l1) return { kind: "ok", forecasts: l1, fresh: true };
+
+  const identity = trustedClientIdentity(request);
+  const windLimit = identity.trusted ? WIND_PER_CLIENT_LIMIT : WIND_UNTRUSTED_LIMIT;
+  const [rate, served] = await Promise.all([
+    consumeRateLimit(`wind:${identity.key}`, windLimit, WIND_WINDOW_MS),
+    readServeableWindForecasts(spots, SERVE_STALE_MAX_AGE_MS),
+  ]);
+  if (!rate.allowed) return { kind: "rate_limited", retryAfterSec: rate.retryAfterSec };
+
+  const forecasts = new Map(served.forecasts);
+  const missing = spots.filter((s) => !forecasts.has(s.id));
+  if (missing.length > 0) {
+    const live = await fetchAllWindForecasts(missing);
+    live.forEach((hourly, spotId) => forecasts.set(spotId, hourly));
+  }
+
+  if (served.stale.length > 0) {
+    const staleSpots = spots.filter((s) => served.stale.includes(s.id));
+    runAfterResponse(() => Promise.all(staleSpots.map((s) => refreshOneSpotForecast(s))));
+  }
+  const fresh = served.stale.length === 0;
+  if (fresh) rememberWindForecastsL1(spots, forecasts);
+  return { kind: "ok", forecasts, fresh };
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const params = Object.fromEntries(url.searchParams.entries());
@@ -44,26 +119,6 @@ export async function GET(request: Request) {
     );
   }
 
-  const identity = trustedClientIdentity(request);
-  const windLimit = identity.trusted ? WIND_PER_CLIENT_LIMIT : WIND_UNTRUSTED_LIMIT;
-  const rate = await consumeRateLimit(
-    `wind:${identity.key}`,
-    windLimit,
-    WIND_WINDOW_MS,
-  );
-  if (!rate.allowed) {
-    return NextResponse.json(
-      { error: "rate_limited" },
-      {
-        status: 429,
-        headers: {
-          "Retry-After": String(rate.retryAfterSec),
-          "Cache-Control": "no-store",
-        },
-      },
-    );
-  }
-
   try {
     // O(N) lookups via the module-level Map in spots-db. Skips the
     // 339-spot linear scan the previous getAllSpots+filter shape forced.
@@ -71,7 +126,9 @@ export async function GET(request: Request) {
     if (spots.length !== parsed.data.spotIds.length) {
       return NextResponse.json({ error: "unknown_spot_id" }, { status: 400 });
     }
-    const forecasts = await fetchAllWindForecasts(spots);
+    const resolved = await resolveWind(request, spots);
+    if (resolved.kind === "rate_limited") return rateLimitedResponse(resolved.retryAfterSec);
+    const { forecasts, fresh } = resolved;
 
     // Shared degraded-payload accounting for both response shapes. Empty
     // per-spot forecasts mean the fetch failed for that spot (upstream outage
@@ -81,6 +138,9 @@ export async function GET(request: Request) {
       if (hourly.length > 0) populated += 1;
     });
     const allPopulated = populated === parsed.data.spotIds.length;
+    // Stale-served or partial payloads get a short browser TTL and no CDN
+    // caching, so the background refresh shows up on the next request.
+    const cacheControl = allPopulated && fresh ? FULL_CACHE_CONTROL : SHORT_CACHE_CONTROL;
 
     // Homepage Trending only needs ranking/card aggregates. Returning every
     // hourly point for 40 spots transferred ~1.18 MB on mobile; this response
@@ -124,27 +184,26 @@ export async function GET(request: Request) {
         { summaries },
         {
           headers: {
-            "Cache-Control": allPopulated
-              ? "public, max-age=1800, stale-while-revalidate=1800"
-              : "public, max-age=120",
+            "Cache-Control": cacheControl,
           },
         },
       );
     }
 
-    // Strip fields the homepage never consumes (temperatureC, precipitationMm).
-    // The spot detail page fetches wind server-side via fetchAllWindForecasts —
-    // it never hits this route, so trimming here is safe.
-    // Saves ~35% of the JSON payload (removes 2 of 6 fields per hourly entry).
+    // Strip fields no client consumes (temperatureC, precipitationMm). Keep
+    // seaTempC: the /wind Water tile reads it.
     const data: Record<string, unknown> = {};
     forecasts.forEach((hourly, spotId) => {
-      data[spotId] = hourly.map(({ time, windSpeedKts, windDirectionDeg, gustSpeedKts, isDay }) => ({
-        time,
-        isDay,
-        windSpeedKts,
-        windDirectionDeg,
-        gustSpeedKts,
-      }));
+      data[spotId] = hourly.map(
+        ({ time, windSpeedKts, windDirectionDeg, gustSpeedKts, isDay, seaTempC }) => ({
+          time,
+          isDay,
+          windSpeedKts,
+          windDirectionDeg,
+          gustSpeedKts,
+          ...(typeof seaTempC === "number" ? { seaTempC } : {}),
+        }),
+      );
     });
 
     // Everything empty = upstream outage with no stale fallback available.
@@ -164,9 +223,7 @@ export async function GET(request: Request) {
         // at the source; L2 TTL is the 30-min floor). Partial result (some
         // spots failed even after stale fallback): keep it short so the gaps
         // refill on the next visit rather than sticking for half an hour.
-        "Cache-Control": allPopulated
-          ? "public, max-age=1800, stale-while-revalidate=1800"
-          : "public, max-age=120",
+        "Cache-Control": cacheControl,
       },
     });
   } catch (error) {

@@ -11,8 +11,8 @@ export function WindExhaustedCard({ shown, unitLabel }: WindExhaustedCardProps) 
     <div className="mt-10 flex flex-col items-center border-t border-outline-variant/25 pt-8 text-center">
       <div className="relative mb-5 h-40 w-40 overflow-hidden rounded-2xl sm:h-44 sm:w-44">
         <Image
-          src="/images/404-no-wind.png"
-          alt="Cartoon character blowing into a limp kite on a dry beach"
+          src="/images/wind-exhausted.svg"
+          alt="Calm beach with a grounded kite — no more windy destinations for this search"
           fill
           className="object-cover"
           sizes="176px"

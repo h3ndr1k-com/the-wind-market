@@ -23,6 +23,7 @@ export function routeKey(r: RouteKeyParts): string {
   return clientRouteKey(r);
 }
 
+const EMPTY_ESTIMATES: ReadonlyMap<string, number> = new Map();
 const spaPriceCache = new Map<string, FlightPrice | null>();
 const spaNoFlight = new Set<string>();
 const refreshedSearches = new Set<string>();
@@ -150,6 +151,7 @@ export function useFlightPricesBatch(
       if (spaNoFlight.has(spaKey)) noFlightSeed.add(routeKey({ ...r, maxStops }));
     }
     pricesRef.current = cacheSeed;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- seed from the SPA price cache / settle an empty pass for the new route signature before any fetch.
     setPrices(new Map(cacheSeed));
     setNoFlight(noFlightSeed.size > 0 ? noFlightSeed : EMPTY_KEYS);
 
@@ -243,6 +245,8 @@ export interface UseFlightPricesRefreshResult {
   // labelled estimate). Either way the cached discovery fare is withdrawn.
   noFlight: ReadonlySet<string>;
   unreliable: ReadonlySet<string>;
+  /** Route-typical estimate (USD, whole party) for each hidden outlier fare. */
+  unreliableEstimateUsd: ReadonlyMap<string, number>;
   /** True once every selected route has been attempted (hit or miss). */
   settled: boolean;
 }
@@ -265,11 +269,14 @@ export function useFlightPricesRefresh(
   const [updates, setUpdates] = useState<Map<string, FlightPrice>>(new Map());
   const [noFlight, setNoFlight] = useState<ReadonlySet<string>>(EMPTY_KEYS);
   const [unreliable, setUnreliable] = useState<ReadonlySet<string>>(EMPTY_KEYS);
+  const [unreliableEstimateUsd, setUnreliableEstimateUsd] =
+    useState<ReadonlyMap<string, number>>(EMPTY_ESTIMATES);
   const [settledSig, setSettledSig] = useState<string | null>(null);
   const updatesRef = useRef(updates);
   const withdrawnRef = useRef({
     noFlight: new Set<string>(),
     unreliable: new Set<string>(),
+    estimates: new Map<string, number>(),
   });
   // Results stay valid for as long as the fare scope (stops cap + display
   // currency) is unchanged — NOT per route list. Load more grows the list,
@@ -298,6 +305,7 @@ export function useFlightPricesRefresh(
     // partial live updates — that cleared chips 2–3 deep and restarted the
     // abort storm. Only clear when starting a real non-empty refresh pass.
     if (routes.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- seed from the SPA price cache / settle an empty pass for the new route signature before any fetch.
       setSettledSig(sig);
       return () => {
         active = false;
@@ -310,7 +318,11 @@ export function useFlightPricesRefresh(
     const wanted = new Set(routes.map((r) => routeKey({ ...r, maxStops })));
     const sameScope = updatesScope === scope;
     const kept = new Map<string, FlightPrice>();
-    const withdrawn = { noFlight: new Set<string>(), unreliable: new Set<string>() };
+    const withdrawn = {
+      noFlight: new Set<string>(),
+      unreliable: new Set<string>(),
+      estimates: new Map<string, number>(),
+    };
     if (sameScope) {
       for (const [key, price] of updatesRef.current) {
         if (wanted.has(key)) kept.set(key, price);
@@ -321,6 +333,9 @@ export function useFlightPricesRefresh(
       for (const key of withdrawnRef.current.unreliable) {
         if (wanted.has(key)) withdrawn.unreliable.add(key);
       }
+      for (const [key, usd] of withdrawnRef.current.estimates) {
+        if (wanted.has(key)) withdrawn.estimates.set(key, usd);
+      }
     }
     withdrawnRef.current = withdrawn;
     setUpdatesScope(scope);
@@ -329,6 +344,9 @@ export function useFlightPricesRefresh(
     setNoFlight(withdrawn.noFlight.size > 0 ? new Set(withdrawn.noFlight) : EMPTY_KEYS);
     setUnreliable(
       withdrawn.unreliable.size > 0 ? new Set(withdrawn.unreliable) : EMPTY_KEYS,
+    );
+    setUnreliableEstimateUsd(
+      withdrawn.estimates.size > 0 ? new Map(withdrawn.estimates) : EMPTY_ESTIMATES,
     );
 
     // Same search already completed this SPA session — do not re-block the
@@ -365,6 +383,9 @@ export function useFlightPricesRefresh(
       setNoFlight(withdrawn.noFlight.size > 0 ? new Set(withdrawn.noFlight) : EMPTY_KEYS);
       setUnreliable(
         withdrawn.unreliable.size > 0 ? new Set(withdrawn.unreliable) : EMPTY_KEYS,
+      );
+      setUnreliableEstimateUsd(
+        withdrawn.estimates.size > 0 ? new Map(withdrawn.estimates) : EMPTY_ESTIMATES,
       );
     };
     const scheduleFlush = () => {
@@ -440,10 +461,14 @@ export function useFlightPricesRefresh(
             if (outcome === "no_flight") {
               spaNoFlight.add(spaKey);
               withdrawn.unreliable.delete(key);
+              withdrawn.estimates.delete(key);
               withdrawn.noFlight.add(key);
             } else {
               withdrawn.noFlight.delete(key);
               withdrawn.unreliable.add(key);
+              const est = Number(json.estimateUsd);
+              if (Number.isFinite(est) && est > 0) withdrawn.estimates.set(key, est);
+              else withdrawn.estimates.delete(key);
             }
             scheduleFlush();
             continue;
@@ -451,6 +476,7 @@ export function useFlightPricesRefresh(
           if (outcome !== "price") continue;
           withdrawn.noFlight.delete(key);
           withdrawn.unreliable.delete(key);
+          withdrawn.estimates.delete(key);
           spaNoFlight.delete(spaCacheKey(r, effectiveCurrency, maxStops));
           const refreshed: FlightPrice = {
             ...mapPriceResponse(json, !!r.returnDate),
@@ -509,6 +535,8 @@ export function useFlightPricesRefresh(
     updates: updatesScope === scope ? updates : EMPTY_REFRESH_UPDATES,
     noFlight: updatesScope === scope ? noFlight : EMPTY_KEYS,
     unreliable: updatesScope === scope ? unreliable : EMPTY_KEYS,
+    unreliableEstimateUsd:
+      updatesScope === scope ? unreliableEstimateUsd : EMPTY_ESTIMATES,
     settled: settledSig === sig,
   };
 }
