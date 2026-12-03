@@ -353,6 +353,8 @@ export interface FlightPrice {
   // older rows came from a Duffel-only, at-most-2-connection search.
   fareBasis?: string;
   fareSource?: "duffel" | "duffel_split" | "travelpayouts";
+  /** Whether a second provider quoted within the fare corroboration range. */
+  fareCorroborated?: boolean;
   // Optional flight detail extracted from the cheapest Duffel offer's outbound
   // slice. Cards use these to show stops/duration/airline beneath the price.
   // All fields are optional so older cached entries and mock data still validate.

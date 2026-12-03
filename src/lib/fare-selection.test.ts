@@ -3,12 +3,12 @@ import {
   assessSelectedFare,
   FARE_BASIS,
   fareOutlierReason,
+  isCorroborated,
   isUsableCachedFare,
   selectCheapestFare,
   type FareCandidate,
 } from "./fare-selection";
-import { estimateRouteFareUsd } from "./price-estimate";
-import { OVERPRICING_FIXTURES, YUL_ROUTE } from "./__fixtures__/yul-overpricing";
+import { OVERPRICING_FIXTURES } from "./__fixtures__/yul-overpricing";
 import type { FlightPrice } from "@/types";
 
 function candidate(
@@ -58,43 +58,26 @@ describe("selectCheapestFare", () => {
 
 describe("fareOutlierReason", () => {
   it.each(OVERPRICING_FIXTURES)(
-    "$label: Duffel pick vs market month fare",
+    "$label: uncorroborated fare vs route typical",
     ({ duffel, tpMonthUsd }) => {
       const total = parseFloat(duffel.amount);
       const reason = fareOutlierReason({
         totalUsd: total,
-        isSplit: duffel.isSplit,
-        baselineUsd: null,
-        marketUsd: tpMonthUsd,
+        typicalUsd: tpMonthUsd,
       });
-      // XRY and PMY are two one-ways summed (~3-4x market); SID's round trip
-      // is under 2x the month's cheapest, so it is not an outlier: the cheaper
-      // any-stops candidate fixes it, not the guard.
-      expect(reason).toBe(duffel.isSplit ? "above_market" : null);
+      expect(reason).toBe(duffel.isSplit ? "above_route_typical" : null);
     },
   );
 
-  it("flags summed one-way fares far above the route model without a market fare", () => {
-    for (const f of OVERPRICING_FIXTURES.filter((x) => x.duffel.isSplit)) {
-      const baselineUsd = estimateRouteFareUsd(YUL_ROUTE.origin, f.destination);
-      expect(baselineUsd).not.toBeNull();
-      expect(
-        fareOutlierReason({
-          totalUsd: parseFloat(f.duffel.amount),
-          isSplit: true,
-          baselineUsd,
-        }),
-      ).toBe("above_baseline");
-    }
+  it("does not hide a fare when route typical is unavailable", () => {
+    expect(fareOutlierReason({ totalUsd: 5000, typicalUsd: null })).toBeNull();
   });
 
-  it("keeps a normal round trip within range of the model", () => {
-    expect(fareOutlierReason({ totalUsd: 1500, baselineUsd: 1390 })).toBeNull();
-  });
-
-  it("market reference takes precedence over the model", () => {
-    // Remote route the model underprices, but the market agrees it is pricey.
-    expect(fareOutlierReason({ totalUsd: 3000, baselineUsd: 900, marketUsd: 2600 })).toBeNull();
+  it("uses one 2x route-typical boundary", () => {
+    expect(fareOutlierReason({ totalUsd: 2000, typicalUsd: 1000 })).toBeNull();
+    expect(fareOutlierReason({ totalUsd: 2000.01, typicalUsd: 1000 })).toBe(
+      "above_route_typical",
+    );
   });
 });
 
@@ -102,14 +85,30 @@ describe("assessSelectedFare", () => {
   it("a second provider within 25% corroborates an expensive fare", () => {
     const chosen = candidate("duffel", 3000, 1);
     const all = [chosen, candidate("travelpayouts", 3300, 2)];
-    expect(assessSelectedFare(chosen, all, { baselineUsd: 900, marketUsd: null })).toBeNull();
+    const corroborated = isCorroborated(chosen, all);
+    expect(corroborated).toBe(true);
+    expect(
+      assessSelectedFare({
+        totalUsd: chosen.totalUsd,
+        typicalUsd: 900,
+        corroborated,
+      }),
+    ).toBeNull();
   });
 
   it("same-provider candidates do not corroborate each other", () => {
     const chosen = candidate("duffel_split", 4733.79, 2);
     const all = [chosen, candidate("duffel", 4800, 2)];
-    expect(assessSelectedFare(chosen, all, { baselineUsd: 1390, marketUsd: null })).toBe(
-      "above_baseline",
+    const corroborated = isCorroborated(chosen, all);
+    expect(corroborated).toBe(false);
+    expect(
+      assessSelectedFare({
+        totalUsd: chosen.totalUsd,
+        typicalUsd: 1390,
+        corroborated,
+      }),
+    ).toBe(
+      "above_route_typical",
     );
   });
 });
@@ -127,28 +126,42 @@ describe("isUsableCachedFare", () => {
 
   it("drops legacy summed one-way rows like the Tarifa and Puerto Madryn cards", () => {
     for (const f of OVERPRICING_FIXTURES.filter((x) => x.duffel.isSplit)) {
-      const baselineUsd = estimateRouteFareUsd(YUL_ROUTE.origin, f.destination);
-      expect(isUsableCachedFare(f.duffel, { baselineUsd })).toBe(false);
+      expect(isUsableCachedFare(f.duffel, { typicalUsd: f.tpMonthUsd })).toBe(false);
     }
   });
 
   it("keeps an in-range legacy row until the quote path re-prices it", () => {
     const sid = OVERPRICING_FIXTURES.find((f) => f.destination === "SID")!;
     expect(
-      isUsableCachedFare(sid.duffel, { baselineUsd: estimateRouteFareUsd("YUL", "SID") }),
+      isUsableCachedFare(sid.duffel, { typicalUsd: sid.tpMonthUsd }),
     ).toBe(true);
   });
 
   it("trusts rows written by the current selector", () => {
     expect(
       isUsableCachedFare(row("4733.79", { isSplit: true, fareBasis: FARE_BASIS }), {
-        baselineUsd: 1390,
+        typicalUsd: 1390,
       }),
     ).toBe(true);
   });
 
   it("never shows mock or unparseable rows", () => {
-    expect(isUsableCachedFare(row("500", { isMock: true }), { baselineUsd: 1000 })).toBe(false);
-    expect(isUsableCachedFare(row("n/a"), { baselineUsd: 1000 })).toBe(false);
+    expect(isUsableCachedFare(row("500", { isMock: true }), { typicalUsd: 1000 })).toBe(false);
+    expect(isUsableCachedFare(row("n/a"), { typicalUsd: 1000 })).toBe(false);
+  });
+});
+
+describe("isUsableCachedFare party size", () => {
+  const legacy = {
+    amount: "1500.00",
+    currency: "USD",
+    isRoundTrip: true,
+    deepLinkUrl: "",
+    flightOfferId: "",
+    lastTicketingDate: null,
+  } as unknown as Parameters<typeof isUsableCachedFare>[0];
+  it("scales the per-seat typical to the party before the 2x check", () => {
+    expect(isUsableCachedFare(legacy, { typicalUsd: 700 })).toBe(false);
+    expect(isUsableCachedFare(legacy, { typicalUsd: 700, adults: 2 })).toBe(true);
   });
 });

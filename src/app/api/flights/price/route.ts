@@ -46,10 +46,11 @@ async function priceSuccessBody(
      * Set on live Duffel quotes and Check-flight degrade paths.
      */
     includeElsewhereHint?: boolean;
+    typical?: Awaited<ReturnType<typeof resolveRouteTypical>>;
   },
 ) {
   const parsedAmount = parseFloat(price.amount);
-  const deal = await resolveRouteTypical(origin, destination, parsedAmount, {
+  const deal = extras.typical ?? await resolveRouteTypical(origin, destination, parsedAmount, {
     departDate: depart,
     isRoundTrip: !!returnDate,
   });
@@ -108,6 +109,7 @@ async function priceSuccessBody(
     lastTicketingDate: price.lastTicketingDate,
     isSplit: price.isSplit,
     fareSource: price.fareSource,
+    fareCorroborated: price.fareCorroborated,
     cachedAt: extras.cachedAt,
     stale: extras.stale,
     median90d: display.median90d ?? null,
@@ -468,6 +470,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         stale,
         reason,
         maxStops: maxStops ?? null,
+        typical: quote.typical,
         // Duffel (and live) headlines: check TP for a cheaper-elsewhere hint.
         includeElsewhereHint: reason !== "mock" && forceLive,
         fromTravelpayouts: price.fareSource === "travelpayouts",

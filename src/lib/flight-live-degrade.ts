@@ -19,8 +19,8 @@ import {
   TRAVELPAYOUTS_CONFIGURED,
   type TpCurrent,
 } from "@/lib/travelpayouts";
-import { isUsableCachedFare } from "@/lib/fare-selection";
-import { estimateRouteFareUsd } from "@/lib/price-estimate";
+import { isCurrentFareBasis, isUsableCachedFare } from "@/lib/fare-selection";
+import { resolveRouteTypical } from "@/lib/route-typical";
 
 export interface LiveDegradeHit {
   price: FlightPrice;
@@ -120,20 +120,33 @@ export async function findLiveDegradedQuote(
     maxStops,
   };
 
-  const baselinePerSeat = estimateRouteFareUsd(origin, destination, {
-    oneWay: !route.returnDate,
-  });
-  const baselineUsd =
-    baselinePerSeat != null ? baselinePerSeat * Math.max(1, route.adults ?? 1) : null;
-
   const exact = await getCachedPrice(keyInput);
-  if (exact && isUsableCachedFare(exact, { baselineUsd })) {
+  if (exact && isCurrentFareBasis(exact)) {
     return {
       price: exact,
       cachedAt: exact.priceCheckedAt ?? new Date().toISOString(),
       source: "l2",
       datesApproximate: false,
     };
+  }
+  if (exact) {
+    const typical = await resolveRouteTypical(
+      origin,
+      destination,
+      parseFloat(exact.amount),
+      { departDate: route.depart, isRoundTrip: !!route.returnDate },
+    );
+    if (isUsableCachedFare(exact, {
+        typicalUsd: typical.median90d,
+        adults: route.adults,
+      })) {
+      return {
+        price: exact,
+        cachedAt: exact.priceCheckedAt ?? new Date().toISOString(),
+        source: "l2",
+        datesApproximate: false,
+      };
+    }
   }
 
   const discovery = await getDiscoveryPricesBatch([keyInput]);

@@ -466,6 +466,14 @@ export function FlightsClient() {
                           {checkedLabel}
                         </p>
                       )}
+                      {price.fareCorroborated === false && !price.isMock && (
+                        <p
+                          className="mt-1 text-xs text-on-surface-variant"
+                          data-fare-single-provider=""
+                        >
+                          From one provider; not cross-checked
+                        </p>
+                      )}
                       {price.elsewhereFrom && (
                         <p className="mt-2 text-sm text-on-surface-variant">
                           <a
@@ -523,8 +531,14 @@ export function FlightsClient() {
                         <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
                           Duration
                         </span>
-                        <span className="text-lg font-bold text-on-surface">
-                          {durationLabel ?? "—"}
+                        <span
+                          className={
+                            durationLabel
+                              ? "text-lg font-bold text-on-surface"
+                              : "text-sm font-semibold text-on-surface-variant"
+                          }
+                        >
+                          {durationLabel ?? "At booking"}
                         </span>
                       </div>
                       <div>
@@ -574,8 +588,14 @@ export function FlightsClient() {
                           <span className="text-[10px] uppercase tracking-widest text-on-surface-variant block">
                             Duration
                           </span>
-                          <span className="text-lg font-bold text-on-surface">
-                            {returnDurationLabel ?? "—"}
+                          <span
+                            className={
+                              returnDurationLabel
+                                ? "text-lg font-bold text-on-surface"
+                                : "text-sm font-semibold text-on-surface-variant"
+                            }
+                          >
+                            {returnDurationLabel ?? "At booking"}
                           </span>
                         </div>
                         <div>

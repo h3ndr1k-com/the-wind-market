@@ -467,6 +467,17 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   const returnStr = searchParams.get("return") || "";
   const tripLenParam = searchParams.get("trip_len") || "";
 
+  // Date inputs keep a local draft and commit on blur/Enter. Pushing on every
+  // onChange navigated the whole server page per keystroke — typing a year
+  // fired several navigations, each re-sending all spots as RSC props.
+  const [dateDraft, setDateDraft] = useState({ depart: departStr, ret: returnStr });
+  const [dateDraftSource, setDateDraftSource] = useState({ depart: departStr, ret: returnStr });
+  // Re-sync only when the URL dates actually change (a commit), not while typing.
+  if (dateDraftSource.depart !== departStr || dateDraftSource.ret !== returnStr) {
+    setDateDraftSource({ depart: departStr, ret: returnStr });
+    setDateDraft({ depart: departStr, ret: returnStr });
+  }
+
   // Filters from search window (see search-window.tsx handleSearch)
   const minWind = searchParams.get("min_wind")
     ? Number(searchParams.get("min_wind"))
@@ -899,6 +910,53 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           )
         )
       : 7;
+
+  // Commit the date draft in ONE navigation. Returns early when nothing changed.
+  const commitDates = useCallback(
+    (next: { depart: string; ret: string }) => {
+      if (!next.depart && !FLEX_DATES_ENABLED) {
+        // Dates are required while flex is on hold — restore the URL value.
+        setDateDraft({ depart: departStr, ret: returnStr });
+        return;
+      }
+      let ret = next.ret;
+      if (next.depart && !FLEX_DATES_ENABLED && (!ret || next.depart >= ret)) {
+        const r = new Date(`${next.depart}T00:00:00`);
+        r.setDate(r.getDate() + Math.max(1, tripDays));
+        ret = ymdLocal(r);
+      }
+      setDateDraft({ depart: next.depart, ret });
+      if (next.depart === departStr && ret === returnStr) return;
+      pushParams((p) => {
+        if (!next.depart) {
+          p.delete("depart");
+          p.delete("return");
+          return;
+        }
+        p.set("depart", next.depart);
+        if (ret) p.set("return", ret);
+        else p.delete("return");
+      });
+    },
+    // pushParams closes over router + pageSearchParams, stable enough per render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [departStr, returnStr, tripDays],
+  );
+
+  // Native date inputs on mobile/Chrome commit on blur or Enter, but picking
+  // from the calendar popup can leave focus in the field. Debounce a commit
+  // so the page navigates shortly after the user picks or finishes typing.
+  const dateCommitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
+  }, []);
+  const debouncedCommitDates = useCallback(
+    (next: { depart: string; ret: string }) => {
+      if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
+      dateCommitTimeoutRef.current = setTimeout(() => commitDates(next), 600);
+    },
+    [commitDates],
+  );
 
   // Build the trip window:
   //   fixed dates → [depart, return]
@@ -2523,13 +2581,20 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     updates: refreshedPrices,
     noFlight: refreshedNoFlight,
     unreliable: refreshedUnreliable,
+    unreliableEstimateUsd: refreshedUnreliableEstimateUsd,
     settled: refreshSettled,
   } = useFlightPricesRefresh(selectedPriceRoutes, maxStops, currency);
 
   // Per-card "Checking fare": only destinations whose own live lookups are
   // still queued or in flight. Before, every estimate card said "Checking
   // fare" until the slowest route of the whole queue finished.
-  const { livePendingDestIds, liveNoFareDestIds, liveSettledDestIds } = useMemo(() => {
+  const {
+    livePendingDestIds,
+    liveNoFareDestIds,
+    liveUnreliableDestIds,
+    liveHiddenFareEstimateUsd,
+    liveSettledDestIds,
+  } = useMemo(() => {
     const pending = new Set<string>();
     // The live lookup for this destination is over: a fare landed on some
     // airport, or every airport answered (fare / none / unreliable), or the
@@ -2539,6 +2604,10 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // Every airport of the destination was live-quoted and came back with
     // no bookable fare: show "No flights found", not an invented estimate.
     const noFare = new Set<string>();
+    // Subset of noFare where at least one airport's quote was hidden as an
+    // outlier: the card says "Fare hidden", not "No flights found".
+    const unreliableOnly = new Set<string>();
+    const hiddenEstimate = new Map<string, number>();
     const byDest = new Map<string, string[]>();
     for (const r of selectedPriceRoutes) {
       if (!("destinationId" in r) || !r.destinationId) continue;
@@ -2559,9 +2628,25 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       const allNoFare = keys.every(
         (k) => refreshedNoFlight.has(k) || refreshedUnreliable.has(k),
       );
-      if (allNoFare) noFare.add(destId);
+      if (allNoFare) {
+        noFare.add(destId);
+        if (keys.some((k) => refreshedUnreliable.has(k))) {
+          unreliableOnly.add(destId);
+          // Lowest typical fare across the destination's hidden quotes.
+          const estimates = keys
+            .map((k) => refreshedUnreliableEstimateUsd.get(k))
+            .filter((v): v is number => v != null);
+          if (estimates.length > 0) hiddenEstimate.set(destId, Math.min(...estimates));
+        }
+      }
     }
-    return { livePendingDestIds: pending, liveNoFareDestIds: noFare, liveSettledDestIds: settled };
+    return {
+      livePendingDestIds: pending,
+      liveNoFareDestIds: noFare,
+      liveUnreliableDestIds: unreliableOnly,
+      liveHiddenFareEstimateUsd: hiddenEstimate,
+      liveSettledDestIds: settled,
+    };
   }, [
     refreshSettled,
     selectedPriceRoutes,
@@ -2569,6 +2654,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     refreshedPrices,
     refreshedNoFlight,
     refreshedUnreliable,
+    refreshedUnreliableEstimateUsd,
   ]);
   useEffect(() => {
     setRefreshSnapshot((current) =>
@@ -3638,27 +3724,23 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                             </span>
                             <input
                               type="date"
-                              value={departStr}
-                              onChange={(e) =>
-                                pushParams((p) => {
-                                  const v = e.target.value;
-                                  if (!v) {
-                                    // Dates are required while flex is on hold —
-                                    // ignore clearing instead of dropping to the
-                                    // pick-dates screen mid-edit.
-                                    if (FLEX_DATES_ENABLED) p.delete("depart");
-                                    return;
-                                  }
-                                  p.set("depart", v);
-                                  // Keep the trip length when the new depart
-                                  // lands on/after the current return.
-                                  if (!FLEX_DATES_ENABLED && returnStr && v >= returnStr) {
-                                    const r = new Date(`${v}T00:00:00`);
-                                    r.setDate(r.getDate() + Math.max(1, tripDays));
-                                    p.set("return", ymdLocal(r));
-                                  }
-                                })
-                              }
+                              value={dateDraft.depart}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                setDateDraft((d) => ({ ...d, depart: value }));
+                                debouncedCommitDates({ depart: value, ret: dateDraft.ret });
+                              }}
+                              onBlur={(e) => {
+                                if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
+                                commitDates({ depart: e.target.value, ret: dateDraft.ret });
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
+                                  commitDates({ depart: e.currentTarget.value, ret: dateDraft.ret });
+                                  e.currentTarget.blur();
+                                }
+                              }}
                               className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
                             />
                           </label>
@@ -3668,15 +3750,24 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                             </span>
                             <input
                               type="date"
-                              value={returnStr}
-                              min={departStr || undefined}
-                              onChange={(e) =>
-                                pushParams((p) => {
-                                  const v = e.target.value;
-                                  if (v) p.set("return", v);
-                                  else if (FLEX_DATES_ENABLED) p.delete("return");
-                                })
-                              }
+                              value={dateDraft.ret}
+                              min={dateDraft.depart || undefined}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                setDateDraft((d) => ({ ...d, ret: value }));
+                                debouncedCommitDates({ depart: dateDraft.depart, ret: value });
+                              }}
+                              onBlur={(e) => {
+                                if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
+                                commitDates({ depart: dateDraft.depart, ret: e.target.value });
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  if (dateCommitTimeoutRef.current) clearTimeout(dateCommitTimeoutRef.current);
+                                  commitDates({ depart: dateDraft.depart, ret: e.currentTarget.value });
+                                  e.currentTarget.blur();
+                                }
+                              }}
                               className="bg-surface-container border border-outline-variant/40 rounded-md px-2 py-1.5 text-sm text-on-surface outline-none focus:border-primary"
                             />
                           </label>
@@ -4011,6 +4102,10 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                       inBatch={!!origin}
                       liveFarePending={!!origin && livePendingDestIds.has(ranked.destination.id)}
                       liveNoFare={!!origin && liveNoFareDestIds.has(ranked.destination.id)}
+                      liveFareUnreliable={!!origin && liveUnreliableDestIds.has(ranked.destination.id)}
+                      hiddenFareEstimateUsd={
+                        origin ? liveHiddenFareEstimateUsd.get(ranked.destination.id) : undefined
+                      }
                       liveFareSettled={liveSettledDestIds.has(ranked.destination.id)}
                       fareConfirmedUnavailable={fareConfirmedUnavailable}
                       riderThreshold={riderThreshold}
