@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // /deals cards never show an estimated fare: a spinner while the live lookup
-// runs, the real fare when it lands, "No live fare" when there is none.
+// runs, the real fare when it lands; a destination with no fare is left off.
 
 function ymd(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -81,17 +81,74 @@ test("cards show a spinner, then the live fare, never an estimate", async ({ pag
   await expect(page.getByText(/^est\.$/i)).toHaveCount(0);
 });
 
-test("a card with no live fare says so instead of showing an estimate", async ({ page }) => {
-  test.setTimeout(90_000);
+// A destination whose live search found no bookable fare is left off the
+// list, and the next-ranked destination takes its place.
+test("destinations with no live fare are left off the list", async ({ page }) => {
+  test.setTimeout(120_000);
   await stub(page, async () => ({ amount: null, reason: "no_results" }));
   const { depart, ret } = trip();
   await page.goto(`/deals?from=YUL&date_mode=fixed&depart=${depart}&return=${ret}`, {
     waitUntil: "domcontentloaded",
   });
-  const first = page.locator("[data-deal-rank='1']");
-  await expect(first.locator("[data-fare-none]")).toBeVisible({ timeout: 60_000 });
-  await expect(first.getByText(/check flight for other dates/i)).toBeVisible();
-  await expect(page.getByText(/^est\.$/i)).toHaveCount(0);
+  await expect(page.getByText("No confirmed fares found for these dates.")).toBeVisible({
+    timeout: 90_000,
+  });
+  await expect(page.locator("[data-deal-id]")).toHaveCount(0);
+  await expect(page.getByText(/no flights found/i)).toHaveCount(0);
+});
+
+test("hidden no-fare destinations are backfilled from the next-ranked ones", async ({ page }) => {
+  test.setTimeout(120_000);
+  // Deterministic split: airports whose code starts with A–F have no fare
+  // (hides a few first-page cards, well under the 10-card backfill cap).
+  const noFareAirports = new Set<string>();
+  const appends: string[] = [];
+  page.on("console", (m) => {
+    if (/\[deals\].* append \d+/.test(m.text())) appends.push(m.text());
+  });
+  await stub(page, async () => null);
+  await page.unroute("**/api/**");
+  await page.route("**/api/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/wind") return route.fulfill({ json: windFixture(url) });
+    if (url.pathname === "/api/flights/prices/batch") return route.fulfill({ json: { prices: {} } });
+    if (url.pathname === "/api/flights/price") {
+      const dest = (url.searchParams.get("destination") ?? "").toUpperCase();
+      if (dest < "G") {
+        noFareAirports.add(dest);
+        return route.fulfill({ json: { amount: null, reason: "no_results" } });
+      }
+      return route.fulfill({
+        json: {
+          amount: "312", amountUsd: 312, currency: "USD", median90d: null, sampleCount: 0,
+          discountPct: 0, isRoundTrip: true, priceCheckedAt: new Date().toISOString(),
+          deepLinkUrl: "https://www.skyscanner.com/", flightOfferId: "fixture",
+          lastTicketingDate: null, fareBasis: "cheapest-any-stops-v1",
+        },
+      });
+    }
+    return route.fulfill({ json: { user: null, reviews: [], riders: [] } });
+  });
+  const { depart, ret } = trip();
+  await page.goto(`/deals?from=YUL&date_mode=fixed&depart=${depart}&return=${ret}&currency=USD`, {
+    waitUntil: "domcontentloaded",
+  });
+  const cards = page.locator("[data-deal-id]");
+  await expect(cards.first()).toBeVisible({ timeout: 60_000 });
+  // Backfill runs in rounds after each settled pass. Once the list settles:
+  // a full page, every card priced, none saying "No flights found".
+  await expect(async () => {
+    await expect(page.locator("[data-fare-searching]")).toHaveCount(0);
+    await expect(cards).toHaveCount(10);
+    await expect(page.getByText(/no flights found/i)).toHaveCount(0);
+    const priced = await cards.evaluateAll(
+      (els) => els.filter((el) => /\$312/.test(el.textContent ?? "")).length,
+    );
+    expect(priced).toBe(10);
+  }).toPass({ timeout: 90_000, intervals: [1_000] });
+  expect(noFareAirports.size).toBeGreaterThan(0);
+  // At least one backfill round pulled in replacement destinations.
+  expect(appends.length).toBeGreaterThan(0);
 });
 
 // A quote hidden as an outlier is not "no flights": the card says why and

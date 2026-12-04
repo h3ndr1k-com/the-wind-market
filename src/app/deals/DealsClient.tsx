@@ -166,6 +166,9 @@ const revealedTripContexts = new Set<string>();
   // 10-then-Load More: reveal as soon as wind ranking has a page. Live fares
   // hydrate the visible cards in the background; labeled estimates fill blanks.
 const PAGINATION_STRIDE = 10;
+// Most extra destinations pulled in to replace cards hidden for having no
+// bookable fare, per search.
+const NO_FARE_BACKFILL_MAX = PAGINATION_STRIDE;
 
 const DEALS_PAGE_STORAGE_PREFIX = "twm:deals-page:";
 // v3: written when a card link is clicked (spot, destination, wind or
@@ -2324,6 +2327,18 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   }, [windRankingReady, filteredDestinations, visibleCount]);
 
   const selectionScopeSig = `${pricingCohortSig}|${visibleCount}`;
+  // Destinations whose live search found no bookable fare are hidden from the
+  // list (see hiddenNoFareDestIds). Each one hidden extends the frozen
+  // selection by one, so the page is backfilled with the next-ranked
+  // destination instead of showing fewer cards.
+  const noFareBackfillSig = `${pricingCohortSig}|${fareScope}`;
+  const [noFareBackfill, setNoFareBackfill] = useState<{ sig: string; count: number }>({
+    sig: "",
+    count: 0,
+  });
+  const noFareBackfillCount =
+    noFareBackfill.sig === noFareBackfillSig ? noFareBackfill.count : 0;
+  const selectionTarget = visibleCount + noFareBackfillCount;
   const fixedSelectionSig = `${selectionScopeSig}|${windRankingSig}`;
   // Prefer module cache even before wind settles so Back-from-/flights remount
   // can paint the previous frozen ids immediately (no empty-list scroll jump).
@@ -2367,7 +2382,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         selectionScopeSig,
       )
     ) {
-      if (fixedSelection.ids.length >= visibleCount) {
+      if (fixedSelection.ids.length >= selectionTarget) {
         if (fixedSelection.sig !== selectionScopeSig) {
           cacheIds(fixedSelection.ids);
           setFixedSelection({
@@ -2379,7 +2394,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
         return;
       }
       const existing = new Set(fixedSelection.ids);
-      const need = visibleCount - fixedSelection.ids.length;
+      const need = selectionTarget - fixedSelection.ids.length;
       const more = selectFixedDeals(
         pool.filter((ranked) => !existing.has(ranked.destination.id)),
         need,
@@ -2414,11 +2429,11 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       // Grow a shorter cached list up to the requested page size without
       // reordering the prefix (Back with n=20 after a prior n=10 freeze).
       let ids = restored;
-      if (ids.length < visibleCount) {
+      if (ids.length < selectionTarget) {
         const existing = new Set(ids);
         const more = selectFixedDeals(
           pool.filter((ranked) => !existing.has(ranked.destination.id)),
-          visibleCount - ids.length,
+          selectionTarget - ids.length,
         ).map((ranked) => ranked.destination.id);
         ids = [...ids, ...more];
       }
@@ -2445,7 +2460,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       });
       return;
     }
-    const ids = selectFixedDeals(pool, visibleCount).map(
+    const ids = selectFixedDeals(pool, selectionTarget).map(
       (ranked) => ranked.destination.id,
     );
     setFixedSelection((prev) => {
@@ -2494,6 +2509,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     fixedSelection.sig,
     filteredDestinations,
     visibleCount,
+    selectionTarget,
     effectiveDepart,
     isFlexMode,
     flexTripLen,
@@ -2531,7 +2547,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // estimate-only ranking: once cached fares reorder the list those two
     // differ, and a rendered card outside the estimate top-N never got a live
     // search and sat on "est." forever.
-    const ids = fixedSelection.ids.slice(0, visibleCount);
+    const ids = fixedSelection.ids.slice(0, selectionTarget);
     const shown = new Set(ids);
     const backfillIds = (
       filteredEstimateDestinations.length > 0
@@ -2573,6 +2589,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     isSingleSpotFlex,
     priceRoutes,
     visibleCount,
+    selectionTarget,
     pricingDestinations,
     windowForDestination,
     filteredDestinations,
@@ -2658,6 +2675,35 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     refreshedUnreliable,
     refreshedUnreliableEstimateUsd,
   ]);
+
+  // "No flights found" destinations are left off the list. A hidden outlier
+  // ("Fare hidden", usually ~$X) is still a real fare and stays.
+  const hiddenNoFareDestIds = useMemo(() => {
+    const hidden = new Set<string>();
+    if (!origin || isSingleSpotFlex) return hidden;
+    for (const id of liveNoFareDestIds) {
+      if (!liveUnreliableDestIds.has(id)) hidden.add(id);
+    }
+    return hidden;
+  }, [origin, isSingleSpotFlex, liveNoFareDestIds, liveUnreliableDestIds]);
+  const hiddenInSelection = useMemo(
+    () =>
+      fixedSelection.ids
+        .slice(0, selectionTarget)
+        .filter((id) => hiddenNoFareDestIds.has(id)).length,
+    [fixedSelection.ids, selectionTarget, hiddenNoFareDestIds],
+  );
+  // Backfill only once the current refresh pass has settled: growing the
+  // route list restarts the pass, and doing that per hidden card aborted
+  // in-flight quotes over and over. Capped so a search with no fares at all
+  // stops after one extra page of Duffel lookups.
+  useEffect(() => {
+    if (!refreshSettled) return;
+    const want = Math.min(hiddenInSelection, NO_FARE_BACKFILL_MAX);
+    if (want <= noFareBackfillCount) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- grows the frozen selection after a settled refresh pass; guarded so it only ever increases.
+    setNoFareBackfill({ sig: noFareBackfillSig, count: want });
+  }, [refreshSettled, hiddenInSelection, noFareBackfillCount, noFareBackfillSig]);
   useEffect(() => {
     setRefreshSnapshot((current) =>
       current.scope === fareScope &&
@@ -2736,6 +2782,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       ),
     );
     const cohortRows = fixedSelection.ids
+      .filter((id) => !hiddenNoFareDestIds.has(id))
       .map((id) => byId.get(id))
       .filter(
         (ranked): ranked is (typeof filteredDestinations)[number] => !!ranked,
@@ -2758,6 +2805,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     origin,
     fixedSelectionReady,
     fixedSelection.ids,
+    hiddenNoFareDestIds,
     sortMode,
     destinationDealMetrics,
     cardPrices,
@@ -2888,13 +2936,16 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       displayDestinations.length > 0
         ? displayDestinations
         : showWindPriceFallback
-          ? filteredDestinations
+          ? filteredDestinations.filter(
+              (ranked) => !hiddenNoFareDestIds.has(ranked.destination.id),
+            )
           : [];
     return list.slice(0, pageLimit);
   }, [
     displayDestinations,
     showWindPriceFallback,
     filteredDestinations,
+    hiddenNoFareDestIds,
     pageLimit,
   ]);
   const singleSpotCardsToRender = useMemo(() => {
@@ -4318,7 +4369,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
             !!origin &&
             filteredDestinations.length > 0 &&
             cardsToRender.length === 0 &&
-            priceSearchExhausted && (
+            (priceSearchExhausted ||
+              (refreshSettled && hiddenNoFareDestIds.size > 0)) && (
               <div className="text-center py-20">
                 <span className="material-symbols-outlined text-5xl text-outline mb-4 block">
                   flight
