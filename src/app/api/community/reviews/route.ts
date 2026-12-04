@@ -8,6 +8,7 @@ import {
 } from "@/lib/supabase/configured";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { logServerError } from "@/lib/api-errors";
+import { anonSupabaseClient, PUBLIC_FEED_CACHE_CONTROL } from "@/lib/public-feed";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -112,8 +113,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ data: await attachProfiles(supabase, (data ?? []) as RawReview[]) });
   }
 
-  // recent
-  const { data, error } = await supabase
+  // recent: public and identical for every visitor → anon + CDN cache.
+  const pub = anonSupabaseClient();
+  const { data, error } = await pub
     .from("spot_reviews")
     .select(REVIEW_SELECT)
     .eq("reported", false)
@@ -122,7 +124,10 @@ export async function GET(request: NextRequest) {
   if (error) {
     return NextResponse.json({ error: logServerError("community/reviews", error) }, { status: 500 });
   }
-  return NextResponse.json({ data: await attachProfiles(supabase, (data ?? []) as RawReview[]) });
+  return NextResponse.json(
+    { data: await attachProfiles(pub, (data ?? []) as RawReview[]) },
+    { headers: { "Cache-Control": PUBLIC_FEED_CACHE_CONTROL } },
+  );
 }
 
 const PostBody = z.object({

@@ -8,6 +8,7 @@ import {
 } from "@/lib/supabase/configured";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { logServerError } from "@/lib/api-errors";
+import { anonSupabaseClient, PUBLIC_FEED_CACHE_CONTROL } from "@/lib/public-feed";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -135,8 +136,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ data: await attachProfiles(supabase, (data ?? []) as RawTrip[]) });
   }
 
-  // recent === "1"
-  const { data, error } = await supabase
+  // recent === "1": public and identical for every visitor → anon + CDN cache.
+  const pub = anonSupabaseClient();
+  const { data, error } = await pub
     .from("user_trips")
     .select(TRIP_SELECT)
     .eq("visibility", "public")
@@ -145,7 +147,10 @@ export async function GET(request: NextRequest) {
   if (error) {
     return NextResponse.json({ error: logServerError("community/trips", error) }, { status: 500 });
   }
-  return NextResponse.json({ data: await attachProfiles(supabase, (data ?? []) as RawTrip[]) });
+  return NextResponse.json(
+    { data: await attachProfiles(pub, (data ?? []) as RawTrip[]) },
+    { headers: { "Cache-Control": PUBLIC_FEED_CACHE_CONTROL } },
+  );
 }
 
 const PostBody = z

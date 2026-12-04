@@ -9,6 +9,7 @@ import { Footer } from "@/components/layout/footer";
 import { useProfile } from "@/hooks/useProfile";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { getSpotImage } from "@/lib/spot-images";
+import { favoritesView } from "./favorites-view";
 
 /** If profile hydration stalls past this, stop the infinite Favorites skeleton. */
 const FAVORITES_MOUNT_TIMEOUT_MS = 10_000;
@@ -30,6 +31,7 @@ export function FavoritesClient() {
       return (b.visitedAt ?? "").localeCompare(a.visitedAt ?? "");
     });
   }, [profile.favoriteSpots]);
+  const view = favoritesView(mounted, mountTimedOut, journal.length);
 
   return (
     // Sticky-footer flex column — without min-h-screen + flex-1 on <main>,
@@ -50,7 +52,7 @@ export function FavoritesClient() {
         </div>
 
         <div className="max-w-7xl mx-auto w-full">
-          {!mounted && mountTimedOut ? (
+          {view === "timeout" ? (
             <div className="max-w-xl glass-card rounded-2xl p-10 text-center mx-auto">
               <h2 className="text-xl font-headline font-bold text-on-surface mb-2">
                 Favorites took too long to load
@@ -75,7 +77,7 @@ export function FavoritesClient() {
                 </Link>
               </div>
             </div>
-          ) : !mounted ? (
+          ) : view === "skeleton" ? (
             <div className="space-y-6 w-full">
               {Array.from({ length: 3 }).map((_, i) => (
                 <div
@@ -84,7 +86,7 @@ export function FavoritesClient() {
                 />
               ))}
             </div>
-          ) : journal.length === 0 ? (
+          ) : view === "empty" ? (
             <div className="max-w-xl glass-card rounded-2xl p-10 text-center mx-auto">
               <span className="material-symbols-outlined text-5xl text-on-surface-variant/40 mb-3">
                 waves
