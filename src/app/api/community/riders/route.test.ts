@@ -27,6 +27,7 @@ vi.mock("@supabase/ssr", () => ({
 }));
 
 import { NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
 import { GET } from "./route";
 
 describe("GET /api/community/riders", () => {
@@ -85,5 +86,17 @@ describe("GET /api/community/riders", () => {
     });
     // Compact path: one profiles.limit call only (no parallel activity scans).
     expect(limit).toHaveBeenCalledTimes(1);
+  });
+
+  it("compact=1 ignores the visitor's auth cookies and is CDN-cacheable", async () => {
+    limit.mockResolvedValue({ data: [], error: null });
+    const req = new NextRequest("http://localhost/api/community/riders?compact=1", {
+      headers: { cookie: "sb-ref-auth-token=secret" },
+    });
+    const res = await GET(req);
+    expect(res.headers.get("Cache-Control")).toContain("s-maxage=60");
+    const calls = vi.mocked(createServerClient).mock.calls;
+    const opts = calls[calls.length - 1][2] as { cookies: { getAll: () => unknown[] } };
+    expect(opts.cookies.getAll()).toEqual([]);
   });
 });

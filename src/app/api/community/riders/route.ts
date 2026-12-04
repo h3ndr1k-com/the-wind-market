@@ -6,6 +6,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/configured";
 import { logServerError } from "@/lib/api-errors";
+import { anonSupabaseClient, PUBLIC_FEED_CACHE_CONTROL } from "@/lib/public-feed";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -50,7 +51,8 @@ export async function GET(request: NextRequest) {
   // Compact sidebar cards only need identity fields — skip the heavy
   // review/trip fan-in that powers stats + recent spots on the full list.
   if (compact) {
-    const profilesRes = await supabase
+    // Public identity fields, identical for every visitor → anon + CDN cache.
+    const profilesRes = await anonSupabaseClient()
       .from("public_profiles")
       .select("user_id, display_name, avatar_url, skill_level, home_base, bio")
       .limit(riderLimit);
@@ -72,7 +74,10 @@ export async function GET(request: NextRequest) {
     }));
 
     riders.sort((a, b) => (a.displayName ?? "").localeCompare(b.displayName ?? ""));
-    return NextResponse.json({ data: riders });
+    return NextResponse.json(
+      { data: riders },
+      { headers: { "Cache-Control": PUBLIC_FEED_CACHE_CONTROL } },
+    );
   }
 
   // The view is already filtered to onboarded users (display_name +
