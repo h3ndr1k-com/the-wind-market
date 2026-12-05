@@ -9,6 +9,7 @@ import { fetchCachedWindForecasts } from "@/lib/wind-api";
 import { LocationDetail } from "@/components/locations/location-detail";
 import { JsonLd } from "@/components/seo/json-ld";
 import { locationSchema } from "@/lib/seo";
+import { spotPlaceLabel } from "@/lib/spot-label";
 
 // Render on-demand (ISR); forecasts read from the prewarmed cache only.
 // See spots/[id]/page.tsx for rationale (build-time Open-Meteo 429 storm).
@@ -27,7 +28,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const location = getLocationBySlug(slug);
   if (!location) return {};
-  const title = `${location.name}, ${location.country}`;
+  const title = spotPlaceLabel(location.name, location.country);
   const description = `${location.name} kite destination — best months, wind forecast across local spots, where to stay, and how to get there.`;
   return {
     title,

@@ -119,6 +119,7 @@ import { FLEX_DATES_ENABLED } from "@/lib/feature-flags";
 import {
   PriceRegistryProvider,
 } from "@/contexts/price-registry";
+import { countryRepeatsName, spotPlaceLabel } from "@/lib/spot-label";
 
 type SortMode = "windValue" | "windOnly" | "bestPrice";
 
@@ -3638,7 +3639,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                         >
                           <option value="">Any spot</option>
                           {spotNames.map((s) => (
-                            <option key={s.id} value={s.id}>{s.name} ({s.country})</option>
+                            <option key={s.id} value={s.id}>{countryRepeatsName(s.name, s.country) ? s.name : `${s.name} (${s.country})`}</option>
                           ))}
                         </select>
                       )}
@@ -4043,7 +4044,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                           href={`/spots/${spot.id}`}
                           className="text-primary hover:underline"
                         >
-                          {spot.name}, {spot.country}
+                          {spotPlaceLabel(spot.name, spot.country)}
                         </Link>
                       </li>
                     ))}

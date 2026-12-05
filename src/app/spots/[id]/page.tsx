@@ -13,6 +13,7 @@ import { getSpotOverview } from "@/lib/spot-content";
 import { getAllSpots } from "@/lib/spots-db";
 import { getGuidesBySpotId } from "@/lib/guides";
 import { getPostsBySpotId } from "@/lib/blog";
+import { spotPlaceLabel } from "@/lib/spot-label";
 
 // Prerender ALL spots at build. fetchCachedWindForecasts is cache-only — it
 // never fans out to Open-Meteo, so the build does zero live wind calls; the
@@ -38,7 +39,7 @@ export async function generateMetadata({
   const { id } = await params;
   const spot = await getSpotBySlug(id);
   if (!spot) return {};
-  const title = `${spot.name}, ${spot.country}`;
+  const title = spotPlaceLabel(spot.name, spot.country);
   const description = `${spot.name} kite spot in ${spot.country} — wind forecast, riding conditions, flight prices, and where to stay.`;
   const image = getSpotImageAbsolute(spot.id, SITE_URL);
   return {
