@@ -12,6 +12,7 @@ import { groupForecastByDay, isDayKiteableAt } from "@/lib/scoring";
 import { useWindData } from "@/hooks/useWindData";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import type { HourlyWind, KiteSpot } from "@/types";
+import { spotPlaceLabel } from "@/lib/spot-label";
 
 // Wind that counts as "kiteable" — matches the kiteableHoursByMonth definition
 // (>= 12 kt, the riding threshold) used across the app's climatology.
@@ -155,7 +156,7 @@ export function WindClient({
             {spot.name}
           </h1>
           <p className="text-on-surface text-lg mb-1">
-            {countryToFlag(spot.country)} {spot.name}, {spot.country}
+            {countryToFlag(spot.country)} {spotPlaceLabel(spot.name, spot.country)}
           </p>
           {(departDayLabel || returnDayLabel) && (
             <p className="text-sm text-on-surface-variant mb-8">

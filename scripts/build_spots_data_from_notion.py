@@ -41,6 +41,9 @@ import sys
 import unicodedata
 from datetime import date
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from apply_catalog_overrides import apply_overrides  # noqa: E402
 from typing import Any
 
 SCRIPT_DIR = Path(__file__).resolve().parent       # kite-app/scripts/
@@ -539,6 +542,7 @@ def main() -> int:
     print(f"  spots written: {len(spots)}  (dropped {dropped}, new since last build: {new_count})")
 
     ts_text = emit_ts(spots, args.csv, climatology)
+    ts_text, _missing = apply_overrides(ts_text)
 
     if args.dry:
         TMP_DIR.mkdir(parents=True, exist_ok=True)

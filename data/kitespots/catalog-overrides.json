@@ -1,0 +1,7 @@
+{
+  "_doc": "Hand-curated fixes applied on top of every catalog build (scripts/apply_catalog_overrides.py). Upstream sources (Notion export, XLSX, tier-A seeds) keep their original text; fix them there too when possible.",
+  "names": {
+    "nordemey": "Norderney",
+    "sylt-germany": "Sylt (Westerland)"
+  }
+}

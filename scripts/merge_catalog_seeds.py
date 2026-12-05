@@ -23,6 +23,9 @@ import sys
 import unicodedata
 from datetime import date
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from apply_catalog_overrides import apply_overrides  # noqa: E402
 from typing import Any
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -399,6 +402,7 @@ def merge(write: bool, dry: bool) -> int:
     }
     REPORT_PATH.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
+    out_text, _missing = apply_overrides(out_text)
     out_path = KITE_APP / ".tmp" / "spots-data.ts" if dry else SPOTS_TS
     if dry:
         out_path.parent.mkdir(parents=True, exist_ok=True)
