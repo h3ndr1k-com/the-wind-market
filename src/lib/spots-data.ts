@@ -8588,7 +8588,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     climatologyThresholdKts: 12,
   },
 {
-    id: "punta-tiburon-columbia",
+    id: "punta-tiburon-colombia",
     locationSlug: "san-andres",
     name: "Punta Tibur\u00f3n",
     country: "Colombia",

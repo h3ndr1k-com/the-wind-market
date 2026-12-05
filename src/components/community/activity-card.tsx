@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { Review, Trip } from "@/types";
-import { KITE_SPOTS } from "@/lib/spots-data";
 import { UserAvatar } from "./user-avatar";
 import { StarRating } from "./star-rating";
+import { getSpotById } from "@/lib/spots-db";
 
 function getRelativeTime(timestamp: string): string {
   const now = new Date();
@@ -44,7 +44,7 @@ interface ActivityCardProps {
 export function ActivityCard({ activity }: ActivityCardProps) {
   if (activity.kind === "trip") {
     const trip = activity.trip;
-    const spot = KITE_SPOTS.find((s) => s.id === trip.spotId);
+    const spot = getSpotById(trip.spotId);
     const name = trip.profile?.displayName ?? "A rider";
     return (
       <div className="glass-card rounded-2xl p-4 hover:bg-surface-container-high/30 transition-all duration-300">
@@ -102,7 +102,7 @@ export function ActivityCard({ activity }: ActivityCardProps) {
   }
 
   const review = activity.review;
-  const spot = KITE_SPOTS.find((s) => s.id === review.spotId);
+  const spot = getSpotById(review.spotId);
   const name = review.profile?.displayName ?? "A rider";
 
   return (

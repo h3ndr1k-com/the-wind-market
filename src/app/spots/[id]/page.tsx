@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSpotBySlug } from "@/lib/spots-db";
 import { getLocationBySlug } from "@/lib/locations-data-helpers";
@@ -59,6 +59,9 @@ export default async function SpotPage({
   const { id } = await params;
   const spot = await getSpotBySlug(id);
   if (!spot) notFound();
+  // Retired or merged id: next.config.ts already 301s; this covers any
+  // path that reaches the page directly.
+  if (spot.id !== id) permanentRedirect(`/spots/${spot.id}`);
 
   const forecasts = await fetchCachedWindForecasts([spot]);
   const hourly = forecasts.get(spot.id) ?? [];

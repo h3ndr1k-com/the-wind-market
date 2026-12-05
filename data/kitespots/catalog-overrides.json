@@ -3,5 +3,9 @@
   "names": {
     "nordemey": "Norderney",
     "sylt-germany": "Sylt (Westerland)"
-  }
+  },
+  "idRenames": {
+    "punta-tiburon-columbia": "punta-tiburon-colombia"
+  },
+  "_doc_idRenames": "Old id -> new id. Keep every entry in src/lib/spot-aliases.ts SPOT_ID_ALIASES too, so old URLs 301 and stored ids still resolve."
 }
