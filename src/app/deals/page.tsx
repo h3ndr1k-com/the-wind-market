@@ -4,11 +4,12 @@ import { DealsClient } from "./DealsClient";
 import { flattenPageSearchParams } from "@/lib/url-search-params";
 import { FLEX_DATES_ENABLED } from "@/lib/feature-flags";
 import { PickDates } from "./PickDates";
+import { spotCountLabel } from "@/lib/spot-count";
 
 export const metadata: Metadata = {
   title: "Kite Trip Deals — Best Wind for Your Money",
   description:
-    "Live flight prices ranked against wind quality across 450+ kite, wing, and windsurf spots. Find the cheapest trips with the best wind right now.",
+    `Live flight prices ranked against wind quality across ${spotCountLabel()} kite, wing, and windsurf spots. Find the cheapest trips with the best wind right now.`,
   alternates: { canonical: "/deals" },
 };
 

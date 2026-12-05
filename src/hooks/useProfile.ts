@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef, createContext, useContext, cr
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { FavoriteSpot, UserProfile } from "@/types";
-import { KITE_LOCATIONS, KITE_SPOTS } from "@/lib/spots-data";
+import { KITE_LOCATIONS } from "@/lib/spots-data";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { ProfileRow, rowToProfile, profileToRow } from "@/lib/profile-schema";
 import {
@@ -14,6 +14,7 @@ import {
   profileCacheOwner,
   releaseAccountProfileCache,
 } from "@/lib/profile-cache";
+import { getSpotById } from "@/lib/spots-db";
 
 const STORAGE_KEY = PROFILE_STORAGE_KEY;
 const PROFILE_CHANGE_EVENT = "kite:profile-changed";
@@ -62,7 +63,7 @@ function migrateFavorite(raw: Partial<FavoriteSpot> & { spotId?: string }): Favo
       visitedAt: raw.visitedAt ?? new Date().toISOString().slice(0, 10),
     };
   }
-  const spot = raw.spotId ? KITE_SPOTS.find((s) => s.id === raw.spotId) : undefined;
+  const spot = getSpotById(raw.spotId);
   const loc = spot ? KITE_LOCATIONS.find((l) => l.slug === spot.locationSlug) : undefined;
   const city =
     loc?.name ??

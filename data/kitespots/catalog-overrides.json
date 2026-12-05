@@ -1,0 +1,11 @@
+{
+  "_doc": "Hand-curated fixes applied on top of every catalog build (scripts/apply_catalog_overrides.py). Upstream sources (Notion export, XLSX, tier-A seeds) keep their original text; fix them there too when possible.",
+  "names": {
+    "nordemey": "Norderney",
+    "sylt-germany": "Sylt (Westerland)"
+  },
+  "idRenames": {
+    "punta-tiburon-columbia": "punta-tiburon-colombia"
+  },
+  "_doc_idRenames": "Old id -> new id. Keep every entry in src/lib/spot-aliases.ts SPOT_ID_ALIASES too, so old URLs 301 and stored ids still resolve."
+}

@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { Review } from "@/types";
-import { KITE_SPOTS } from "@/lib/spots-data";
 import { UserAvatar } from "./user-avatar";
 import { StarRating } from "./star-rating";
 import { useVoteReview } from "@/hooks/useReviews";
 import { useProfile } from "@/hooks/useProfile";
+import { spotPlaceLabel } from "@/lib/spot-label";
+import { getSpotById } from "@/lib/spots-db";
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("en-US", {
@@ -36,7 +37,7 @@ interface ReviewCardProps {
 }
 
 export function ReviewCard({ review, showSpotName = true }: ReviewCardProps) {
-  const spot = KITE_SPOTS.find((s) => s.id === review.spotId);
+  const spot = getSpotById(review.spotId);
   const { user, mounted } = useProfile();
   const router = useRouter();
   const voteReview = useVoteReview();
@@ -104,7 +105,7 @@ export function ReviewCard({ review, showSpotName = true }: ReviewCardProps) {
           className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline mb-3"
         >
           <span className="material-symbols-outlined text-[14px]">location_on</span>
-          {spot.name}, {spot.country}
+          {spotPlaceLabel(spot.name, spot.country)}
         </Link>
       )}
 

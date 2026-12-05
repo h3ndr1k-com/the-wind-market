@@ -1,4 +1,4 @@
-import { KITE_SPOTS } from "@/lib/spots-data";
+import { getSpotById } from "@/lib/spots-db";
 
 interface WindCalendarProps {
   spotId: string;
@@ -15,7 +15,7 @@ const MONTH_NAMES = [
 ];
 
 export function WindCalendar({ spotId }: WindCalendarProps) {
-  const spot = KITE_SPOTS.find((s) => s.id === spotId);
+  const spot = getSpotById(spotId);
   const hours = spot?.kiteableHoursByMonth;
   if (!spot || !hours || hours.length !== 12) {
     return (

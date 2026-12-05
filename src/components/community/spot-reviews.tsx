@@ -10,6 +10,7 @@ import { KITE_SPOTS } from "@/lib/spots-data";
 import { CompassDirection, WaterCondition } from "@/types";
 import { ReviewCard } from "./review-card";
 import { StarRating } from "./star-rating";
+import { spotPlaceLabel } from "@/lib/spot-label";
 
 type SortOption = "recent" | "highest" | "helpful";
 
@@ -84,7 +85,7 @@ export function SpotReviews({
               .sort((a, b) => a.name.localeCompare(b.name))
               .map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name}, {s.country}
+                  {spotPlaceLabel(s.name, s.country)}
                 </option>
               ))}
           </select>

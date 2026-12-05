@@ -14,6 +14,7 @@ import { windChipStyle, windFillStyle } from "@/lib/wind-color";
 import { useSportMode } from "@/components/providers/sport-mode-provider";
 import { useProfile } from "@/hooks/useProfile";
 import { ClimatologyMap } from "@/components/home/climatology-map";
+import { spotPlaceLabel } from "@/lib/spot-label";
 
 interface ClimatologyExplorerProps {
   spots: KiteSpot[];
@@ -139,7 +140,7 @@ function SpotCard({ spot, month, index, windUnit }: SpotCardProps) {
       <div className="relative h-36 w-full bg-surface-container-low">
         <Image
           src={getSpotImage(spot.id)}
-          alt={`${spot.name}, ${spot.country}`}
+          alt={spotPlaceLabel(spot.name, spot.country)}
           fill
           sizes="(max-width: 768px) 100vw, 320px"
           className="object-cover"
