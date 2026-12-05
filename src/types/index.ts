@@ -57,10 +57,15 @@ export interface KiteSpot {
   // Climatology enriched from Open-Meteo Archive (10-yr historical wind).
   // 12-element arrays, index 0 = January.
   meanWindKtsByMonth?: number[];    // mean daytime (8-18 local) wind speed in knots; legacy fallback
-  kiteableHoursByMonth?: number[];  // avg hours/day with wind >= 12 kts (riding threshold, 9-18 local, 10-yr ERA5)
+  kiteableHoursByMonth?: number[];  // avg hours/day with wind >= 12 kts (riding threshold, 9-18 local); method in climatologyMethod
   // 12 once kiteableHoursByMonth counts hours >= 12 kt (measured, or converted
   // from the old >= 15 kt data by scripts/convert_climatology_to_12kt.mjs).
   climatologyThresholdKts?: number;
+  // Where the climatology was sampled and how (scripts/refresh_climatology_from_ts.py).
+  // Usually the nearest open-water model cell, not the spot's own coordinate.
+  climatologyLat?: number;
+  climatologyLon?: number;
+  climatologyMethod?: string;
   // true when kiteableHoursByMonth is ESTIMATED from meanWindKtsByMonth
   // (empirical knots→hours curve, scripts/fix_legacy_knots_climatology.mjs) or
   // converted from >= 15 kt hours (hours15To12, src/lib/kts-to-hours.ts) rather than
