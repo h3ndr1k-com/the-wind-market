@@ -1,0 +1,4 @@
+{
+  "_doc": "Reviewed climatology sample points: {spotId: {lat, lon, reason}}. Used by scripts/refresh_climatology_from_ts.py instead of the automatic marine-model snap. Pick the open-water cell where the riding wind blows (e.g. the channel off La Ventana, open sea west of a lagoon) and say why in one line.",
+  "points": {}
+}

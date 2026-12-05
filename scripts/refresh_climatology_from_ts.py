@@ -1,7 +1,27 @@
 #!/usr/bin/env python3
 """
-Refresh climatology for every spot in src/lib/spots-data.ts using a 10-year
-historical window (2015-01-01 → 2024-12-31) from Open-Meteo Archive API.
+Refresh climatology for every spot in src/lib/spots-data.ts using an 8-year
+window (2017-01-01 → 2024-12-31) of ECMWF IFS (~9 km) hourly wind from the
+Open-Meteo Archive API, pinned with `models=ecmwf_ifs` so every year comes
+from the same model (best_match fell back to coarser data before 2017).
+
+Sample point (METHOD = "ifs9-2017-2024-water-v1"):
+  1. a reviewed override in data/kitespots/climatology-sample-points.json
+     ({id: {lat, lon, reason}}), else
+  2. the nearest Open-Meteo marine-model cell (open water) within
+     MAX_SNAP_KM of the spot, else
+  3. the spot's own coordinate (flagged "no-water-cell" in the review list).
+The spot's own coordinate often lands in a land/coast cell where the model
+damps the wind (La Ventana read 1.06 h/day in January; open water 3–6).
+The chosen point is written as climatologyLat/Lon + climatologyMethod.
+
+Review list: every run writes .tmp/climatology-review.csv (old vs new hours,
+sample point, flags). --review-only writes ONLY that file.
+
+CI guard: under GitHub Actions the script refuses to start a method
+migration (spots measured with an older method) unless
+--allow-method-migration is passed, so the daily job can't rewrite live
+numbers piecemeal with mixed methods.
 
 Writes TWO fields per spot per calendar month:
   - meanWindKtsByMonth: number[12]   — mean daytime (8-18 local) wind in knots
@@ -33,7 +53,10 @@ off. Estimated spots and spots without temperatures are refreshed first.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import math
+import os
 import re
 import sys
 import time
@@ -48,9 +71,15 @@ TS_PATH = KITE_APP / "src" / "lib" / "spots-data.ts"
 DRY_OUT_PATH = KITE_APP / ".tmp" / "spots-data.refreshed.ts"
 PROGRESS_PATH = KITE_APP / ".tmp" / "climatology-refresh-progress.json"
 
-START_DATE = "2015-01-01"
+START_DATE = "2017-01-01"
 END_DATE = "2024-12-31"
-YEARS_SAMPLED = 10
+YEARS_SAMPLED = 8
+ARCHIVE_MODEL = "ecmwf_ifs"
+METHOD = "ifs9-2017-2024-water-v1"
+MAX_SNAP_KM = 25.0
+SAMPLE_POINTS_PATH = KITE_APP / "data" / "kitespots" / "climatology-sample-points.json"
+REVIEW_PATH = KITE_APP / ".tmp" / "climatology-review.csv"
+MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
 
 REQUEST_DELAY_SEC = 6.5          # Open-Meteo archive: ~600 calls/hour hard cap
 REQUEST_TIMEOUT_SEC = 30
@@ -113,6 +142,19 @@ MEAN_WIND_RE = re.compile(r"meanWindKtsByMonth:\s*\[([^\]]*)\]")
 KIT_HOURS_RE = re.compile(r"kiteableHoursByMonth:\s*\[([^\]]*)\]")
 
 
+METHOD_RE = re.compile(r'climatologyMethod:\s*"([^"]*)"')
+BEST_MONTHS_RE = re.compile(r"bestMonths:\s*\[([^\]]*)\]")
+
+
+def _num_list(m: re.Match | None) -> list[float] | None:
+    if not m:
+        return None
+    try:
+        return [float(x) for x in m.group(1).split(",") if x.strip()]
+    except ValueError:
+        return None
+
+
 def parse_spot(block: str) -> dict | None:
     id_m = ID_RE.search(block)
     lat_m = LAT_RE.search(block)
@@ -120,22 +162,143 @@ def parse_spot(block: str) -> dict | None:
     if not (id_m and lat_m and lon_m):
         return None
     has_new_fields = bool(KIT_HOURS_RE.search(block))
+    method_m = METHOD_RE.search(block)
+    current_method = bool(method_m and method_m.group(1) == METHOD)
     return {
         "id": id_m.group(1),
         "lat": float(lat_m.group(1)),
         "lon": float(lon_m.group(1)),
         "has_new_fields": has_new_fields,
+        "old_hours": _num_list(KIT_HOURS_RE.search(block)),
+        "best_months": [int(x) for x in (_num_list(BEST_MONTHS_RE.search(block)) or [])],
+        # Measured with an older method (or none): needs re-sampling.
+        "needs_migration": has_new_fields and not current_method,
         # Estimated hours or no temperature yet → refresh these first, so a
         # run cut short by the API limit still fixes the spots that matter.
         "priority": "climatologyEstimated: true" in block or "meanAirTempCByMonth" not in block,
         # Measured hours + temperatures already written: nothing left to fetch.
         # Lets a fresh checkout (CI, no .tmp progress file) resume by itself.
-        "refreshed": "meanAirTempCByMonth" in block and "climatologyEstimated: true" not in block,
+        "refreshed": (
+            current_method
+            and "meanAirTempCByMonth" in block
+            and "climatologyEstimated: true" not in block
+        ),
     }
 
 
 class RateLimited(Exception):
     """Open-Meteo kept answering 429 after every backoff (hourly/daily cap)."""
+
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = math.pi / 180
+    a = (
+        math.sin((lat2 - lat1) * r / 2) ** 2
+        + math.cos(lat1 * r) * math.cos(lat2 * r) * math.sin((lon2 - lon1) * r / 2) ** 2
+    )
+    return 2 * 6371.0 * math.asin(math.sqrt(a))
+
+
+def load_sample_points(path: Path = SAMPLE_POINTS_PATH) -> dict[str, dict]:
+    """Reviewed sample-point overrides: {id: {lat, lon, reason}}."""
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    points = data.get("points", {})
+    for spot_id, p in points.items():
+        if not isinstance(p.get("lat"), (int, float)) or not isinstance(p.get("lon"), (int, float)):
+            raise ValueError(f"sample point {spot_id}: lat/lon must be numbers")
+        if not str(p.get("reason", "")).strip():
+            raise ValueError(f"sample point {spot_id}: a reason is required")
+    return points
+
+
+def marine_snap(lat: float, lon: float) -> tuple[float, float] | None:
+    """
+    Nearest Open-Meteo marine-model cell. The API answers with the nearest
+    grid cell even over land, so the snap only counts when that cell has
+    wave data (= water). Returns None when it doesn't, or on any error.
+    """
+    params = {
+        "latitude": f"{lat:.4f}",
+        "longitude": f"{lon:.4f}",
+        "hourly": "wave_height",
+        "start_date": "2024-01-01",
+        "end_date": "2024-01-02",
+    }
+    url = MARINE_URL + "?" + urllib.parse.urlencode(params)
+    for attempt in range(MAX_RETRIES):
+        try:
+            with urllib.request.urlopen(url, timeout=REQUEST_TIMEOUT_SEC) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < MAX_RETRIES - 1:
+                time.sleep(RATE_LIMIT_BACKOFF_SEC * (attempt + 1))
+                continue
+            if e.code == 429:
+                raise RateLimited() from e
+            return None
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+            return None
+    else:
+        return None
+    waves = payload.get("hourly", {}).get("wave_height") or []
+    if not any(v is not None for v in waves):
+        return None
+    return float(payload["latitude"]), float(payload["longitude"])
+
+
+def resolve_sample_point(
+    spot: dict,
+    overrides: dict[str, dict],
+    snap=marine_snap,
+) -> dict:
+    """Pick where to read the wind for a spot. Pure apart from `snap`."""
+    lat, lon = spot["lat"], spot["lon"]
+    o = overrides.get(spot["id"])
+    if o:
+        return {
+            "lat": float(o["lat"]), "lon": float(o["lon"]), "source": "override",
+            "km": round(haversine_km(lat, lon, o["lat"], o["lon"]), 1), "flags": [],
+        }
+    snapped = snap(lat, lon)
+    if snapped is None:
+        return {"lat": lat, "lon": lon, "source": "spot", "km": 0.0, "flags": ["no-water-cell"]}
+    km = haversine_km(lat, lon, snapped[0], snapped[1])
+    if km > MAX_SNAP_KM:
+        return {
+            "lat": lat, "lon": lon, "source": "spot", "km": 0.0,
+            "flags": [f"water-cell-{km:.0f}km-away"],
+        }
+    return {"lat": snapped[0], "lon": snapped[1], "source": "marine-snap", "km": round(km, 1), "flags": []}
+
+
+def review_flags(spot: dict, new_hours: list[float] | None, sample: dict) -> list[str]:
+    flags = list(sample.get("flags", []))
+    old = spot.get("old_hours")
+    if new_hours and old and len(old) == 12:
+        worst = max(abs(n - o) for n, o in zip(new_hours, old))
+        if worst >= 2:
+            flags.append(f"moved-{worst:.1f}h")
+    if new_hours:
+        low_best = [m for m in spot.get("best_months", []) if 1 <= m <= 12 and new_hours[m - 1] < 2]
+        if low_best:
+            flags.append("best-month-under-2h:" + "/".join(str(m) for m in low_best))
+    return flags
+
+
+def write_review(rows: list[dict], path: Path = REVIEW_PATH) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cols = [
+        "id", "spot_lat", "spot_lon", "sample_lat", "sample_lon", "sample_source", "snap_km",
+        "old_jan_h", "new_jan_h", "old_jul_h", "new_jul_h", "flags",
+    ]
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=cols)
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k, "") for k in cols})
 
 
 def fetch_climatology(lat: float, lon: float) -> dict | None:
@@ -153,6 +316,7 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
         "hourly": "wind_speed_10m,temperature_2m",
         "wind_speed_unit": "kn",
         "timezone": "auto",
+        "models": ARCHIVE_MODEL,
     }
     url = "https://archive-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode(params)
     payload = None
@@ -271,6 +435,26 @@ def set_air_temp(block: str, temps: list[float] | None) -> str:
 
 
 THRESHOLD_MARKER_RE = re.compile(r"\n[ \t]*climatologyThresholdKts: \d+,")
+SAMPLE_FIELDS_RE = re.compile(
+    r"\n[ \t]*(?:climatologyLat|climatologyLon): -?\d+(?:\.\d+)?,|\n[ \t]*climatologyMethod: \"[^\"]*\","
+)
+
+
+def set_sample_point(block: str, sample: dict | None) -> str:
+    """Write climatologyLat/Lon + climatologyMethod after the threshold marker."""
+    if not sample:
+        return block
+    block = SAMPLE_FIELDS_RE.sub("", block)
+    m = THRESHOLD_MARKER_RE.search(block)
+    if not m:
+        return block
+    indent = m.group(0)[1:].split("climatologyThresholdKts")[0]
+    insertion = (
+        f"\n{indent}climatologyLat: {round(sample['lat'], 4)},"
+        f"\n{indent}climatologyLon: {round(sample['lon'], 4)},"
+        f"\n{indent}climatologyMethod: {json.dumps(METHOD)},"
+    )
+    return block[: m.end()] + insertion + block[m.end():]
 
 
 def replace_or_insert_fields(block: str, mean_wind: list[float], kiteable_hours: list[float]) -> str:
@@ -388,6 +572,7 @@ def apply_updates(results: dict[str, dict], target: Path) -> None:
         r = results[spot["id"]]
         new_block = replace_or_insert_fields(block, r["mean_wind_kts"], r["kiteable_hours_per_day"])
         new_block = set_air_temp(new_block, r.get("mean_air_temp_c"))
+        new_block = set_sample_point(new_block, r.get("sample"))
         new_content = new_content[:start] + new_block + new_content[end:]
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(new_content)
@@ -423,9 +608,22 @@ def main() -> int:
         "--years",
         type=int,
         default=YEARS_SAMPLED,
-        help="Years of history per request (default 10, ending 2024). Fewer = cheaper API calls.",
+        help="Years of history per request (default 8, ending 2024; ECMWF IFS starts 2017).",
+    )
+    parser.add_argument(
+        "--review-only",
+        action="store_true",
+        help="Fetch and write .tmp/climatology-review.csv only; never touch spots-data.ts or progress.",
+    )
+    parser.add_argument(
+        "--allow-method-migration",
+        action="store_true",
+        help="Allow re-sampling spots measured with an older method when running in CI.",
     )
     args = parser.parse_args()
+    if args.years > YEARS_SAMPLED:
+        print(f"FATAL: ECMWF IFS archive starts 2017; --years max is {YEARS_SAMPLED}", file=sys.stderr)
+        return 1
     if args.years != YEARS_SAMPLED:
         YEARS_SAMPLED = max(1, args.years)
         START_DATE = f"{int(END_DATE[:4]) - YEARS_SAMPLED + 1}-01-01"
@@ -451,12 +649,33 @@ def main() -> int:
             print(f"WARN: --ids not found in spots-data.ts: {sorted(missing)}", file=sys.stderr)
         print(f"--ids filter: {len(parsed)} spots selected")
 
+    # CI guard: never start a method migration from the daily job. Mixing
+    # old- and new-method spots on the live site would make the ranking
+    # compare different measurements. Run the migration locally, as one PR.
+    in_ci = os.environ.get("GITHUB_ACTIONS") == "true"
+    migrating = [s for s in parsed if s["needs_migration"]]
+    if in_ci and migrating and not args.allow_method_migration and not args.review_only:
+        print(
+            f"{len(migrating)} spots were measured with an older climatology method "
+            f"(current: {METHOD}). Refusing to migrate from CI; nothing written. "
+            "Run locally with --dry, review .tmp/climatology-review.csv, then ship one PR.",
+            file=sys.stderr,
+        )
+        return 0
+
+    try:
+        sample_overrides = load_sample_points()
+    except (ValueError, json.JSONDecodeError) as e:
+        print(f"FATAL: {SAMPLE_POINTS_PATH.name}: {e}", file=sys.stderr)
+        return 1
+    review_rows: list[dict] = []
+
     # Estimated / temperature-less spots first (stable within each group).
     parsed.sort(key=lambda s: 0 if s["priority"] else 1)
     if args.limit:
         parsed = parsed[: args.limit]
 
-    progress = {} if args.force else load_progress()
+    progress = {} if (args.force or args.review_only) else load_progress()
     # `completed` only ever lists spots whose data is already WRITTEN to
     # spots-data.ts, so resuming can safely skip them.
     completed = set(progress.get("completed", []))
@@ -470,6 +689,11 @@ def main() -> int:
     deadline = time.monotonic() + args.max_minutes * 60 if args.max_minutes else None
 
     def flush() -> None:
+        if review_rows:
+            write_review(review_rows)
+        if args.review_only:
+            pending.clear()
+            return
         if pending:
             apply_updates(pending, target)
             completed.update(pending)
@@ -499,7 +723,8 @@ def main() -> int:
                 print(f"\nTime limit reached at {spot['id']} ({i}/{total}). Saved; rerun to resume.", file=sys.stderr)
                 break
             try:
-                result = fetch_climatology(spot["lat"], spot["lon"])
+                sample = resolve_sample_point(spot, sample_overrides)
+                result = fetch_climatology(sample["lat"], sample["lon"])
             except RateLimited:
                 rate_limited = True
                 print(
@@ -511,6 +736,20 @@ def main() -> int:
             if result is None:
                 failed.append(spot["id"])
             else:
+                result["sample"] = sample
+                new_h = result["kiteable_hours_per_day"]
+                old_h = spot.get("old_hours") or []
+                review_rows.append({
+                    "id": spot["id"],
+                    "spot_lat": spot["lat"], "spot_lon": spot["lon"],
+                    "sample_lat": round(sample["lat"], 4), "sample_lon": round(sample["lon"], 4),
+                    "sample_source": sample["source"], "snap_km": sample["km"],
+                    "old_jan_h": old_h[0] if len(old_h) == 12 else "",
+                    "new_jan_h": new_h[0],
+                    "old_jul_h": old_h[6] if len(old_h) == 12 else "",
+                    "new_jul_h": new_h[6],
+                    "flags": " ".join(review_flags(spot, new_h, sample)),
+                })
                 pending[spot["id"]] = result
                 fetched += 1
                 if fetched == 1 or fetched % 25 == 0:
@@ -531,6 +770,9 @@ def main() -> int:
         1 for s in parsed
         if s["id"] not in completed and not s["refreshed"]
     )
+    if args.review_only:
+        print(f"\nReview only: wrote {REVIEW_PATH} ({len(review_rows)} spots); spots-data.ts untouched.")
+        return 0
     print(
         f"\nWrote {target}. fetched={fetched} skipped_resume={skipped_resume} "
         f"failed={len(failed)} total={total} remaining={remaining}"
