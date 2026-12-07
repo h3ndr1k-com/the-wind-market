@@ -63,3 +63,52 @@ describe("spot reviews and trips across merged ids", () => {
     expect((spotFilter()![1] as [string, string[]])[1][0]).toBe("sylt");
   });
 });
+
+describe("one review per user and spot across merged ids", () => {
+  it("refuses a second review when the first is stored under a retired id", async () => {
+    const { POST } = await import("@/app/api/community/reviews/route");
+    const ssr = await import("@supabase/ssr");
+    const inserts: unknown[] = [];
+    vi.spyOn(ssr, "createServerClient").mockReturnValue({
+      auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
+      from: () => {
+        const filters: Array<[string, unknown]> = [];
+        const q: Record<string, unknown> = {};
+        for (const op of ["select", "eq", "limit", "single", "order"]) {
+          q[op] = (...a: unknown[]) => {
+            filters.push([op, a]);
+            return q;
+          };
+        }
+        q.in = (col: string, ids: string[]) => {
+          filters.push(["in", [col, ids]]);
+          return q;
+        };
+        q.insert = (row: unknown) => {
+          inserts.push(row);
+          return q;
+        };
+        q.then = (resolve: (v: unknown) => void) => {
+          const inFilter = filters.find(([op]) => op === "in")?.[1] as [string, string[]] | undefined;
+          const hit = inFilter?.[1].includes("sylt-germany");
+          resolve({ data: hit ? [{ id: "old-review" }] : [], error: null });
+        };
+        return q;
+      },
+    } as never);
+    const res = await POST(
+      new NextRequest("http://localhost/api/community/reviews", {
+        method: "POST",
+        body: JSON.stringify({
+          spot_id: "sylt",
+          rating: 5,
+          visit_date: "2026-08-01",
+          title: "Great",
+          body: "Windy and flat, great session all afternoon.",
+        }),
+      }),
+    );
+    expect(res.status).toBe(409);
+    expect(inserts).toEqual([]);
+  });
+});
