@@ -4010,7 +4010,7 @@ export const KITE_SPOTS: KiteSpot[] = [
 {
     id: "nordemey",
     locationSlug: "norderney-east-frisian-islands",
-    name: "Nordemey",
+    name: "Norderney",
     country: "Germany",
     lat: 53.8,
     lon: 7.2,
@@ -8953,7 +8953,7 @@ export const KITE_SPOTS: KiteSpot[] = [
 {
     id: "sylt-germany",
     locationSlug: "sylt",
-    name: "Sylt (Brandenburg)",
+    name: "Sylt (Westerland)",
     country: "Germany",
     lat: 54.907,
     lon: 8.303,

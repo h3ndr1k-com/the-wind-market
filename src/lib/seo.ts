@@ -2,6 +2,7 @@ import type { KiteSpot, KiteLocation } from "@/types";
 import type { JsonLdNode } from "@/components/seo/json-ld";
 import { getSpotImageAbsolute } from "@/lib/spot-images";
 import { SITE_URL } from "@/lib/site-url";
+import { spotPlaceLabel } from "@/lib/spot-label";
 
 export { SITE_URL };
 
@@ -98,7 +99,7 @@ export function spotSchema(spot: KiteSpot, overview?: string | null): JsonLdNode
     breadcrumb([
       { name: "Home", path: "/" },
       { name: "Spots", path: "/spots" },
-      { name: `${spot.name}, ${spot.country}`, path: `/spots/${spot.id}` },
+      { name: spotPlaceLabel(spot.name, spot.country), path: `/spots/${spot.id}` },
     ]),
   ];
 }
@@ -190,7 +191,7 @@ export function locationSchema(loc: KiteLocation): JsonLdNode[] {
     },
     breadcrumb([
       { name: "Home", path: "/" },
-      { name: `${loc.name}, ${loc.country}`, path: `/locations/${loc.slug}` },
+      { name: spotPlaceLabel(loc.name, loc.country), path: `/locations/${loc.slug}` },
     ]),
   ];
 }

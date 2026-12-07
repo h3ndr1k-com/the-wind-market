@@ -15,6 +15,7 @@ import { MaterialSymbols } from "@/components/seo/material-symbols";
 import { organizationSchema, websiteSchema } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
+import { spotCountLabel } from "@/lib/spot-count";
 
 // SpotlightCursor + WindTipPanel are decorative — never the LCP element and
 // never visible above the fold on initial paint. Deferred via a client-only
@@ -60,7 +61,7 @@ export const metadata: Metadata = {
     template: "%s — The Wind Market",
   },
   description:
-    "Find the best wind for your money. We track wind consistency, local costs, and water conditions across 450+ global spots.",
+    `Find the best wind for your money. We track wind consistency, local costs, and water conditions across ${spotCountLabel()} global spots.`,
   applicationName: "The Wind Market",
   keywords: [
     "kitesurfing",
@@ -79,7 +80,7 @@ export const metadata: Metadata = {
     siteName: "The Wind Market",
     title: "The Wind Market — Find Wind, Book Trips",
     description:
-      "Find the best wind for your money. Wind forecasts + flight prices across 450+ global kite, wing, and windsurf spots.",
+      `Find the best wind for your money. Wind forecasts + flight prices across ${spotCountLabel()} global kite, wing, and windsurf spots.`,
     url: SITE_URL,
     locale: "en_US",
     // og:image is emitted by the file-based convention (src/app/opengraph-image.png).
@@ -88,7 +89,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "The Wind Market — Find Wind, Book Trips",
     description:
-      "Find the best wind for your money. Wind forecasts + flight prices across 450+ global kite, wing, and windsurf spots.",
+      `Find the best wind for your money. Wind forecasts + flight prices across ${spotCountLabel()} global kite, wing, and windsurf spots.`,
     // twitter:image falls back to og:image (opengraph-image.png) via Twitter's crawler.
   },
   robots: {

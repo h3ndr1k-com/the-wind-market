@@ -26,6 +26,9 @@ from typing import Any
 
 import openpyxl
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from apply_catalog_overrides import apply_overrides  # noqa: E402
+
 SCRIPT_DIR = Path(__file__).resolve().parent     # kite-app/scripts/
 KITE_APP = SCRIPT_DIR.parent                     # kite-app/
 XLSX_PATH = KITE_APP / "data" / "kitespots" / "Liste de Spots.xlsx"
@@ -604,6 +607,7 @@ def main() -> int:
             shutil.copy2(out_path, backup)
             print(f"Backed up existing → {backup.name}")
 
+    ts_content, _missing = apply_overrides(ts_content)
     out_path.write_text(ts_content)
     print(f"Wrote {out_path}")
 

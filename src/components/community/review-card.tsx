@@ -10,6 +10,7 @@ import { UserAvatar } from "./user-avatar";
 import { StarRating } from "./star-rating";
 import { useVoteReview } from "@/hooks/useReviews";
 import { useProfile } from "@/hooks/useProfile";
+import { spotPlaceLabel } from "@/lib/spot-label";
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("en-US", {
@@ -104,7 +105,7 @@ export function ReviewCard({ review, showSpotName = true }: ReviewCardProps) {
           className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline mb-3"
         >
           <span className="material-symbols-outlined text-[14px]">location_on</span>
-          {spot.name}, {spot.country}
+          {spotPlaceLabel(spot.name, spot.country)}
         </Link>
       )}
 

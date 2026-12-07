@@ -34,6 +34,7 @@ import { routePriceComparison } from "@/lib/route-price-comparison";
 import { priceAgeLabel } from "@/lib/price-checked";
 import type { TypicalSource } from "@/lib/route-typical-source";
 import type { FlightPrice } from "@/types";
+import { spotPlaceLabel } from "@/lib/spot-label";
 
 function parseTypicalSource(value: string | null): TypicalSource | undefined {
   if (value === "history" || value === "baseline" || value === "estimate") {
@@ -308,7 +309,7 @@ export function FlightsClient() {
 
           {spot && (
             <p className="text-on-surface text-lg mb-1">
-              {countryToFlag(spot.country)} {spot.name}, {spot.country}
+              {countryToFlag(spot.country)} {spotPlaceLabel(spot.name, spot.country)}
             </p>
           )}
 
