@@ -5,15 +5,16 @@ window (2017-01-01 → 2024-12-31) of ECMWF IFS (~9 km) hourly wind from the
 Open-Meteo Archive API, pinned with `models=ecmwf_ifs` so every year comes
 from the same model (best_match fell back to coarser data before 2017).
 
-Sample point (METHOD = "ifs9-2017-2024-water-v1"):
-  1. a reviewed override in data/kitespots/climatology-sample-points.json
-     ({id: {lat, lon, reason}}), else
-  2. the nearest Open-Meteo marine-model cell (open water) within
-     MAX_SNAP_KM of the spot, else
-  3. the spot's own coordinate (flagged "no-water-cell" in the review list).
-The spot's own coordinate often lands in a land/coast cell where the model
-damps the wind (La Ventana read 1.06 h/day in January; open water 3–6).
-The chosen point is written as climatologyLat/Lon + climatologyMethod.
+Sample point (METHOD = "ifs9-2017-2024-sea-v1"):
+  every request sets `cell_selection=sea`, so Open-Meteo reads the nearest
+  model grid cell that is water in the model's own land-sea mask. The
+  default (`land`) picks a land cell for coastal coordinates, where the
+  model damps the wind: La Ventana read 1.3 h/day in January from the land
+  cell and 2.9 from the sea cell; Kalpitiya 0.1 vs 4.7. A reviewed override
+  in data/kitespots/climatology-sample-points.json ({id: {lat, lon,
+  reason}}) moves the request point first (still with cell_selection=sea).
+  The grid cell actually used is written as climatologyLat/Lon +
+  climatologyMethod; the review list flags cells far from the spot.
 
 Review list: every run writes .tmp/climatology-review.csv (old vs new hours,
 sample point, flags). --review-only writes ONLY that file.
@@ -75,11 +76,12 @@ START_DATE = "2017-01-01"
 END_DATE = "2024-12-31"
 YEARS_SAMPLED = 8
 ARCHIVE_MODEL = "ecmwf_ifs"
-METHOD = "ifs9-2017-2024-water-v1"
-MAX_SNAP_KM = 25.0
+METHOD = "ifs9-2017-2024-sea-v1"
+# Sea cells farther than this from the spot are flagged for review.
+FAR_CELL_KM = 20.0
+CELL_SELECTION = "sea"
 SAMPLE_POINTS_PATH = KITE_APP / "data" / "kitespots" / "climatology-sample-points.json"
 REVIEW_PATH = KITE_APP / ".tmp" / "climatology-review.csv"
-MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
 
 REQUEST_DELAY_SEC = 6.5          # Open-Meteo archive: ~600 calls/hour hard cap
 REQUEST_TIMEOUT_SEC = 30
@@ -213,65 +215,25 @@ def load_sample_points(path: Path = SAMPLE_POINTS_PATH) -> dict[str, dict]:
     return points
 
 
-def marine_snap(lat: float, lon: float) -> tuple[float, float] | None:
-    """
-    Nearest Open-Meteo marine-model cell. The API answers with the nearest
-    grid cell even over land, so the snap only counts when that cell has
-    wave data (= water). Returns None when it doesn't, or on any error.
-    """
-    params = {
-        "latitude": f"{lat:.4f}",
-        "longitude": f"{lon:.4f}",
-        "hourly": "wave_height",
-        "start_date": "2024-01-01",
-        "end_date": "2024-01-02",
-    }
-    url = MARINE_URL + "?" + urllib.parse.urlencode(params)
-    for attempt in range(MAX_RETRIES):
-        try:
-            with urllib.request.urlopen(url, timeout=REQUEST_TIMEOUT_SEC) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
-            break
-        except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt < MAX_RETRIES - 1:
-                time.sleep(RATE_LIMIT_BACKOFF_SEC * (attempt + 1))
-                continue
-            if e.code == 429:
-                raise RateLimited() from e
-            return None
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
-            return None
-    else:
-        return None
-    waves = payload.get("hourly", {}).get("wave_height") or []
-    if not any(v is not None for v in waves):
-        return None
-    return float(payload["latitude"]), float(payload["longitude"])
-
-
-def resolve_sample_point(
-    spot: dict,
-    overrides: dict[str, dict],
-    snap=marine_snap,
-) -> dict:
-    """Pick where to read the wind for a spot. Pure apart from `snap`."""
-    lat, lon = spot["lat"], spot["lon"]
+def resolve_sample_point(spot: dict, overrides: dict[str, dict]) -> dict:
+    """Request point for a spot: a reviewed override, else the spot itself."""
     o = overrides.get(spot["id"])
     if o:
-        return {
-            "lat": float(o["lat"]), "lon": float(o["lon"]), "source": "override",
-            "km": round(haversine_km(lat, lon, o["lat"], o["lon"]), 1), "flags": [],
-        }
-    snapped = snap(lat, lon)
-    if snapped is None:
-        return {"lat": lat, "lon": lon, "source": "spot", "km": 0.0, "flags": ["no-water-cell"]}
-    km = haversine_km(lat, lon, snapped[0], snapped[1])
-    if km > MAX_SNAP_KM:
-        return {
-            "lat": lat, "lon": lon, "source": "spot", "km": 0.0,
-            "flags": [f"water-cell-{km:.0f}km-away"],
-        }
-    return {"lat": snapped[0], "lon": snapped[1], "source": "marine-snap", "km": round(km, 1), "flags": []}
+        return {"lat": float(o["lat"]), "lon": float(o["lon"]), "source": "override"}
+    return {"lat": spot["lat"], "lon": spot["lon"], "source": "spot"}
+
+
+def finish_sample(spot: dict, sample: dict, grid: tuple[float, float] | None) -> dict:
+    """Record the model cell actually used and flag far-away cells."""
+    out = dict(sample, flags=list(sample.get("flags", [])))
+    if grid is None:
+        out.update(cell_lat=sample["lat"], cell_lon=sample["lon"], km=0.0)
+        return out
+    km = haversine_km(spot["lat"], spot["lon"], grid[0], grid[1])
+    out.update(cell_lat=grid[0], cell_lon=grid[1], km=round(km, 1))
+    if km > FAR_CELL_KM:
+        out["flags"].append(f"sea-cell-{km:.0f}km-away")
+    return out
 
 
 def review_flags(spot: dict, new_hours: list[float] | None, sample: dict) -> list[str]:
@@ -291,7 +253,7 @@ def review_flags(spot: dict, new_hours: list[float] | None, sample: dict) -> lis
 def write_review(rows: list[dict], path: Path = REVIEW_PATH) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     cols = [
-        "id", "spot_lat", "spot_lon", "sample_lat", "sample_lon", "sample_source", "snap_km",
+        "id", "spot_lat", "spot_lon", "cell_lat", "cell_lon", "sample_source", "cell_km",
         "old_jan_h", "new_jan_h", "old_jul_h", "new_jul_h", "flags",
     ]
     with path.open("w", newline="", encoding="utf-8") as f:
@@ -317,6 +279,7 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
         "wind_speed_unit": "kn",
         "timezone": "auto",
         "models": ARCHIVE_MODEL,
+        "cell_selection": CELL_SELECTION,
     }
     url = "https://archive-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode(params)
     payload = None
@@ -404,7 +367,11 @@ def fetch_climatology(lat: float, lon: float) -> dict | None:
         for i in range(12)
     ]
 
+    grid = None
+    if isinstance(payload.get("latitude"), (int, float)) and isinstance(payload.get("longitude"), (int, float)):
+        grid = (float(payload["latitude"]), float(payload["longitude"]))
     return {
+        "grid": grid,
         "mean_wind_kts": mean_wind_kts,
         "kiteable_hours_per_day": kiteable_hours_per_day,
         "mean_air_temp_c": mean_air_temp_c if all(v is not None for v in mean_air_temp_c) else None,
@@ -450,8 +417,8 @@ def set_sample_point(block: str, sample: dict | None) -> str:
         return block
     indent = m.group(0)[1:].split("climatologyThresholdKts")[0]
     insertion = (
-        f"\n{indent}climatologyLat: {round(sample['lat'], 4)},"
-        f"\n{indent}climatologyLon: {round(sample['lon'], 4)},"
+        f"\n{indent}climatologyLat: {round(sample['cell_lat'], 4)},"
+        f"\n{indent}climatologyLon: {round(sample['cell_lon'], 4)},"
         f"\n{indent}climatologyMethod: {json.dumps(METHOD)},"
     )
     return block[: m.end()] + insertion + block[m.end():]
@@ -736,14 +703,15 @@ def main() -> int:
             if result is None:
                 failed.append(spot["id"])
             else:
+                sample = finish_sample(spot, sample, result.get("grid"))
                 result["sample"] = sample
                 new_h = result["kiteable_hours_per_day"]
                 old_h = spot.get("old_hours") or []
                 review_rows.append({
                     "id": spot["id"],
                     "spot_lat": spot["lat"], "spot_lon": spot["lon"],
-                    "sample_lat": round(sample["lat"], 4), "sample_lon": round(sample["lon"], 4),
-                    "sample_source": sample["source"], "snap_km": sample["km"],
+                    "cell_lat": round(sample["cell_lat"], 4), "cell_lon": round(sample["cell_lon"], 4),
+                    "sample_source": sample["source"], "cell_km": sample["km"],
                     "old_jan_h": old_h[0] if len(old_h) == 12 else "",
                     "new_jan_h": new_h[0],
                     "old_jul_h": old_h[6] if len(old_h) == 12 else "",

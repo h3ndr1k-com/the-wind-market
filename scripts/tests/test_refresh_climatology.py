@@ -30,7 +30,7 @@ class ParseSpot(unittest.TestCase):
         self.assertEqual(s["best_months"], [1, 2, 3, 11, 12])
 
     def test_current_method_is_refreshed(self):
-        block = rc.set_sample_point(BLOCK, {"lat": 24.15, "lon": -109.89})
+        block = rc.set_sample_point(BLOCK, {"cell_lat": 24.15, "cell_lon": -109.89})
         s = rc.parse_spot(block)
         self.assertFalse(s["needs_migration"])
         self.assertTrue(s["refreshed"])
@@ -39,30 +39,26 @@ class ParseSpot(unittest.TestCase):
 class SamplePoint(unittest.TestCase):
     spot = {"id": "la-ventana", "lat": 24.0468, "lon": -109.9871}
 
-    def test_override_wins(self):
+    def test_override_moves_request_point(self):
         o = {"la-ventana": {"lat": 24.15, "lon": -109.89, "reason": "Cerralvo channel"}}
-        r = rc.resolve_sample_point(self.spot, o, snap=lambda *_: self.fail("snap called"))
+        r = rc.resolve_sample_point(self.spot, o)
         self.assertEqual((r["source"], r["lat"], r["lon"]), ("override", 24.15, -109.89))
 
-    def test_marine_snap_within_cap(self):
-        r = rc.resolve_sample_point(self.spot, {}, snap=lambda *_: (24.0417, -109.7917))
-        self.assertEqual(r["source"], "marine-snap")
-        self.assertLess(r["km"], rc.MAX_SNAP_KM)
+    def test_default_is_spot(self):
+        r = rc.resolve_sample_point(self.spot, {})
+        self.assertEqual((r["source"], r["lat"]), ("spot", 24.0468))
 
-    def test_snap_too_far_falls_back_and_flags(self):
-        r = rc.resolve_sample_point(self.spot, {}, snap=lambda *_: (25.0, -109.0))
-        self.assertEqual(r["source"], "spot")
-        self.assertTrue(r["flags"][0].startswith("water-cell-"))
-
-    def test_no_water_cell_falls_back_and_flags(self):
-        r = rc.resolve_sample_point(self.spot, {}, snap=lambda *_: None)
-        self.assertEqual((r["source"], r["flags"]), ("spot", ["no-water-cell"]))
+    def test_records_model_cell_and_flags_far_cells(self):
+        near = rc.finish_sample(self.spot, rc.resolve_sample_point(self.spot, {}), (24.0773, -109.9682))
+        self.assertEqual((near["cell_lat"], near["flags"]), (24.0773, []))
+        far = rc.finish_sample(self.spot, rc.resolve_sample_point(self.spot, {}), (24.5, -109.9))
+        self.assertTrue(far["flags"][0].startswith("sea-cell-"))
 
 
 class Writes(unittest.TestCase):
     def test_sample_fields_written_once_and_replaced(self):
-        b = rc.set_sample_point(BLOCK, {"lat": 24.1, "lon": -109.9})
-        b = rc.set_sample_point(b, {"lat": 24.15, "lon": -109.89})
+        b = rc.set_sample_point(BLOCK, {"cell_lat": 24.1, "cell_lon": -109.9})
+        b = rc.set_sample_point(b, {"cell_lat": 24.15, "cell_lon": -109.89})
         self.assertEqual(b.count("climatologyLat:"), 1)
         self.assertIn("climatologyLat: 24.15,", b)
         self.assertIn(f'climatologyMethod: "{rc.METHOD}",', b)
@@ -96,6 +92,7 @@ class FetchParams(unittest.TestCase):
                 mock.patch.object(rc.time, "sleep", lambda *_: None):
             rc.fetch_climatology(24.0, -110.0)
         self.assertIn("models=ecmwf_ifs", seen["url"])
+        self.assertIn("cell_selection=sea", seen["url"])
         self.assertIn("start_date=2017-01-01", seen["url"])
         self.assertIn("end_date=2024-12-31", seen["url"])
 
@@ -105,8 +102,7 @@ class CiGuard(unittest.TestCase):
         before = rc.TS_PATH.read_text()
         with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}), \
                 mock.patch.object(sys, "argv", ["x"]), \
-                mock.patch.object(rc, "fetch_climatology", side_effect=AssertionError("fetched")), \
-                mock.patch.object(rc, "marine_snap", side_effect=AssertionError("snapped")):
+                mock.patch.object(rc, "fetch_climatology", side_effect=AssertionError("fetched")):
             self.assertEqual(rc.main(), 0)
         self.assertEqual(rc.TS_PATH.read_text(), before)
 
