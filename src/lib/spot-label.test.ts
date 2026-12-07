@@ -14,7 +14,23 @@ describe("spotPlaceLabel", () => {
   it("keeps the country otherwise", () => {
     expect(spotPlaceLabel("Le Morne", "Mauritius")).toBe("Le Morne, Mauritius");
     expect(spotPlaceLabel("Le Morne", "Mauritius", " — ")).toBe("Le Morne — Mauritius");
-    expect(countryRepeatsName("Curacao Sint Michiel", "Curacao")).toBe(false);
+    expect(countryRepeatsName("Omani Beach", "Oman")).toBe(false);
+    expect(countryRepeatsName("Chilean Coast", "Chile")).toBe(false);
+  });
+  it("drops a country the name already contains as a word", () => {
+    expect(spotPlaceLabel("Réunion Island", "Réunion")).toBe("Réunion Island");
+    expect(spotPlaceLabel("Atlantis (Bonaire)", "Bonaire")).toBe("Atlantis (Bonaire)");
+    expect(spotPlaceLabel("Saint-François (Guadeloupe)", "Guadeloupe")).toBe("Saint-François (Guadeloupe)");
+    expect(spotPlaceLabel("Curacao Sint Michiel", "Curacao")).toBe("Curacao Sint Michiel");
+  });
+  it("no catalog label repeats its country", () => {
+    for (const s of KITE_SPOTS) {
+      const label = spotPlaceLabel(s.name, s.country).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const country = s.country.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const words = label.split(/[^a-z0-9]+/).join(" ");
+      const hits = ` ${words} `.split(` ${country.split(/[^a-z0-9]+/).join(" ")} `).length - 1;
+      expect(hits, label).toBeLessThanOrEqual(1);
+    }
   });
 });
 

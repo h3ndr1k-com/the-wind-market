@@ -1,9 +1,17 @@
 const fold = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
 
-/** True when a spot is named after its country ("Curacao", "Curacao"). */
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * True when the name already says the country as a whole word: "Curacao" /
+ * "Curacao", "Réunion Island" / "Réunion", "Atlantis (Bonaire)" / "Bonaire".
+ */
 export function countryRepeatsName(name: string, country: string): boolean {
-  return fold(name) === fold(country);
+  const n = fold(name);
+  const c = fold(country);
+  if (!c) return false;
+  return n === c || new RegExp(`(^|[^a-z0-9])${escape(c)}($|[^a-z0-9])`).test(n);
 }
 
 /**
