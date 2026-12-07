@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { z } from "zod";
+import { resolveSpotId, spotIdsFor } from "@/lib/spot-aliases";
 import { tripFromRow } from "@/lib/community-mappers";
 import {
   authUnconfiguredResponse,
@@ -124,7 +125,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase
       .from("user_trips")
       .select(TRIP_SELECT)
-      .eq("spot_id", spotId)
+      .in("spot_id", spotIdsFor(spotId))
       .eq("visibility", "public")
       .gte("date_end", today)
       .lte("date_start", horizonStr)
@@ -185,7 +186,7 @@ export async function POST(request: NextRequest) {
 
   const row = {
     user_id: user.id,
-    spot_id: parsed.data.spot_id,
+    spot_id: resolveSpotId(parsed.data.spot_id),
     destination_id: parsed.data.destination_id ?? null,
     date_start: parsed.data.date_start,
     date_end: parsed.data.date_end,

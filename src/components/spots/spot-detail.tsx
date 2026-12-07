@@ -1,5 +1,6 @@
 "use client";
 
+import { isSameSpot } from "@/lib/spot-aliases";
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -987,13 +988,13 @@ export function SpotDetail({
   // Heart toggle: add/remove this spot from profile.favoriteSpots. Keyed by
   // spotId so re-favoriting the same spot doesn't create duplicates and we
   // can match cleanly on the favorites journal.
-  const isFavorited = profile.favoriteSpots.some((f) => f.spotId === spot.id);
+  const isFavorited = profile.favoriteSpots.some((f) => isSameSpot(f.spotId, spot.id));
   const toggleFavorite = () => {
     if (!profileMounted) return;
     if (isFavorited) {
       setProfile((prev) => ({
         ...prev,
-        favoriteSpots: prev.favoriteSpots.filter((f) => f.spotId !== spot.id),
+        favoriteSpots: prev.favoriteSpots.filter((f) => !isSameSpot(f.spotId, spot.id)),
       }));
     } else {
       setProfile((prev) => ({

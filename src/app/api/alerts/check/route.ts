@@ -17,6 +17,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listAlertsDue, snoozeAlert } from "@/lib/alerts";
 import { getSpotBySlug } from "@/lib/spots-db";
+import { resolveSpotId } from "@/lib/spot-aliases";
 import { fetchCheapestPrice } from "@/lib/flight-api";
 import { fetchAllWindForecasts } from "@/lib/wind-api";
 import {
@@ -68,7 +69,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     for (const alert of alerts) {
       evaluated += 1;
       try {
-        const spot = spotById.get(alert.spotId);
+        // The map is keyed by current ids; alerts may store a retired one.
+        const spot = spotById.get(resolveSpotId(alert.spotId));
         if (!spot) continue;
 
         // Price check (only when user set a price threshold)
