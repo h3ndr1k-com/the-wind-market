@@ -43,6 +43,49 @@ describe("generated water temperatures", () => {
     expect(waterTempC("cabarete", 0)!).toBeGreaterThan(24);
   });
 
+  // Every spot without a water temperature is listed here with its reason, so
+  // a coastal spot can't lose its badge silently. Coordinate errors are
+  // spots whose stored lat/lon is inland; fix the coordinates (which also
+  // fixes their wind numbers), rebuild, and remove them from this list.
+  const NO_WATER_TEMP: Record<string, "lake or river" | "fjord or bay not in OISST" | "coordinates inland (fix)"> = {
+    "bassin-de-chambly-qc": "lake or river",
+    "hood-river-event-site": "lake or river",
+    "iles-de-boucherville-qc": "lake or river",
+    "isla-de-ometepe": "lake or river",
+    "kapchagay-kazakhstan": "lake or river",
+    "kariba-zimbabwe": "lake or river",
+    "kettle-falls-wa": "lake or river",
+    "kootenay-lake-bc": "lake or river",
+    "labege-lac": "lake or river",
+    "lake-garda-italy": "lake or river",
+    "lake-langano-ethiopia": "lake or river",
+    "lake-of-two-mountains-qc": "lake or river",
+    "livingstone-zambia": "lake or river",
+    "malcesine-garda": "lake or river",
+    "metabetchouan-lac-croix": "lake or river",
+    "parc-national-oka": "lake or river",
+    "plage-des-cantons": "lake or river",
+    "queenstown-nz": "lake or river",
+    "sainte-anne-des-plaines": "lake or river",
+    "sherbrooke-qc": "lake or river",
+    "sherman-island-ca": "lake or river",
+    "silvaplana-swiss": "lake or river",
+    "st-timothy-beach-qc": "lake or river",
+    "venise-en-quebec": "lake or river",
+    "la-baie-saguenay": "fjord or bay not in OISST",
+    "canada-kitimat": "fjord or bay not in OISST",
+    "aceh": "coordinates inland (fix)",
+    "brisbane-brighton-kitebeach": "coordinates inland (fix)",
+    "canoa-ecuador": "coordinates inland (fix)",
+    "playa-copa-chile": "coordinates inland (fix)",
+    "south-of-oslo": "coordinates inland (fix)",
+  };
+
+  it("lists every spot without a water temperature, with a reason", () => {
+    const missing = KITE_SPOTS.map((s) => s.id).filter((id) => !(id in temps)).sort();
+    expect(missing).toEqual(Object.keys(NO_WATER_TEMP).sort());
+  });
+
   it("gives lakes no temperature and no badge", () => {
     expect(waterTempC("silvaplana-swiss", 6)).toBeNull();
     expect(coldWaterBadge("silvaplana-swiss", 0)).toBeNull();
