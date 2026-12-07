@@ -5,11 +5,12 @@ import {
   parseSpotsListSearchParams,
 } from "@/lib/spots-list-page";
 import { flattenPageSearchParams } from "@/lib/url-search-params";
+import { spotCountLabel } from "@/lib/spot-count";
 
 export const metadata: Metadata = {
-  title: "All Kite Spots — 450+ Wind Destinations",
+  title: `All Kite Spots — ${spotCountLabel()} Wind Destinations`,
   description:
-    "Browse 450+ kite, wing, and windsurf spots worldwide. Compare wind seasons, conditions, and travel costs to find your next trip.",
+    `Browse ${spotCountLabel()} kite, wing, and windsurf spots worldwide. Compare wind seasons, conditions, and travel costs to find your next trip.`,
   alternates: { canonical: "/spots" },
 };
 

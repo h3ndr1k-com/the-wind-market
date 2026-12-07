@@ -12,8 +12,8 @@ import { useRider } from "@/hooks/useRider";
 import { useProfile } from "@/hooks/useProfile";
 import { useStartConversation } from "@/hooks/useStartConversation";
 import { storeMessageRequestEmailNotice } from "@/lib/message-request-email-notice";
-import { KITE_SPOTS } from "@/lib/spots-data";
 import type { Trip } from "@/types";
+import { getSpotById } from "@/lib/spots-db";
 
 const SKILL_COLORS: Record<string, string> = {
   beginner: "bg-emerald-500/15 text-emerald-400",
@@ -35,7 +35,7 @@ function formatTripDates(start: string, end: string): string {
 }
 
 function TripRow({ trip, upcoming }: { trip: Trip; upcoming: boolean }) {
-  const spot = KITE_SPOTS.find((s) => s.id === trip.spotId);
+  const spot = getSpotById(trip.spotId);
   return (
     <div className="glass-card rounded-2xl p-4 flex items-center gap-3">
       <span

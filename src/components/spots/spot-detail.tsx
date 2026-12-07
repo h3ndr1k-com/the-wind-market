@@ -86,6 +86,7 @@ import { formatTransferLabel, relatedSpots } from "@/lib/destinations";
 import { RidersHereSoon } from "@/components/community/riders-here-soon";
 import { AddTripButton } from "@/components/community/add-trip-button";
 import { SpotReviews } from "@/components/community/spot-reviews";
+import { spotPlaceLabel } from "@/lib/spot-label";
 
 // "12.04°N" / "68.26°W" — short, signed-axis-letter form so the
 // coordinate line under the spot name reads naturally for non-engineers.
@@ -1082,7 +1083,7 @@ export function SpotDetail({
         <section className="relative h-[340px] sm:h-[440px] md:h-[530px] w-full overflow-hidden bg-surface-container">
           <Image
             src={getSpotImage(spot.id)}
-            alt={`${spot.name}, ${spot.country}`}
+            alt={spotPlaceLabel(spot.name, spot.country)}
             fill
             priority
             className="object-cover"

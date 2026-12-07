@@ -281,7 +281,11 @@ describe("resolution order", () => {
     const header = spots.match(/Spots:\s*(\d+)/);
     expect(ids).toHaveLength(Number(header[1]));
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toContain("alaçati-turkey");
+    // The live catalog no longer has an escaped id (alaçati-turkey was merged
+    // into alacati), so check escape decoding on a fixture.
+    expect(
+      parseSpotIds('export const KITE_SPOTS = [\n  {\n    id: "ala\\u00e7ati-x",\n  },\n];'),
+    ).toEqual(["alaçati-x"]);
     const overrides = parseManualOverrides(images);
     const placeholder = parsePlaceholder(images);
     expect(placeholder).toMatch(/^https:\/\/images\.unsplash\.com\//);

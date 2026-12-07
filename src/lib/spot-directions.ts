@@ -68,7 +68,6 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "batroun": { shoreNormalDeg: 323, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
   "bazaruto": { shoreNormalDeg: 57, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
-  "beit-yanay": { shoreNormalDeg: 105, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   "beit-yannai": { shoreNormalDeg: 105, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   "bentota-beach": { shoreNormalDeg: 76, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   // spot on water side of coastline; flipped normal
@@ -94,7 +93,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   // spot on water side of coastline; flipped normal
   "boulogne-sur-mer": { shoreNormalDeg: 27, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
-  "brac-bol": { shoreNormalDeg: 236, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
+  "croatia-bol-brac": { shoreNormalDeg: 236, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal; nearest coastline 12036 m away; found only at widened 20.0km search
   "british-virgin-islands": { shoreNormalDeg: 74, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "low" },
   // spot on water side of coastline; flipped normal
@@ -104,14 +103,12 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   // spot on water side of coastline; flipped normal
   "buzios": { shoreNormalDeg: 294, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
   "byron-bay-belongil": { shoreNormalDeg: 223, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
-  // spot on water side of coastline; flipped normal; nearest coastline 5752 m away
-  "cabarete": { shoreNormalDeg: 34, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "low" },
   // spot on water side of coastline; flipped normal
-  "cabarete-kite-beach": { shoreNormalDeg: 359, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "medium" },
+  "cabarete": { shoreNormalDeg: 359, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "medium" },
   "cabo-vela-main": { shoreNormalDeg: 198, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
   "camber-sands": { shoreNormalDeg: 3, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "high" },
   // spot on water side of coastline; flipped normal
-  "campeche-florianopolis": { shoreNormalDeg: 100, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
+  "florianopolis-br": { shoreNormalDeg: 100, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 336114688; used inland water polygon fallback
   "campione-garda": { shoreNormalDeg: 152, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "low" },
   // nearest coastline 9960 m away; found only at widened 20.0km search
@@ -201,7 +198,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "dakar-senegal": { shoreNormalDeg: 292, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
   // manual: Dakhla kite launch is E side, facing W into lagoon
   "dakhla-lagoon": { shoreNormalDeg: 90, usableDirections: ["NE", "E", "SE", "S", "N"], confidence: "medium" },
-  "dakhla-morocco": { shoreNormalDeg: 303, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
+  "dakhla-lagoon-morocco": { shoreNormalDeg: 303, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   // nearest coastline 2228 m away
   "dansui-river": { shoreNormalDeg: 121, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   "de-panne": { shoreNormalDeg: 151, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
@@ -218,7 +215,6 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "dunkerke": { shoreNormalDeg: 92, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
   "durban": { shoreNormalDeg: 129, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
   "durrat": { shoreNormalDeg: 166, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
-  "eilat-kite-beach": { shoreNormalDeg: 299, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   "eilat-naval-center": { shoreNormalDeg: 358, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "high" },
   // spot on water side of coastline; flipped normal
   "ekas-bay-lombok": { shoreNormalDeg: 214, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
@@ -300,8 +296,6 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "hom-ron-beach": { shoreNormalDeg: 327, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "high" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 696480869; used inland water polygon fallback
   "hood-river-event-site": { shoreNormalDeg: 55, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "low" },
-  // fallback water polygon; water-only feature (lagoon/lake?) way 696480869; used inland water polygon fallback
-  "hood-river-gorge-or": { shoreNormalDeg: 55, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "low" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 781847320; used inland water polygon fallback
   "hoorn": { shoreNormalDeg: 259, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "low" },
   "hua-hin": { shoreNormalDeg: 257, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
@@ -320,7 +314,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "islamorada-flats": { shoreNormalDeg: 107, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   "island-view-beach-bc": { shoreNormalDeg: 261, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
   // spot on water side of coastline; flipped normal
-  "isole-dello-stagnone": { shoreNormalDeg: 105, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
+  "sicily-lo-stagnone": { shoreNormalDeg: 105, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
   "jbeil": { shoreNormalDeg: 250, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
@@ -393,7 +387,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "las-terrenas-main": { shoreNormalDeg: 183, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
   "le-cemara": { shoreNormalDeg: 59, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
-  "le-morne": { shoreNormalDeg: 99, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
+  "le-morne-mauritius": { shoreNormalDeg: 99, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   // found only at widened 20.0km search
   "le-morne-lagoon": { shoreNormalDeg: 116, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   "leba": { shoreNormalDeg: 164, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
@@ -444,7 +438,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "matanzas": { shoreNormalDeg: 113, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
   "maui": { shoreNormalDeg: 172, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
   "mcdonalds-beach": { shoreNormalDeg: 208, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
-  "mead-s-bay": { shoreNormalDeg: 142, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
+  "anguilla-meads-bay": { shoreNormalDeg: 142, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
   // nearest coastline 23630 m away; found only at widened 20.0km search
   "medemblik": { shoreNormalDeg: 146, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   "meeru-island": { shoreNormalDeg: 87, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
@@ -463,8 +457,6 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "mosque": { shoreNormalDeg: 240, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
   // spot on water side of coastline; flipped normal
   "mui-ne-bay": { shoreNormalDeg: 192, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
-  // spot on water side of coastline; flipped normal
-  "mui-ne-beach": { shoreNormalDeg: 156, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   // found only at widened 20.0km search
   "mui-ne-main": { shoreNormalDeg: 62, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 74747013; used inland water polygon fallback
@@ -489,9 +481,9 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   // nearest coastline 4695 m away
   "nootka-island": { shoreNormalDeg: 32, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal; nearest coastline 8506 m away; found only at widened 20.0km search
-  "nordemey": { shoreNormalDeg: 4, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "low" },
+  "norderney": { shoreNormalDeg: 4, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "low" },
   // spot on water side of coastline; flipped normal
-  "north-frigate-bay": { shoreNormalDeg: 39, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
+  "st-kitts-frigate-bay": { shoreNormalDeg: 39, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   "northwest-jobos": { shoreNormalDeg: 153, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "high" },
   "nyali": { shoreNormalDeg: 291, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
   "oahu-hawaii": { shoreNormalDeg: 214, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
@@ -525,7 +517,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "peljesac": { shoreNormalDeg: 199, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
   "penhors": { shoreNormalDeg: 59, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
   // spot on water side of coastline; flipped normal
-  "peniche": { shoreNormalDeg: 22, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "medium" },
+  "peniche-portugal": { shoreNormalDeg: 22, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "medium" },
   // nearest coastline 6257 m away; found only at widened 20.0km search
   "perth-pelican-point": { shoreNormalDeg: 94, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
   // spot on water side of coastline; flipped normal; nearest coastline 6482 m away; found only at widened 20.0km search
@@ -542,11 +534,8 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "pirangi-natal": { shoreNormalDeg: 64, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
   "pirlanta": { shoreNormalDeg: 348, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "medium" },
-  // spot on water side of coastline; flipped normal
-  "pirlanta-beach": { shoreNormalDeg: 348, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "medium" },
   // fallback water polygon; water-only feature (lagoon/lake?) way 57350953; used inland water polygon fallback
   "plage-des-cantons": { shoreNormalDeg: 212, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "low" },
-  "playas-el-palo-malaga": { shoreNormalDeg: 39, usableDirections: ["N", "NE", "E", "SE", "NW"], confidence: "high" },
   "poleg": { shoreNormalDeg: 102, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "high" },
   // spot on water side of coastline; flipped normal
   "popoyo": { shoreNormalDeg: 204, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
@@ -664,7 +653,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   // spot on water side of coastline; flipped normal
   "sicily-puzziteddu": { shoreNormalDeg: 234, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
-  "silver-rock-beach": { shoreNormalDeg: 150, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
+  "silver-rock-barbados": { shoreNormalDeg: 150, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal; found only at widened 20.0km search
   "silver-sands-barbados": { shoreNormalDeg: 194, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
@@ -707,7 +696,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   // spot on water side of coastline; flipped normal
   "sunset-beach-fl": { shoreNormalDeg: 225, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "medium" },
   "swinoujscie": { shoreNormalDeg: 196, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
-  "sydney-dolls-point": { shoreNormalDeg: 267, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
+  "sydney-botany-bay": { shoreNormalDeg: 267, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "high" },
   "sydney-long-reef-beach": { shoreNormalDeg: 239, usableDirections: ["SE", "S", "SW", "W", "NW"], confidence: "high" },
   // spot on water side of coastline; flipped normal; nearest coastline 5859 m away; found only at widened 20.0km search
   "sylt": { shoreNormalDeg: 286, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "low" },
@@ -738,7 +727,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   // spot on water side of coastline; flipped normal
   "union-island": { shoreNormalDeg: 73, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
   // manual: agent matched distant coast 3km away; Tarifa main is N-facing
-  "valdevaqueros-tarifa": { shoreNormalDeg: 10, usableDirections: ["W", "NW", "N", "NE", "E"], confidence: "medium" },
+  "tarifa-valdevaqueros-dunes": { shoreNormalDeg: 10, usableDirections: ["W", "NW", "N", "NE", "E"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
   "vancouver-island": { shoreNormalDeg: 306, usableDirections: ["N", "NE", "SW", "W", "NW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
@@ -769,7 +758,7 @@ export const SPOT_DIRECTIONS: Record<string, SpotDirection> = {
   "wrightsville-sullivan-s-island-sc": { shoreNormalDeg: 124, usableDirections: ["NE", "E", "SE", "S", "SW"], confidence: "medium" },
   // spot on water side of coastline; flipped normal
   "yalikavak": { shoreNormalDeg: 273, usableDirections: ["N", "S", "SW", "W", "NW"], confidence: "medium" },
-  "yas-island-yas-abu-dhabi": { shoreNormalDeg: 189, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
+  "abu-dhabi-yas": { shoreNormalDeg: 189, usableDirections: ["E", "SE", "S", "SW", "W"], confidence: "high" },
   // spot on water side of coastline; flipped normal
   "yilan-neibi-beach": { shoreNormalDeg: 99, usableDirections: ["N", "NE", "E", "SE", "S"], confidence: "medium" },
   "zadar": { shoreNormalDeg: 342, usableDirections: ["N", "NE", "E", "W", "NW"], confidence: "high" },

@@ -92,7 +92,7 @@ const TITLE_HINTS = {
   "kitava-png": "Trobriand Islands",
   "montserrat-kite": "Montserrat",
   "playa-copa-chile": "La Serena, Chile",
-  "punta-tiburon-columbia": "Cartagena, Colombia",
+  "punta-tiburon-colombia": "Cartagena, Colombia",
   "sicily-lo-stagnone": "Stagnone Lagoon",
   "leucate-france": "Leucate",
   "hyeres-france": "Hyères",

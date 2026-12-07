@@ -15,6 +15,7 @@ import { FlexDatePopover } from "@/components/search/flex-date-popover";
 import { CurrencyFilterSelect } from "@/components/search/currency-filter-select";
 import { currencyForAirport, FALLBACK_CURRENCY } from "@/lib/airport-currencies";
 import { format, parseISO } from "date-fns";
+import { spotPlaceLabel } from "@/lib/spot-label";
 
 const REGIONS: Region[] = [
   "North America",
@@ -77,7 +78,7 @@ const SpotOptions = memo(function SpotOptions({
     <>
       {spots.map((s) => (
         <option key={s.id} value={s.id}>
-          {s.name} — {s.country}
+          {spotPlaceLabel(s.name, s.country, " — ")}
         </option>
       ))}
     </>
