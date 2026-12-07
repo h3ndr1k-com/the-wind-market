@@ -362,6 +362,18 @@ export async function GET(request: Request): Promise<NextResponse> {
     }
 
     if (!price) {
+      console.log(
+        JSON.stringify({
+          event: "flight_price_empty",
+          reason: reason ?? "no_results",
+          route: `${origin}-${destination}`,
+          depart,
+          returnDate: returnDate ?? null,
+          maxStops: maxStops ?? null,
+          fast,
+          forceLive,
+        }),
+      );
       const deepLinkUrl = buildSkyscannerUrl(
         origin,
         destination,

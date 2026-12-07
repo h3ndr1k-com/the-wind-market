@@ -85,6 +85,8 @@ interface DestinationCardProps {
   liveNoFare?: boolean;
   /** Live lookups found only a fare rejected as an outlier. */
   liveFareUnreliable?: boolean;
+  /** Live lookup was throttled / errored even after a retry. */
+  liveFareRateLimited?: boolean;
   /** Typical route fare (USD, whole party) shown when the quote was hidden. */
   hiddenFareEstimateUsd?: number;
   /** Parent confirmed no bookable fare for this window (not still loading). */
@@ -160,6 +162,7 @@ export function DestinationCard({
   liveFarePending = false,
   liveNoFare = false,
   liveFareUnreliable = false,
+  liveFareRateLimited = false,
   hiddenFareEstimateUsd,
   liveFareSettled,
 }: DestinationCardProps) {
@@ -521,6 +524,7 @@ export function DestinationCard({
                     {liveFareEmptyLabel({
                       noFare: liveNoFare,
                       unreliable: liveFareUnreliable,
+                      rateLimited: liveFareRateLimited,
                     })}
                     {liveFareUnreliable && hiddenEstimate.amount != null ? (
                       <span className="block text-xs" data-fare-hidden-estimate="">

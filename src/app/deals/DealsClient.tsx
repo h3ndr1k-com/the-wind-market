@@ -2615,6 +2615,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     updates: refreshedPrices,
     noFlight: refreshedNoFlight,
     unreliable: refreshedUnreliable,
+    rateLimited: refreshedRateLimited,
     unreliableEstimateUsd: refreshedUnreliableEstimateUsd,
     settled: refreshSettled,
   } = useFlightPricesRefresh(selectedPriceRoutes, maxStops, currency);
@@ -2626,6 +2627,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     livePendingDestIds,
     liveNoFareDestIds,
     liveUnreliableDestIds,
+    liveRateLimitedDestIds,
     liveHiddenFareEstimateUsd,
     liveSettledDestIds,
   } = useMemo(() => {
@@ -2641,6 +2643,9 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // Subset of noFare where at least one airport's quote was hidden as an
     // outlier: the card says "Fare hidden", not "No flights found".
     const unreliableOnly = new Set<string>();
+    // No airport priced and at least one was throttled (not "no flights"):
+    // the card says fares are busy rather than claiming there are none.
+    const rateLimitedDests = new Set<string>();
     const hiddenEstimate = new Map<string, number>();
     const byDest = new Map<string, string[]>();
     for (const r of selectedPriceRoutes) {
@@ -2659,6 +2664,18 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       );
       if (!priced && unresolved && !refreshSettled) pending.add(destId);
       if (priced || !unresolved || refreshSettled) settled.add(destId);
+      if (
+        !priced &&
+        keys.some((k) => refreshedRateLimited.has(k)) &&
+        keys.every(
+          (k) =>
+            refreshedRateLimited.has(k) ||
+            refreshedNoFlight.has(k) ||
+            refreshedUnreliable.has(k),
+        )
+      ) {
+        rateLimitedDests.add(destId);
+      }
       const allNoFare = keys.every(
         (k) => refreshedNoFlight.has(k) || refreshedUnreliable.has(k),
       );
@@ -2678,6 +2695,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       livePendingDestIds: pending,
       liveNoFareDestIds: noFare,
       liveUnreliableDestIds: unreliableOnly,
+      liveRateLimitedDestIds: rateLimitedDests,
       liveHiddenFareEstimateUsd: hiddenEstimate,
       liveSettledDestIds: settled,
     };
@@ -2688,6 +2706,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     refreshedPrices,
     refreshedNoFlight,
     refreshedUnreliable,
+    refreshedRateLimited,
     refreshedUnreliableEstimateUsd,
   ]);
 
@@ -4171,6 +4190,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                       liveFarePending={!!origin && livePendingDestIds.has(ranked.destination.id)}
                       liveNoFare={!!origin && liveNoFareDestIds.has(ranked.destination.id)}
                       liveFareUnreliable={!!origin && liveUnreliableDestIds.has(ranked.destination.id)}
+                      liveFareRateLimited={!!origin && liveRateLimitedDestIds.has(ranked.destination.id)}
                       hiddenFareEstimateUsd={
                         origin ? liveHiddenFareEstimateUsd.get(ranked.destination.id) : undefined
                       }
