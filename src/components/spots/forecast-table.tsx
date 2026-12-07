@@ -189,7 +189,7 @@ export function ForecastTable({ hourly, sportMode = "kite", hideEnvRows = false 
             {/* Time row */}
             <tr>
               <th className="sticky left-0 z-20 bg-surface-container-low px-3 py-1.5 text-left text-xs text-on-surface uppercase tracking-wider font-bold whitespace-nowrap w-[100px] min-w-[100px] border-r border-b border-[color:var(--forecast-gridline)]">
-                Interval
+                Time
               </th>
               {days.map((day, dayIdx) =>
                 day.hours.map((_, hourIdx) => (
