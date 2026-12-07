@@ -116,3 +116,23 @@ describe("spotAliasRedirectPath (proxy fallback)", () => {
     expect(spotAliasRedirectPath("/locations/nordemey")).toBeNull();
   });
 });
+
+describe("spotIdsFor", () => {
+  it("returns the current id and every retired id that points to it", async () => {
+    const { spotIdsFor } = await import("./spot-aliases");
+    expect(spotIdsFor("mui-ne-bay").sort()).toEqual(["mui-ne-bay", "mui-ne-beach", "muine-vietnam"].sort());
+    expect(spotIdsFor("muine-vietnam")[0]).toBe("mui-ne-bay");
+    expect(spotIdsFor("norderney")).toEqual(["norderney", "nordemey"]);
+    expect(spotIdsFor("adicora")).toEqual(["adicora"]);
+  });
+});
+
+describe("isSameSpot", () => {
+  it("matches a favourite stored under a retired id", async () => {
+    const { isSameSpot } = await import("./spot-aliases");
+    expect(isSameSpot("sylt-germany", "sylt")).toBe(true);
+    expect(isSameSpot("sylt", "sylt")).toBe(true);
+    expect(isSameSpot("cabarete", "sylt")).toBe(false);
+    expect(isSameSpot(undefined, "sylt")).toBe(false);
+  });
+});

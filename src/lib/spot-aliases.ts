@@ -69,6 +69,22 @@ export function resolveSpotId(id: string): string {
   return current;
 }
 
+/**
+ * The current id plus every retired id that resolves to it. Rows in user
+ * data (reviews, trips) keep the id they were written with, so a lookup by
+ * spot must match all of them.
+ */
+export function spotIdsFor(id: string): string[] {
+  const current = resolveSpotId(id);
+  const retired = Object.keys(SPOT_ID_ALIASES).filter((old) => resolveSpotId(old) === current);
+  return [current, ...retired];
+}
+
+/** True when a stored spot id (possibly retired) is this spot. */
+export function isSameSpot(storedId: string | undefined, spotId: string): boolean {
+  return storedId != null && resolveSpotId(storedId) === resolveSpotId(spotId);
+}
+
 /** 301s for every active alias (consumed by next.config.ts). */
 export function spotAliasRedirects(): Array<{ source: string; destination: string; permanent: true }> {
   return Object.keys(SPOT_ID_ALIASES).map((from) => ({
