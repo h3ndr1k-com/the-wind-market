@@ -40,6 +40,7 @@ SPOTS_TS = KITE_APP / "src" / "lib" / "spots-data.ts"
 ID_KEYED_FILES = [
     (KITE_APP / "src" / "lib" / "spot-images.generated.json", False),
     (KITE_APP / "src" / "lib" / "spot-directions.ts", True),
+    (KITE_APP / "src" / "lib" / "spot-water-temps.generated.json", True),
 ]
 
 
