@@ -6,13 +6,15 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
+      // Pages that must drop out of search (/login) are NOT listed here: a
+      // robots.txt block hides their noindex tag from Google, so they stay
+      // indexed from links. They carry noindex,follow in their metadata.
       disallow: [
         "/api/",
         "/alerts",
         "/favorites",
         "/profile",
         "/messages",
-        "/login",
         "/welcome",
         "/wind",
         "/flights",

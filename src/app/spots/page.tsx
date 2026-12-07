@@ -3,15 +3,22 @@ import { SpotsListClient } from "./SpotsListClient";
 import {
   buildSpotsList,
   parseSpotsListSearchParams,
+  spotsListIndexing,
 } from "@/lib/spots-list-page";
 import { flattenPageSearchParams } from "@/lib/url-search-params";
 
-export const metadata: Metadata = {
-  title: "All Kite Spots — 450+ Wind Destinations",
-  description:
-    "Browse 450+ kite, wing, and windsurf spots worldwide. Compare wind seasons, conditions, and travel costs to find your next trip.",
-  alternates: { canonical: "/spots" },
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  return {
+    title: "All Kite Spots — 450+ Wind Destinations",
+    description:
+      "Browse 450+ kite, wing, and windsurf spots worldwide. Compare wind seasons, conditions, and travel costs to find your next trip.",
+    ...spotsListIndexing(flattenPageSearchParams(await searchParams)),
+  };
+}
 
 export default async function SpotsIndexPage({
   searchParams,
