@@ -39,8 +39,35 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    env:
+      BRANCH: climatology-refresh/auto
+      BASE: ${{ github.event.repository.default_branch }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      # While a data PR is open, keep adding to its branch: the script resumes
+      # from the spots already written there, and commits a reviewer pushed to
+      # the branch are kept. The default branch is merged in first so the PR
+      # stays mergeable; a conflict stops the run for a person to resolve.
+      - name: Continue the open data branch
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          open_pr=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open_pr" ]; then
+            git fetch origin "$BRANCH"
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+            git merge --no-edit "origin/$BASE"
+            echo "continuing=true" >> "$GITHUB_OUTPUT"
+          else
+            git checkout -B "$BRANCH"
+            echo "continuing=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -72,16 +99,16 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          BRANCH: climatology-refresh/auto
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "$BRANCH"
           git add src/lib/spots-data.ts
           git commit -m "Climatology refresh: next batch of measured spots"
-          git push --force origin "$BRANCH"
-          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
-            gh pr create --base "${GITHUB_REF_NAME}" --head "$BRANCH" \
+          if [ "${{ steps.branch.outputs.continuing }}" = "true" ]; then
+            git push origin "$BRANCH"
+          else
+            # No open PR: start the branch fresh from the default branch. A
+            # leftover branch from a closed PR is replaced.
+            git push --force-with-lease origin "$BRANCH"
+            gh pr create --base "$BASE" --head "$BRANCH" \
               --title "Climatology refresh: next batch of measured spots" \
               --body "Automated data refresh from \`climatology-refresh.yml\`. Review the changed spots before merging."
           fi
