@@ -6,9 +6,10 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      // Pages that must drop out of search (/login) are NOT listed here: a
-      // robots.txt block hides their noindex tag from Google, so they stay
-      // indexed from links. They carry noindex,follow in their metadata.
+      // Pages that must stay out of search but are reachable by links
+      // (/login, /wind, /flights) are NOT listed here: a robots.txt block
+      // hides their noindex tag from Google, so they can stay indexed from
+      // links. They carry noindex in their own metadata instead.
       disallow: [
         "/api/",
         "/alerts",
@@ -16,8 +17,6 @@ export default function robots(): MetadataRoute.Robots {
         "/profile",
         "/messages",
         "/welcome",
-        "/wind",
-        "/flights",
       ],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,

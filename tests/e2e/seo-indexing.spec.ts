@@ -24,7 +24,9 @@ test.describe("indexing tags", () => {
     }
   });
 
-  test("plain /spots is indexable with its own canonical", async ({ page }) => {
+  test("plain /spots is indexable with its own canonical and the real count", async ({ page }) => {
+    const res = await page.request.get("/spots");
+    expect(await res.text()).not.toContain("450+");
     const { canonical, robots } = await head(page, "/spots");
     expect(canonical).toMatch(/\/spots$/);
     expect(robots).toBe("index, follow");
@@ -38,9 +40,11 @@ test.describe("indexing tags", () => {
     }
   });
 
-  test("robots.txt doesn't block /login or /spots", async ({ page }) => {
+  test("robots.txt doesn't block noindexed pages or /spots", async ({ page }) => {
     const txt = await (await page.request.get("/robots.txt")).text();
-    expect(txt).not.toMatch(/^Disallow: \/login$/m);
+    for (const path of ["login", "wind", "flights"]) {
+      expect(txt).not.toMatch(new RegExp(`^Disallow: /${path}$`, "m"));
+    }
     expect(txt).not.toMatch(/^Disallow: \/spots/m);
   });
 

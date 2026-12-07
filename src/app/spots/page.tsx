@@ -6,6 +6,7 @@ import {
   spotsListIndexing,
 } from "@/lib/spots-list-page";
 import { flattenPageSearchParams } from "@/lib/url-search-params";
+import { spotCountLabel } from "@/lib/spot-count";
 
 export async function generateMetadata({
   searchParams,
@@ -13,9 +14,9 @@ export async function generateMetadata({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   return {
-    title: "All Kite Spots — 450+ Wind Destinations",
+    title: `All Kite Spots — ${spotCountLabel()} Wind Destinations`,
     description:
-      "Browse 450+ kite, wing, and windsurf spots worldwide. Compare wind seasons, conditions, and travel costs to find your next trip.",
+      `Browse ${spotCountLabel()} kite, wing, and windsurf spots worldwide. Compare wind seasons, conditions, and travel costs to find your next trip.`,
     ...spotsListIndexing(flattenPageSearchParams(await searchParams)),
   };
 }

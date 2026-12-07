@@ -4,6 +4,7 @@ import { getSpotImage } from "@/lib/spot-images";
 import { formatWindSpeed } from "@/lib/units";
 import { windFillStyle } from "@/lib/wind-color";
 import type { KiteSpot, WindSpeedUnit } from "@/types";
+import { countryRepeatsName, spotPlaceLabel } from "@/lib/spot-label";
 
 function formatBestMonths(months: number[]): string {
   if (!months.length) return "";
@@ -52,7 +53,7 @@ export function SpotListCard({
       <div className="relative h-36 w-full bg-surface-container-low">
         <Image
           src={getSpotImage(spot.id)}
-          alt={`${spot.name}, ${spot.country}`}
+          alt={spotPlaceLabel(spot.name, spot.country)}
           fill
           sizes="(max-width: 768px) 100vw, 320px"
           className="object-cover"
@@ -77,9 +78,11 @@ export function SpotListCard({
       </div>
       <div className="p-5 flex flex-col gap-2 flex-1">
         <div>
-          <div className="text-xs uppercase tracking-widest text-on-surface-variant/60 font-bold">
-            {spot.country}
-          </div>
+          {!countryRepeatsName(spot.name, spot.country) && (
+            <div className="text-xs uppercase tracking-widest text-on-surface-variant/60 font-bold">
+              {spot.country}
+            </div>
+          )}
           <div className="text-base font-bold text-on-surface leading-tight mt-0.5">
             {spot.name}
           </div>

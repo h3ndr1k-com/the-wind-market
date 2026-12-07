@@ -30,7 +30,7 @@ describe("robots.txt", () => {
     const list = (Array.isArray(rules) ? rules : [rules]).flatMap((r) =>
       Array.isArray(r.disallow) ? r.disallow : r.disallow ? [r.disallow] : [],
     );
-    expect(list).not.toContain("/login");
+    for (const path of ["/login", "/wind", "/flights"]) expect(list).not.toContain(path);
     expect(list).not.toContain("/spots");
     expect(list).toContain("/api/");
   });
