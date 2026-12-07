@@ -21,12 +21,15 @@
 
 name: climatology-refresh
 on:
-  schedule:
-    - cron: "41 4 * * *"
+  # Daily schedule paused (2026-12-07) during the climatology method change
+  # (PLAN.md, wind-market-jan-2027). Re-add once the re-sample PR has merged:
+  #   schedule:
+  #     - cron: "41 4 * * *"
   workflow_dispatch: {}
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: climatology-refresh
@@ -63,12 +66,22 @@ jobs:
           # Data invariants only. The curve-calibration test in the same file
           # checks code, not data, and must not block a data commit.
           npx vitest run src/lib/climatology-data.test.ts -t "spot climatology data"
-      - name: Commit and push
+      # Never push data to main: refresh on a branch and open (or update) a
+      # pull request, so a person reviews every data change before it ships.
+      - name: Open or update the data pull request
         if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: climatology-refresh/auto
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
           git add src/lib/spots-data.ts
           git commit -m "Climatology refresh: next batch of measured spots"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          git push --force origin "$BRANCH"
+          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base "${GITHUB_REF_NAME}" --head "$BRANCH" \
+              --title "Climatology refresh: next batch of measured spots" \
+              --body "Automated data refresh from \`climatology-refresh.yml\`. Review the changed spots before merging."
+          fi
