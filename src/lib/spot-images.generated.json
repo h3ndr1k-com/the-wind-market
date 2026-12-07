@@ -116,12 +116,6 @@
     "title": "arillas-beach-corfu",
     "url": "/images/spots/arillas-beach-corfu.jpg"
   },
-  "aruba-fisherman-hut": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Rinus_de_Graaff%2C_Hadicurari%2C_1966-01-01%2C_ANA-DIG-DEGRAAFF-184%2C_Archivo_Nacional_Aruba.jpg",
-    "source": "wikimedia",
-    "title": "File:Rinus de Graaff, Hadicurari, 1966-01-01, ANA-DIG-DEGRAAFF-184, Archivo Nacional Aruba.jpg",
-    "license": "CC0"
-  },
   "arugam-bay": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Fishermen_2.jpg",
     "source": "wikimedia",
@@ -216,11 +210,6 @@
     "title": "bazaruto",
     "url": "/images/spots/bazaruto.jpg"
   },
-  "beit-yanay": {
-    "source": "notion-cover",
-    "title": "beit-yanay",
-    "url": "/images/spots/beit-yanay.jpg"
-  },
   "bentota-beach": {
     "source": "notion-cover",
     "title": "bentota-beach",
@@ -277,11 +266,6 @@
     "title": "boulogne-sur-mer",
     "url": "/images/spots/boulogne-sur-mer.jpg"
   },
-  "brac-bol": {
-    "source": "notion-cover",
-    "title": "brac-bol",
-    "url": "/images/spots/brac-bol.jpg"
-  },
   "brisbane-brighton-kitebeach": {
     "source": "notion-cover",
     "title": "brisbane-brighton-kitebeach",
@@ -315,12 +299,6 @@
     "title": "buzios",
     "url": "/images/spots/buzios.jpg"
   },
-  "buzios-brazil": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/9/99/Arma%C3%A7%C3%A3o_dos_B%C3%BAzios_sol_pier_autoria_Ursula.JPG",
-    "source": "wikimedia",
-    "title": "File:Armação dos Búzios sol pier autoria Ursula.JPG",
-    "license": "CC BY-SA 4.0"
-  },
   "byron-bay-au": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Byron_Bay_New_South_Wales.jpg",
     "source": "wikimedia",
@@ -344,22 +322,10 @@
     "title": "File:Beach scene at Current, Eleuthera (8222670396).jpg",
     "license": "CC BY 2.0"
   },
-  "cabarete-cuba": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/VaraderoBeachfun.JPG",
-    "source": "wikimedia",
-    "title": "File:VaraderoBeachfun.JPG",
-    "license": "Public domain"
-  },
   "cabarete-haiti": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Labadee%2C_Haiti_Aug_2002.JPG",
     "source": "wikimedia",
     "title": "File:Labadee, Haiti Aug 2002.JPG",
-    "license": "CC BY-SA 3.0"
-  },
-  "cabarete-kite-beach": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Kitesurfing_Cabarete.jpg",
-    "source": "wikimedia",
-    "title": "File:Kitesurfing Cabarete.jpg",
     "license": "CC BY-SA 3.0"
   },
   "cabo-de-la-vela": {
@@ -378,11 +344,6 @@
     "source": "wikimedia",
     "title": "File:Praia de Camocim.jpg",
     "license": "CC BY-SA 4.0"
-  },
-  "campeche-florianopolis": {
-    "source": "notion-cover",
-    "title": "campeche-florianopolis",
-    "url": "/images/spots/campeche-florianopolis.jpg"
   },
   "canada-toronto-cherry": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Bathers_at_Cherry_Beach_prior_to_the_construction_of_the_Leslie_Street_spit_-a.jpg",
@@ -683,12 +644,6 @@
     "title": "File:Mezquita en Dajla (Sahara Occidental).jpg",
     "license": "CC BY 2.0"
   },
-  "dakhla-morocco": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Mezquita_en_Dajla_%28Sahara_Occidental%29.jpg",
-    "source": "wikimedia",
-    "title": "File:Mezquita en Dajla (Sahara Occidental).jpg",
-    "license": "CC BY 2.0"
-  },
   "dammam-half-moon": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/The_gorgeous_California_Coastline_at_Halfmoon_Bay.jpg",
     "source": "wikimedia",
@@ -778,11 +733,6 @@
     "source": "notion-cover",
     "title": "eilat",
     "url": "/images/spots/eliat.jpg"
-  },
-  "eilat-kite-beach": {
-    "source": "notion-cover",
-    "title": "eilat-kite-beach",
-    "url": "/images/spots/eilat-kite-beach.jpg"
   },
   "eilat-naval-center": {
     "source": "notion-cover",
@@ -1093,11 +1043,6 @@
     "title": "hom-ron-beach",
     "url": "/images/spots/hom-ron-beach.jpg"
   },
-  "hood-river-gorge-or": {
-    "source": "notion-cover",
-    "title": "hood-river-gorge-or",
-    "url": "/images/spots/hood-river-gorge-or.png"
-  },
   "hoorn": {
     "source": "notion-cover",
     "title": "hoorn",
@@ -1215,12 +1160,6 @@
     "title": "jupiter-fl",
     "url": "/images/spots/jupiter-fl.jpg"
   },
-  "kailua-oahu-extra": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/6/60/Kailua_from_Olomana.png",
-    "source": "wikimedia",
-    "title": "File:Kailua from Olomana.png",
-    "license": "CC BY-SA 3.0"
-  },
   "kalimantan-derawan": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Derawan_Island_East_Kalimantan.jpg",
     "source": "wikimedia",
@@ -1299,12 +1238,6 @@
     "title": "File:Koh Phangan01.jpg",
     "license": "CC BY-SA 3.0"
   },
-  "koh-samui-chaweng": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/9/90/Chaweng_beach_-_Pl%C3%A1%C5%BE_Chaweng_-_panoramio.jpg",
-    "source": "wikimedia",
-    "title": "File:Chaweng beach - Pláž Chaweng - panoramio.jpg",
-    "license": "CC BY 3.0"
-  },
   "koh-samui-chaweng-beach": {
     "source": "notion-cover",
     "title": "koh-samui-chaweng-beach",
@@ -1365,12 +1298,6 @@
     "source": "notion-cover",
     "title": "la-ventana",
     "url": "/images/spots/la-ventana.jpg"
-  },
-  "la-ventana-baja": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/4/44/La_Ventana_kite_%288776637496%29.jpg",
-    "source": "wikimedia",
-    "title": "File:La Ventana kite (8776637496).jpg",
-    "license": "CC BY 2.0"
   },
   "ladies-mile": {
     "source": "notion-cover",
@@ -1442,11 +1369,6 @@
     "source": "notion-cover",
     "title": "le-cemara",
     "url": "/images/spots/le-cemara.jpg"
-  },
-  "le-morne": {
-    "source": "notion-cover",
-    "title": "le-morne",
-    "url": "/images/spots/le-morne.jpg"
   },
   "le-morne-mauritius": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/8/80/Le_Morne_Brabant_HDR.jpg",
@@ -1608,11 +1530,6 @@
     "title": "File:Image of sea and sky-kuwait.jpg",
     "license": "CC BY-SA 4.0"
   },
-  "mead-s-bay": {
-    "source": "notion-cover",
-    "title": "mead-s-bay",
-    "url": "/images/spots/mead-s-bay.jpg"
-  },
   "medemblik": {
     "source": "notion-cover",
     "title": "medemblik",
@@ -1668,17 +1585,6 @@
     "source": "notion-cover",
     "title": "mui-ne-bay",
     "url": "/images/spots/mui-ne-bay.jpg"
-  },
-  "mui-ne-beach": {
-    "source": "notion-cover",
-    "title": "mui-ne-beach",
-    "url": "/images/spots/mui-ne-beach.jpg"
-  },
-  "muine-vietnam": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Mui_Ne_-_Dune_shades.jpg",
-    "source": "wikimedia",
-    "title": "File:Mui Ne - Dune shades.jpg",
-    "license": "CC BY-SA 4.0"
   },
   "muizenberg": {
     "source": "notion-cover",
@@ -1767,15 +1673,10 @@
     "title": "File:Sandy Beach (7462040586).jpg",
     "license": "CC BY 2.0"
   },
-  "nordemey": {
+  "norderney": {
     "source": "wikimedia",
     "title": "Norderney",
     "url": "/images/spots/nordemey.jpg"
-  },
-  "north-frigate-bay": {
-    "source": "notion-cover",
-    "title": "north-frigate-bay",
-    "url": "/images/spots/north-frigate-bay.jpg"
   },
   "northwest-jobos": {
     "source": "notion-cover",
@@ -1916,11 +1817,6 @@
     "title": "peljesac",
     "url": "/images/spots/peljesac.jpg"
   },
-  "peniche": {
-    "source": "notion-cover",
-    "title": "peniche",
-    "url": "/images/spots/peniche.jpg"
-  },
   "peniche-portugal": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Praia_da_Consola%C3%A7%C3%A3o_-_Portugal_%28229525999%29.jpg",
     "source": "wikimedia",
@@ -1985,11 +1881,6 @@
     "title": "pirlanta",
     "url": "/images/spots/pirlanta.jpg"
   },
-  "pirlanta-beach": {
-    "source": "notion-cover",
-    "title": "pirlanta-beach",
-    "url": "/images/spots/pirlanta-beach.jpg"
-  },
   "plage-blanche-tan-tan": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/e/eb/CS-TTA_%2839246232161%29.jpg",
     "source": "wikimedia",
@@ -2000,11 +1891,6 @@
     "source": "notion-cover",
     "title": "plage-des-cantons",
     "url": "/images/spots/plage-des-cantons.jpg"
-  },
-  "playas-el-palo-malaga": {
-    "source": "notion-cover",
-    "title": "playas-el-palo-malaga",
-    "url": "/images/spots/playas-el-palo-malaga.jpg"
   },
   "plettenberg-bay": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Plet_Bay.JPG",
@@ -2045,12 +1931,6 @@
     "source": "wikimedia",
     "title": "File:Edward Gennys Fanshawe, Settlement at Port Stanley, Falkland Islands, May 1849.jpg",
     "license": "Public domain"
-  },
-  "porto-pollo-sardinia": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/4/45/Windsurfing_at_Porto_Pollo%2C_Sardinia%2C_Italy_2008.jpg",
-    "source": "wikimedia",
-    "title": "File:Windsurfing at Porto Pollo, Sardinia, Italy 2008.jpg",
-    "license": "CC BY-SA 3.0"
   },
   "porto-santo-madeira": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Venice_and_Porto_di_Lido_as_seen_from_the_air.jpg",
@@ -2121,18 +2001,12 @@
     "title": "punta-del-este",
     "url": "/images/spots/punta-del-este.jpg"
   },
-  "punta-del-este-uy": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/%D0%9F%D1%83%D0%BD%D1%82%D0%B0-%D0%B4%D0%B5%D0%BB%D1%8C-%D0%AD%D1%81%D1%82%D0%B5.jpg",
-    "source": "wikimedia",
-    "title": "File:Пунта-дель-Эсте.jpg",
-    "license": "CC BY-SA 3.0"
-  },
   "punta-san-carlos": {
     "source": "notion-cover",
     "title": "punta-san-carlos",
     "url": "/images/spots/punta-san-carlos.jpg"
   },
-  "punta-tiburon-columbia": {
+  "punta-tiburon-colombia": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Sunset-cartagena-tower-dewired.jpg/1280px-Sunset-cartagena-tower-dewired.jpg",
     "source": "wikimedia",
     "title": "File:Sunset-cartagena-tower-dewired.jpg",
@@ -2168,12 +2042,6 @@
     "source": "notion-cover",
     "title": "ras-sudr",
     "url": "/images/spots/ras-sudr.jpg"
-  },
-  "ras-sudr-egypt": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Ras_sudr_bay_-_Egypt.jpg/1280px-Ras_sudr_bay_-_Egypt.jpg",
-    "source": "wikimedia",
-    "title": "File:Ras sudr bay - Egypt.jpg",
-    "license": "CC BY-SA 4.0"
   },
   "rhodes": {
     "source": "notion-cover",
@@ -2434,11 +2302,6 @@
     "title": "File:Moamo Beach, Barbados (46887345574).jpg",
     "license": "CC BY 2.0"
   },
-  "silver-rock-beach": {
-    "source": "notion-cover",
-    "title": "silver-rock-beach",
-    "url": "/images/spots/silver-rock-beach.jpg"
-  },
   "silver-sands-beach-club": {
     "source": "notion-image-property",
     "title": "silver-sands-beach-club",
@@ -2582,11 +2445,6 @@
     "title": "swinoujscie",
     "url": "/images/spots/swinoujscie.jpg"
   },
-  "sydney-dolls-point": {
-    "source": "notion-cover",
-    "title": "sydney-dolls-point",
-    "url": "/images/spots/sydney-dolls-point.jpg"
-  },
   "sydney-long-reef-beach": {
     "source": "notion-cover",
     "title": "sydney-long-reef-beach",
@@ -2596,12 +2454,6 @@
     "source": "notion-cover",
     "title": "sylt",
     "url": "/images/spots/sylt.jpg"
-  },
-  "sylt-germany": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Sylt_fg01.jpg",
-    "source": "wikimedia",
-    "title": "File:Sylt fg01.jpg",
-    "license": "CC BY-SA 2.5"
   },
   "taghazout-morocco": {
     "url": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Taghazout_Surf.jpg",
@@ -2689,12 +2541,6 @@
     "title": "File:Utila, Islas de la Bahía.jpg",
     "license": "CC BY-SA 4.0"
   },
-  "valdevaqueros-tarifa": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/1/15/Juniperus_macrocarpa_Playa_de_Valdevaqueros_2.jpg",
-    "source": "wikimedia",
-    "title": "File:Juniperus macrocarpa Playa de Valdevaqueros 2.jpg",
-    "license": "CC BY 2.0"
-  },
   "vancouver-island": {
     "source": "notion-cover",
     "title": "vancouver-island",
@@ -2759,12 +2605,6 @@
     "title": "watamu",
     "url": "/images/spots/watamu.jpg"
   },
-  "watamu-kenya": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/Watamu_beach_Kenya_Sunset.jpg",
-    "source": "wikimedia",
-    "title": "File:Watamu beach Kenya Sunset.jpg",
-    "license": "CC BY 4.0"
-  },
   "wellington": {
     "source": "notion-cover",
     "title": "wellington",
@@ -2812,11 +2652,6 @@
     "source": "wikimedia",
     "title": "File:Yanbu Beach 1.jpg",
     "license": "CC BY-SA 4.0"
-  },
-  "yas-island-yas-abu-dhabi": {
-    "source": "notion-cover",
-    "title": "yas-island-yas-abu-dhabi",
-    "url": "/images/spots/yas-island-yas-abu-dhabi.jpg"
   },
   "yilan-neibi-beach": {
     "source": "notion-cover",

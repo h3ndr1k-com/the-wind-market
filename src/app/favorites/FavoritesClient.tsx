@@ -10,6 +10,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import { getSpotImage } from "@/lib/spot-images";
 import { favoritesView } from "./favorites-view";
+import { getSpotById } from "@/lib/spots-db";
 
 /** If profile hydration stalls past this, stop the infinite Favorites skeleton. */
 const FAVORITES_MOUNT_TIMEOUT_MS = 10_000;
@@ -130,8 +131,7 @@ export function FavoritesClient() {
 // favorite has a spotId (i.e. it points at a curated spot in the
 // catalogue); otherwise renders as a Link to Google Maps.
 function FavoriteCard({ fav }: { fav: ReturnType<typeof useProfile>["profile"]["favoriteSpots"][number] }) {
-  const spot = KITE_SPOTS.find(s => 
-    (fav.spotId && s.id === fav.spotId) || 
+  const spot = getSpotById(fav.spotId) ?? KITE_SPOTS.find(s => 
     s.name.toLowerCase() === fav.city.toLowerCase() || 
     s.locationSlug === fav.city.toLowerCase().replace(/\s+/g, '-')
   );

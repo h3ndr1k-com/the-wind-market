@@ -8,6 +8,7 @@ import {
   shouldLoginRedirect,
   skipAuthLookup,
 } from "@/lib/route-access";
+import { spotAliasRedirectPath } from "@/lib/spot-aliases";
 
 // Next.js 16.3 renamed the `middleware` file convention to `proxy`.
 
@@ -45,6 +46,13 @@ function markValidated(sig: string) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // Retired or merged spot slug → permanent redirect to the kept slug.
+  const spotTarget = spotAliasRedirectPath(pathname);
+  if (spotTarget) {
+    const url = request.nextUrl.clone();
+    url.pathname = spotTarget;
+    return NextResponse.redirect(url, 308);
+  }
 
   // Supabase invite/magic-link emails land on the project's Site URL with
   // ?code=<auth_code> appended (Supabase verifies the token server-side and

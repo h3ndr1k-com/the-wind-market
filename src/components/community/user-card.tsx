@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { KITE_SPOTS } from "@/lib/spots-data";
 import { useProfile } from "@/hooks/useProfile";
 import { useStartConversation } from "@/hooks/useStartConversation";
 import { storeMessageRequestEmailNotice } from "@/lib/message-request-email-notice";
 import type { Rider } from "@/types";
 import { UserAvatar } from "./user-avatar";
+import { getSpotById } from "@/lib/spots-db";
 
 const SKILL_COLORS: Record<string, string> = {
   beginner: "bg-emerald-500/15 text-emerald-400",
@@ -23,7 +23,7 @@ interface UserCardProps {
 export function UserCard({ user }: UserCardProps) {
   const name = user.displayName ?? "Rider";
   const topSpots = user.recentSpotIds
-    .map((id) => KITE_SPOTS.find((s) => s.id === id))
+    .map((id) => getSpotById(id))
     .filter(Boolean);
   const { user: me, mounted } = useProfile();
   const startConversation = useStartConversation();

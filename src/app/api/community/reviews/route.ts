@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { z } from "zod";
+import { resolveSpotId, spotIdsFor } from "@/lib/spot-aliases";
 import { reviewFromRow } from "@/lib/community-mappers";
 import {
   authUnconfiguredResponse,
@@ -103,7 +104,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase
       .from("spot_reviews")
       .select(REVIEW_SELECT)
-      .eq("spot_id", spotId)
+      .in("spot_id", spotIdsFor(spotId))
       .eq("reported", false)
       .order("created_at", { ascending: false })
       .limit(SPOT_LIMIT);
@@ -161,9 +162,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "not_authenticated" }, { status: 401 });
   }
 
+  // The unique index (user_id, spot_id) can't see a review stored under a
+  // retired id of the same spot, so check every id of the spot first.
+  const { data: existing, error: existingError } = await supabase
+    .from("spot_reviews")
+    .select("id")
+    .eq("user_id", user.id)
+    .in("spot_id", spotIdsFor(parsed.data.spot_id))
+    .limit(1);
+  if (existingError) {
+    return NextResponse.json({ error: logServerError("community/reviews", existingError) }, { status: 500 });
+  }
+  if (existing && existing.length > 0) {
+    return NextResponse.json({ error: "you already reviewed this spot" }, { status: 409 });
+  }
+
   const row = {
     user_id: user.id,
-    spot_id: parsed.data.spot_id,
+    spot_id: resolveSpotId(parsed.data.spot_id),
     rating: parsed.data.rating,
     visit_date: parsed.data.visit_date,
     title: parsed.data.title,

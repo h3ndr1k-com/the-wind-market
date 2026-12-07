@@ -1,7 +1,289 @@
 {
   "_doc": "Hand-curated fixes applied on top of every catalog build (scripts/apply_catalog_overrides.py). Upstream sources (Notion export, XLSX, tier-A seeds) keep their original text; fix them there too when possible.",
   "names": {
-    "nordemey": "Norderney",
-    "sylt-germany": "Sylt (Westerland)"
-  }
+    "norderney": "Norderney"
+  },
+  "idRenames": {
+    "punta-tiburon-columbia": "punta-tiburon-colombia",
+    "nordemey": "norderney"
+  },
+  "_doc_idRenames": "Old id -> new id. Keep every entry in src/lib/spot-aliases.ts SPOT_ID_ALIASES too, so old URLs 301 and stored ids still resolve.",
+  "_doc_merges": "Same place listed more than once. keep = surviving slug (most Search Console impressions, 2026-09-04..2026-12-04; ties and 0-1 impressions: clearer name). bodyFrom = the curated Tier A entry when the keeper isn't one (better coordinates and seasons), except atlantis and cape-hatteras whose other entries have wrong coordinates.",
+  "merges": [
+    {
+      "keep": "fisherman-s-hut",
+      "drop": [
+        "aruba-fisherman-hut"
+      ],
+      "bodyFrom": "aruba-fisherman-hut"
+    },
+    {
+      "keep": "atlantis",
+      "drop": [
+        "bonaire-atlantis"
+      ]
+    },
+    {
+      "keep": "silver-rock-barbados",
+      "drop": [
+        "silver-rock-beach"
+      ]
+    },
+    {
+      "keep": "anguilla-meads-bay",
+      "drop": [
+        "mead-s-bay"
+      ]
+    },
+    {
+      "keep": "cape-hatteras",
+      "drop": [
+        "hatteras-nc"
+      ]
+    },
+    {
+      "keep": "la-ventana",
+      "drop": [
+        "la-ventana-baja"
+      ],
+      "bodyFrom": "la-ventana-baja"
+    },
+    {
+      "keep": "isla-blanca-cancun",
+      "drop": [
+        "isla-blanca-mexico"
+      ],
+      "bodyFrom": "isla-blanca-mexico"
+    },
+    {
+      "keep": "mui-ne-bay",
+      "drop": [
+        "muine-vietnam",
+        "mui-ne-beach"
+      ],
+      "bodyFrom": "muine-vietnam"
+    },
+    {
+      "keep": "le-morne-mauritius",
+      "drop": [
+        "le-morne"
+      ]
+    },
+    {
+      "keep": "cabarete",
+      "drop": [
+        "cabarete-kite-beach"
+      ],
+      "bodyFrom": "cabarete-kite-beach"
+    },
+    {
+      "keep": "sylt",
+      "drop": [
+        "sylt-germany"
+      ],
+      "bodyFrom": "sylt-germany"
+    },
+    {
+      "keep": "varadero",
+      "drop": [
+        "cabarete-cuba"
+      ],
+      "bodyFrom": "cabarete-cuba"
+    },
+    {
+      "keep": "squamish",
+      "drop": [
+        "squamish-bc"
+      ],
+      "bodyFrom": "squamish-bc"
+    },
+    {
+      "keep": "pirlanta",
+      "drop": [
+        "pirlanta-beach"
+      ]
+    },
+    {
+      "keep": "st-kitts-frigate-bay",
+      "drop": [
+        "north-frigate-bay"
+      ]
+    },
+    {
+      "keep": "watamu",
+      "drop": [
+        "watamu-kenya"
+      ],
+      "bodyFrom": "watamu-kenya"
+    },
+    {
+      "keep": "beit-yannai",
+      "drop": [
+        "beit-yanay"
+      ]
+    },
+    {
+      "keep": "el-palo-malaga",
+      "drop": [
+        "playas-el-palo-malaga"
+      ]
+    },
+    {
+      "keep": "hood-river-event-site",
+      "drop": [
+        "hood-river-gorge-or"
+      ]
+    },
+    {
+      "keep": "oahu-hawaii",
+      "drop": [
+        "kailua-oahu-extra"
+      ],
+      "bodyFrom": "kailua-oahu-extra"
+    },
+    {
+      "keep": "parnu-estonia",
+      "drop": [
+        "estonia-parnu-extra"
+      ],
+      "bodyFrom": "estonia-parnu-extra"
+    },
+    {
+      "keep": "sydney-botany-bay",
+      "drop": [
+        "sydney-dolls-point"
+      ]
+    },
+    {
+      "keep": "eilat",
+      "drop": [
+        "eilat-kite-beach"
+      ]
+    },
+    {
+      "keep": "koh-samui-chaweng-beach",
+      "drop": [
+        "koh-samui-chaweng"
+      ],
+      "bodyFrom": "koh-samui-chaweng"
+    },
+    {
+      "keep": "cumbuco-ceara",
+      "drop": [
+        "cumbuco-brazil-extra"
+      ],
+      "bodyFrom": "cumbuco-brazil-extra"
+    },
+    {
+      "keep": "sicily-lo-stagnone",
+      "drop": [
+        "isole-dello-stagnone"
+      ]
+    },
+    {
+      "keep": "ras-sudr",
+      "drop": [
+        "ras-sudr-egypt"
+      ],
+      "bodyFrom": "ras-sudr-egypt"
+    },
+    {
+      "keep": "punta-del-este",
+      "drop": [
+        "punta-del-este-uy"
+      ],
+      "bodyFrom": "punta-del-este-uy"
+    },
+    {
+      "keep": "tarifa-valdevaqueros-dunes",
+      "drop": [
+        "valdevaqueros-tarifa"
+      ]
+    },
+    {
+      "keep": "croatia-bol-brac",
+      "drop": [
+        "brac-bol"
+      ]
+    },
+    {
+      "keep": "hua-hin",
+      "drop": [
+        "hua-hin-thailand"
+      ],
+      "bodyFrom": "hua-hin-thailand"
+    },
+    {
+      "keep": "vung-tau",
+      "drop": [
+        "vung-tau-vietnam"
+      ],
+      "bodyFrom": "vung-tau-vietnam"
+    },
+    {
+      "keep": "florianopolis-br",
+      "drop": [
+        "campeche-florianopolis"
+      ]
+    },
+    {
+      "keep": "abu-dhabi-yas",
+      "drop": [
+        "yas-island-yas-abu-dhabi"
+      ]
+    },
+    {
+      "keep": "alacati",
+      "drop": [
+        "alaçati-turkey"
+      ],
+      "bodyFrom": "alaçati-turkey"
+    },
+    {
+      "keep": "buzios",
+      "drop": [
+        "buzios-brazil"
+      ],
+      "bodyFrom": "buzios-brazil"
+    },
+    {
+      "keep": "peniche-portugal",
+      "drop": [
+        "peniche"
+      ]
+    },
+    {
+      "keep": "soma-bay-egypt",
+      "drop": [
+        "hurghada-soma-bay-extra"
+      ]
+    },
+    {
+      "keep": "sardinia-porto-pollo",
+      "drop": [
+        "porto-pollo-sardinia"
+      ],
+      "bodyFrom": "porto-pollo-sardinia"
+    },
+    {
+      "keep": "tel-aviv",
+      "drop": [
+        "tel-aviv-kite"
+      ],
+      "bodyFrom": "tel-aviv-kite"
+    },
+    {
+      "keep": "langebaan",
+      "drop": [
+        "langebaan-sa"
+      ],
+      "bodyFrom": "langebaan-sa"
+    },
+    {
+      "keep": "dakhla-lagoon-morocco",
+      "drop": [
+        "dakhla-morocco"
+      ]
+    }
+  ]
 }

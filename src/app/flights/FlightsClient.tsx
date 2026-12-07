@@ -20,7 +20,6 @@ import {
 } from "@/lib/flights-preview-copy";
 import { TopNav } from "@/components/layout/top-nav";
 import { Footer } from "@/components/layout/footer";
-import { KITE_SPOTS } from "@/lib/spots-data";
 import { countryToFlag } from "@/lib/country-flag";
 import { airportCityLabel } from "@/lib/airports";
 import { buildBookingUrl, isAllowedBookingUrl } from "@/lib/booking-links";
@@ -35,6 +34,7 @@ import { priceAgeLabel } from "@/lib/price-checked";
 import type { TypicalSource } from "@/lib/route-typical-source";
 import type { FlightPrice } from "@/types";
 import { spotPlaceLabel } from "@/lib/spot-label";
+import { getSpotById } from "@/lib/spots-db";
 
 function parseTypicalSource(value: string | null): TypicalSource | undefined {
   if (value === "history" || value === "baseline" || value === "estimate") {
@@ -133,7 +133,7 @@ export function FlightsClient() {
   }, [searchParams, returnDate]);
 
   const spot = useMemo(
-    () => (spotId ? KITE_SPOTS.find((s) => s.id === spotId) : undefined),
+    () => (spotId ? getSpotById(spotId) : undefined),
     [spotId],
   );
 

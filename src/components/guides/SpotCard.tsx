@@ -1,15 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { KITE_SPOTS } from "@/lib/spots-data";
 import { getSpotImage } from "@/lib/spot-images";
 import { Badge } from "@/components/ui/badge";
+import { getSpotById } from "@/lib/spots-db";
 
 interface SpotCardProps {
   id: string;
 }
 
 export function SpotCard({ id }: SpotCardProps) {
-  const spot = KITE_SPOTS.find((s) => s.id === id);
+  const spot = getSpotById(id);
   if (!spot) {
     return (
       <div className="my-6 rounded-2xl bg-surface-container-high p-4 ring-1 ring-black/5 text-on-surface-variant">

@@ -1,6 +1,7 @@
 // Permanent document redirects for misspelled spot slugs and renamed auth
 // entry points. Consumed by next.config.ts so crawlers get 301s, not 200-on-
 // the-typo / 404-on-the-correct-spelling.
+import { spotAliasRedirects } from "./spot-aliases";
 export const DOCUMENT_REDIRECTS: Array<{
   source: string;
   destination: string;
@@ -22,4 +23,6 @@ export const DOCUMENT_REDIRECTS: Array<{
   { source: "/locations/alacat-cesme", destination: "/locations/alacati", permanent: true },
   // Renamed display hub (Icaraí → Icaraizinho); keep old slug working.
   { source: "/locations/icarai", destination: "/locations/icaraizinho", permanent: true },
+  // Renamed spot ids (and, once picked, merged duplicates) → current slug.
+  ...spotAliasRedirects(),
 ];
