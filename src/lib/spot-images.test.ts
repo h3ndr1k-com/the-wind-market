@@ -25,7 +25,6 @@ const EYE_REVIEWED_PLACEHOLDER_IDS = [
   "hanko-finland",
   "henne-strand",
   "ijmuiden-and-wijk-aan-zee",
-  "isole-dello-stagnone",
   "muiderberg",
   "penhors",
   "ria-de-alvor",
@@ -66,21 +65,16 @@ const EYE_REVIEWED_PLACEHOLDER_IDS = [
   "lagoinha-brazil",
   "naxos-mikri-vigla",
   "fehmarn-gollendorf",
-  "hatteras-nc",
   "sherman-island-ca",
-  "cumbuco-brazil-extra",
   "el-gouna-egypt",
   "soma-bay-egypt",
-  "langebaan-sa",
   "ninh-thuan-vietnam",
   "panglao-philippines",
-  "tel-aviv-kite",
   "aqaba-jordan",
   "jeju-korea",
   "pingtan-china",
   "taitung-taiwan",
   "penghu-taiwan",
-  "hua-hin-thailand",
   "langkawi-malaysia",
   "gold-coast-au",
   "fiji-nadi",
@@ -91,7 +85,6 @@ const EYE_REVIEWED_PLACEHOLDER_IDS = [
   "la-union-el-salvador",
   "los-barriles-baja",
   "sherbrooke-qc",
-  "squamish-bc",
   "punta-canal-jamaica",
   "mar-del-plata-ar",
   "hyeres-france",
@@ -107,7 +100,6 @@ const EYE_REVIEWED_PLACEHOLDER_IDS = [
   "sidi-ifni-morocco",
   "hammamet-tunisia",
   "djerba-tunisia",
-  "hurghada-soma-bay-extra",
   "kappel-creek-cyprus",
   "urla-turkey",
   "kouremenos-crete",
@@ -118,7 +110,6 @@ const EYE_REVIEWED_PLACEHOLDER_IDS = [
   "icarai-de-amontada",
   "macapa-brazil",
   "palomino-colombia",
-  "isla-blanca-mexico",
   "pozo-izquierdo",
   "jandia-fuerteventura",
   "la-santa-lanzarote",
@@ -148,7 +139,6 @@ const EYE_REVIEWED_PLACEHOLDER_IDS = [
   "diu-india",
   "kovalam-india",
   "phu-quoc-vietnam",
-  "vung-tau-vietnam",
   "sumbawa-super-suck",
   "clark-philippines",
   "pagudpud",
@@ -248,8 +238,8 @@ describe("spot hero images", () => {
     expect(getSpotImage("aceh")).toBe(PLACEHOLDER);
   });
 
-  it("forces 189 eye-reviewed wrong heroes onto the Unsplash placeholder", () => {
-    expect(EYE_REVIEWED_PLACEHOLDER_IDS).toHaveLength(189);
+  it("forces 179 eye-reviewed wrong heroes onto the Unsplash placeholder", () => {
+    expect(EYE_REVIEWED_PLACEHOLDER_IDS).toHaveLength(179);
     const catalog = new Set(KITE_SPOTS.map((s) => s.id));
     for (const id of EYE_REVIEWED_PLACEHOLDER_IDS) {
       expect(catalog.has(id), id).toBe(true);

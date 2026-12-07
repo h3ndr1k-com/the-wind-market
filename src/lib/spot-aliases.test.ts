@@ -5,9 +5,9 @@ import { KITE_SPOTS } from "@/lib/spots-data";
 import { DOCUMENT_REDIRECTS } from "@/lib/canonical-redirects";
 import { getSpotById, getSpotBySlug, getSpotsByIds } from "@/lib/spots-db";
 import {
-  PENDING_DUPLICATE_MERGES,
   SPOT_ID_ALIASES,
   resolveSpotId,
+  spotAliasRedirectPath,
   spotAliasRedirects,
 } from "./spot-aliases";
 
@@ -69,18 +69,50 @@ describe("redirects", () => {
   });
 });
 
-describe("PENDING_DUPLICATE_MERGES", () => {
-  it("lists only live spots, each once, and none is active yet", () => {
-    const seen = new Set<string>();
-    for (const group of PENDING_DUPLICATE_MERGES) {
-      expect(group.length).toBeGreaterThanOrEqual(2);
-      for (const id of group) {
-        expect(ids.has(id), id).toBe(true);
-        expect(seen.has(id), `${id} listed twice`).toBe(false);
-        expect(SPOT_ID_ALIASES[id], `${id} already aliased`).toBeUndefined();
-        seen.add(id);
+describe("duplicate merges", () => {
+  const file = path.join(process.cwd(), "data/kitespots/catalog-overrides.json");
+  const { merges = [] } = JSON.parse(readFileSync(file, "utf8")) as {
+    merges?: Array<{ keep: string; drop: string[]; bodyFrom?: string }>;
+  };
+
+  it("every dropped duplicate is gone from the catalog and redirects to its keeper", () => {
+    expect(merges.length).toBe(42);
+    for (const m of merges) {
+      expect(ids.has(m.keep), m.keep).toBe(true);
+      for (const d of m.drop) {
+        expect(ids.has(d), `${d} still in catalog`).toBe(false);
+        expect(resolveSpotId(d), d).toBe(m.keep);
+        expect(DOCUMENT_REDIRECTS).toContainEqual({
+          source: `/spots/${d}`,
+          destination: `/spots/${m.keep}`,
+          permanent: true,
+        });
       }
     }
-    expect(PENDING_DUPLICATE_MERGES.reduce((n, g) => n + g.length - 1, 0)).toBe(41);
+  });
+
+  it("every alias comes from a rename or a merge (no stray aliases)", () => {
+    const { idRenames = {} } = JSON.parse(readFileSync(file, "utf8")) as {
+      idRenames?: Record<string, string>;
+    };
+    const expected = new Set([...Object.keys(idRenames), ...merges.flatMap((m) => m.drop)]);
+    expect(new Set(Object.keys(SPOT_ID_ALIASES))).toEqual(expected);
+  });
+
+  it("keepers with known-bad duplicate coordinates kept their own data", () => {
+    expect(getSpotById("atlantis")?.lat).toBeCloseTo(12.04, 2);
+    expect(getSpotById("langebaan")?.lat).toBeCloseTo(-33.097, 2); // Cape Town lagoon, not Limpopo
+    expect(getSpotById("le-morne")?.id).toBe("le-morne-mauritius");
+  });
+});
+
+describe("spotAliasRedirectPath (proxy fallback)", () => {
+  it("handles encoded non-ASCII slugs and ignores live or nested paths", () => {
+    expect(spotAliasRedirectPath("/spots/ala%C3%A7ati-turkey")).toBe("/spots/alacati");
+    expect(spotAliasRedirectPath("/spots/nordemey/")).toBe("/spots/norderney");
+    expect(spotAliasRedirectPath("/spots/alacati")).toBeNull();
+    expect(spotAliasRedirectPath("/spots")).toBeNull();
+    expect(spotAliasRedirectPath("/spots/%E0%A4%A")).toBeNull();
+    expect(spotAliasRedirectPath("/locations/nordemey")).toBeNull();
   });
 });

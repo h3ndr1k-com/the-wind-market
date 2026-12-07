@@ -16,6 +16,6 @@ test("a spot named after its country doesn't repeat it", async ({ page }) => {
 });
 
 test("Norderney is spelled correctly", async ({ page }) => {
-  await page.goto("/spots/nordemey", { waitUntil: "domcontentloaded" });
+  await page.goto("/spots/norderney", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Norderney");
 });

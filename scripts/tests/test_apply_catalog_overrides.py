@@ -1,0 +1,98 @@
+"""Run: python3 -m unittest discover -s scripts/tests"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import apply_catalog_overrides as ac  # noqa: E402
+
+TS = '''export const KITE_SPOTS: KiteSpot[] = [
+  {
+    id: "keep-me",
+    name: "Keeper",
+    lat: -23.1, // wrong: inland
+    destinationId: "cpt",
+  },
+{
+    id: "better",
+    name: "Better {braces} in a string",
+    lat: -33.1,
+    catalogTier: "A",
+  },
+  {
+    id: "ala\\u00e7ati-dup",
+    name: "Dup",
+    lat: 1,
+  },
+];
+'''
+
+MERGES = [
+    {"keep": "keep-me", "drop": ["better"], "bodyFrom": "better"},
+    {"keep": "better-nope", "drop": []},
+]
+
+
+class Merges(unittest.TestCase):
+    def test_parser_finds_every_block_and_decodes_escaped_ids(self):
+        self.assertEqual(set(ac.spot_blocks(TS)), {"keep-me", "better", "alaçati-dup"})
+
+    def test_body_from_keeps_slug_and_destination(self):
+        out, missing = ac.apply_merges(TS, MERGES)
+        self.assertEqual(missing, ["better-nope"])
+        blocks = ac.spot_blocks(out)
+        self.assertEqual(set(blocks), {"keep-me", "alaçati-dup"})
+        kept = out[slice(*blocks["keep-me"])]
+        self.assertIn("lat: -33.1", kept)
+        self.assertIn('destinationId: "cpt"', kept)
+        self.assertIn('catalogTier: "A"', kept)
+
+    def test_idempotent(self):
+        once, _ = ac.apply_merges(TS, MERGES[:1])
+        twice, _ = ac.apply_merges(once, MERGES[:1])
+        self.assertEqual(once, twice)
+
+    def test_escaped_id_can_be_dropped(self):
+        out, _ = ac.apply_merges(TS, [{"keep": "keep-me", "drop": ["alaçati-dup"]}])
+        self.assertNotIn("u00e7ati-dup", out)
+
+    def test_destination_taken_from_dropped_when_keeper_has_none(self):
+        out, _ = ac.apply_merges(TS, [{"keep": "better", "drop": ["keep-me"]}])
+        self.assertIn('destinationId: "cpt"', out[slice(*ac.spot_blocks(out)["better"])])
+
+
+class KeyedFiles(unittest.TestCase):
+    TS_MAP = (
+        "export const X = {\n"
+        "  // comment for a\n"
+        '  "keep-me": { v: 1 },\n'
+        '  "better": { v: 2 },\n'
+        "  // comment for c\n"
+        '  "other": { v: 3 },\n'
+        "};\n"
+    )
+
+    def test_adopt_takes_body_from_entry_with_its_comment_order_kept(self):
+        out = ac.merge_keys(self.TS_MAP, MERGES[:1], adopt=True)
+        self.assertIn('"keep-me": { v: 2 }', out)
+        self.assertNotIn('"better"', out)
+        self.assertIn("// comment for c", out)
+
+    def test_no_adopt_only_drops(self):
+        out = ac.merge_keys('{\n  "keep-me": 1,\n  "better": 2\n}\n', MERGES[:1], adopt=False)
+        self.assertEqual(out, '{\n  "keep-me": 1\n}\n')
+
+    def test_round_trip_without_merges_is_identity(self):
+        self.assertEqual(ac.merge_keys(self.TS_MAP, [{"keep": "zz", "drop": []}]), self.TS_MAP)
+
+
+class RealCatalog(unittest.TestCase):
+    def test_overrides_are_applied_to_the_repo_files(self):
+        text = ac.SPOTS_TS.read_text(encoding="utf-8")
+        out, missing = ac.apply_overrides(text)
+        self.assertEqual(missing, [])
+        self.assertEqual(out, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

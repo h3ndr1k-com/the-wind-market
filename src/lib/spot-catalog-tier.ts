@@ -14,7 +14,7 @@ export const TRENDING_PRIORITY_SPOT_IDS: readonly string[] = [
   "tarifa",
   "le-morne-mauritius",
   "paje-zanzibar",
-  "cabarete-kite-beach",
+  "cabarete",
   "sal",
   "sotavento-fuerteventura",
   "pozo-izquierdo",
