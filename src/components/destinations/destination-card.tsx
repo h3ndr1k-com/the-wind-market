@@ -85,7 +85,7 @@ interface DestinationCardProps {
   liveNoFare?: boolean;
   /** Live lookups found only a fare rejected as an outlier. */
   liveFareUnreliable?: boolean;
-  /** Live lookup was throttled / errored even after a retry. */
+  /** Live lookup was still throttled (429) after a retry. */
   liveFareRateLimited?: boolean;
   /** Typical route fare (USD, whole party) shown when the quote was hidden. */
   hiddenFareEstimateUsd?: number;

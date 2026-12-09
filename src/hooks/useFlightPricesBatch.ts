@@ -52,6 +52,15 @@ export function isRetryableLiveResult(liveResult: string): boolean {
   return liveResult === "rate_limited" || liveResult === "api_error" || liveResult === "http_429";
 }
 
+/**
+ * Live results that mean "throttled, ask again later" — the card may say fares
+ * are busy. `api_error` is retried once but excluded: some routes fail with it
+ * on every request (unsupported airports), so "try again shortly" would lie.
+ */
+export function isThrottledLiveResult(liveResult: string): boolean {
+  return liveResult === "rate_limited" || liveResult === "http_429";
+}
+
 export function splitLiveFallbacks<T extends { livePriority?: number }>(
   routes: T[],
   maxLiveFallbacks: number,
@@ -245,7 +254,7 @@ export interface UseFlightPricesRefreshResult {
   // labelled estimate). Either way the cached discovery fare is withdrawn.
   noFlight: ReadonlySet<string>;
   unreliable: ReadonlySet<string>;
-  /** Still throttled / provider error after the delayed retry: not "no flights". */
+  /** Still throttled (429 / rate_limited) after the delayed retry: not "no flights". */
   rateLimited: ReadonlySet<string>;
   /** Route-typical estimate (USD, whole party) for each hidden outlier fare. */
   unreliableEstimateUsd: ReadonlyMap<string, number>;
@@ -411,6 +420,10 @@ export function useFlightPricesRefresh(
     const retryQueue: typeof refreshOrder = [];
     let queue = refreshOrder;
     let isRetryPass = false;
+    // A route still throttled after its retry keeps this search out of
+    // refreshedSearches, so revisiting it re-quotes instead of showing a
+    // stale "Fares busy" (or nothing) for the rest of the session.
+    let endedThrottled = false;
     let cursor = 0;
     const worker = async () => {
       while (active && cursor < queue.length) {
@@ -463,7 +476,8 @@ export function useFlightPricesRefresh(
             retryQueue.push(r);
             continue;
           }
-          if (outcome === "unknown" && isRetryableLiveResult(liveResult)) {
+          if (outcome === "unknown" && isThrottledLiveResult(liveResult)) {
+            endedThrottled = true;
             withdrawn.rateLimited.add(key);
             scheduleFlush();
             continue;
@@ -540,7 +554,7 @@ export function useFlightPricesRefresh(
       // Only mark the SPA "already refreshed" set after a COMPLETE pass.
       // Adding earlier made aborted mid-flight searches skip forever and
       // left the reveal gate hanging on a cold reopen of the same sig.
-      refreshedSearches.add(sig);
+      if (!endedThrottled) refreshedSearches.add(sig);
       setSettledSig(sig);
     });
     return () => {

@@ -4,6 +4,8 @@ import {
   shouldPersistSpaPrice,
   splitLiveFallbacks,
   prioritizeCacheMissesForRefresh,
+  isRetryableLiveResult,
+  isThrottledLiveResult,
 } from "./useFlightPricesBatch";
 import type { FlightPrice } from "@/types";
 
@@ -94,5 +96,19 @@ describe("prioritizeCacheMissesForRefresh", () => {
       "hit-early",
       "hit-late",
     ]);
+  });
+});
+
+describe("live result retry vs busy label", () => {
+  it("retries api_error once but never labels it busy", () => {
+    expect(isRetryableLiveResult("api_error")).toBe(true);
+    expect(isThrottledLiveResult("api_error")).toBe(false);
+  });
+
+  it("labels only real throttling as busy", () => {
+    expect(isThrottledLiveResult("rate_limited")).toBe(true);
+    expect(isThrottledLiveResult("http_429")).toBe(true);
+    expect(isThrottledLiveResult("http_503")).toBe(false);
+    expect(isThrottledLiveResult("no_results")).toBe(false);
   });
 });
