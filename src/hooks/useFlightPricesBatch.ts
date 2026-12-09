@@ -27,6 +27,8 @@ const EMPTY_ESTIMATES: ReadonlyMap<string, number> = new Map();
 const spaPriceCache = new Map<string, FlightPrice | null>();
 const spaNoFlight = new Set<string>();
 const refreshedSearches = new Set<string>();
+/** Searches whose last pass ended with routes still throttled (by sig). */
+const throttledSearches = new Map<string, ThrottledSearch>();
 const EMPTY_REFRESH_UPDATES = new Map<string, FlightPrice>();
 const EMPTY_KEYS: ReadonlySet<string> = new Set<string>();
 // Live-refresh results are published at most this often (see flush below).
@@ -50,6 +52,45 @@ export const LIVE_RETRY_DELAY_MS = 46_000;
 /** Live results worth one delayed retry (provider throttling, not config). */
 export function isRetryableLiveResult(liveResult: string): boolean {
   return liveResult === "rate_limited" || liveResult === "api_error" || liveResult === "http_429";
+}
+
+/** Revisits of a still-throttled search that may re-quote its throttled routes. */
+export const MAX_THROTTLED_REVISITS = 2;
+
+export interface ThrottledSearch {
+  /** When the pass that left these routes throttled ended (ms epoch). */
+  at: number;
+  keys: ReadonlySet<string>;
+  /** Re-quote revisits already spent on this search. */
+  revisits: number;
+}
+
+export type ThrottledRevisitPlan =
+  /** No throttled leftovers: normal pass. */
+  | { kind: "fresh" }
+  /** Inside the server's rate-limit window: show busy, settle, no fetch. */
+  | { kind: "cooldown"; keys: string[] }
+  /** Re-quote only the still-throttled routes, once each. */
+  | { kind: "retry"; keys: string[] }
+  /** Revisit budget spent: settle without fetching or a busy label. */
+  | { kind: "exhausted" };
+
+/**
+ * What a revisit of a search (same sig) does when its last pass ended with
+ * throttled routes. Re-running the whole list re-spent Duffel quota on stale
+ * and api_error routes and fired straight back into the throttle.
+ */
+export function planThrottledRevisit(
+  entry: ThrottledSearch | undefined,
+  now: number,
+  wanted: ReadonlySet<string>,
+): ThrottledRevisitPlan {
+  if (!entry) return { kind: "fresh" };
+  const keys = [...entry.keys].filter((k) => wanted.has(k));
+  if (keys.length === 0) return { kind: "exhausted" };
+  if (now - entry.at < LIVE_RETRY_DELAY_MS) return { kind: "cooldown", keys };
+  if (entry.revisits >= MAX_THROTTLED_REVISITS) return { kind: "exhausted" };
+  return { kind: "retry", keys };
 }
 
 /**
@@ -354,6 +395,11 @@ export function useFlightPricesRefresh(
         if (wanted.has(key)) withdrawn.estimates.set(key, usd);
       }
     }
+    const revisit = planThrottledRevisit(throttledSearches.get(sig), Date.now(), wanted);
+    if (revisit.kind === "cooldown") {
+      // Survives a remount (withdrawnRef does not): the card keeps "Fares busy".
+      for (const key of revisit.keys) withdrawn.rateLimited.add(key);
+    }
     withdrawnRef.current = withdrawn;
     setUpdatesScope(scope);
     updatesRef.current = kept;
@@ -371,6 +417,14 @@ export function useFlightPricesRefresh(
 
     // Same search already completed this SPA session — do not re-block the
     // page, and do not re-burn provider quota. Settlement is immediate.
+    if (revisit.kind === "cooldown") {
+      setSettledSig(sig);
+      return () => controller.abort();
+    }
+    if (revisit.kind === "exhausted") {
+      throttledSearches.delete(sig);
+      refreshedSearches.add(sig);
+    }
     if (refreshedSearches.has(sig)) {
       setSettledSig(sig);
       return () => controller.abort();
@@ -418,12 +472,17 @@ export function useFlightPricesRefresh(
     // back rate-limited gets ONE more try after the server's 45 s
     // rate-limit marker expires, instead of silently staying an estimate.
     const retryQueue: typeof refreshOrder = [];
-    let queue = refreshOrder;
-    let isRetryPass = false;
-    // A route still throttled after its retry keeps this search out of
-    // refreshedSearches, so revisiting it re-quotes instead of showing a
-    // stale "Fares busy" (or nothing) for the rest of the session.
-    let endedThrottled = false;
+    // A revisit re-quotes only the routes still throttled, once each (no
+    // in-pass retry): the rest of the search is already settled.
+    const revisitKeys = revisit.kind === "retry" ? new Set(revisit.keys) : null;
+    let queue = revisitKeys
+      ? refreshOrder.filter((r) => revisitKeys.has(routeKey({ ...r, maxStops })))
+      : refreshOrder;
+    let isRetryPass = revisitKeys != null;
+    // Routes still throttled after their retry keep this search out of
+    // refreshedSearches, so a later revisit can re-quote them (see
+    // planThrottledRevisit) instead of showing a stale "Fares busy".
+    const endedThrottledKeys = new Set<string>();
     let cursor = 0;
     const worker = async () => {
       while (active && cursor < queue.length) {
@@ -477,7 +536,7 @@ export function useFlightPricesRefresh(
             continue;
           }
           if (outcome === "unknown" && isThrottledLiveResult(liveResult)) {
-            endedThrottled = true;
+            endedThrottledKeys.add(key);
             withdrawn.rateLimited.add(key);
             scheduleFlush();
             continue;
@@ -554,7 +613,19 @@ export function useFlightPricesRefresh(
       // Only mark the SPA "already refreshed" set after a COMPLETE pass.
       // Adding earlier made aborted mid-flight searches skip forever and
       // left the reveal gate hanging on a cold reopen of the same sig.
-      if (!endedThrottled) refreshedSearches.add(sig);
+      if (endedThrottledKeys.size > 0) {
+        throttledSearches.set(sig, {
+          at: Date.now(),
+          keys: endedThrottledKeys,
+          revisits:
+            revisit.kind === "retry"
+              ? (throttledSearches.get(sig)?.revisits ?? 0) + 1
+              : 0,
+        });
+      } else {
+        throttledSearches.delete(sig);
+        refreshedSearches.add(sig);
+      }
       setSettledSig(sig);
     });
     return () => {

@@ -2664,16 +2664,9 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       );
       if (!priced && unresolved && !refreshSettled) pending.add(destId);
       if (priced || !unresolved || refreshSettled) settled.add(destId);
-      if (
-        !priced &&
-        keys.some((k) => refreshedRateLimited.has(k)) &&
-        keys.every(
-          (k) =>
-            refreshedRateLimited.has(k) ||
-            refreshedNoFlight.has(k) ||
-            refreshedUnreliable.has(k),
-        )
-      ) {
+      // Any throttled airport is enough: an alternate airport that ended in
+      // api_error (no verdict) must not hide that a real throttle is the cause.
+      if (!priced && keys.some((k) => refreshedRateLimited.has(k))) {
         rateLimitedDests.add(destId);
       }
       const allNoFare = keys.every(
