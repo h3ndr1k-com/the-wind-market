@@ -3,6 +3,7 @@ import {
   initialDealsLoadProgress,
   shouldBlockInitialDeals,
   shouldShowWindExhausted,
+  shouldShowWindPriceFallback,
   visiblePricesReady,
   type InitialDealsLoadState,
   type WindExhaustedState,
@@ -135,5 +136,23 @@ describe("shouldShowWindExhausted", () => {
     expect(shouldShowWindExhausted(exhausted({ showLoader: true }))).toBe(false);
     expect(shouldShowWindExhausted(exhausted({ hasMore: true }))).toBe(false);
     expect(shouldShowWindExhausted(exhausted({ shown: 0 }))).toBe(false);
+  });
+});
+
+describe("shouldShowWindPriceFallback", () => {
+  it("shows wind cards only when prices never arrived, not when fares were none", () => {
+    const base = {
+      hasOrigin: true,
+      priceSearchExhausted: true,
+      visibleCount: 0,
+      filteredCount: 12,
+      hiddenNoFareCount: 0,
+    };
+    expect(shouldShowWindPriceFallback(base)).toBe(true);
+    expect(shouldShowWindPriceFallback({ ...base, hiddenNoFareCount: 2 })).toBe(false);
+    expect(shouldShowWindPriceFallback({ ...base, visibleCount: 3 })).toBe(false);
+    expect(shouldShowWindPriceFallback({ ...base, hasOrigin: false })).toBe(false);
+    expect(shouldShowWindPriceFallback({ ...base, priceSearchExhausted: false })).toBe(false);
+    expect(shouldShowWindPriceFallback({ ...base, filteredCount: 0 })).toBe(false);
   });
 });

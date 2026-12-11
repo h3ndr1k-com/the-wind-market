@@ -82,6 +82,7 @@ import {
   initialDealsLoadProgress,
   shouldBlockInitialDeals,
   shouldShowWindExhausted,
+  shouldShowWindPriceFallback,
   visiblePricesReady,
 } from "@/lib/deals-loading";
 import { DateOptimizer } from "@/components/deals/date-optimizer";
@@ -2939,11 +2940,13 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
   // the page usable — show wind-ranked cards with "—" prices instead of a blank
   // "No confirmed fares" wall. displayDestinations can empty when fixedSelection
   // ids no longer resolve in filteredDestinations after null price resolution.
-  const showWindPriceFallback =
-    !!origin &&
-    priceSearchExhausted &&
-    displayDestinations.length === 0 &&
-    filteredDestinations.length > 0;
+  const showWindPriceFallback = shouldShowWindPriceFallback({
+    hasOrigin: !!origin,
+    priceSearchExhausted,
+    visibleCount: displayDestinations.length,
+    filteredCount: filteredDestinations.length,
+    hiddenNoFareCount: hiddenNoFareDestIds.size,
+  });
 
   // Published score map matches published order: estimates until fares
   // settle, then the live blend — so the number on the card is the sort key.

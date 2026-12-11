@@ -72,3 +72,26 @@ export function shouldShowWindExhausted(state: WindExhaustedState): boolean {
   if (state.poolSize >= state.pageLimit) return false;
   return state.shown >= state.poolSize;
 }
+
+export interface WindPriceFallbackState {
+  hasOrigin: boolean;
+  priceSearchExhausted: boolean;
+  visibleCount: number;
+  filteredCount: number;
+  /** Destinations already removed because every airport had no bookable fare. */
+  hiddenNoFareCount: number;
+}
+
+/**
+ * Wind-only cards when live prices never arrived. Not when the search
+ * finished and quoted fares were "no flights": those stay off the list,
+ * otherwise unquoted spots replace the empty-fares message.
+ */
+export function shouldShowWindPriceFallback(state: WindPriceFallbackState): boolean {
+  if (!state.hasOrigin) return false;
+  if (!state.priceSearchExhausted) return false;
+  if (state.visibleCount !== 0) return false;
+  if (state.filteredCount === 0) return false;
+  if (state.hiddenNoFareCount > 0) return false;
+  return true;
+}
