@@ -395,10 +395,16 @@ export function useFlightPricesRefresh(
         if (wanted.has(key)) withdrawn.estimates.set(key, usd);
       }
     }
-    const revisit = planThrottledRevisit(throttledSearches.get(sig), Date.now(), wanted);
+    const throttledEntry = throttledSearches.get(sig);
+    const revisit = planThrottledRevisit(throttledEntry, Date.now(), wanted);
     if (revisit.kind === "cooldown") {
       // Survives a remount (withdrawnRef does not): the card keeps "Fares busy".
       for (const key of revisit.keys) withdrawn.rateLimited.add(key);
+    }
+    if (revisit.kind === "exhausted" && throttledEntry) {
+      // No more re-quotes: "try again shortly" would be a false promise. The
+      // same-scope carry-over above must not keep it (a remount wouldn't).
+      for (const key of throttledEntry.keys) withdrawn.rateLimited.delete(key);
     }
     withdrawnRef.current = withdrawn;
     setUpdatesScope(scope);
