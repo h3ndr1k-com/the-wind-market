@@ -18,6 +18,14 @@ Overrides (all keyed by spot id):
              kept entry's data with a better entry's (e.g. correct
              coordinates) while keeping the kept slug. A missing
              destinationId is taken from a dropped entry.
+  removals   [{id, redirectTo, reason}] — not a kite spot (or no longer
+             listed). The entry is removed and its URL redirects to
+             redirectTo; unlike a merge, the target never takes the
+             removed entry's data or generated values.
+  coordinates  id -> {lat, lon, source} — a sourced position fix.
+  fields     id -> {field: value | null} — top-level field fixes (e.g.
+             closestCity, nearestAirport). null removes the field, objects
+             included. name has its own `names` map.
 Every dropped or renamed id must also be in src/lib/spot-aliases.ts so old
 URLs answer a 301 and stored ids keep resolving (spot-aliases.test.ts).
 """
@@ -133,7 +141,7 @@ def apply_merges(ts_text: str, merges: list[dict]) -> tuple[str, list[str]]:
             new = src[: idm.start(1)] + json.dumps(keep)[1:-1] + src[idm.end(1):]
             dest = _dest(kept)
             kept = _with_dest(new, dest) if dest else new
-        if _dest(kept) is None:
+        if _dest(kept) is None and m.get("adopt", True):
             for d in dropped:
                 if _dest(d):
                     kept = _with_dest(kept, _dest(d))
@@ -148,6 +156,91 @@ def apply_merges(ts_text: str, merges: list[dict]) -> tuple[str, list[str]]:
     return ts_text, missing
 
 
+def all_merges(overrides: dict) -> list[dict]:
+    """Merges plus removals expressed as merges that never adopt data."""
+    out = list(overrides.get("merges") or [])
+    for r in overrides.get("removals") or []:
+        out.append({"keep": r["redirectTo"], "drop": [r["id"]], "adopt": False})
+    return out
+
+
+def _field_span(block: str, field: str) -> tuple[int, int] | None:
+    """(start, end) of a top-level `field: value,` line in a spot block,
+    including a multi-line object value. Nested keys are skipped."""
+    m = re.search(r'^(    )' + re.escape(field) + r':[ \t]*', block, re.MULTILINE)
+    if not m:
+        return None
+    start, i = m.start(), m.end()
+    if block[i] in "{[":
+        depth, quote = 0, ""
+        while i < len(block):
+            c = block[i]
+            if quote:
+                if c == "\\":
+                    i += 2
+                    continue
+                if c == quote:
+                    quote = ""
+            elif c in "\"'`":
+                quote = c
+            elif c in "{[":
+                depth += 1
+            elif c in "}]":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+    end = block.index("\n", i) + 1
+    return start, end
+
+
+def _ts_value(v) -> str:
+    return json.dumps(v, ensure_ascii=False)
+
+
+def set_field(block: str, field: str, value) -> str:
+    span = _field_span(block, field)
+    if value is None:
+        return block if span is None else block[:span[0]] + block[span[1]:]
+    if isinstance(value, (dict, list)):
+        raise ValueError(f"fields override for {field}: only scalar values (or null)")
+    line = f"    {field}: {_ts_value(value)},\n"
+    if span:
+        return block[:span[0]] + line + block[span[1]:]
+    m = ID_RE.search(block)
+    eol = block.index("\n", m.end()) + 1
+    return block[:eol] + line + block[eol:]
+
+
+def apply_block_overrides(ts_text: str, overrides: dict) -> tuple[str, list[str]]:
+    missing: list[str] = []
+    edits: dict[str, list[tuple[str, object]]] = {}
+    for spot_id, c in (overrides.get("coordinates") or {}).items():
+        if not isinstance(c.get("lat"), (int, float)) or not isinstance(c.get("lon"), (int, float)):
+            raise ValueError(f"coordinates {spot_id}: lat/lon must be numbers")
+        if not str(c.get("source", "")).strip():
+            raise ValueError(f"coordinates {spot_id}: a source is required")
+        edits.setdefault(spot_id, []).extend([("lat", c["lat"]), ("lon", c["lon"])])
+    for spot_id, f in (overrides.get("fields") or {}).items():
+        for k, v in f.items():
+            if k in ("id", "name", "lat", "lon"):
+                raise ValueError(f"fields {spot_id}: {k} has its own override")
+            edits.setdefault(spot_id, []).append((k, v))
+    for spot_id, changes in edits.items():
+        blocks = spot_blocks(ts_text)
+        if spot_id not in blocks:
+            missing.append(spot_id)
+            continue
+        a, b = blocks[spot_id]
+        block = ts_text[a:b]
+        for k, v in changes:
+            if k in ("lat", "lon") and _field_span(block, k) is None:
+                raise ValueError(f"coordinates {spot_id}: no {k} line to replace")
+            block = set_field(block, k, v)
+        ts_text = ts_text[:a] + block + ts_text[b:]
+    return ts_text, missing
+
+
 def apply_overrides(ts_text: str, overrides: dict | None = None) -> tuple[str, list[str]]:
     """Return (new_text, missing_ids). Idempotent."""
     overrides = overrides if overrides is not None else load_overrides()
@@ -156,8 +249,10 @@ def apply_overrides(ts_text: str, overrides: dict | None = None) -> tuple[str, l
         ts_text, n = re.subn(r'\bid:\s*' + re.escape(json.dumps(old)) + ',', f'id: {json.dumps(new)},', ts_text)
         if n == 0 and not re.search(r'\bid:\s*' + re.escape(json.dumps(new)) + ',', ts_text):
             missing.append(old)
-    ts_text, merge_missing = apply_merges(ts_text, overrides.get("merges") or [])
+    ts_text, merge_missing = apply_merges(ts_text, all_merges(overrides))
     missing += merge_missing
+    ts_text, block_missing = apply_block_overrides(ts_text, overrides)
+    missing += block_missing
     # Keep the header count ("// Spots: 736 (...)") true after merges.
     ts_text = re.sub(r"^(// Spots: )\d+", lambda m: m.group(1) + str(len(spot_blocks(ts_text))), ts_text, count=1, flags=re.M)
     for spot_id, name in (overrides.get("names") or {}).items():
@@ -176,7 +271,7 @@ def rename_keys(text: str, overrides: dict | None = None, adopt: bool = True) ->
     overrides = overrides if overrides is not None else load_overrides()
     for old, new in (overrides.get("idRenames") or {}).items():
         text = text.replace(json.dumps(old) + ":", json.dumps(new) + ":")
-    return merge_keys(text, overrides.get("merges") or [], adopt)
+    return merge_keys(text, all_merges(overrides), adopt)
 
 
 KEY_LINE_RE = re.compile(r'^  ("(?:[^"\\]|\\.)*"): (.*)$')
@@ -190,7 +285,7 @@ def _merge_map(entries: list[list], merges: list[dict], adopt: bool = True) -> l
         keys = [e[0] for e in entries]
         keep, drop, body_from = m["keep"], m.get("drop") or [], m.get("bodyFrom")
         donor = body_from if body_from in keys else next((d for d in drop if d in keys), None)
-        if adopt and donor and (donor == body_from or keep not in keys):
+        if adopt and m.get("adopt", True) and donor and (donor == body_from or keep not in keys):
             value = entries[keys.index(donor)][1]
             if keep in keys:
                 entries[keys.index(keep)][1] = value

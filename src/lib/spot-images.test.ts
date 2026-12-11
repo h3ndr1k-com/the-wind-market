@@ -58,7 +58,6 @@ const EYE_REVIEWED_PLACEHOLDER_IDS = [
   "berbera-somalia",
   "odessa-ukraine",
   "kapchagay-kazakhstan",
-  "playa-copa-chile",
   "pichilemu-chile",
   "ilha-do-caju-brazil",
   "barra-grande-brazil",
@@ -120,7 +119,6 @@ const EYE_REVIEWED_PLACEHOLDER_IDS = [
   "curacao-sint-michiel",
   "long-beach-tobago",
   "anguilla-meads-bay",
-  "dominica-mero",
   "st-lucia-vigie",
   "nassau-junkanoo",
   "puerto-plata-kitesurf-city",
@@ -238,8 +236,8 @@ describe("spot hero images", () => {
     expect(getSpotImage("aceh")).toBe(PLACEHOLDER);
   });
 
-  it("forces 179 eye-reviewed wrong heroes onto the Unsplash placeholder", () => {
-    expect(EYE_REVIEWED_PLACEHOLDER_IDS).toHaveLength(179);
+  it("forces 177 eye-reviewed wrong heroes onto the Unsplash placeholder", () => {
+    expect(EYE_REVIEWED_PLACEHOLDER_IDS).toHaveLength(177);
     const catalog = new Set(KITE_SPOTS.map((s) => s.id));
     for (const id of EYE_REVIEWED_PLACEHOLDER_IDS) {
       expect(catalog.has(id), id).toBe(true);

@@ -1,4 +1,5 @@
 """Run: python3 -m unittest discover -s scripts/tests"""
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -84,6 +85,80 @@ class KeyedFiles(unittest.TestCase):
 
     def test_round_trip_without_merges_is_identity(self):
         self.assertEqual(ac.merge_keys(self.TS_MAP, [{"keep": "zz", "drop": []}]), self.TS_MAP)
+
+
+TS2 = '''export const KITE_SPOTS: KiteSpot[] = [
+  {
+    id: "resort",
+    locationSlug: "wrong-town",
+    name: "Resort",
+    lat: 18.6,
+    lon: 120.7,
+    nearestAirport: "MNL",
+    transfer: {
+      fromAirport: "MNL",
+      notes: "a } brace in {a} string",
+    },
+    closestCity: "Wrong Town",
+  },
+  {
+    id: "not-a-spot",
+    name: "Lee shore",
+    lat: 1,
+  },
+  {
+    id: "target",
+    name: "Target",
+    lat: 2,
+  },
+];
+'''
+
+
+class BlockOverrides(unittest.TestCase):
+    OV = {
+        "coordinates": {"resort": {"lat": 18.63, "lon": 120.8, "source": "OSM"}},
+        "fields": {"resort": {"closestCity": "Pagudpud", "nearestAirport": "LAO", "transfer": None, "locationSlug": "pagudpud"}},
+        "removals": [{"id": "not-a-spot", "redirectTo": "target", "reason": "lee coast"}],
+    }
+
+    def test_fields_coordinates_and_removal(self):
+        out, missing = ac.apply_overrides(TS2, self.OV)
+        self.assertEqual(missing, [])
+        blocks = ac.spot_blocks(out)
+        self.assertEqual(set(blocks), {"resort", "target"})
+        r = out[slice(*blocks["resort"])]
+        for s in ("lat: 18.63,", "lon: 120.8,", 'closestCity: "Pagudpud",', 'nearestAirport: "LAO",', 'locationSlug: "pagudpud",'):
+            self.assertIn(s, r)
+        self.assertNotIn("transfer", r)
+        self.assertNotIn("fromAirport", r)
+        self.assertNotIn("brace", r)
+
+    def test_idempotent(self):
+        once, _ = ac.apply_overrides(TS2, self.OV)
+        twice, _ = ac.apply_overrides(once, self.OV)
+        self.assertEqual(once, twice)
+
+    def test_missing_field_is_added_and_missing_id_reported(self):
+        out, missing = ac.apply_overrides(TS2, {"fields": {"target": {"closestCity": "X"}, "ghost": {"closestCity": "Y"}}})
+        self.assertEqual(missing, ["ghost"])
+        self.assertIn('closestCity: "X"', out[slice(*ac.spot_blocks(out)["target"])])
+
+    def test_coordinates_need_a_source(self):
+        with self.assertRaises(ValueError):
+            ac.apply_overrides(TS2, {"coordinates": {"resort": {"lat": 1, "lon": 2}}})
+
+    def test_fields_cannot_set_identity_or_position(self):
+        for f in ("id", "name", "lat", "lon"):
+            with self.assertRaises(ValueError):
+                ac.apply_overrides(TS2, {"fields": {"resort": {f: "x"}}})
+
+    def test_removal_never_hands_data_to_its_redirect_target(self):
+        ts = TS2.replace('name: "Lee shore",', 'name: "Lee shore",\n    destinationId: "dom",')
+        out, _ = ac.apply_overrides(ts, {"removals": self.OV["removals"]})
+        self.assertNotIn("destinationId", out)
+        keyed = '{"not-a-spot": {"v": 1}, "other": {"v": 2}}'
+        self.assertEqual(json.loads(ac.rename_keys(keyed, {"removals": self.OV["removals"]}, adopt=True)), {"other": {"v": 2}})
 
 
 class RealCatalog(unittest.TestCase):

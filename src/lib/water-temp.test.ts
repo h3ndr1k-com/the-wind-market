@@ -74,11 +74,6 @@ describe("generated water temperatures", () => {
     "venise-en-quebec": "lake or river",
     "la-baie-saguenay": "fjord or bay not in OISST",
     "canada-kitimat": "fjord or bay not in OISST",
-    "aceh": "coordinates inland (fix)",
-    "brisbane-brighton-kitebeach": "coordinates inland (fix)",
-    "canoa-ecuador": "coordinates inland (fix)",
-    "playa-copa-chile": "coordinates inland (fix)",
-    "south-of-oslo": "coordinates inland (fix)",
   };
 
   it("lists every spot without a water temperature, with a reason", () => {
