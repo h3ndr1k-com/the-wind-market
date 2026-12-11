@@ -1,7 +1,15 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { KITE_SPOTS } from "@/lib/spots-data";
 import WATER_TEMPS from "@/lib/spot-water-temps.generated.json";
-import { coldWaterBadge, coldWaterLevel, waterTempC } from "@/lib/water-temp";
+import {
+  COLD_WATER_C,
+  VERY_COLD_WATER_C,
+  coldWaterBadge,
+  coldWaterLevel,
+  waterTempC,
+} from "@/lib/water-temp";
 
 const temps = WATER_TEMPS as Record<string, number[]>;
 
@@ -95,4 +103,27 @@ describe("generated water temperatures", () => {
     expect(coldWaterBadge("sylt", 0)).toMatchObject({ level: "very-cold", label: "Very cold water · 4°C" });
     expect(coldWaterBadge("cabarete", 0)).toBeNull();
   });
+});
+
+describe("decided thresholds (Hendrik, 11 Dec 2026)", () => {
+  it("is cold below 15 °C and very cold below 10 °C", () => {
+    expect(COLD_WATER_C).toBe(15);
+    expect(VERY_COLD_WATER_C).toBe(10);
+  });
+
+  it("follows a Baltic spot through the seasons", () => {
+    // Fehmarn, Baltic Sea: ~3 °C in January, ~11 °C in May, ~18 °C in August.
+    expect(coldWaterBadge("fehmarn", 0)).toMatchObject({ level: "very-cold" });
+    expect(coldWaterBadge("fehmarn", 4)).toMatchObject({ level: "cold", label: expect.stringMatching(/^Cold water · \d+°C$/) });
+    expect(coldWaterBadge("fehmarn", 7)).toBeNull();
+  });
+
+  // Badge only: the ranking code must not read water temperatures.
+  it.each(["scoring.ts", "deal-sort.ts", "trending-rank.ts", "spots-list-page.ts"])(
+    "ranking module %s does not use water temperature",
+    (file) => {
+      const src = readFileSync(path.join(__dirname, file), "utf8");
+      expect(src).not.toMatch(/water-temp|spot-water-temps/);
+    },
+  );
 });
