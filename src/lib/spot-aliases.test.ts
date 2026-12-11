@@ -76,7 +76,7 @@ describe("duplicate merges", () => {
   };
 
   it("every dropped duplicate is gone from the catalog and redirects to its keeper", () => {
-    expect(merges.length).toBe(42);
+    expect(merges.length).toBe(43);
     for (const m of merges) {
       expect(ids.has(m.keep), m.keep).toBe(true);
       for (const d of m.drop) {
@@ -91,11 +91,16 @@ describe("duplicate merges", () => {
     }
   });
 
-  it("every alias comes from a rename or a merge (no stray aliases)", () => {
-    const { idRenames = {} } = JSON.parse(readFileSync(file, "utf8")) as {
+  it("every alias comes from a rename, a merge or a removal (no stray aliases)", () => {
+    const { idRenames = {}, removals = [] } = JSON.parse(readFileSync(file, "utf8")) as {
       idRenames?: Record<string, string>;
+      removals?: Array<{ id: string }>;
     };
-    const expected = new Set([...Object.keys(idRenames), ...merges.flatMap((m) => m.drop)]);
+    const expected = new Set([
+      ...Object.keys(idRenames),
+      ...merges.flatMap((m) => m.drop),
+      ...removals.map((r) => r.id),
+    ]);
     expect(new Set(Object.keys(SPOT_ID_ALIASES))).toEqual(expected);
   });
 
@@ -103,6 +108,51 @@ describe("duplicate merges", () => {
     expect(getSpotById("atlantis")?.lat).toBeCloseTo(12.04, 2);
     expect(getSpotById("langebaan")?.lat).toBeCloseTo(-33.097, 2); // Cape Town lagoon, not Limpopo
     expect(getSpotById("le-morne")?.id).toBe("le-morne-mauritius");
+  });
+});
+
+describe("removals", () => {
+  const file = path.join(process.cwd(), "data/kitespots/catalog-overrides.json");
+  const { removals = [] } = JSON.parse(readFileSync(file, "utf8")) as {
+    removals?: Array<{ id: string; redirectTo: string; reason: string }>;
+  };
+
+  it("every removed entry is gone and its URL redirects to a live spot", () => {
+    expect(removals.map((r) => r.id).sort()).toEqual(["canoa-ecuador", "dominica-mero"]);
+    for (const r of removals) {
+      expect(r.reason.length, r.id).toBeGreaterThan(0);
+      expect(ids.has(r.id), `${r.id} still in catalog`).toBe(false);
+      expect(ids.has(r.redirectTo), r.redirectTo).toBe(true);
+      expect(resolveSpotId(r.id)).toBe(r.redirectTo);
+      expect(DOCUMENT_REDIRECTS).toContainEqual({
+        source: `/spots/${r.id}`,
+        destination: `/spots/${r.redirectTo}`,
+        permanent: true,
+      });
+    }
+  });
+
+  it("redirect targets kept their own position", () => {
+    expect(getSpotById("dominica")?.lat).toBeCloseTo(15.309, 2);
+    expect(getSpotById("santa-marianita")?.country).toBe("Ecuador");
+  });
+});
+
+describe("coordinate and field fixes", () => {
+  it("moved spots sit at their sourced positions", () => {
+    expect(getSpotById("aceh")?.lon).toBeCloseTo(95.2454, 3); // Lhoknga, west coast
+    expect(getSpotById("brisbane-brighton-kitebeach")?.lon).toBeCloseTo(153.065, 3);
+    expect(getSpotById("south-of-oslo")?.name).toBe("Larkollen");
+    expect(getSpotById("bahia-inglesa")?.lat).toBeCloseTo(-27.1037, 3);
+    expect(getSpotById("playa-copa-chile")?.id).toBe("bahia-inglesa");
+  });
+
+  it("Kingfisher is in Pagudpud, not Boracay", () => {
+    const k = getSpotById("kingfisher");
+    expect(k?.closestCity).toBe("Pagudpud");
+    expect(k?.nearestAirport).toBe("LAO");
+    expect(k?.destinationId).toBe("lao");
+    expect(k?.transfer).toBeUndefined();
   });
 });
 

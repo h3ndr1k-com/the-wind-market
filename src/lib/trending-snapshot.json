@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T13:02:29.672Z",
+  "generatedAt": "2026-12-11T14:50:04.871Z",
   "version": 1,
   "byMonth": {
     "1": [
@@ -4315,11 +4315,11 @@
         "meanWindKts": 16.2
       },
       {
-        "destinationId": "mph_1",
+        "destinationId": "lao",
         "headlineSpotId": "kingfisher",
         "name": "Kingfisher",
         "country": "Philippines",
-        "nearestAirport": "MNL",
+        "nearestAirport": "LAO",
         "siblingNames": [],
         "windValueStars": 4.2,
         "kiteableHoursPerDay": 8.24,
@@ -4734,12 +4734,14 @@
         "meanWindKts": 20
       },
       {
-        "destinationId": "mph_1",
+        "destinationId": "lao",
         "headlineSpotId": "kingfisher",
         "name": "Kingfisher",
         "country": "Philippines",
-        "nearestAirport": "MNL",
-        "siblingNames": [],
+        "nearestAirport": "LAO",
+        "siblingNames": [
+          "Pagudpud"
+        ],
         "windValueStars": 4.6,
         "kiteableHoursPerDay": 9.08,
         "meanWindKts": 19
@@ -5187,12 +5189,14 @@
         "meanWindKts": 25.8
       },
       {
-        "destinationId": "mph_1",
+        "destinationId": "lao",
         "headlineSpotId": "kingfisher",
         "name": "Kingfisher",
         "country": "Philippines",
-        "nearestAirport": "MNL",
-        "siblingNames": [],
+        "nearestAirport": "LAO",
+        "siblingNames": [
+          "Pagudpud"
+        ],
         "windValueStars": 5,
         "kiteableHoursPerDay": 9.58,
         "meanWindKts": 21.8

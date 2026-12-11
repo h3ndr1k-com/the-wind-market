@@ -26,11 +26,6 @@ describe("wind not modelled", () => {
     const notInland = new Set([
       "la-baie-saguenay",
       "canada-kitimat",
-      "aceh",
-      "brisbane-brighton-kitebeach",
-      "canoa-ecuador",
-      "playa-copa-chile",
-      "south-of-oslo",
     ]);
     const inland = KITE_SPOTS.map((s) => s.id).filter((id) => !(id in temps) && !notInland.has(id));
     for (const id of inland) expect(windNotModelled(id), id).not.toBeNull();

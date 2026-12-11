@@ -6,7 +6,7 @@
  * trips, reviews) resolve through resolveSpotId(), and /spots/<old> answers
  * a permanent redirect to /spots/<new>.
  *
- * Must cover every idRename and every dropped id in
+ * Must cover every idRename, every dropped id and every removal in
  * data/kitespots/catalog-overrides.json (enforced by spot-aliases.test.ts).
  */
 export const SPOT_ID_ALIASES: Readonly<Record<string, string>> = {
@@ -56,6 +56,11 @@ export const SPOT_ID_ALIASES: Readonly<Record<string, string>> = {
   "tel-aviv-kite": "tel-aviv",
   "langebaan-sa": "langebaan",
   "dakhla-morocco": "dakhla-lagoon-morocco",
+  "playa-copa-chile": "bahia-inglesa",
+  // Removed non-spots (catalog-overrides.json "removals"): old URLs go to
+  // the nearest listed spot, which took none of their data.
+  "dominica-mero": "dominica",
+  "canoa-ecuador": "santa-marianita",
 };
 
 /** Follow SPOT_ID_ALIASES to the current id; unknown ids come back unchanged. */

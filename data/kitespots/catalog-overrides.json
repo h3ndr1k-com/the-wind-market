@@ -1,7 +1,8 @@
 {
   "_doc": "Hand-curated fixes applied on top of every catalog build (scripts/apply_catalog_overrides.py). Upstream sources (Notion export, XLSX, tier-A seeds) keep their original text; fix them there too when possible.",
   "names": {
-    "norderney": "Norderney"
+    "norderney": "Norderney",
+    "south-of-oslo": "Larkollen"
   },
   "idRenames": {
     "punta-tiburon-columbia": "punta-tiburon-colombia",
@@ -284,6 +285,61 @@
       "drop": [
         "dakhla-morocco"
       ]
+    },
+    {
+      "keep": "bahia-inglesa",
+      "drop": [
+        "playa-copa-chile"
+      ]
     }
-  ]
+  ],
+  "_doc_removals": "Entries that are not kite spots. Removed; the old URL redirects to a nearby spot, which takes none of the removed entry's data. Decided by Hendrik 2026-12-11 after the ERA5/IFS cross-check (Shared/wind-market-jan-2027/CROSSCHECK-REPORT.md).",
+  "removals": [
+    {
+      "id": "dominica-mero",
+      "redirectTo": "dominica",
+      "reason": "Mero is on Dominica's lee (west) coast; IFS gives 0.35 h/day kiteable. Not a kite spot."
+    },
+    {
+      "id": "canoa-ecuador",
+      "redirectTo": "santa-marianita",
+      "reason": "Near 0 kiteable h/day in both IFS and ERA5 at the real Canoa beach. Not a kite spot."
+    }
+  ],
+  "_doc_coordinates": "Sourced position fixes for entries whose catalogue coordinates were inland or in the wrong place. Re-sample climatology after changing (scripts/refresh_climatology_from_ts.py --only ...).",
+  "coordinates": {
+    "aceh": {
+      "lat": 5.4769,
+      "lon": 95.2454,
+      "source": "Windfinder spot 'Lhoknga' (was inland)"
+    },
+    "brisbane-brighton-kitebeach": {
+      "lat": -27.2928,
+      "lon": 153.065,
+      "source": "kiteforum.com spot 'Brighton' (was inland)"
+    },
+    "south-of-oslo": {
+      "lat": 59.3059,
+      "lon": 10.6901,
+      "source": "kiteforum.com spot 'Larkollen' (was inland)"
+    },
+    "bahia-inglesa": {
+      "lat": -27.1037,
+      "lon": -70.8559,
+      "source": "Windfinder spot 'Bahia Inglesa / Caldera' (was 70 km south)"
+    }
+  },
+  "_doc_fields": "Top-level field fixes; null removes the field.",
+  "fields": {
+    "kingfisher": {
+      "locationSlug": "pagudpud",
+      "closestCity": "Pagudpud",
+      "nearestAirport": "LAO",
+      "destinationId": "lao",
+      "transfer": null
+    },
+    "south-of-oslo": {
+      "closestCity": "Larkollen (south of Oslo)"
+    }
+  }
 }
