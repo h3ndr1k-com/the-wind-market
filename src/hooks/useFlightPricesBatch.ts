@@ -245,6 +245,8 @@ export interface UseFlightPricesRefreshResult {
   // labelled estimate). Either way the cached discovery fare is withdrawn.
   noFlight: ReadonlySet<string>;
   unreliable: ReadonlySet<string>;
+  /** Still throttled / provider error after the delayed retry: not "no flights". */
+  rateLimited: ReadonlySet<string>;
   /** Route-typical estimate (USD, whole party) for each hidden outlier fare. */
   unreliableEstimateUsd: ReadonlyMap<string, number>;
   /** True once every selected route has been attempted (hit or miss). */
@@ -269,6 +271,7 @@ export function useFlightPricesRefresh(
   const [updates, setUpdates] = useState<Map<string, FlightPrice>>(new Map());
   const [noFlight, setNoFlight] = useState<ReadonlySet<string>>(EMPTY_KEYS);
   const [unreliable, setUnreliable] = useState<ReadonlySet<string>>(EMPTY_KEYS);
+  const [rateLimited, setRateLimited] = useState<ReadonlySet<string>>(EMPTY_KEYS);
   const [unreliableEstimateUsd, setUnreliableEstimateUsd] =
     useState<ReadonlyMap<string, number>>(EMPTY_ESTIMATES);
   const [settledSig, setSettledSig] = useState<string | null>(null);
@@ -276,6 +279,7 @@ export function useFlightPricesRefresh(
   const withdrawnRef = useRef({
     noFlight: new Set<string>(),
     unreliable: new Set<string>(),
+    rateLimited: new Set<string>(),
     estimates: new Map<string, number>(),
   });
   // Results stay valid for as long as the fare scope (stops cap + display
@@ -321,6 +325,7 @@ export function useFlightPricesRefresh(
     const withdrawn = {
       noFlight: new Set<string>(),
       unreliable: new Set<string>(),
+      rateLimited: new Set<string>(),
       estimates: new Map<string, number>(),
     };
     if (sameScope) {
@@ -333,6 +338,9 @@ export function useFlightPricesRefresh(
       for (const key of withdrawnRef.current.unreliable) {
         if (wanted.has(key)) withdrawn.unreliable.add(key);
       }
+      for (const key of withdrawnRef.current.rateLimited) {
+        if (wanted.has(key)) withdrawn.rateLimited.add(key);
+      }
       for (const [key, usd] of withdrawnRef.current.estimates) {
         if (wanted.has(key)) withdrawn.estimates.set(key, usd);
       }
@@ -344,6 +352,9 @@ export function useFlightPricesRefresh(
     setNoFlight(withdrawn.noFlight.size > 0 ? new Set(withdrawn.noFlight) : EMPTY_KEYS);
     setUnreliable(
       withdrawn.unreliable.size > 0 ? new Set(withdrawn.unreliable) : EMPTY_KEYS,
+    );
+    setRateLimited(
+      withdrawn.rateLimited.size > 0 ? new Set(withdrawn.rateLimited) : EMPTY_KEYS,
     );
     setUnreliableEstimateUsd(
       withdrawn.estimates.size > 0 ? new Map(withdrawn.estimates) : EMPTY_ESTIMATES,
@@ -383,6 +394,9 @@ export function useFlightPricesRefresh(
       setNoFlight(withdrawn.noFlight.size > 0 ? new Set(withdrawn.noFlight) : EMPTY_KEYS);
       setUnreliable(
         withdrawn.unreliable.size > 0 ? new Set(withdrawn.unreliable) : EMPTY_KEYS,
+      );
+      setRateLimited(
+        withdrawn.rateLimited.size > 0 ? new Set(withdrawn.rateLimited) : EMPTY_KEYS,
       );
       setUnreliableEstimateUsd(
         withdrawn.estimates.size > 0 ? new Map(withdrawn.estimates) : EMPTY_ESTIMATES,
@@ -449,6 +463,12 @@ export function useFlightPricesRefresh(
             retryQueue.push(r);
             continue;
           }
+          if (outcome === "unknown" && isRetryableLiveResult(liveResult)) {
+            withdrawn.rateLimited.add(key);
+            scheduleFlush();
+            continue;
+          }
+          withdrawn.rateLimited.delete(key);
           if (outcome === "no_flight" || outcome === "unreliable") {
             const spaKey = spaCacheKey(r, effectiveCurrency, maxStops);
             spaPriceCache.set(spaKey, null);
@@ -535,6 +555,7 @@ export function useFlightPricesRefresh(
     updates: updatesScope === scope ? updates : EMPTY_REFRESH_UPDATES,
     noFlight: updatesScope === scope ? noFlight : EMPTY_KEYS,
     unreliable: updatesScope === scope ? unreliable : EMPTY_KEYS,
+    rateLimited: updatesScope === scope ? rateLimited : EMPTY_KEYS,
     unreliableEstimateUsd:
       updatesScope === scope ? unreliableEstimateUsd : EMPTY_ESTIMATES,
     settled: settledSig === sig,

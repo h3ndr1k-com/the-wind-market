@@ -97,14 +97,67 @@ class FetchParams(unittest.TestCase):
         self.assertIn("end_date=2024-12-31", seen["url"])
 
 
+def _catalog(n_current: int, n_old: int) -> str:
+    """A minimal spots-data.ts with n_current spots on the current method and
+    n_old on an older one."""
+    blocks = []
+    for i in range(n_current + n_old):
+        b = BLOCK.replace('id: "la-ventana"', f'id: "spot-{i}"')
+        if i < n_current:
+            b = b.replace("    climatologyThresholdKts: 12,\n",
+                          f"    climatologyThresholdKts: 12,\n    climatologyMethod: \"{rc.METHOD}\",\n")
+        blocks.append(b)
+    return "export const KITE_SPOTS: KiteSpot[] = [\n" + "\n".join(blocks) + "\n];\n"
+
+
 class CiGuard(unittest.TestCase):
-    def test_refuses_migration_in_ci_without_flag(self):
-        before = rc.TS_PATH.read_text()
+    def _run(self, text: str, argv=("x",)):
+        import tempfile
+        d = Path(tempfile.mkdtemp())
+        ts = d / "spots-data.ts"
+        ts.write_text(text)
+        fetched: list = []
+
+        def fake_fetch(lat, lon):
+            fetched.append((lat, lon))
+            raise rc.RateLimited()
+
         with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}), \
-                mock.patch.object(sys, "argv", ["x"]), \
-                mock.patch.object(rc, "fetch_climatology", side_effect=AssertionError("fetched")):
-            self.assertEqual(rc.main(), 0)
-        self.assertEqual(rc.TS_PATH.read_text(), before)
+                mock.patch.object(sys, "argv", list(argv)), \
+                mock.patch.object(rc, "TS_PATH", ts), \
+                mock.patch.object(rc, "DRY_OUT_PATH", d / "dry.ts"), \
+                mock.patch.object(rc, "PROGRESS_PATH", d / "progress.json"), \
+                mock.patch.object(rc, "REVIEW_PATH", d / "review.csv"), \
+                mock.patch.object(rc, "fetch_climatology", side_effect=fake_fetch):
+            code = rc.main()
+        return code, fetched, ts.read_text()
+
+    def test_refuses_a_migration_in_ci_and_fails_loudly(self):
+        text = _catalog(n_current=0, n_old=20)
+        code, fetched, after = self._run(text)
+        self.assertEqual(code, 1)
+        self.assertEqual(fetched, [])
+        self.assertEqual(after, text)
+
+    def test_samples_a_few_new_spots_in_ci(self):
+        # 1 of 40 without the current method (2.5%) is a new spot, not a migration.
+        code, fetched, _ = self._run(_catalog(n_current=39, n_old=1))
+        self.assertEqual(code, 0)
+        self.assertEqual(len(fetched), 1)
+
+    def test_flag_allows_the_migration(self):
+        code, fetched, _ = self._run(_catalog(n_current=0, n_old=20), argv=("x", "--allow-method-migration"))
+        self.assertEqual(code, 0)
+        self.assertEqual(len(fetched), 1)
+
+
+class MethodTag(unittest.TestCase):
+    def test_default_window(self):
+        self.assertEqual(rc.METHOD, "ifs9-2017-2024-sea-v1")
+
+    def test_shorter_window_gets_its_own_tag(self):
+        with mock.patch.object(rc, "START_DATE", "2021-01-01"):
+            self.assertEqual(rc.method_tag(), "ifs9-2021-2024-sea-v1")
 
 
 if __name__ == "__main__":

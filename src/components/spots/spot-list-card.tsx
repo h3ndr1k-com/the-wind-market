@@ -5,6 +5,7 @@ import { formatWindSpeed } from "@/lib/units";
 import { windFillStyle } from "@/lib/wind-color";
 import type { KiteSpot, WindSpeedUnit } from "@/types";
 import { countryRepeatsName, spotPlaceLabel } from "@/lib/spot-label";
+import { coldWaterBadge } from "@/lib/water-temp";
 
 function formatBestMonths(months: number[]): string {
   if (!months.length) return "";
@@ -44,6 +45,7 @@ export function SpotListCard({
   const meanKt = spot.meanWindKtsByMonth?.[monthIdx];
   const hoursPerDay = spot.kiteableHoursByMonth?.[monthIdx];
   const bestMonthsLabel = formatBestMonths(spot.bestMonths);
+  const cold = coldWaterBadge(spot.id, monthIdx);
 
   return (
     <Link
@@ -64,6 +66,19 @@ export function SpotListCard({
             #{index + 1}
           </div>
         </div>
+        {cold && (
+          <div className="absolute top-3 right-3">
+            <div
+              data-cold-water={cold.level}
+              title="Average sea temperature this month (NOAA, 1991–2020)"
+              className={`px-2.5 py-1 rounded-full backdrop-blur-sm text-[10px] font-bold shadow-sm ${
+                cold.level === "very-cold" ? "bg-sky-700/85 text-white" : "bg-sky-200/85 text-sky-950"
+              }`}
+            >
+              {cold.label}
+            </div>
+          </div>
+        )}
         {meanKt != null && (
           <div className="absolute bottom-3 right-3">
             <div

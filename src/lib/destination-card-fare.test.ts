@@ -87,6 +87,13 @@ describe("destination card empty fare status", () => {
       "No flights found for these dates",
     );
   });
+
+  it("says fares are busy when throttled, not 'No live fare'", () => {
+    expect(
+      liveFareEmptyLabel({ noFare: false, unreliable: false, rateLimited: true }),
+    ).toBe("Fares busy: try again shortly");
+    expect(liveFareEmptyLabel({ noFare: false, unreliable: false })).toBe("No live fare");
+  });
 });
 
 describe("canonical fare for scoring", () => {

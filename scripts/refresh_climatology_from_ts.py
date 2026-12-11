@@ -76,7 +76,19 @@ START_DATE = "2017-01-01"
 END_DATE = "2024-12-31"
 YEARS_SAMPLED = 8
 ARCHIVE_MODEL = "ecmwf_ifs"
-METHOD = "ifs9-2017-2024-sea-v1"
+
+
+def method_tag() -> str:
+    """Method marker written on each spot. Includes the sampled window, so a
+    shorter --years run is never mistaken for the full 8-year sample."""
+    return f"ifs9-{START_DATE[:4]}-{END_DATE[:4]}-sea-v1"
+
+
+METHOD = method_tag()  # "ifs9-2017-2024-sea-v1"
+# In CI, refuse when more than this share of spots would change method:
+# that is a migration and ships as one reviewed PR. Below it (a few new
+# catalogue spots without a method yet) CI samples them normally.
+CI_MIGRATION_SHARE_LIMIT = 0.05
 # Sea cells farther than this from the spot are flagged for review.
 FAR_CELL_KM = 20.0
 CELL_SELECTION = "sea"
@@ -546,7 +558,7 @@ def apply_updates(results: dict[str, dict], target: Path) -> None:
 
 
 def main() -> int:
-    global START_DATE, YEARS_SAMPLED
+    global START_DATE, YEARS_SAMPLED, METHOD
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None, help="Process only first N spots")
     parser.add_argument(
@@ -594,6 +606,7 @@ def main() -> int:
     if args.years != YEARS_SAMPLED:
         YEARS_SAMPLED = max(1, args.years)
         START_DATE = f"{int(END_DATE[:4]) - YEARS_SAMPLED + 1}-01-01"
+        METHOD = method_tag()
 
     id_filter: set[str] | None = None
     if args.ids:
@@ -616,19 +629,27 @@ def main() -> int:
             print(f"WARN: --ids not found in spots-data.ts: {sorted(missing)}", file=sys.stderr)
         print(f"--ids filter: {len(parsed)} spots selected")
 
-    # CI guard: never start a method migration from the daily job. Mixing
+    # CI guard: never run a method migration from the daily job. Mixing
     # old- and new-method spots on the live site would make the ranking
     # compare different measurements. Run the migration locally, as one PR.
+    # A handful of spots without the current method (new catalogue entries)
+    # is not a migration: CI samples them with the current method.
     in_ci = os.environ.get("GITHUB_ACTIONS") == "true"
     migrating = [s for s in parsed if s["needs_migration"]]
-    if in_ci and migrating and not args.allow_method_migration and not args.review_only:
+    share = len(migrating) / max(1, len(parsed))
+    if (
+        in_ci
+        and share > CI_MIGRATION_SHARE_LIMIT
+        and not args.allow_method_migration
+        and not args.review_only
+    ):
         print(
-            f"{len(migrating)} spots were measured with an older climatology method "
-            f"(current: {METHOD}). Refusing to migrate from CI; nothing written. "
-            "Run locally with --dry, review .tmp/climatology-review.csv, then ship one PR.",
+            f"FATAL: {len(migrating)} of {len(parsed)} spots were measured with another "
+            f"climatology method (current: {METHOD}). Refusing to migrate from CI; nothing "
+            "written. Run locally with --dry, review .tmp/climatology-review.csv, then ship one PR.",
             file=sys.stderr,
         )
-        return 0
+        return 1
 
     try:
         sample_overrides = load_sample_points()

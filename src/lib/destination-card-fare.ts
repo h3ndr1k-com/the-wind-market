@@ -204,8 +204,10 @@ export function shouldShowEstimateLabel(input: {
 export function liveFareEmptyLabel(input: {
   noFare: boolean;
   unreliable: boolean;
+  rateLimited?: boolean;
 }): string {
   if (input.unreliable) return "Fare hidden: looks unreliable";
+  if (input.rateLimited) return "Fares busy: try again shortly";
   if (input.noFare) return "No flights found for these dates";
   return "No live fare";
 }

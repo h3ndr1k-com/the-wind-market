@@ -70,6 +70,7 @@ import {
   shouldFetchLiveWind,
 } from "@/lib/search-accuracy";
 import { passesFlightResultFilters } from "@/lib/flight-result-filter";
+import { dealRowPassesFlightFilters } from "@/lib/deal-row-filter";
 import {
   INITIAL_COLD_PRICE_ROUTE_COUNT,
   COLD_WAVE_COOLDOWN_MS,
@@ -1613,6 +1614,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     prices: liftedPrices,
     loading: pricesLoading,
     settled: pricesSettled,
+    noFlight: batchNoFlight,
   } = useFlightPricesBatch(priceRoutes, maxStops, 0, currency);
 
   const fareScope = `${paginationContextSig}|${currency}|${maxStops ?? ""}`;
@@ -1633,6 +1635,19 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     }
     return merged;
   }, [liftedPrices, refreshSnapshot, fareScope]);
+
+  // Routes a provider CONFIRMED have no bookable fare (server noFlight verdicts
+  // plus live no-fare / unreliable answers). A bare null in cardPrices is also
+  // what a cache miss looks like, so the price/duration filters must not read
+  // it as "no fare" (see dealRowPassesFlightFilters).
+  const confirmedNoFareKeys = useMemo(() => {
+    const keys = new Set<string>(batchNoFlight);
+    if (refreshSnapshot.scope === fareScope) {
+      for (const key of refreshSnapshot.noFlight) keys.add(key);
+      for (const key of refreshSnapshot.unreliable) keys.add(key);
+    }
+    return keys;
+  }, [batchNoFlight, refreshSnapshot, fareScope]);
 
   // destinationId → representative (commercial-hub) IATA. Built once from the
   // pre-filter spot set so the routeKey lookups below resolve even before the
@@ -2273,7 +2288,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       return rows.filter((ranked) => {
         if (!origin) return true;
         const w = windowForDestination(ranked.destination.id);
-        const hit = cheapestDealPrice({
+        return dealRowPassesFlightFilters({
           origin,
           primaryAirport: representativeAirport(ranked.destination),
           spots: ranked.destination.spots,
@@ -2281,10 +2296,8 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
           returnDate: w.returnDate,
           maxStops,
           cardPrices,
-        });
-        return passesFlightResultFilters(hit.price !== undefined, hit.price, {
-          maxPriceUsd,
-          maxDurationHrs,
+          confirmedNoFareKeys,
+          filters: { maxPriceUsd, maxDurationHrs },
         });
       });
     },
@@ -2295,6 +2308,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       windowForDestination,
       maxStops,
       cardPrices,
+      confirmedNoFareKeys,
     ],
   );
   const filteredDestinations = useMemo(
@@ -2601,6 +2615,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     updates: refreshedPrices,
     noFlight: refreshedNoFlight,
     unreliable: refreshedUnreliable,
+    rateLimited: refreshedRateLimited,
     unreliableEstimateUsd: refreshedUnreliableEstimateUsd,
     settled: refreshSettled,
   } = useFlightPricesRefresh(selectedPriceRoutes, maxStops, currency);
@@ -2612,6 +2627,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     livePendingDestIds,
     liveNoFareDestIds,
     liveUnreliableDestIds,
+    liveRateLimitedDestIds,
     liveHiddenFareEstimateUsd,
     liveSettledDestIds,
   } = useMemo(() => {
@@ -2627,6 +2643,9 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     // Subset of noFare where at least one airport's quote was hidden as an
     // outlier: the card says "Fare hidden", not "No flights found".
     const unreliableOnly = new Set<string>();
+    // No airport priced and at least one was throttled (not "no flights"):
+    // the card says fares are busy rather than claiming there are none.
+    const rateLimitedDests = new Set<string>();
     const hiddenEstimate = new Map<string, number>();
     const byDest = new Map<string, string[]>();
     for (const r of selectedPriceRoutes) {
@@ -2645,6 +2664,18 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       );
       if (!priced && unresolved && !refreshSettled) pending.add(destId);
       if (priced || !unresolved || refreshSettled) settled.add(destId);
+      if (
+        !priced &&
+        keys.some((k) => refreshedRateLimited.has(k)) &&
+        keys.every(
+          (k) =>
+            refreshedRateLimited.has(k) ||
+            refreshedNoFlight.has(k) ||
+            refreshedUnreliable.has(k),
+        )
+      ) {
+        rateLimitedDests.add(destId);
+      }
       const allNoFare = keys.every(
         (k) => refreshedNoFlight.has(k) || refreshedUnreliable.has(k),
       );
@@ -2664,6 +2695,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
       livePendingDestIds: pending,
       liveNoFareDestIds: noFare,
       liveUnreliableDestIds: unreliableOnly,
+      liveRateLimitedDestIds: rateLimitedDests,
       liveHiddenFareEstimateUsd: hiddenEstimate,
       liveSettledDestIds: settled,
     };
@@ -2674,6 +2706,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
     refreshedPrices,
     refreshedNoFlight,
     refreshedUnreliable,
+    refreshedRateLimited,
     refreshedUnreliableEstimateUsd,
   ]);
 
@@ -4157,6 +4190,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
                       liveFarePending={!!origin && livePendingDestIds.has(ranked.destination.id)}
                       liveNoFare={!!origin && liveNoFareDestIds.has(ranked.destination.id)}
                       liveFareUnreliable={!!origin && liveUnreliableDestIds.has(ranked.destination.id)}
+                      liveFareRateLimited={!!origin && liveRateLimitedDestIds.has(ranked.destination.id)}
                       hiddenFareEstimateUsd={
                         origin ? liveHiddenFareEstimateUsd.get(ranked.destination.id) : undefined
                       }

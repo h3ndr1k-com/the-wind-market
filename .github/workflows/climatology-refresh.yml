@@ -21,12 +21,15 @@
 
 name: climatology-refresh
 on:
-  schedule:
-    - cron: "41 4 * * *"
+  # Daily schedule paused (2026-12-07) during the climatology method change
+  # (PLAN.md, wind-market-jan-2027). Re-add once the re-sample PR has merged:
+  #   schedule:
+  #     - cron: "41 4 * * *"
   workflow_dispatch: {}
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: climatology-refresh
@@ -36,8 +39,35 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    env:
+      BRANCH: climatology-refresh/auto
+      BASE: ${{ github.event.repository.default_branch }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      # While a data PR is open, keep adding to its branch: the script resumes
+      # from the spots already written there, and commits a reviewer pushed to
+      # the branch are kept. The default branch is merged in first so the PR
+      # stays mergeable; a conflict stops the run for a person to resolve.
+      - name: Continue the open data branch
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          open_pr=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open_pr" ]; then
+            git fetch origin "$BRANCH"
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+            git merge --no-edit "origin/$BASE"
+            echo "continuing=true" >> "$GITHUB_OUTPUT"
+          else
+            git checkout -B "$BRANCH"
+            echo "continuing=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -63,12 +93,22 @@ jobs:
           # Data invariants only. The curve-calibration test in the same file
           # checks code, not data, and must not block a data commit.
           npx vitest run src/lib/climatology-data.test.ts -t "spot climatology data"
-      - name: Commit and push
+      # Never push data to main: refresh on a branch and open (or update) a
+      # pull request, so a person reviews every data change before it ships.
+      - name: Open or update the data pull request
         if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/lib/spots-data.ts
           git commit -m "Climatology refresh: next batch of measured spots"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          if [ "${{ steps.branch.outputs.continuing }}" = "true" ]; then
+            git push origin "$BRANCH"
+          else
+            # No open PR: start the branch fresh from the default branch. A
+            # leftover branch from a closed PR is replaced.
+            git push --force-with-lease origin "$BRANCH"
+            gh pr create --base "$BASE" --head "$BRANCH" \
+              --title "Climatology refresh: next batch of measured spots" \
+              --body "Automated data refresh from \`climatology-refresh.yml\`. Review the changed spots before merging."
+          fi
