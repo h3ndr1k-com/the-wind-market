@@ -88,8 +88,10 @@ export function planThrottledRevisit(
   if (!entry) return { kind: "fresh" };
   const keys = [...entry.keys].filter((k) => wanted.has(k));
   if (keys.length === 0) return { kind: "exhausted" };
-  if (now - entry.at < LIVE_RETRY_DELAY_MS) return { kind: "cooldown", keys };
+  // Budget first: inside the window a spent budget would still say "try again
+  // shortly" although no re-quote will ever run.
   if (entry.revisits >= MAX_THROTTLED_REVISITS) return { kind: "exhausted" };
+  if (now - entry.at < LIVE_RETRY_DELAY_MS) return { kind: "cooldown", keys };
   return { kind: "retry", keys };
 }
 
@@ -481,6 +483,16 @@ export function useFlightPricesRefresh(
     // A revisit re-quotes only the routes still throttled, once each (no
     // in-pass retry): the rest of the search is already settled.
     const revisitKeys = revisit.kind === "retry" ? new Set(revisit.keys) : null;
+    if (revisit.kind === "retry" && throttledEntry) {
+      // Spend the revisit when its requests start, not when the pass ends: an
+      // aborted retry (navigate away mid-flight) already reached Duffel, and
+      // must not let away/back re-quote past the cap or skip the cooldown.
+      throttledSearches.set(sig, {
+        ...throttledEntry,
+        at: Date.now(),
+        revisits: throttledEntry.revisits + 1,
+      });
+    }
     let queue = revisitKeys
       ? refreshOrder.filter((r) => revisitKeys.has(routeKey({ ...r, maxStops })))
       : refreshOrder;
@@ -623,10 +635,9 @@ export function useFlightPricesRefresh(
         throttledSearches.set(sig, {
           at: Date.now(),
           keys: endedThrottledKeys,
+          // A retry pass already counted itself when it started.
           revisits:
-            revisit.kind === "retry"
-              ? (throttledSearches.get(sig)?.revisits ?? 0) + 1
-              : 0,
+            revisit.kind === "retry" ? (throttledSearches.get(sig)?.revisits ?? 0) : 0,
         });
       } else {
         throttledSearches.delete(sig);

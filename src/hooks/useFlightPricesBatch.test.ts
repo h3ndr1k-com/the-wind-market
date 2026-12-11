@@ -145,6 +145,12 @@ describe("planThrottledRevisit", () => {
     ).toEqual({ kind: "exhausted" });
   });
 
+  it("does not promise a re-quote inside the window once the budget is spent", () => {
+    expect(
+      planThrottledRevisit(entry(MAX_THROTTLED_REVISITS), t0 + LIVE_RETRY_DELAY_MS - 1, wanted),
+    ).toEqual({ kind: "exhausted" });
+  });
+
   it("ignores throttled keys no longer requested", () => {
     expect(
       planThrottledRevisit(entry(0, ["z"]), t0 + LIVE_RETRY_DELAY_MS, wanted),

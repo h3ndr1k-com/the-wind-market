@@ -20,7 +20,7 @@ const routes: PriceRoute[] = [
   { origin: "JFK", destination: "XXX", depart: "2027-01-10", returnDate: "2027-01-17", adults: 1 },
 ] as PriceRoute[];
 
-type Reply = "rate_limited" | "api_error" | "price";
+type Reply = "rate_limited" | "api_error" | "price" | "hang";
 let replies: Record<string, Reply>;
 let calls: string[];
 
@@ -56,6 +56,7 @@ beforeEach(() => {
       const u = new URL(input);
       const k = `${u.searchParams.get("origin")}|${u.searchParams.get("destination")}`;
       calls.push(k);
+      if (replies[k] === "hang") return new Promise<Response>(() => {});
       return respond(replies[k]);
     }),
   );
@@ -155,5 +156,43 @@ describe("useFlightPricesRefresh throttling", () => {
     expect(calls).toEqual([]);
     expect(h.result.current.settled).toBe(true);
     expect(h.result.current.rateLimited.size).toBe(0);
+  });
+
+  it("an aborted retry revisit still spends the revisit and restarts the cooldown", async () => {
+    const m = await load();
+    const keys = routes.map((r) => m.routeKey({ ...r, maxStops: null }));
+    const first = renderHook(() => m.useFlightPricesRefresh(routes, null, "USD"));
+    await settle(0);
+    await settle(m.LIVE_RETRY_DELAY_MS + 10);
+    first.unmount();
+
+    // Retry revisit: its request reaches the API, then the user leaves mid-flight.
+    await settle(m.LIVE_RETRY_DELAY_MS);
+    replies[THROTTLED] = "hang";
+    calls = [];
+    const away = renderHook(() => m.useFlightPricesRefresh(routes, null, "USD"));
+    await settle(0);
+    expect(calls).toEqual([THROTTLED]);
+    away.unmount();
+
+    // Coming straight back is inside the restarted window: no re-quote, still busy.
+    calls = [];
+    const back = renderHook(() => m.useFlightPricesRefresh(routes, null, "USD"));
+    await settle(0);
+    expect(calls).toEqual([]);
+    expect([...back.result.current.rateLimited]).toEqual([keys[0]]);
+    back.unmount();
+
+    // One more aborted retry spends the budget; afterwards nothing re-quotes.
+    await settle(m.LIVE_RETRY_DELAY_MS);
+    const again = renderHook(() => m.useFlightPricesRefresh(routes, null, "USD"));
+    await settle(0);
+    again.unmount();
+    await settle(m.LIVE_RETRY_DELAY_MS);
+    calls = [];
+    const done = renderHook(() => m.useFlightPricesRefresh(routes, null, "USD"));
+    await settle(200);
+    expect(calls).toEqual([]);
+    expect(done.result.current.rateLimited.size).toBe(0);
   });
 });
