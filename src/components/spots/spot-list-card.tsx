@@ -6,6 +6,7 @@ import { windFillStyle } from "@/lib/wind-color";
 import type { KiteSpot, WindSpeedUnit } from "@/types";
 import { countryRepeatsName, spotPlaceLabel } from "@/lib/spot-label";
 import { coldWaterBadge } from "@/lib/water-temp";
+import { notModelledNote } from "@/lib/climatology-coverage";
 
 function formatBestMonths(months: number[]): string {
   if (!months.length) return "";
@@ -46,6 +47,7 @@ export function SpotListCard({
   const hoursPerDay = spot.kiteableHoursByMonth?.[monthIdx];
   const bestMonthsLabel = formatBestMonths(spot.bestMonths);
   const cold = coldWaterBadge(spot.id, monthIdx);
+  const notModelled = notModelledNote(spot.id);
 
   return (
     <Link
@@ -113,6 +115,15 @@ export function SpotListCard({
               </span>
               <span>{hoursPerDay.toFixed(1)}h/day</span>
             </>
+          )}
+          {notModelled && (
+            <span
+              data-wind-not-modelled
+              title={notModelled}
+              className="px-1.5 py-0.5 rounded bg-surface-container-high text-[10px] font-bold uppercase tracking-wider"
+            >
+              Not modelled
+            </span>
           )}
         </div>
       </div>
