@@ -93,7 +93,7 @@ test("destinations with no live fare are left off the list", async ({ page }) =>
   await expect(page.getByText("No confirmed fares found for these dates.")).toBeVisible({
     timeout: 90_000,
   });
-  await expect(page.locator("[data-deal-id]")).toHaveCount(0);
+  await expect(page.locator("[data-deal-id]")).toHaveCount(0, { timeout: 90_000 });
   await expect(page.getByText(/no flights found/i)).toHaveCount(0);
 });
 

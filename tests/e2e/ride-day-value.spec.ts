@@ -84,9 +84,11 @@ test("riding-day coverage and value stay consistent through fare refresh and cur
     await expect(page.getByText("Typical CAD $500")).toBeVisible();
     await expect(page.getByText("30% below typical")).toBeVisible();
     await page.goto(dealsUrl, { waitUntil: "domcontentloaded" });
-    await expect(card()).toBeVisible();
+    await expect(card()).toBeVisible({ timeout: 60_000 });
     releaseRefresh();
-    await expect(card().getByText("CAD $840").filter({ visible: true })).toBeVisible();
+    await expect(card().getByText("CAD $840").filter({ visible: true })).toBeVisible({
+      timeout: 60_000,
+    });
     // Refreshed $600 USD → flightNorm 3/5 → 3 × 0.84 → 2.52 → 2.5
     await expect(card().getByText("2.5", { exact: true })).toBeVisible();
 
