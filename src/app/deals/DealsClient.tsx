@@ -1423,7 +1423,7 @@ function DealsClientInner({ spots, pageSearchParams }: DealsClientProps) {
 
   // Climatology fallback for trips past the 16-day live-forecast horizon.
   // Synthesizes a RankedSpot[] from each spot's `kiteableHoursByMonth` array
-  // (10-year historical hours/day with wind ≥ 12 kt, 0-24 scale).
+  // (8-year historical hours/day with wind ≥ 12 kt, 0-24 scale).
   //
   // Two derived values per spot:
   //   - windScore: keep as hoursPerDay (relative ranking, sort-only).

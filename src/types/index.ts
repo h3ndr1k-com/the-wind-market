@@ -54,7 +54,7 @@ export interface KiteSpot {
   continent?: Continent;    // coarse 5-bucket grouping from XLSX section header
   // Catalog tier (Tier A = homepage/trending poll pool). Inferred when omitted.
   catalogTier?: CatalogTier;
-  // Climatology enriched from Open-Meteo Archive (10-yr historical wind).
+  // Climatology from Open-Meteo (ECMWF IFS 2017-2024, 8-yr historical wind).
   // 12-element arrays, index 0 = January.
   meanWindKtsByMonth?: number[];    // mean daytime (8-18 local) wind speed in knots; legacy fallback
   kiteableHoursByMonth?: number[];  // avg hours/day with wind >= 12 kts (riding threshold, 9-18 local); method in climatologyMethod

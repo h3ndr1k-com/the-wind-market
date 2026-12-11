@@ -156,7 +156,7 @@ function SpotCard({ spot, month, index, windUnit }: SpotCardProps) {
             <div
               className="px-2.5 py-1 rounded-full backdrop-blur-sm text-xs font-bold shadow-sm"
               style={windFillStyle(meanKt)}
-              title={`Average wind in ${MONTHS[month - 1]} (10-yr climatology)`}
+              title={`Average wind in ${MONTHS[month - 1]} (8-yr climatology)`}
             >
               {formatWindSpeed(meanKt, windUnit)}{" "}
               <span className="font-medium opacity-75">avg</span>
@@ -212,7 +212,7 @@ function CountryCard({ entry, month, windUnit, index }: CountryCardProps) {
         const cs = windChipStyle(entry.scoreForMonth);
         return { ...cs, borderColor: cs.color };
       })()}
-      title={`Average wind in ${MONTHS[month - 1]} (10-yr climatology)`}
+      title={`Average wind in ${MONTHS[month - 1]} (8-yr climatology)`}
     >
       {formatWindSpeed(entry.scoreForMonth, windUnit)}{" "}
       <span className="font-medium opacity-70">avg</span>
@@ -220,7 +220,7 @@ function CountryCard({ entry, month, windUnit, index }: CountryCardProps) {
   ) : (
     <div
       className="px-2.5 py-1 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-bold whitespace-nowrap"
-      title={`Average kiteable hours/day in ${MONTHS[month - 1]} (10-yr climatology)`}
+      title={`Average kiteable hours/day in ${MONTHS[month - 1]} (8-yr climatology)`}
     >
       {entry.scoreForMonth.toFixed(1)}h/day
     </div>
@@ -321,7 +321,7 @@ export function ClimatologyExplorer({ spots }: ClimatologyExplorerProps) {
         </h2>
         <h3 className="text-3xl font-headline font-bold">Best wind by month</h3>
         <p className="text-sm text-on-surface-variant mt-1">
-          10-year historical averages — pick a month and region to explore.
+          8-year historical averages (2017–2024) — pick a month and region to explore.
         </p>
         {showSportHint && (
           <p className="text-[11px] text-on-surface-variant/60 mt-2 italic">

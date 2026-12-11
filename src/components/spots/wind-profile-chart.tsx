@@ -18,6 +18,8 @@ interface WindProfileChartProps {
   /** Flexible-search / ?month= travel month — ring outline on the bar. */
   searchMonthIdx?: number | null;
   className?: string;
+  /** Shown under the caption, e.g. why this spot's wind is not modelled. */
+  note?: string | null;
 }
 
 /**
@@ -47,6 +49,7 @@ export function WindProfileChart({
   currentMonthIdx = new Date().getMonth(),
   searchMonthIdx = null,
   className = "",
+  note = null,
 }: WindProfileChartProps) {
   if (!kiteableHoursByMonth || kiteableHoursByMonth.length !== 12) {
     return null;
@@ -113,8 +116,13 @@ export function WindProfileChart({
       </div>
       <p className="text-xs text-on-surface-variant mt-3 px-1">
         % of a kiting day with rideable wind (≥ 12 kts), by month. Based on
-        10 years of Open-Meteo data.
+        8 years (2017–2024) of Open-Meteo data.
       </p>
+      {note && (
+        <p data-wind-not-modelled className="text-xs font-semibold text-on-surface mt-2 px-1">
+          {note}
+        </p>
+      )}
     </div>
   );
 }

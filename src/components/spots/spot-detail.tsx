@@ -88,6 +88,7 @@ import { RidersHereSoon } from "@/components/community/riders-here-soon";
 import { AddTripButton } from "@/components/community/add-trip-button";
 import { SpotReviews } from "@/components/community/spot-reviews";
 import { spotPlaceLabel } from "@/lib/spot-label";
+import { notModelledNote } from "@/lib/climatology-coverage";
 
 // "12.04°N" / "68.26°W" — short, signed-axis-letter form so the
 // coordinate line under the spot name reads naturally for non-engineers.
@@ -911,6 +912,7 @@ function MonthPanelContent({ spot }: MonthPanelProps) {
         <WindProfileChart
           kiteableHoursByMonth={spot.kiteableHoursByMonth}
           meanWindKtsByMonth={spot.meanWindKtsByMonth}
+          note={notModelledNote(spot.id)}
           currentMonthIdx={new Date().getMonth()}
           searchMonthIdx={monthIdx}
         />
@@ -935,6 +937,7 @@ function MonthPanel({ spot }: MonthPanelProps) {
       <WindProfileChart
         kiteableHoursByMonth={spot.kiteableHoursByMonth}
         meanWindKtsByMonth={spot.meanWindKtsByMonth}
+          note={notModelledNote(spot.id)}
         currentMonthIdx={new Date().getMonth()}
       />
     </section>

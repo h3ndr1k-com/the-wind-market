@@ -78,7 +78,7 @@ export function SpotsListClient({
             {spots.length} spot{spots.length === 1 ? "" : "s"}
             {displayQuery
               ? ""
-              : ` · ranked by ${SPOTS_LIST_MONTHS[monthIdx]} wind (10-year climatology)`}
+              : ` · ranked by ${SPOTS_LIST_MONTHS[monthIdx]} wind (8-year climatology)`}
           </p>
 
           {spots.length === 0 ? (
