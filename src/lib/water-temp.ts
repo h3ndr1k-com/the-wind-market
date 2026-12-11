@@ -5,9 +5,9 @@ import WATER_TEMPS from "./spot-water-temps.generated.json";
 // Built by scripts/build_water_temps.py. Lakes and inland spots have no
 // entry and never show a badge.
 //
-// THRESHOLDS ARE PENDING HENDRIK'S YES (proposal: "cold" below 15 °C,
-// "very cold" below 10 °C). The badge is informational only; it does not
-// change any ranking.
+// Thresholds decided by Hendrik on 11 Dec 2026: "cold" below 15 °C, "very
+// cold" below 10 °C. The badge is informational only and must not change any
+// ranking (guarded by water-temp.test.ts: no ranking module imports this file).
 export const COLD_WATER_C = 15;
 export const VERY_COLD_WATER_C = 10;
 
