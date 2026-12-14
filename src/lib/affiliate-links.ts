@@ -29,7 +29,7 @@ const BOOKING_AID = process.env.NEXT_PUBLIC_BOOKING_AID ?? FALLBACK_MARKER;
 /**
  * Skyscanner URL for homepage Trending "Check flights" CTAs. Prefers a routed
  * search when `origin` is known; otherwise links to the destination hub.
- * Sample dates default to ~60 days out (7-night trip) when not supplied.
+ * Leave the route undated until both travel dates are selected.
  * Referral day-view is used automatically when the media partner id is set
  * (see buildBookingUrl in booking-links.ts).
  */
@@ -42,16 +42,8 @@ export function buildTrendingFlightUrl(opts: {
   const dest = opts.destination.toUpperCase();
   const origin = opts.origin?.toUpperCase();
 
-  let depart = opts.depart;
-  let returnDate = opts.returnDate;
-  if (!depart) {
-    const d = new Date();
-    d.setDate(d.getDate() + 60);
-    depart = d.toISOString().slice(0, 10);
-    const r = new Date(d);
-    r.setDate(r.getDate() + 7);
-    returnDate = r.toISOString().slice(0, 10);
-  }
+  const { depart, returnDate } = opts;
+  if (origin && !(depart && returnDate)) return buildSkyscannerRouteUrl(origin, dest);
 
   if (origin) {
     return buildSkyscannerBookingUrl({

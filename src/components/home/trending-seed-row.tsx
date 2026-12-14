@@ -21,7 +21,7 @@ export function TrendingSeedRow({ cards }: { cards: TrendingLiveCard[] }) {
           </div>
         ) : (
           cards.map((card, i) => (
-            <TrendingCard key={card.destinationId} card={card} index={i} origin="" />
+            <TrendingCard key={card.destinationId} card={card} index={i} />
           ))
         )}
       </div>
