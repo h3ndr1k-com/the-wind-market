@@ -29,6 +29,10 @@ const PLACEHOLDER =
 // entry here. Files added from Notion attachments via scripts/sync-notion-image
 // (planned) will land in the same folder.
 const MANUAL_OVERRIDES: Record<string, string> = {
+  // Generated pick was a mosque in town. This shows the lagoon itself.
+  // "Kitesurfing in Dakhla, Western Sahara" by Lärchenholz, CC BY-SA 4.0, Wikimedia Commons.
+  "dakhla-lagoon-morocco":
+    "https://upload.wikimedia.org/wikipedia/commons/6/64/Kitesurfing_in_Dakhla%2C_Western_Sahara.JPG",
   "fisherman-s-hut": "/images/spots/fisherman-s-hut.jpg",
   "kalpitiya-lagoon": "/images/spots/kalpitiya-lagoon.jpg",
   // Unsafe Commons archive (TB / children bathing, 1910) — never use as a hero.

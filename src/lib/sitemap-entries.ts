@@ -1,3 +1,4 @@
+import { BLOG_CATEGORIES } from "./blog-categories";
 import type { MetadataRoute } from "next";
 
 export interface SitemapSpot {
@@ -71,6 +72,13 @@ export function buildSitemapEntries(input: {
     priority: 0.7,
   }));
 
+  const blogCategoryRoutes: MetadataRoute.Sitemap = BLOG_CATEGORIES.map((c) => ({
+    url: `${site}/blog/category/${c.slug}`,
+    lastModified: now,
+    changeFrequency: "weekly" as const,
+    priority: 0.6,
+  }));
+
   const guidesIndexRoute: MetadataRoute.Sitemap = [
     { url: `${site}/guides`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
   ];
@@ -82,5 +90,6 @@ export function buildSitemapEntries(input: {
     ...locationRoutes,
     ...guideRoutes,
     ...blogRoutes,
+    ...blogCategoryRoutes,
   ];
 }

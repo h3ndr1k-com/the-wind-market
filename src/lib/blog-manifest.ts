@@ -11,7 +11,10 @@ export interface BlogFrontmatter {
   updatedAt?: string;
   tags?: string[];
   category?: string;
+  /** Header image under /public, e.g. /images/blog/headers/<slug>.jpg */
   hero?: string;
+  /** Describes the header image for screen readers. Defaults to the title. */
+  heroAlt?: string;
   /** Spot ids this post is a guide for — used on spot detail "About" CTAs. */
   spotIds?: string[];
 }

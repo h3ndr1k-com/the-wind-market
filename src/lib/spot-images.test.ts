@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KITE_SPOTS } from "./spots-data";
+import { getSpotImageCredit } from "./spot-image-credits";
 import { getSpotImage } from "./spot-images";
 import generated from "./spot-images.generated.json";
 
@@ -244,5 +245,14 @@ describe("spot hero images", () => {
       expect(getSpotImage(id), id).toBe(PLACEHOLDER);
       expect(Object.hasOwn(generated, id), id).toBe(false);
     }
+  });
+});
+
+describe("photo credits", () => {
+  it("credits every Wikimedia photo a spot shows", () => {
+    const uncredited = KITE_SPOTS.filter(
+      (s) => getSpotImage(s.id).startsWith("https://upload.wikimedia.org/") && !getSpotImageCredit(s.id),
+    ).map((s) => s.id);
+    expect(uncredited, "run: node scripts/fetch-image-credits.mjs").toEqual([]);
   });
 });

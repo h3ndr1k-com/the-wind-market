@@ -7,6 +7,8 @@ import dynamic from "next/dynamic";
 import { Badge } from "@/components/ui/badge";
 import { KiteSpot, KiteLocation, HourlyWind } from "@/types";
 import { SPOT_DIRECTIONS } from "@/lib/spot-directions";
+import { PhotoCreditLine } from "@/components/spots/PhotoCreditLine";
+import { getSpotImageCredit } from "@/lib/spot-image-credits";
 import { getSpotImage } from "@/lib/spot-images";
 import { getSpotAboutTeaser } from "@/lib/spot-content";
 import { ymdLocal } from "@/lib/utils";
@@ -1067,6 +1069,7 @@ export function SpotDetail({
     return series.length > 0 ? { series, monthIdx } : null;
   }, [spot, hourly, summaryDepart, summaryReturn]);
 
+  const photoCredit = getSpotImageCredit(spot.id);
   const roseSeries = useMemo(
     () => toForecastIntervals(estimate?.series ?? hourly),
     [estimate, hourly],
@@ -1094,6 +1097,12 @@ export function SpotDetail({
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1200px"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-surface-dim via-surface-dim/40 to-transparent" />
+          {photoCredit && (
+            <PhotoCreditLine
+              credit={photoCredit}
+              className="absolute top-3 left-3 z-10 max-w-[70%] rounded-full bg-surface-dim/60 px-3 py-1 text-on-surface backdrop-blur-md sm:top-4 sm:left-4"
+            />
+          )}
 
           {/* Heart toggle floating over the hero — stays accessible while
               the rest of the page scrolls past. Filled red when this spot

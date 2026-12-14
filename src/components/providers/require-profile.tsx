@@ -16,6 +16,7 @@ const EXEMPT_PREFIXES = [
   "/terms",
   "/safety",
   "/support",
+  "/photo-credits",
   "/api",
 ];
 

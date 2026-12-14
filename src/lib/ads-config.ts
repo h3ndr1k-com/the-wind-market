@@ -1,3 +1,5 @@
+import { coreUrl } from "@/lib/partner-links";
+
 export interface AdBanner {
   id: string;
   src: string;
@@ -15,7 +17,7 @@ export const AD_BANNERS: AdBanner[] = [
     alt: "CORE Kiteboarding — The Big Air Benchmark Is Back",
     width: 960,
     height: 194,
-    href: "https://corekitescanada.com/",
+    href: coreUrl(),
   },
 ];
 
