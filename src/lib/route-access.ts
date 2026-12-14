@@ -30,6 +30,7 @@ export const PUBLIC_PREFIXES = [
   "/terms",
   "/safety",
   "/support",
+  "/photo-credits",
   "/sitemap.xml",
   "/robots.txt",
 ] as const;

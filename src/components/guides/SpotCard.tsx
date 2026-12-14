@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { PhotoCreditLine } from "@/components/spots/PhotoCreditLine";
+import { getSpotImageCredit } from "@/lib/spot-image-credits";
 import { getSpotImage } from "@/lib/spot-images";
 import { Badge } from "@/components/ui/badge";
 import { getSpotById } from "@/lib/spots-db";
@@ -18,10 +20,12 @@ export function SpotCard({ id }: SpotCardProps) {
     );
   }
   const image = getSpotImage(spot.id);
+  const credit = getSpotImageCredit(spot.id);
   return (
+    <div className="my-6">
     <Link
       href={`/spots/${spot.id}`}
-      className="my-6 block overflow-hidden rounded-2xl bg-surface-container-high ring-1 ring-black/5 transition hover:ring-primary/40 no-underline"
+      className="block overflow-hidden rounded-2xl bg-surface-container-high ring-1 ring-black/5 transition hover:ring-primary/40 no-underline"
     >
       <div className="not-prose relative aspect-[16/9] w-full bg-surface-container">
         <Image
@@ -48,5 +52,7 @@ export function SpotCard({ id }: SpotCardProps) {
         <div className="mt-3 text-sm text-primary">View spot →</div>
       </div>
     </Link>
+    {credit && <PhotoCreditLine credit={credit} className="mt-1.5 text-on-surface-variant" />}
+    </div>
   );
 }

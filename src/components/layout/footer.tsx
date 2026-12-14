@@ -46,6 +46,12 @@ export function Footer() {
             Safety
           </Link>
           <Link
+            href="/photo-credits"
+            className="text-xs tracking-wide text-on-surface-variant/70 hover:text-on-surface transition-colors"
+          >
+            Photo credits
+          </Link>
+          <Link
             href="/support"
             className="text-xs tracking-wide text-on-surface-variant/70 hover:text-on-surface transition-colors"
           >
