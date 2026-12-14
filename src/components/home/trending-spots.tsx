@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { getSpotImage } from "@/lib/spot-images";
@@ -22,6 +22,9 @@ import {
 } from "@/components/home/trending-card-layout";
 import { formatSkillRange, skillRangeTone } from "@/components/home/trending-skill-label";
 
+const subscribeToHydration = () => () => {};
+const emptyTrip = { origin: "", depart: undefined, returnDate: undefined };
+
 interface TrendingCardProps {
   card: TrendingLiveCard;
   index: number;
@@ -29,7 +32,11 @@ interface TrendingCardProps {
 
 export function TrendingCard({ card, index }: TrendingCardProps) {
   const skillLabel = formatSkillRange(card.skillLevels);
-  const { origin, depart, returnDate } = useContext(HomeTripContext);
+  // The search form can restore a trip before this streamed row hydrates.
+  // Match the server href first so React applies the restored href after hydration.
+  const trip = useContext(HomeTripContext);
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const { origin, depart, returnDate } = hydrated ? trip : emptyTrip;
   const spotUrl = new URLSearchParams();
   if (origin) spotUrl.set("origin", origin);
   if (depart && returnDate) {

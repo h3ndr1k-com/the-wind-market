@@ -54,3 +54,19 @@ test("trending cards paint even if /api/trending never returns", async ({
     expect(kts).toBeGreaterThanOrEqual(10);
   }
 });
+
+test("restores flight and spot links before the rider edits a saved trip", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("kite_search_filters", JSON.stringify({
+      dateMode: "fixed", departDate: "2099-03-11", returnDate: "2099-03-18",
+    }));
+  });
+  await page.goto("/?origin=YUL");
+  const card = page.locator("[data-trending-card]").first();
+  await expect(card.locator("[data-trending-cta=spot]")).toHaveAttribute(
+    "href", /origin=YUL&depart=2099-03-11&return=2099-03-18/,
+  );
+  await expect(card.locator("[data-trending-cta=flights]")).toHaveAttribute(
+    "href", /\/yul\/[^/]+\/990311\/990318\/|origin=yul.*outboundDate=2099-03-11.*inboundDate=2099-03-18/,
+  );
+});
