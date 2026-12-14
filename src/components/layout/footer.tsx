@@ -24,6 +24,9 @@ export function Footer() {
             </span>
             Send feedback
           </a>
+          <Link href="/blog" className="md:hidden text-xs tracking-wide text-on-surface-variant hover:text-on-surface">
+            Blog
+          </Link>
           <Link
             href="/privacy"
             className="text-xs tracking-wide text-on-surface-variant/70 hover:text-on-surface transition-colors"

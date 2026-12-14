@@ -31,6 +31,11 @@ describe("buildTrendingFlightUrl", () => {
     expect(url).toContain("currency=CAD");
   });
 
+  it.each([undefined, "2027-01-02"])("keeps incomplete round trips undated (%s)", (depart) => {
+    const url = buildTrendingFlightUrl({ origin: "YUL", destination: "SVD", depart });
+    expect(new URL(url).pathname).toBe("/transport/flights/yul/svd/");
+  });
+
   it("falls back to destination hub when origin is missing", () => {
     const url = buildTrendingFlightUrl({ destination: "SVD" });
     expect(url).toContain("/transport/flights/svd/");

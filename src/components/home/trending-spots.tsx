@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { getSpotImage } from "@/lib/spot-images";
 import { StarRating } from "@/components/ui/star-rating";
-import { useResolvedOrigin } from "@/hooks/useResolvedOrigin";
+import { HomeTripContext } from "@/contexts/home-trip";
 import { buildTrendingFlightUrl } from "@/lib/affiliate-links";
 import type { TrendingLiveCard } from "@/lib/trending-rank";
 import {
@@ -20,24 +20,28 @@ import {
   TRENDING_CARD_WIDTH_CLASS,
   TRENDING_ROW_MIN_HEIGHT_CLASS,
 } from "@/components/home/trending-card-layout";
-
-function getSkillLabel(skillLevels: TrendingLiveCard["skillLevels"]): string {
-  if (skillLevels.includes("advanced")) return "Expert";
-  if (skillLevels.includes("intermediate")) return "Intermediate";
-  return "Beginner";
-}
+import { formatSkillRange, skillRangeTone } from "@/components/home/trending-skill-label";
 
 interface TrendingCardProps {
   card: TrendingLiveCard;
   index: number;
-  origin: string;
 }
 
-export function TrendingCard({ card, index, origin }: TrendingCardProps) {
-  const skillLabel = getSkillLabel(card.skillLevels);
+export function TrendingCard({ card, index }: TrendingCardProps) {
+  const skillLabel = formatSkillRange(card.skillLevels);
+  const { origin, depart, returnDate } = useContext(HomeTripContext);
+  const spotUrl = new URLSearchParams();
+  if (origin) spotUrl.set("origin", origin);
+  if (depart && returnDate) {
+    spotUrl.set("depart", depart);
+    spotUrl.set("return", returnDate);
+  }
+  const spotHref = `/spots/${card.spotId}${spotUrl.size ? "?" + spotUrl : ""}`;
   const flightUrl = buildTrendingFlightUrl({
     origin: origin || undefined,
     destination: card.nearestAirport,
+    depart,
+    returnDate,
   });
   const siblingLine =
     card.siblingNames.length > 0
@@ -52,7 +56,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
       data-trending-stars={card.windValueStars}
     >
       <Link
-        href={`/spots/${card.spotId}`}
+        href={spotHref}
         prefetch={false}
         className="flex flex-col min-w-0"
         aria-label={`Check spot: ${card.name}`}
@@ -89,18 +93,17 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
             <span className="font-semibold text-on-surface-variant min-w-0 whitespace-normal">
               {card.country}
             </span>
-            <span className="w-1 h-1 bg-outline-variant rounded-full shrink-0" />
-            <span
-              className={`uppercase font-bold shrink-0 ${
-                skillLabel === "Expert"
-                  ? "text-tertiary"
-                  : skillLabel === "Beginner"
-                    ? "text-primary"
-                    : "text-primary-fixed-dim"
-              }`}
-            >
-              {skillLabel}
-            </span>
+            {skillLabel ? (
+              <>
+                <span className="w-1 h-1 bg-outline-variant rounded-full shrink-0" />
+                <span
+                  className={`uppercase font-bold shrink-0 ${skillRangeTone(card.skillLevels)}`}
+                  data-trending-skill=""
+                >
+                  {skillLabel}
+                </span>
+              </>
+            ) : null}
           </div>
 
           <h4 className="trending-title font-headline font-bold tracking-tight">
@@ -137,7 +140,7 @@ export function TrendingCard({ card, index, origin }: TrendingCardProps) {
 
       <div className="trending-card-actions mt-auto shrink-0">
         <Link
-          href={`/spots/${card.spotId}`}
+          href={spotHref}
           prefetch={false}
           data-trending-cta="spot"
           className="spot-cta trending-cta flex items-center justify-center gap-1 w-full rounded-full border border-outline-variant/40 bg-surface-container/40 px-2 font-bold uppercase tracking-wide text-on-surface hover:bg-surface-container-high transition-colors"
@@ -225,18 +228,9 @@ export function TrendingSpotsSkeleton() {
 /** Homepage Trending: snapshot spots + today's kts from the wind cache. */
 export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const storedOrigin = useResolvedOrigin("");
-  const [origin, setOrigin] = useState("");
   // SSR may return [] on a cold instance; keep the last non-empty row from
   // this browser session so soft-nav / refresh does not blank the section.
   const [displayCards, setDisplayCards] = useState(cards);
-
-  // Origin is for Check-flights URLs only. Read it after mount so SSR HTML
-  // matches the first client paint (no searchParams, no spot-list filter).
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only value (localStorage origin / sessionStorage cards) applied after mount so SSR HTML matches the first client paint.
-    setOrigin(storedOrigin);
-  }, [storedOrigin]);
 
   useEffect(() => {
     if (cards.length > 0) {
@@ -283,7 +277,6 @@ export function TrendingSpots({ cards }: { cards: TrendingLiveCard[] }) {
               key={card.destinationId}
               card={card}
               index={i}
-              origin={origin}
             />
           ))
         )}

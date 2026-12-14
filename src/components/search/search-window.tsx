@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState, useMemo, useEffect, memo } from "react";
+import { SetHomeTripContext } from "@/contexts/home-trip";
+import { useContext, useCallback, useState, useMemo, useEffect, memo } from "react";
 import { useRouter } from "next/navigation";
 import {
   SearchFilters,
@@ -98,6 +99,14 @@ export function SearchWindow({
   const [showOptions, setShowOptions] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
 
+  const setTrip = useContext(SetHomeTripContext);
+  const { dateMode, departDate, returnDate } = filters;
+  useEffect(() => {
+    if (!mounted) return;
+    const dated = dateMode === "fixed" && departDate && returnDate;
+    setTrip?.(dated ? { origin, depart: departDate, returnDate } : { origin });
+  }, [mounted, setTrip, origin, dateMode, departDate, returnDate]);
+
   // Restore persisted filters on mount (SSR-safe: only touches localStorage client-side)
   useEffect(() => {
     try {
@@ -109,6 +118,10 @@ export function SearchWindow({
         if (parsed.dateMode === "flex" && (parsed.flexMonths?.length ?? 0) > 1) {
           parsed.flexMonths = [parsed.flexMonths![0]];
         }
+        if (parsed.departDate && parsed.departDate < ymdLocal(new Date())) {
+          parsed.departDate = "";
+          parsed.returnDate = "";
+        }
         // Incomplete fixed dates used to leave Find Deals disabled. Coerce
         // back to the Worldwide + flexible default so the CTA always works.
         if (
@@ -119,14 +132,8 @@ export function SearchWindow({
           parsed.dateMode = "flex";
         }
         if (!FLEX_DATES_ENABLED) {
-          // Flex on hold: stored flex state becomes "Add dates", and dates
-          // already in the past are dropped rather than searched.
           parsed.dateMode = "fixed";
           parsed.flexMonths = [];
-          if (parsed.departDate && parsed.departDate < ymdLocal(new Date())) {
-            parsed.departDate = "";
-            parsed.returnDate = "";
-          }
         }
         // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration: localStorage isn't available during render, so the canonical Next.js pattern is to mirror it into state on mount.
         setFilters((prev) => ({ ...prev, ...parsed }));

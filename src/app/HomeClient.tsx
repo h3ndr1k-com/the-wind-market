@@ -8,6 +8,7 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { Footer } from "@/components/layout/footer";
 import { HomeHero, HomeHeroFallback } from "@/components/home/home-hero";
 import { HeroHeadline } from "@/components/home/hero-section";
+import { HomeTripProvider } from "@/contexts/home-trip";
 import { PriceRegistryProvider } from "@/contexts/price-registry";
 import { AdBannerStrip } from "@/components/ui/ad-banner";
 import { activeBanner } from "@/lib/ads-config";
@@ -72,20 +73,22 @@ export function HomeClient({ spots, trending }: HomeClientProps) {
       <TopNav />
 
       <main className="pt-24 pb-32 relative z-10">
-        <section className="px-4 sm:px-6 md:px-12 mb-12 sm:mb-20 relative">
-          <div className="w-full max-w-[1400px] mx-auto relative z-10">
-            <div className="max-w-4xl mb-6 sm:mb-10">
-              <HeroHeadline />
+        <HomeTripProvider>
+          <section className="px-4 sm:px-6 md:px-12 mb-12 sm:mb-20 relative">
+            <div className="w-full max-w-[1400px] mx-auto relative z-10">
+              <div className="max-w-4xl mb-6 sm:mb-10">
+                <HeroHeadline />
+              </div>
+              <Suspense fallback={<HomeHeroFallback spots={spots} />}>
+                <HomeHero spots={spots} />
+              </Suspense>
             </div>
-            <Suspense fallback={<HomeHeroFallback spots={spots} />}>
-              <HomeHero spots={spots} />
-            </Suspense>
-          </div>
-          <div className="absolute -top-24 -right-24 w-96 h-96 bg-primary/10 blur-[120px] rounded-full pointer-events-none" />
-          <div className="absolute top-1/2 right-12 w-64 h-64 bg-tertiary/5 blur-[80px] rounded-full pointer-events-none" />
-        </section>
+            <div className="absolute -top-24 -right-24 w-96 h-96 bg-primary/10 blur-[120px] rounded-full pointer-events-none" />
+            <div className="absolute top-1/2 right-12 w-64 h-64 bg-tertiary/5 blur-[80px] rounded-full pointer-events-none" />
+          </section>
 
-        {trending}
+          {trending}
+        </HomeTripProvider>
         <LazyClimatologyExplorer spots={spots} />
 
         {activeBanner && <AdBannerStrip banner={activeBanner} />}
