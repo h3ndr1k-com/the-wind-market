@@ -23,7 +23,7 @@ export function SpotCard({ id }: SpotCardProps) {
       href={`/spots/${spot.id}`}
       className="my-6 block overflow-hidden rounded-2xl bg-surface-container-high ring-1 ring-black/5 transition hover:ring-primary/40 no-underline"
     >
-      <div className="relative aspect-[16/9] w-full bg-surface-container">
+      <div className="not-prose relative aspect-[16/9] w-full bg-surface-container">
         <Image
           src={image}
           alt={spot.name}
