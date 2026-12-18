@@ -63,7 +63,11 @@ export default async function SpotPage({
   // path that reaches the page directly.
   if (spot.id !== id) permanentRedirect(`/spots/${spot.id}`);
 
-  const forecasts = await fetchCachedWindForecasts([spot]);
+  // A live Open-Meteo call during this cached render makes Next return 500.
+  // The warm-wind cron fills the saved forecast.
+  const forecasts = await fetchCachedWindForecasts([spot], {
+    backgroundRefresh: false,
+  });
   const hourly = forecasts.get(spot.id) ?? [];
   const location = spot.locationSlug ? getLocationBySlug(spot.locationSlug) : null;
   const overview = getSpotOverview(spot.id);
