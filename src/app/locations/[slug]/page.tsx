@@ -49,7 +49,11 @@ export default async function LocationPage({
   if (!location) notFound();
 
   const spots = getSpotsByLocationSlug(slug);
-  const forecasts = await fetchCachedWindForecasts(spots);
+  // A live Open-Meteo call during this cached render makes Next return 500.
+  // The warm-wind cron fills the saved forecast.
+  const forecasts = await fetchCachedWindForecasts(spots, {
+    backgroundRefresh: false,
+  });
 
   return (
     <>
