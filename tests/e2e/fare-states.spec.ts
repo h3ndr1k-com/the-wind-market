@@ -62,6 +62,8 @@ for (const [spot, destinationId, airport, origin] of [
   ["naxos-mikri-vigla", "jnx_direct", "JNX", "ATH"],
   ["naxos-agios-georgios", "jnx_direct", "JNX", "ATH"],
   ["fremantle-port-beach", "per", "PER", "SYD"],
+  ["airlie-beach-au", "ppp", "PPP", "SYD"],
+  ["utila-honduras", "rtb_utila", "RTB", "MIA"],
 ]) {
   test(`Deals finds ${spot} and carries the trip into Check flight`, async ({ page }) => {
     await stub(page, async () => ({
