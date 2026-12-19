@@ -2,6 +2,7 @@ import TarifaGuide, { frontmatter as fmTarifa } from "@/content/blog/tarifa-kite
 import KiteSize, { frontmatter as fmKiteSize } from "@/content/blog/how-to-choose-kite-size.mdx";
 import BudgetDests, { frontmatter as fmBudget } from "@/content/blog/best-kite-destinations-under-1000-euros.mdx";
 import BeginnerTips, { frontmatter as fmBeginner } from "@/content/blog/beginner-kite-tips-first-sessions.mdx";
+import YearRound, { frontmatter as fmYearRound } from "@/content/blog/kite-spots-all-year-round.mdx";
 import type { ComponentType } from "react";
 
 export interface BlogFrontmatter {
@@ -26,6 +27,11 @@ export interface BlogEntry {
 }
 
 export const BLOG_MANIFEST: Record<string, BlogEntry> = {
+  "kite-spots-all-year-round": {
+    slug: "kite-spots-all-year-round",
+    Component: YearRound,
+    frontmatter: fmYearRound as unknown as BlogFrontmatter,
+  },
   "tarifa-kite-spot-guide": {
     slug: "tarifa-kite-spot-guide",
     Component: TarifaGuide,
