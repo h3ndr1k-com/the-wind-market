@@ -241,10 +241,6 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
   const alertDepart = departStr ?? fallbackDepart;
   const alertReturn = returnStr ?? fallbackReturn;
 
-  // Opening a destination is a commitment signal: check the exact window live.
-  // Discovery cards stay cache-first; this surface intentionally re-quotes.
-  const priceDepart = departStr ?? fallbackDepart;
-  const priceReturn = returnStr ?? fallbackReturn;
   const dest = spot.nearestAirport;
   const {
     price: livePrice,
@@ -253,11 +249,11 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
   } = useFlightPrice({
     origin: origin || null,
     destination: dest,
-    depart: priceDepart,
-    returnDate: priceReturn,
+    depart: departStr,
+    returnDate: returnStr,
     live: true,
   });
-  const hasPrice = !!livePrice;
+  const hasPrice = !!departStr && !!livePrice;
 
   // RANK-04: price per kiteable hour — guard against zero kiteable hours
   const pricePerKiteableHour: string | null = (() => {
@@ -280,16 +276,18 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <FlightPriceChip
-              status={flightLoading ? "loading" : hasPrice ? "price" : "unavailable"}
-              price={livePrice}
-              unavailableDeepLink={
-                unavailableDeepLink ??
-                buildSpotSkyscannerUrl(origin, dest, priceDepart, priceReturn)
-              }
-              size="md"
-            />
-            {flightLoading && (
+            {departStr && (
+              <FlightPriceChip
+                status={flightLoading ? "loading" : hasPrice ? "price" : "unavailable"}
+                price={livePrice}
+                unavailableDeepLink={
+                  unavailableDeepLink ??
+                  buildSpotSkyscannerUrl(origin, dest, departStr, returnStr)
+                }
+                size="md"
+              />
+            )}
+            {departStr && flightLoading && (
               <span className="text-sm text-on-surface-variant" aria-live="polite">
                 Checking latest fare…
               </span>
@@ -305,14 +303,14 @@ function FlightsUIContent({ spot, kiteableHours }: FlightsUIProps) {
           <a
             href={
               (hasPrice && livePrice!.deepLinkUrl) ||
-              buildSpotSkyscannerUrl(origin, dest, priceDepart, priceReturn)
+              buildSpotSkyscannerUrl(origin, dest, departStr, returnStr)
             }
             target="_blank"
             rel="noopener noreferrer"
             className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary text-on-primary font-bold text-sm uppercase tracking-wider hover:opacity-90 transition-opacity"
           >
             <span className="material-symbols-outlined text-sm">open_in_new</span>
-            Book Skyscanner
+            {departStr ? "Book Skyscanner" : "Check flights on Skyscanner"}
           </a>
         </div>
       ) : (

@@ -64,6 +64,30 @@ function flightsUrl(depart: string, ret: string, extra: Record<string, string> =
   return `/flights?${params.toString()}`;
 }
 
+test("a spot opened without dates links to a flexible search without requesting a fare", async ({ page }) => {
+  const calls = await stubPrice(page, { amount: null });
+  await page.clock.install();
+  await page.goto("/spots/magong-longmen-beach?origin=YUL");
+  const link = page.getByRole("link", { name: /check flights on skyscanner/i });
+  await expect(link).toHaveAttribute("href", /\/transport\/flights\/yul\/tsa\/\?/);
+  await page.clock.runFor(1000);
+  expect(calls).toHaveLength(0);
+});
+
+test("a spot opened with dates requests the selected trip and keeps the dates in the booking link", async ({ page }) => {
+  const calls = await stubPrice(page, { amount: null });
+  const { depart, ret } = trip();
+  await page.goto(`/spots/magong-longmen-beach?origin=YUL&depart=${depart}&return=${ret}`);
+  await expect.poll(() => calls.length).toBeGreaterThan(0);
+  const params = new URLSearchParams(calls[0]);
+  expect(params.get("depart")).toBe(depart);
+  expect(params.get("return")).toBe(ret);
+  const link = page.getByRole("link", { name: /book skyscanner/i });
+  const href = await link.getAttribute("href");
+  const skyscannerDate = (date: string) => date.slice(2).replaceAll("-", "");
+  expect(new URL(href!).pathname).toContain(`/yul/tsa/${skyscannerDate(depart)}/${skyscannerDate(ret)}/`);
+});
+
 test("return leg shows its times and duration", async ({ page }) => {
   const { depart, ret } = trip();
   await stubPrice(page, liveFare(724, depart, ret));
