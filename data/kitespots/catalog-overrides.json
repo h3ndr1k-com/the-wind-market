@@ -331,6 +331,18 @@
   },
   "_doc_fields": "Top-level field fixes; null removes the field.",
   "fields": {
+    "fremantle-port-beach": {
+      "destinationId": "per"
+    },
+    "naxos-agios-georgios": {
+      "destinationId": "jnx_direct"
+    },
+    "naxos-mikri-vigla": {
+      "destinationId": "jnx_direct"
+    },
+    "paros-new-golden-beach": {
+      "destinationId": "pas_direct"
+    },
     "kingfisher": {
       "locationSlug": "pagudpud",
       "closestCity": "Pagudpud",

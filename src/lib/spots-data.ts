@@ -9007,6 +9007,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "fremantle-port-beach",
+    destinationId: "per",
     locationSlug: "fremantle",
     name: "Fremantle (Port Beach)",
     country: "Australia",
@@ -9761,6 +9762,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "naxos-mikri-vigla",
+    destinationId: "jnx_direct",
     locationSlug: "naxos",
     name: "Mikri Vigla",
     country: "Greece",
@@ -9783,6 +9785,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "paros-new-golden-beach",
+    destinationId: "pas_direct",
     locationSlug: "paros",
     name: "New Golden Beach",
     country: "Greece",
@@ -11638,6 +11641,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "naxos-agios-georgios",
+    destinationId: "jnx_direct",
     locationSlug: "naxos",
     name: "Agios Georgios",
     country: "Greece",

@@ -57,6 +57,41 @@ async function stub(page: Page, livePrice: (release: Promise<void>) => Promise<u
   return release;
 }
 
+for (const [spot, destinationId, airport, origin] of [
+  ["paros-new-golden-beach", "pas_direct", "PAS", "ATH"],
+  ["naxos-mikri-vigla", "jnx_direct", "JNX", "ATH"],
+  ["naxos-agios-georgios", "jnx_direct", "JNX", "ATH"],
+  ["fremantle-port-beach", "per", "PER", "SYD"],
+]) {
+  test(`Deals finds ${spot} and carries the trip into Check flight`, async ({ page }) => {
+    await stub(page, async () => ({
+      amount: "312", amountUsd: 312, currency: "USD", median90d: null, sampleCount: 0,
+      discountPct: 0, isRoundTrip: true, priceCheckedAt: new Date().toISOString(),
+      deepLinkUrl: "https://www.skyscanner.com/", flightOfferId: "fixture",
+      lastTicketingDate: null, fareBasis: "cheapest-any-stops-v1",
+    }));
+    const { depart, ret } = trip();
+    const query = new URLSearchParams({
+      from: origin, date_mode: "fixed", depart, return: ret,
+      dest_type: "spot", dest: spot, currency: "USD",
+    });
+    await page.goto(`/deals?${query}`, { waitUntil: "domcontentloaded" });
+    const card = page.locator(`[data-deal-id="${destinationId}"]`);
+    const link = card.getByRole("link", { name: /check flight/i });
+    await expect(link).toHaveAttribute("href", /quoted_amount=312/, { timeout: 30_000 });
+    const booking = new URL((await link.getAttribute("href"))!, page.url());
+    expect(Object.fromEntries(booking.searchParams)).toMatchObject({
+      origin, destination: airport, depart, return: ret, spot,
+    });
+    await link.click();
+    const skyscannerDate = (date: string) => date.slice(2).replaceAll("-", "");
+    await expect(page.getByRole("link", { name: "Search flights" })).toHaveAttribute(
+      "href",
+      new RegExp(`/transport/flights/${origin.toLowerCase()}/${airport.toLowerCase()}/${skyscannerDate(depart)}/${skyscannerDate(ret)}/`),
+    );
+  });
+}
+
 test("cards show a spinner, then the live fare, never an estimate", async ({ page }) => {
   test.setTimeout(90_000);
   const release = await stub(page, async (released) => {
