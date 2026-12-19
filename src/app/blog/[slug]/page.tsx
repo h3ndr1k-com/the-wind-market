@@ -81,11 +81,7 @@ export default async function BlogPostPage({
             )}
           </div>
         </div>
-        <BlogHero
-          src={frontmatter.hero}
-          alt={frontmatter.heroAlt ?? frontmatter.title}
-          credit={frontmatter.heroCredit}
-        />
+        <BlogHero src={frontmatter.hero} alt={frontmatter.heroAlt ?? frontmatter.title} />
         <header className="mb-8">
           <h1 className="text-4xl font-bold text-on-surface">{frontmatter.title}</h1>
           <p className="mt-2 text-lg text-on-surface-variant">{frontmatter.description}</p>

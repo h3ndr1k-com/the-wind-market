@@ -1,16 +1,14 @@
 import Image from "next/image";
-import type { BlogFrontmatter } from "@/lib/blog-manifest";
 
 interface BlogHeroProps {
   src?: string;
   alt: string;
-  credit?: BlogFrontmatter["heroCredit"];
 }
 
 /** Big header image at the top of every post. Posts without `hero` get a flat placeholder in the same palette. */
-export function BlogHero({ src, alt, credit }: BlogHeroProps) {
-  const image = (
-    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-surface-container ring-1 ring-black/5">
+export function BlogHero({ src, alt }: BlogHeroProps) {
+  return (
+    <div className="relative mb-8 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-surface-container ring-1 ring-black/5">
       {src ? (
         <Image
           src={src}
@@ -18,7 +16,7 @@ export function BlogHero({ src, alt, credit }: BlogHeroProps) {
           fill
           priority
           sizes="(min-width: 768px) 768px, 100vw"
-          className={credit ? "object-contain" : "object-cover"}
+          className="object-cover"
         />
       ) : (
         <svg viewBox="0 0 1600 900" className="h-full w-full" role="img" aria-label={alt}>
@@ -35,19 +33,5 @@ export function BlogHero({ src, alt, credit }: BlogHeroProps) {
         </svg>
       )}
     </div>
-  );
-
-  return credit ? (
-    <figure className="mb-8">
-      {image}
-      <figcaption className="mt-2 text-sm text-on-surface-variant">
-        {credit.label} Photo: {credit.author},{" "}
-        <a className="text-primary underline" href={credit.licenseUrl}>{credit.license}</a>
-        {", "}
-        <a className="text-primary underline" href={credit.sourceUrl}>source</a>.
-      </figcaption>
-    </figure>
-  ) : (
-    <div className="mb-8">{image}</div>
   );
 }

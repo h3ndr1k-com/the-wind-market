@@ -16,13 +16,6 @@ export interface BlogFrontmatter {
   hero?: string;
   /** Describes the header image for screen readers. Defaults to the title. */
   heroAlt?: string;
-  heroCredit?: {
-    label: string;
-    author: string;
-    license: string;
-    licenseUrl: string;
-    sourceUrl: string;
-  };
   /** Spot ids this post is a guide for — used on spot detail "About" CTAs. */
   spotIds?: string[];
 }
