@@ -8985,6 +8985,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "baie-de-sakalava",
+    destinationId: "die",
     locationSlug: "nosy-be-ambaro",
     name: "Baie de Sakalava",
     country: "Madagascar",
@@ -8993,7 +8994,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["flat", "chop"],
     skillLevels: ["intermediate", "advanced"],
     bestMonths: [4, 5, 6, 7, 8, 9, 10],
-    nearestAirport: "NOS",
+    nearestAirport: "DIE",
     catalogTier: "A",
     closestCity: "Nosy Be (Ambaro)",
     continent: "Africa",
@@ -9007,6 +9008,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "fremantle-port-beach",
+    destinationId: "per",
     locationSlug: "fremantle",
     name: "Fremantle (Port Beach)",
     country: "Australia",
@@ -9029,6 +9031,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "mandurah-pyramids-beach",
+    destinationId: "per",
     locationSlug: "mandurah",
     name: "Mandurah (Pyramids Beach)",
     country: "Australia",
@@ -9097,6 +9100,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "exmouth-wa",
+    destinationId: "lea",
     locationSlug: "exmouth",
     name: "Exmouth (Town Beach)",
     country: "Australia",
@@ -9187,6 +9191,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "luanda-mussulo",
+    destinationId: "lad",
     locationSlug: "luanda",
     name: "Mussulo",
     country: "Angola",
@@ -9209,6 +9214,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "cotonou-kite",
+    destinationId: "coo",
     locationSlug: "cotonou",
     name: "Cotonou Beach",
     country: "Benin",
@@ -9231,6 +9237,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "djibouti-khor-ambado",
+    destinationId: "jib",
     locationSlug: "djibouti",
     name: "Khor Ambado",
     country: "Djibouti",
@@ -9253,6 +9260,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "massawa-eritrea",
+    destinationId: "asm",
     locationSlug: "massawa",
     name: "Massawa",
     country: "Eritrea",
@@ -9275,6 +9283,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "lake-langano-ethiopia",
+    destinationId: "add",
     locationSlug: "langano",
     name: "Lake Langano",
     country: "Ethiopia",
@@ -9297,6 +9306,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "algiers-plage",
+    destinationId: "alg",
     locationSlug: "algiers",
     name: "Algiers (Sidi Fredj)",
     country: "Algeria",
@@ -9319,6 +9329,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "lome-togo",
+    destinationId: "lfw",
     locationSlug: "lome",
     name: "Lom\u00e9 Beach",
     country: "Togo",
@@ -9341,6 +9352,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "livingstone-zambia",
+    destinationId: "lvi",
     locationSlug: "livingstone",
     name: "Livingstone (Zambezi)",
     country: "Zambia",
@@ -9363,6 +9375,8 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "kariba-zimbabwe",
+    transfer: {"fromAirport": "HRE", "mode": "drive", "approxDurationHours": 4.5},
+    destinationId: "hre",
     locationSlug: "kariba",
     name: "Kariba",
     country: "Zimbabwe",
@@ -9385,6 +9399,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "montserrat-kite",
+    destinationId: "mni",
     locationSlug: "little-bay",
     name: "Little Bay",
     country: "Montserrat",
@@ -9407,6 +9422,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "kitava-png",
+    destinationId: "gur",
     locationSlug: "trobriand-islands",
     name: "Kitava Island",
     country: "Papua New Guinea",
@@ -9473,6 +9489,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "knokke-belgium",
+    destinationId: "bru",
     locationSlug: "knokke",
     name: "Knokke-Heist",
     country: "Belgium",
@@ -9495,6 +9512,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "kapchagay-kazakhstan",
+    destinationId: "ala",
     locationSlug: "kapchagay",
     name: "Kapchagay Reservoir",
     country: "Kazakhstan",
@@ -9561,6 +9579,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "pichilemu-chile",
+    destinationId: "scl",
     locationSlug: "pichilemu",
     name: "Pichilemu (Punta de Lobos)",
     country: "Chile",
@@ -9627,6 +9646,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "ilha-do-caju-brazil",
+    destinationId: "for",
     locationSlug: "fortaleza",
     name: "Ilha do Caju",
     country: "Brazil",
@@ -9672,6 +9692,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "lagoinha-brazil",
+    destinationId: "gru_lagoinha",
     locationSlug: "lagoinha",
     name: "Lagoinha",
     country: "Brazil",
@@ -9680,7 +9701,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["chop"],
     skillLevels: ["intermediate"],
     bestMonths: [9, 10, 11, 12, 1, 2],
-    nearestAirport: "GIG",
+    nearestAirport: "GRU",
     catalogTier: "A",
     closestCity: "Lagoinha",
     continent: "Americas",
@@ -9694,6 +9715,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "somo-spain",
+    destinationId: "sdr",
     locationSlug: "somo",
     name: "Somo (Santander)",
     country: "Spain",
@@ -9739,6 +9761,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "rhodes-prasonisi",
+    destinationId: "rho",
     locationSlug: "rhodes",
     name: "Prasonisi",
     country: "Greece",
@@ -9761,6 +9784,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "naxos-mikri-vigla",
+    destinationId: "jnx_direct",
     locationSlug: "naxos",
     name: "Mikri Vigla",
     country: "Greece",
@@ -9783,6 +9807,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "paros-new-golden-beach",
+    destinationId: "pas_direct",
     locationSlug: "paros",
     name: "New Golden Beach",
     country: "Greece",
@@ -9805,6 +9830,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "limnos-keros",
+    destinationId: "lxs",
     locationSlug: "limnos",
     name: "Keros (Limnos)",
     country: "Greece",
@@ -9827,6 +9853,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "sardinia-punta-trettu",
+    destinationId: "cag",
     locationSlug: "san-giovanni-di-sinis",
     name: "Punta Trettu",
     country: "Italy",
@@ -9872,6 +9899,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "fehmarn-gollendorf",
+    destinationId: "ham_0",
     locationSlug: "fehmarn",
     name: "Gollendorf (Fehmarn)",
     country: "Germany",
@@ -9894,6 +9922,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "romo-denmark",
+    destinationId: "bll",
     locationSlug: "r-m",
     name: "R\u00f8m\u00f8 (S\u00f8nderstrand)",
     country: "Denmark",
@@ -9916,6 +9945,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "sherman-island-ca",
+    destinationId: "smf",
     locationSlug: "sacramento-delta",
     name: "Sherman Island",
     country: "United States",
@@ -9938,6 +9968,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "third-avenue-sf",
+    destinationId: "sfo",
     locationSlug: "san-francisco-bay",
     name: "Third Avenue (San Mateo)",
     country: "United States",
@@ -10029,6 +10060,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "hamata-egypt",
+    destinationId: "rmf",
     locationSlug: "hamata",
     name: "Hamata",
     country: "Egypt",
@@ -10051,6 +10083,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "tofo-mozambique",
+    destinationId: "inh",
     locationSlug: "tofo",
     name: "Tofo",
     country: "Mozambique",
@@ -10073,6 +10106,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "paje-zanzibar",
+    destinationId: "znz",
     locationSlug: "paje",
     name: "Paje",
     country: "Tanzania",
@@ -10095,6 +10129,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "diani-beach-kenya",
+    destinationId: "mba",
     locationSlug: "diani",
     name: "Diani Beach",
     country: "Kenya",
@@ -10139,6 +10174,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "ninh-thuan-vietnam",
+    destinationId: "cxr",
     locationSlug: "phan-rang",
     name: "Ninh Chu",
     country: "Vietnam",
@@ -10161,6 +10197,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "panglao-philippines",
+    destinationId: "tag",
     locationSlug: "panglao",
     name: "Panglao",
     country: "Philippines",
@@ -10183,6 +10220,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "lombok-sekotong",
+    destinationId: "lop",
     locationSlug: "sekotong",
     name: "Sekotong",
     country: "Indonesia",
@@ -10205,6 +10243,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "sri-lanka-arugam",
+    destinationId: "cmb_0",
     locationSlug: "arugam-bay",
     name: "Arugam Bay",
     country: "Sri Lanka",
@@ -10249,6 +10288,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "kite-beach-dubai",
+    destinationId: "dxb",
     locationSlug: "dubai",
     name: "Kite Beach (Umm Suqeim)",
     country: "United Arab Emirates",
@@ -10271,6 +10311,8 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "fujairah-uae",
+    transfer: {"fromAirport": "DXB", "mode": "drive", "approxDurationHours": 1.5},
+    destinationId: "dxb_fujairah",
     locationSlug: "fujairah",
     name: "Fujairah (Al Aqah)",
     country: "United Arab Emirates",
@@ -10279,7 +10321,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["chop"],
     skillLevels: ["intermediate"],
     bestMonths: [10, 11, 12, 1, 2, 3, 4, 5],
-    nearestAirport: "FJR",
+    nearestAirport: "DXB",
     catalogTier: "A",
     closestCity: "Fujairah",
     continent: "Asia",
@@ -10315,6 +10357,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "doha-katara",
+    destinationId: "doh",
     locationSlug: "doha",
     name: "Katara Beach",
     country: "Qatar",
@@ -10337,6 +10380,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "aqaba-jordan",
+    destinationId: "aqj",
     locationSlug: "aqaba",
     name: "Aqaba (South Beach)",
     country: "Jordan",
@@ -10381,6 +10425,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "pingtan-china",
+    destinationId: "foc",
     locationSlug: "pingtan",
     name: "Pingtan Island",
     country: "China",
@@ -10403,6 +10448,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "taitung-taiwan",
+    destinationId: "ttt",
     locationSlug: "dulan",
     name: "Taitung (Dulan)",
     country: "Taiwan",
@@ -10425,6 +10471,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "penghu-taiwan",
+    destinationId: "mzg_penghu_taiwan",
     locationSlug: "penghu",
     name: "Penghu (Qimei)",
     country: "Taiwan",
@@ -10447,6 +10494,8 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "koh-phangan-thailand",
+    transfer: {"fromAirport": "USM", "mode": "ferry", "approxDurationHours": 0.5},
+    destinationId: "usm_koh_phangan",
     locationSlug: "koh-phangan",
     name: "Koh Phangan (Ban Tai)",
     country: "Thailand",
@@ -10469,6 +10518,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "langkawi-malaysia",
+    destinationId: "lgk",
     locationSlug: "langkawi",
     name: "Langkawi (Cenang)",
     country: "Malaysia",
@@ -10491,6 +10541,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "port-douglas-au",
+    destinationId: "cns",
     locationSlug: "port-douglas",
     name: "Port Douglas (Wonga)",
     country: "Australia",
@@ -10513,6 +10564,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "airlie-beach-au",
+    destinationId: "ppp",
     locationSlug: "airlie-beach",
     name: "Airlie Beach",
     country: "Australia",
@@ -10521,7 +10573,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["chop"],
     skillLevels: ["intermediate"],
     bestMonths: [5, 6, 7, 8, 9, 10],
-    nearestAirport: "HTI",
+    nearestAirport: "PPP",
     catalogTier: "A",
     closestCity: "Airlie Beach",
     continent: "Oceania",
@@ -10557,6 +10609,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "gold-coast-au",
+    destinationId: "ool",
     locationSlug: "gold-coast",
     name: "Gold Coast (The Spit)",
     country: "Australia",
@@ -10579,6 +10632,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "noumea-anse-vata",
+    destinationId: "nou",
     locationSlug: "noumea",
     name: "Anse Vata",
     country: "New Caledonia",
@@ -10601,6 +10655,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "fiji-nadi",
+    destinationId: "nan",
     locationSlug: "nadi",
     name: "Nadi (Wailoaloa)",
     country: "Fiji",
@@ -10623,6 +10678,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "bora-bora-french-polynesia",
+    destinationId: "bob",
     locationSlug: "bora-bora",
     name: "Bora Bora",
     country: "French Polynesia",
@@ -10645,6 +10701,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "tahiti-papeete",
+    destinationId: "ppt",
     locationSlug: "papeete",
     name: "Tahiti (PK18)",
     country: "French Polynesia",
@@ -10689,6 +10746,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "queenstown-nz",
+    destinationId: "zqn",
     locationSlug: "queenstown",
     name: "Queenstown (Kelvin Heights)",
     country: "New Zealand",
@@ -10711,6 +10769,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "punta-chame-panama",
+    destinationId: "pty_punta_chame",
     locationSlug: "punta-chame",
     name: "Punta Chame",
     country: "Panama",
@@ -10733,6 +10792,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "lake-aremar-nicaragua",
+    destinationId: "mga",
     locationSlug: "granada",
     name: "Lake Aremar",
     country: "Nicaragua",
@@ -10755,6 +10815,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "la-union-el-salvador",
+    destinationId: "sal",
     locationSlug: "la-union",
     name: "La Uni\u00f3n",
     country: "El Salvador",
@@ -10777,6 +10838,8 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "utila-honduras",
+    transfer: {"fromAirport": "RTB", "mode": "ferry", "approxDurationHours": 1},
+    destinationId: "rtb_utila",
     locationSlug: "utila",
     name: "Utila",
     country: "Honduras",
@@ -10799,6 +10862,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "caye-caulker-belize",
+    destinationId: "cuk",
     locationSlug: "caye-caulker",
     name: "Caye Caulker",
     country: "Belize",
@@ -10807,7 +10871,7 @@ export const KITE_SPOTS: KiteSpot[] = [
     conditions: ["chop"],
     skillLevels: ["intermediate"],
     bestMonths: [12, 1, 2, 3, 4, 5],
-    nearestAirport: "BZE",
+    nearestAirport: "CUK",
     catalogTier: "A",
     closestCity: "Caye Caulker",
     continent: "Americas",
@@ -10821,6 +10885,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "los-barriles-baja",
+    destinationId: "lap",
     locationSlug: "los-barriles",
     name: "Los Barriles",
     country: "Mexico",
@@ -10843,6 +10908,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "sherbrooke-qc",
+    destinationId: "ysc",
     locationSlug: "magog",
     name: "Sherbrooke (Memphr\u00e9magog)",
     country: "Canada",
@@ -10865,6 +10931,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "cabarete-bahamas",
+    destinationId: "ghb_governors_harbour",
     locationSlug: "eleuthera",
     name: "Eleuthera (Governors Harbour)",
     country: "Bahamas",
@@ -10910,6 +10977,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "punta-canal-jamaica",
+    destinationId: "kin",
     locationSlug: "kingston",
     name: "Bull Bay",
     country: "Jamaica",
@@ -10954,6 +11022,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "windsor-essex-ontario",
+    destinationId: "yqg",
     locationSlug: "windsor",
     name: "Sandpoint Beach",
     country: "Canada",
@@ -10976,6 +11045,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "port-stanley-ontario",
+    destinationId: "yxu",
     locationSlug: "port-stanley",
     name: "Port Stanley",
     country: "Canada",
@@ -10998,6 +11068,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "saint-pierre-et-miquelon",
+    destinationId: "fsp",
     locationSlug: "miquelon",
     name: "Miquelon",
     country: "France",
@@ -11020,6 +11091,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "mar-del-plata-ar",
+    destinationId: "mdq_mar_del_plata",
     locationSlug: "mar-del-plata",
     name: "Mar del Plata",
     country: "Argentina",
@@ -11065,6 +11137,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "ilha-comprida-br",
+    destinationId: "gru",
     locationSlug: "ilha-comprida",
     name: "Ilha Comprida",
     country: "Brazil",
@@ -11087,6 +11160,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "leucate-france",
+    destinationId: "pgf",
     locationSlug: "leucate",
     name: "Leucate (La Franqui)",
     country: "France",
@@ -11109,6 +11183,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "hyeres-france",
+    destinationId: "tln",
     locationSlug: "hyeres",
     name: "Hy\u00e8res (Almanarre)",
     country: "France",
@@ -11131,6 +11206,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "wissant-france",
+    destinationId: "lil",
     locationSlug: "wissant",
     name: "Wissant",
     country: "France",
@@ -11153,6 +11229,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "brouwersdam-nl",
+    destinationId: "rtm",
     locationSlug: "brouwersdam",
     name: "Brouwersdam",
     country: "Netherlands",
@@ -11175,6 +11252,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "cadzand-nl",
+    destinationId: "bru_cadzand",
     locationSlug: "cadzand",
     name: "Cadzand",
     country: "Netherlands",
@@ -11197,6 +11275,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "saint-peter-ording",
+    destinationId: "ham_1",
     locationSlug: "sankt-peter-ording",
     name: "Sankt Peter-Ording",
     country: "Germany",
@@ -11219,6 +11298,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "labege-lac",
+    destinationId: "ccf",
     locationSlug: "carcassonne",
     name: "Lac de la Cavay\u00e8re",
     country: "France",
@@ -11241,6 +11321,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "laguna-de-leon",
+    destinationId: "pdp",
     locationSlug: "rocha",
     name: "Laguna de Rocha",
     country: "Uruguay",
@@ -11263,6 +11344,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "punta-san-juan-peru",
+    destinationId: "lim",
     locationSlug: "asia",
     name: "Punta San Juan",
     country: "Peru",
@@ -11285,6 +11367,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "playa-brava-chile",
+    destinationId: "iqq",
     locationSlug: "iquique",
     name: "Playa Brava (Iquique)",
     country: "Chile",
@@ -11307,6 +11390,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "grand-cul-de-sac-guadeloupe",
+    destinationId: "ptp_grand_cul_de_sac",
     locationSlug: "saint-francois",
     name: "Grand Cul-de-Sac",
     country: "Guadeloupe",
@@ -11352,6 +11436,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "bel-ombre-mauritius",
+    destinationId: "mru",
     locationSlug: "bel-ombre",
     name: "Bel Ombre",
     country: "Mauritius",
@@ -11374,6 +11459,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "seychelles-mahe",
+    destinationId: "sez_mahe",
     locationSlug: "mahe",
     name: "Mah\u00e9 (Anse Royale)",
     country: "Seychelles",
@@ -11396,6 +11482,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "praslin-seychelles",
+    destinationId: "pri",
     locationSlug: "praslin",
     name: "Praslin (C\u00f4te d'Or)",
     country: "Seychelles",
@@ -11418,6 +11505,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "nosy-iranja-madagascar",
+    destinationId: "nos",
     locationSlug: "nosy-be",
     name: "Nosy Iranja",
     country: "Madagascar",
@@ -11440,6 +11528,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "ifaty-madagascar",
+    destinationId: "tle",
     locationSlug: "ifaty",
     name: "Ifaty",
     country: "Madagascar",
@@ -11462,6 +11551,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "sidi-ifni-morocco",
+    destinationId: "aga",
     locationSlug: "sidi-ifni",
     name: "Sidi Ifni",
     country: "Morocco",
@@ -11484,6 +11574,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "taghazout-morocco",
+    destinationId: "aga_taghazout",
     locationSlug: "taghazout",
     name: "Taghazout",
     country: "Morocco",
@@ -11506,6 +11597,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "hammamet-tunisia",
+    destinationId: "nbe",
     locationSlug: "hammamet",
     name: "Hammamet",
     country: "Tunisia",
@@ -11528,6 +11620,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "djerba-tunisia",
+    destinationId: "dje",
     locationSlug: "djerba",
     name: "Djerba (Seguia)",
     country: "Tunisia",
@@ -11550,6 +11643,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "kappel-creek-cyprus",
+    destinationId: "lca",
     locationSlug: "ayia-napa",
     name: "Kapparis",
     country: "Cyprus",
@@ -11572,6 +11666,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "larnaca-salt-lake",
+    destinationId: "lca",
     locationSlug: "larnaca",
     name: "Larnaca (Mackenzie)",
     country: "Cyprus",
@@ -11594,6 +11689,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "urla-turkey",
+    destinationId: "adb",
     locationSlug: "urla",
     name: "Urla (Alt\u0131nta\u015f)",
     country: "Turkey",
@@ -11616,6 +11712,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "kouremenos-crete",
+    destinationId: "her",
     locationSlug: "palekastro",
     name: "Kouremenos",
     country: "Greece",
@@ -11638,6 +11735,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "naxos-agios-georgios",
+    destinationId: "jnx_direct",
     locationSlug: "naxos",
     name: "Agios Georgios",
     country: "Greece",
@@ -11660,6 +11758,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "kos-kite",
+    destinationId: "kgs",
     locationSlug: "kos",
     name: "Kos (Psalidi)",
     country: "Greece",
@@ -11682,6 +11781,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "punta-pellaro-italy",
+    destinationId: "reg",
     locationSlug: "reggio-calabria",
     name: "Punta Pellaro",
     country: "Italy",
@@ -11704,6 +11804,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "lake-garda-italy",
+    destinationId: "vrn",
     locationSlug: "lake-garda",
     name: "Lake Garda (Campione)",
     country: "Italy",
@@ -11726,6 +11827,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "silvaplana-swiss",
+    destinationId: "zrh",
     locationSlug: "silvaplana",
     name: "Silvaplana",
     country: "Switzerland",
@@ -11748,6 +11850,7 @@ export const KITE_SPOTS: KiteSpot[] = [
   },
 {
     id: "laguna-de-rocha-extra",
+    destinationId: "pdp",
     locationSlug: "jose-ignacio",
     name: "Jos\u00e9 Ignacio",
     country: "Uruguay",

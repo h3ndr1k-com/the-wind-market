@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T01:02:08.856Z",
+  "generatedAt": "2026-12-19T22:45:45.374Z",
   "version": 1,
   "byMonth": {
     "1": [
@@ -100,6 +100,7 @@
         "country": "Nicaragua",
         "nearestAirport": "MGA",
         "siblingNames": [
+          "Lake Aremar",
           "Isla de Ometepe"
         ],
         "windValueStars": 4.3,
@@ -107,7 +108,7 @@
         "meanWindKts": 17.2
       },
       {
-        "destinationId": "pingtan-china",
+        "destinationId": "foc",
         "headlineSpotId": "pingtan-china",
         "name": "Pingtan Island",
         "country": "China",
@@ -323,7 +324,7 @@
         "meanWindKts": 14.4
       },
       {
-        "destinationId": "montserrat-kite",
+        "destinationId": "mni",
         "headlineSpotId": "montserrat-kite",
         "name": "Little Bay",
         "country": "Montserrat",
@@ -574,6 +575,7 @@
         "country": "Nicaragua",
         "nearestAirport": "MGA",
         "siblingNames": [
+          "Lake Aremar",
           "Isla de Ometepe"
         ],
         "windValueStars": 4.4,
@@ -670,7 +672,7 @@
         "meanWindKts": 16.3
       },
       {
-        "destinationId": "pingtan-china",
+        "destinationId": "foc",
         "headlineSpotId": "pingtan-china",
         "name": "Pingtan Island",
         "country": "China",
@@ -768,7 +770,7 @@
         "meanWindKts": 15
       },
       {
-        "destinationId": "montserrat-kite",
+        "destinationId": "mni",
         "headlineSpotId": "montserrat-kite",
         "name": "Little Bay",
         "country": "Montserrat",
@@ -834,8 +836,10 @@
           "Lancelin",
           "Rottnest Island",
           "Perth (Pelican Point)",
+          "Fremantle (Port Beach)",
           "Safety Bay",
-          "Garden Island"
+          "Garden Island",
+          "Mandurah (Pyramids Beach)"
         ],
         "windValueStars": 4,
         "kiteableHoursPerDay": 7.03,
@@ -1098,7 +1102,9 @@
         "name": "Popoyo",
         "country": "Nicaragua",
         "nearestAirport": "MGA",
-        "siblingNames": [],
+        "siblingNames": [
+          "Lake Aremar"
+        ],
         "windValueStars": 4.2,
         "kiteableHoursPerDay": 8.4,
         "meanWindKts": 16.3
@@ -1185,7 +1191,7 @@
         "meanWindKts": 14.5
       },
       {
-        "destinationId": "penghu-taiwan",
+        "destinationId": "mzg_penghu_taiwan",
         "headlineSpotId": "penghu-taiwan",
         "name": "Penghu (Qimei)",
         "country": "Taiwan",
@@ -1207,7 +1213,7 @@
         "meanWindKts": 14
       },
       {
-        "destinationId": "montserrat-kite",
+        "destinationId": "mni",
         "headlineSpotId": "montserrat-kite",
         "name": "Little Bay",
         "country": "Montserrat",
@@ -1367,7 +1373,7 @@
         "meanWindKts": 13.7
       },
       {
-        "destinationId": "pingtan-china",
+        "destinationId": "foc",
         "headlineSpotId": "pingtan-china",
         "name": "Pingtan Island",
         "country": "China",
@@ -1419,6 +1425,7 @@
         "country": "Egypt",
         "nearestAirport": "RMF",
         "siblingNames": [
+          "Hamata",
           "Marsa Alam Lagoon"
         ],
         "windValueStars": 3.6,
@@ -1548,11 +1555,11 @@
         "meanWindKts": 14.6
       },
       {
-        "destinationId": "baie-de-sakalava",
+        "destinationId": "die",
         "headlineSpotId": "baie-de-sakalava",
         "name": "Baie de Sakalava",
         "country": "Madagascar",
-        "nearestAirport": "NOS",
+        "nearestAirport": "DIE",
         "siblingNames": [],
         "windValueStars": 3.9,
         "kiteableHoursPerDay": 6.91,
@@ -1600,6 +1607,7 @@
         "country": "Denmark",
         "nearestAirport": "BLL",
         "siblingNames": [
+          "Rømø (Sønderstrand)",
           "Henne Strand"
         ],
         "windValueStars": 3.8,
@@ -1629,7 +1637,7 @@
         "meanWindKts": 13.5
       },
       {
-        "destinationId": "montserrat-kite",
+        "destinationId": "mni",
         "headlineSpotId": "montserrat-kite",
         "name": "Little Bay",
         "country": "Montserrat",
@@ -1815,7 +1823,7 @@
         "meanWindKts": 13
       },
       {
-        "destinationId": "pingtan-china",
+        "destinationId": "foc",
         "headlineSpotId": "pingtan-china",
         "name": "Pingtan Island",
         "country": "China",
@@ -1826,7 +1834,7 @@
         "meanWindKts": 12.9
       },
       {
-        "destinationId": "lake-aremar-nicaragua",
+        "destinationId": "mga",
         "headlineSpotId": "lake-aremar-nicaragua",
         "name": "Lake Aremar",
         "country": "Nicaragua",
@@ -1901,12 +1909,15 @@
         "meanWindKts": 12.5
       },
       {
-        "destinationId": "wissant-france",
+        "destinationId": "lil",
         "headlineSpotId": "wissant-france",
         "name": "Wissant",
         "country": "France",
         "nearestAirport": "LIL",
-        "siblingNames": [],
+        "siblingNames": [
+          "Boulogne-sur-mer",
+          "Dunkerke"
+        ],
         "windValueStars": 3.5,
         "kiteableHoursPerDay": 5.05,
         "meanWindKts": 12.4
@@ -2019,11 +2030,11 @@
         "meanWindKts": 15.7
       },
       {
-        "destinationId": "baie-de-sakalava",
+        "destinationId": "die",
         "headlineSpotId": "baie-de-sakalava",
         "name": "Baie de Sakalava",
         "country": "Madagascar",
-        "nearestAirport": "NOS",
+        "nearestAirport": "DIE",
         "siblingNames": [],
         "windValueStars": 4.1,
         "kiteableHoursPerDay": 7.31,
@@ -2087,7 +2098,7 @@
         "meanWindKts": 14.3
       },
       {
-        "destinationId": "montserrat-kite",
+        "destinationId": "mni",
         "headlineSpotId": "montserrat-kite",
         "name": "Little Bay",
         "country": "Montserrat",
@@ -2171,7 +2182,9 @@
         "name": "Ocean Beach",
         "country": "United States",
         "nearestAirport": "SFO",
-        "siblingNames": [],
+        "siblingNames": [
+          "Third Avenue (San Mateo)"
+        ],
         "windValueStars": 3.8,
         "kiteableHoursPerDay": 6.9,
         "meanWindKts": 14.1
@@ -2227,6 +2240,7 @@
         "country": "Denmark",
         "nearestAirport": "BLL",
         "siblingNames": [
+          "Rømø (Sønderstrand)",
           "Henne Strand"
         ],
         "windValueStars": 3.7,
@@ -2355,7 +2369,7 @@
         "meanWindKts": 12.7
       },
       {
-        "destinationId": "kouremenos-crete",
+        "destinationId": "her",
         "headlineSpotId": "kouremenos-crete",
         "name": "Kouremenos",
         "country": "Greece",
@@ -2506,11 +2520,11 @@
         "meanWindKts": 16
       },
       {
-        "destinationId": "baie-de-sakalava",
+        "destinationId": "die",
         "headlineSpotId": "baie-de-sakalava",
         "name": "Baie de Sakalava",
         "country": "Madagascar",
-        "nearestAirport": "NOS",
+        "nearestAirport": "DIE",
         "siblingNames": [],
         "windValueStars": 4.1,
         "kiteableHoursPerDay": 7,
@@ -2582,7 +2596,9 @@
         "name": "Ocean Beach",
         "country": "United States",
         "nearestAirport": "SFO",
-        "siblingNames": [],
+        "siblingNames": [
+          "Third Avenue (San Mateo)"
+        ],
         "windValueStars": 3.9,
         "kiteableHoursPerDay": 7.74,
         "meanWindKts": 14.7
@@ -2722,7 +2738,7 @@
         "meanWindKts": 13.6
       },
       {
-        "destinationId": "kitava-png",
+        "destinationId": "gur",
         "headlineSpotId": "kitava-png",
         "name": "Kitava Island",
         "country": "Papua New Guinea",
@@ -2777,12 +2793,15 @@
         "meanWindKts": 13.2
       },
       {
-        "destinationId": "rhodes-prasonisi",
+        "destinationId": "rho",
         "headlineSpotId": "rhodes-prasonisi",
         "name": "Prasonisi",
         "country": "Greece",
         "nearestAirport": "RHO",
-        "siblingNames": [],
+        "siblingNames": [
+          "Kremasti",
+          "Rhodes"
+        ],
         "windValueStars": 3.6,
         "kiteableHoursPerDay": 6.46,
         "meanWindKts": 13.1
@@ -2806,7 +2825,8 @@
         "nearestAirport": "ADB",
         "siblingNames": [
           "Pirlanta",
-          "Alaçatı"
+          "Alaçatı",
+          "Urla (Altıntaş)"
         ],
         "windValueStars": 3.6,
         "kiteableHoursPerDay": 6.34,
@@ -2874,7 +2894,7 @@
         "meanWindKts": 17.9
       },
       {
-        "destinationId": "kouremenos-crete",
+        "destinationId": "her",
         "headlineSpotId": "kouremenos-crete",
         "name": "Kouremenos",
         "country": "Greece",
@@ -2962,11 +2982,11 @@
         "meanWindKts": 16.2
       },
       {
-        "destinationId": "baie-de-sakalava",
+        "destinationId": "die",
         "headlineSpotId": "baie-de-sakalava",
         "name": "Baie de Sakalava",
         "country": "Madagascar",
-        "nearestAirport": "NOS",
+        "nearestAirport": "DIE",
         "siblingNames": [],
         "windValueStars": 4.2,
         "kiteableHoursPerDay": 7.3,
@@ -3037,7 +3057,8 @@
         "nearestAirport": "ADB",
         "siblingNames": [
           "Pirlanta",
-          "Alaçatı"
+          "Alaçatı",
+          "Urla (Altıntaş)"
         ],
         "windValueStars": 4.1,
         "kiteableHoursPerDay": 8.38,
@@ -3055,7 +3076,7 @@
         "meanWindKts": 15.9
       },
       {
-        "destinationId": "kitava-png",
+        "destinationId": "gur",
         "headlineSpotId": "kitava-png",
         "name": "Kitava Island",
         "country": "Papua New Guinea",
@@ -3174,6 +3195,7 @@
         "nearestAirport": "BLL",
         "siblingNames": [
           "Romo",
+          "Rømø (Sønderstrand)",
           "Henne Strand"
         ],
         "windValueStars": 3.9,
@@ -3203,7 +3225,7 @@
         "meanWindKts": 14
       },
       {
-        "destinationId": "djibouti-khor-ambado",
+        "destinationId": "jib",
         "headlineSpotId": "djibouti-khor-ambado",
         "name": "Khor Ambado",
         "country": "Djibouti",
@@ -3314,11 +3336,11 @@
         "meanWindKts": 21.5
       },
       {
-        "destinationId": "baie-de-sakalava",
+        "destinationId": "die",
         "headlineSpotId": "baie-de-sakalava",
         "name": "Baie de Sakalava",
         "country": "Madagascar",
-        "nearestAirport": "NOS",
+        "nearestAirport": "DIE",
         "siblingNames": [],
         "windValueStars": 4.5,
         "kiteableHoursPerDay": 8.35,
@@ -3354,6 +3376,7 @@
         "nearestAirport": "FOR",
         "siblingNames": [
           "Paracuru",
+          "Ilha do Caju",
           "Cumbuco (Ceará)",
           "Lagoa do Kitesurf Taíba"
         ],
@@ -3373,7 +3396,7 @@
         "meanWindKts": 16.8
       },
       {
-        "destinationId": "kouremenos-crete",
+        "destinationId": "her",
         "headlineSpotId": "kouremenos-crete",
         "name": "Kouremenos",
         "country": "Greece",
@@ -3408,7 +3431,7 @@
         "meanWindKts": 15.8
       },
       {
-        "destinationId": "kitava-png",
+        "destinationId": "gur",
         "headlineSpotId": "kitava-png",
         "name": "Kitava Island",
         "country": "Papua New Guinea",
@@ -3558,7 +3581,7 @@
         "meanWindKts": 13.9
       },
       {
-        "destinationId": "djibouti-khor-ambado",
+        "destinationId": "jib",
         "headlineSpotId": "djibouti-khor-ambado",
         "name": "Khor Ambado",
         "country": "Djibouti",
@@ -3610,7 +3633,9 @@
         "name": "Ocean Beach",
         "country": "United States",
         "nearestAirport": "SFO",
-        "siblingNames": [],
+        "siblingNames": [
+          "Third Avenue (San Mateo)"
+        ],
         "windValueStars": 3.7,
         "kiteableHoursPerDay": 6.62,
         "meanWindKts": 13.3
@@ -3632,7 +3657,9 @@
         "name": "Alaçatı",
         "country": "Turkey",
         "nearestAirport": "ADB",
-        "siblingNames": [],
+        "siblingNames": [
+          "Urla (Altıntaş)"
+        ],
         "windValueStars": 3.6,
         "kiteableHoursPerDay": 6.69,
         "meanWindKts": 13.1
@@ -3750,7 +3777,7 @@
         "meanWindKts": 12.5
       },
       {
-        "destinationId": "bora-bora-french-polynesia",
+        "destinationId": "bob",
         "headlineSpotId": "bora-bora-french-polynesia",
         "name": "Bora Bora",
         "country": "French Polynesia",
@@ -3763,11 +3790,11 @@
     ],
     "9": [
       {
-        "destinationId": "baie-de-sakalava",
+        "destinationId": "die",
         "headlineSpotId": "baie-de-sakalava",
         "name": "Baie de Sakalava",
         "country": "Madagascar",
-        "nearestAirport": "NOS",
+        "nearestAirport": "DIE",
         "siblingNames": [],
         "windValueStars": 4.7,
         "kiteableHoursPerDay": 9.05,
@@ -3782,7 +3809,8 @@
         "siblingNames": [
           "Paracuru",
           "Lagoa do Kitesurf Taíba",
-          "Cumbuco (Ceará)"
+          "Cumbuco (Ceará)",
+          "Ilha do Caju"
         ],
         "windValueStars": 4.5,
         "kiteableHoursPerDay": 10,
@@ -3871,18 +3899,21 @@
         "meanWindKts": 15.1
       },
       {
-        "destinationId": "rhodes-prasonisi",
+        "destinationId": "rho",
         "headlineSpotId": "rhodes-prasonisi",
         "name": "Prasonisi",
         "country": "Greece",
         "nearestAirport": "RHO",
-        "siblingNames": [],
+        "siblingNames": [
+          "Kremasti",
+          "Rhodes"
+        ],
         "windValueStars": 3.9,
         "kiteableHoursPerDay": 7.33,
         "meanWindKts": 14.3
       },
       {
-        "destinationId": "kitava-png",
+        "destinationId": "gur",
         "headlineSpotId": "kitava-png",
         "name": "Kitava Island",
         "country": "Papua New Guinea",
@@ -3904,7 +3935,7 @@
         "meanWindKts": 14.4
       },
       {
-        "destinationId": "pingtan-china",
+        "destinationId": "foc",
         "headlineSpotId": "pingtan-china",
         "name": "Pingtan Island",
         "country": "China",
@@ -4016,7 +4047,7 @@
         "meanWindKts": 13.5
       },
       {
-        "destinationId": "romo-denmark",
+        "destinationId": "bll",
         "headlineSpotId": "romo-denmark",
         "name": "Rømø (Sønderstrand)",
         "country": "Denmark",
@@ -4065,7 +4096,7 @@
         "meanWindKts": 13.4
       },
       {
-        "destinationId": "saint-pierre-et-miquelon",
+        "destinationId": "fsp",
         "headlineSpotId": "saint-pierre-et-miquelon",
         "name": "Miquelon",
         "country": "France",
@@ -4087,7 +4118,7 @@
         "meanWindKts": 13
       },
       {
-        "destinationId": "bora-bora-french-polynesia",
+        "destinationId": "bob",
         "headlineSpotId": "bora-bora-french-polynesia",
         "name": "Bora Bora",
         "country": "French Polynesia",
@@ -4131,7 +4162,7 @@
         "meanWindKts": 12.3
       },
       {
-        "destinationId": "aqaba-jordan",
+        "destinationId": "aqj",
         "headlineSpotId": "aqaba-jordan",
         "name": "Aqaba (South Beach)",
         "country": "Jordan",
@@ -4147,7 +4178,9 @@
         "name": "Alaçatı",
         "country": "Turkey",
         "nearestAirport": "ADB",
-        "siblingNames": [],
+        "siblingNames": [
+          "Urla (Altıntaş)"
+        ],
         "windValueStars": 3.4,
         "kiteableHoursPerDay": 5.25,
         "meanWindKts": 11.8
@@ -4164,7 +4197,7 @@
         "meanWindKts": 12.1
       },
       {
-        "destinationId": "brouwersdam-nl",
+        "destinationId": "rtm",
         "headlineSpotId": "brouwersdam-nl",
         "name": "Brouwersdam",
         "country": "Netherlands",
@@ -4180,7 +4213,9 @@
         "name": "New Caledonia",
         "country": "New Caledonia",
         "nearestAirport": "NOU",
-        "siblingNames": [],
+        "siblingNames": [
+          "Anse Vata"
+        ],
         "windValueStars": 3.3,
         "kiteableHoursPerDay": 4.77,
         "meanWindKts": 11.3
@@ -4232,7 +4267,7 @@
         "meanWindKts": 22.4
       },
       {
-        "destinationId": "pingtan-china",
+        "destinationId": "foc",
         "headlineSpotId": "pingtan-china",
         "name": "Pingtan Island",
         "country": "China",
@@ -4268,11 +4303,11 @@
         "meanWindKts": 18.5
       },
       {
-        "destinationId": "baie-de-sakalava",
+        "destinationId": "die",
         "headlineSpotId": "baie-de-sakalava",
         "name": "Baie de Sakalava",
         "country": "Madagascar",
-        "nearestAirport": "NOS",
+        "nearestAirport": "DIE",
         "siblingNames": [],
         "windValueStars": 4.4,
         "kiteableHoursPerDay": 8.38,
@@ -4539,6 +4574,7 @@
         "nearestAirport": "ADB",
         "siblingNames": [
           "Pirlanta",
+          "Urla (Altıntaş)",
           "Alaçatı"
         ],
         "windValueStars": 3.5,
@@ -4557,12 +4593,16 @@
         "meanWindKts": 12.5
       },
       {
-        "destinationId": "laguna-de-rocha-extra",
+        "destinationId": "pdp",
         "headlineSpotId": "laguna-de-rocha-extra",
         "name": "José Ignacio",
         "country": "Uruguay",
         "nearestAirport": "PDP",
-        "siblingNames": [],
+        "siblingNames": [
+          "Laguna de Rocha",
+          "Laguna Garzon",
+          "Punta del Este (Playa Mansa)"
+        ],
         "windValueStars": 3.5,
         "kiteableHoursPerDay": 5.27,
         "meanWindKts": 12.6
@@ -4631,7 +4671,9 @@
         "name": "New Caledonia",
         "country": "New Caledonia",
         "nearestAirport": "NOU",
-        "siblingNames": [],
+        "siblingNames": [
+          "Anse Vata"
+        ],
         "windValueStars": 3.3,
         "kiteableHoursPerDay": 4.66,
         "meanWindKts": 11.3
@@ -4648,7 +4690,7 @@
         "meanWindKts": 11.6
       },
       {
-        "destinationId": "bora-bora-french-polynesia",
+        "destinationId": "bob",
         "headlineSpotId": "bora-bora-french-polynesia",
         "name": "Bora Bora",
         "country": "French Polynesia",
@@ -4747,7 +4789,7 @@
         "meanWindKts": 19
       },
       {
-        "destinationId": "pingtan-china",
+        "destinationId": "foc",
         "headlineSpotId": "pingtan-china",
         "name": "Pingtan Island",
         "country": "China",
@@ -4777,7 +4819,8 @@
         "siblingNames": [
           "Paracuru",
           "Cumbuco (Ceará)",
-          "Lagoa do Kitesurf Taíba"
+          "Lagoa do Kitesurf Taíba",
+          "Ilha do Caju"
         ],
         "windValueStars": 4.2,
         "kiteableHoursPerDay": 9.68,
@@ -5032,12 +5075,16 @@
         "meanWindKts": 13.1
       },
       {
-        "destinationId": "laguna-de-rocha-extra",
+        "destinationId": "pdp",
         "headlineSpotId": "laguna-de-rocha-extra",
         "name": "José Ignacio",
         "country": "Uruguay",
         "nearestAirport": "PDP",
-        "siblingNames": [],
+        "siblingNames": [
+          "Laguna de Rocha",
+          "Laguna Garzon",
+          "Punta del Este (Playa Mansa)"
+        ],
         "windValueStars": 3.6,
         "kiteableHoursPerDay": 5.51,
         "meanWindKts": 13
@@ -5213,7 +5260,7 @@
         "meanWindKts": 25
       },
       {
-        "destinationId": "pingtan-china",
+        "destinationId": "foc",
         "headlineSpotId": "pingtan-china",
         "name": "Pingtan Island",
         "country": "China",
@@ -5362,7 +5409,9 @@
         "name": "Popoyo",
         "country": "Nicaragua",
         "nearestAirport": "MGA",
-        "siblingNames": [],
+        "siblingNames": [
+          "Lake Aremar"
+        ],
         "windValueStars": 4,
         "kiteableHoursPerDay": 8.01,
         "meanWindKts": 14.9
@@ -5377,8 +5426,10 @@
           "Margaret River (Gnarabup)",
           "Rottnest Island",
           "Perth (Pelican Point)",
+          "Fremantle (Port Beach)",
           "Safety Bay",
-          "Garden Island"
+          "Garden Island",
+          "Mandurah (Pyramids Beach)"
         ],
         "windValueStars": 4,
         "kiteableHoursPerDay": 7.35,
@@ -5455,7 +5506,7 @@
         "meanWindKts": 14.1
       },
       {
-        "destinationId": "montserrat-kite",
+        "destinationId": "mni",
         "headlineSpotId": "montserrat-kite",
         "name": "Little Bay",
         "country": "Montserrat",

@@ -23,9 +23,9 @@ Overrides (all keyed by spot id):
              redirectTo; unlike a merge, the target never takes the
              removed entry's data or generated values.
   coordinates  id -> {lat, lon, source} — a sourced position fix.
-  fields     id -> {field: value | null} — top-level field fixes (e.g.
-             closestCity, nearestAirport). null removes the field, objects
-             included. name has its own `names` map.
+  fields     id -> {field: JSON value} — top-level field fixes (e.g.
+             closestCity, nearestAirport, transfer). null removes the field.
+             name has its own `names` map.
 Every dropped or renamed id must also be in src/lib/spot-aliases.ts so old
 URLs answer a 301 and stored ids keep resolving (spot-aliases.test.ts).
 """
@@ -202,8 +202,6 @@ def set_field(block: str, field: str, value) -> str:
     span = _field_span(block, field)
     if value is None:
         return block if span is None else block[:span[0]] + block[span[1]:]
-    if isinstance(value, (dict, list)):
-        raise ValueError(f"fields override for {field}: only scalar values (or null)")
     line = f"    {field}: {_ts_value(value)},\n"
     if span:
         return block[:span[0]] + line + block[span[1]:]

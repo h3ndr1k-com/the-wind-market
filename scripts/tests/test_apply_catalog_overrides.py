@@ -144,6 +144,16 @@ class BlockOverrides(unittest.TestCase):
         self.assertEqual(missing, ["ghost"])
         self.assertIn('closestCity: "X"', out[slice(*ac.spot_blocks(out)["target"])])
 
+    def test_transfer_object_replaces_and_adds_without_duplication(self):
+        transfer = {"fromAirport": "BZE", "mode": "ferry", "approxDurationHours": 0.75}
+        overrides = {"fields": {"resort": {"transfer": transfer}, "target": {"transfer": transfer}}}
+        out, missing = ac.apply_overrides(TS2, overrides)
+
+        self.assertEqual(missing, [])
+        self.assertEqual(out.count(f"transfer: {json.dumps(transfer)},"), 2)
+        self.assertNotIn("brace", out)
+        self.assertEqual(ac.apply_overrides(out, overrides), (out, []))
+
     def test_coordinates_need_a_source(self):
         with self.assertRaises(ValueError):
             ac.apply_overrides(TS2, {"coordinates": {"resort": {"lat": 1, "lon": 2}}})

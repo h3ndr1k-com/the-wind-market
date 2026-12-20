@@ -331,6 +331,328 @@
   },
   "_doc_fields": "Top-level field fixes; null removes the field.",
   "fields": {
+    "airlie-beach-au": {
+      "destinationId": "ppp",
+      "nearestAirport": "PPP"
+    },
+    "algiers-plage": {
+      "destinationId": "alg"
+    },
+    "aqaba-jordan": {
+      "destinationId": "aqj"
+    },
+    "baie-de-sakalava": {
+      "destinationId": "die",
+      "nearestAirport": "DIE"
+    },
+    "bel-ombre-mauritius": {
+      "destinationId": "mru"
+    },
+    "bora-bora-french-polynesia": {
+      "destinationId": "bob"
+    },
+    "brouwersdam-nl": {
+      "destinationId": "rtm"
+    },
+    "cabarete-bahamas": {
+      "destinationId": "ghb_governors_harbour"
+    },
+    "cadzand-nl": {
+      "destinationId": "bru_cadzand"
+    },
+    "caye-caulker-belize": {
+      "destinationId": "cuk",
+      "nearestAirport": "CUK"
+    },
+    "cotonou-kite": {
+      "destinationId": "coo"
+    },
+    "diani-beach-kenya": {
+      "destinationId": "mba"
+    },
+    "djerba-tunisia": {
+      "destinationId": "dje"
+    },
+    "djibouti-khor-ambado": {
+      "destinationId": "jib"
+    },
+    "doha-katara": {
+      "destinationId": "doh"
+    },
+    "exmouth-wa": {
+      "destinationId": "lea"
+    },
+    "fehmarn-gollendorf": {
+      "destinationId": "ham_0"
+    },
+    "fiji-nadi": {
+      "destinationId": "nan"
+    },
+    "fujairah-uae": {
+      "destinationId": "dxb_fujairah",
+      "nearestAirport": "DXB",
+      "transfer": {
+        "fromAirport": "DXB",
+        "mode": "drive",
+        "approxDurationHours": 1.5
+      }
+    },
+    "gold-coast-au": {
+      "destinationId": "ool"
+    },
+    "grand-cul-de-sac-guadeloupe": {
+      "destinationId": "ptp_grand_cul_de_sac"
+    },
+    "hamata-egypt": {
+      "destinationId": "rmf"
+    },
+    "hammamet-tunisia": {
+      "destinationId": "nbe"
+    },
+    "hyeres-france": {
+      "destinationId": "tln"
+    },
+    "ifaty-madagascar": {
+      "destinationId": "tle"
+    },
+    "ilha-comprida-br": {
+      "destinationId": "gru"
+    },
+    "ilha-do-caju-brazil": {
+      "destinationId": "for"
+    },
+    "kapchagay-kazakhstan": {
+      "destinationId": "ala"
+    },
+    "kappel-creek-cyprus": {
+      "destinationId": "lca"
+    },
+    "kariba-zimbabwe": {
+      "destinationId": "hre",
+      "transfer": {
+        "fromAirport": "HRE",
+        "mode": "drive",
+        "approxDurationHours": 4.5
+      }
+    },
+    "kitava-png": {
+      "destinationId": "gur"
+    },
+    "kite-beach-dubai": {
+      "destinationId": "dxb"
+    },
+    "knokke-belgium": {
+      "destinationId": "bru"
+    },
+    "koh-phangan-thailand": {
+      "destinationId": "usm_koh_phangan",
+      "transfer": {
+        "fromAirport": "USM",
+        "mode": "ferry",
+        "approxDurationHours": 0.5
+      }
+    },
+    "kos-kite": {
+      "destinationId": "kgs"
+    },
+    "kouremenos-crete": {
+      "destinationId": "her"
+    },
+    "la-union-el-salvador": {
+      "destinationId": "sal"
+    },
+    "labege-lac": {
+      "destinationId": "ccf"
+    },
+    "lagoinha-brazil": {
+      "destinationId": "gru_lagoinha",
+      "nearestAirport": "GRU"
+    },
+    "laguna-de-leon": {
+      "destinationId": "pdp"
+    },
+    "laguna-de-rocha-extra": {
+      "destinationId": "pdp"
+    },
+    "lake-aremar-nicaragua": {
+      "destinationId": "mga"
+    },
+    "lake-garda-italy": {
+      "destinationId": "vrn"
+    },
+    "lake-langano-ethiopia": {
+      "destinationId": "add"
+    },
+    "langkawi-malaysia": {
+      "destinationId": "lgk"
+    },
+    "larnaca-salt-lake": {
+      "destinationId": "lca"
+    },
+    "leucate-france": {
+      "destinationId": "pgf"
+    },
+    "limnos-keros": {
+      "destinationId": "lxs"
+    },
+    "livingstone-zambia": {
+      "destinationId": "lvi"
+    },
+    "lombok-sekotong": {
+      "destinationId": "lop"
+    },
+    "lome-togo": {
+      "destinationId": "lfw"
+    },
+    "los-barriles-baja": {
+      "destinationId": "lap"
+    },
+    "luanda-mussulo": {
+      "destinationId": "lad"
+    },
+    "mandurah-pyramids-beach": {
+      "destinationId": "per"
+    },
+    "mar-del-plata-ar": {
+      "destinationId": "mdq_mar_del_plata"
+    },
+    "massawa-eritrea": {
+      "destinationId": "asm"
+    },
+    "montserrat-kite": {
+      "destinationId": "mni"
+    },
+    "ninh-thuan-vietnam": {
+      "destinationId": "cxr"
+    },
+    "nosy-iranja-madagascar": {
+      "destinationId": "nos"
+    },
+    "noumea-anse-vata": {
+      "destinationId": "nou"
+    },
+    "paje-zanzibar": {
+      "destinationId": "znz"
+    },
+    "panglao-philippines": {
+      "destinationId": "tag"
+    },
+    "penghu-taiwan": {
+      "destinationId": "mzg_penghu_taiwan"
+    },
+    "pichilemu-chile": {
+      "destinationId": "scl"
+    },
+    "pingtan-china": {
+      "destinationId": "foc"
+    },
+    "playa-brava-chile": {
+      "destinationId": "iqq"
+    },
+    "port-douglas-au": {
+      "destinationId": "cns"
+    },
+    "port-stanley-ontario": {
+      "destinationId": "yxu"
+    },
+    "praslin-seychelles": {
+      "destinationId": "pri"
+    },
+    "punta-canal-jamaica": {
+      "destinationId": "kin"
+    },
+    "punta-chame-panama": {
+      "destinationId": "pty_punta_chame"
+    },
+    "punta-pellaro-italy": {
+      "destinationId": "reg"
+    },
+    "punta-san-juan-peru": {
+      "destinationId": "lim"
+    },
+    "queenstown-nz": {
+      "destinationId": "zqn"
+    },
+    "rhodes-prasonisi": {
+      "destinationId": "rho"
+    },
+    "romo-denmark": {
+      "destinationId": "bll"
+    },
+    "saint-peter-ording": {
+      "destinationId": "ham_1"
+    },
+    "saint-pierre-et-miquelon": {
+      "destinationId": "fsp"
+    },
+    "sardinia-punta-trettu": {
+      "destinationId": "cag"
+    },
+    "seychelles-mahe": {
+      "destinationId": "sez_mahe"
+    },
+    "sherbrooke-qc": {
+      "destinationId": "ysc"
+    },
+    "sherman-island-ca": {
+      "destinationId": "smf"
+    },
+    "sidi-ifni-morocco": {
+      "destinationId": "aga"
+    },
+    "silvaplana-swiss": {
+      "destinationId": "zrh"
+    },
+    "somo-spain": {
+      "destinationId": "sdr"
+    },
+    "sri-lanka-arugam": {
+      "destinationId": "cmb_0"
+    },
+    "taghazout-morocco": {
+      "destinationId": "aga_taghazout"
+    },
+    "tahiti-papeete": {
+      "destinationId": "ppt"
+    },
+    "taitung-taiwan": {
+      "destinationId": "ttt"
+    },
+    "third-avenue-sf": {
+      "destinationId": "sfo"
+    },
+    "tofo-mozambique": {
+      "destinationId": "inh"
+    },
+    "urla-turkey": {
+      "destinationId": "adb"
+    },
+    "utila-honduras": {
+      "destinationId": "rtb_utila",
+      "transfer": {
+        "fromAirport": "RTB",
+        "mode": "ferry",
+        "approxDurationHours": 1
+      }
+    },
+    "windsor-essex-ontario": {
+      "destinationId": "yqg"
+    },
+    "wissant-france": {
+      "destinationId": "lil"
+    },
+    "fremantle-port-beach": {
+      "destinationId": "per"
+    },
+    "naxos-agios-georgios": {
+      "destinationId": "jnx_direct"
+    },
+    "naxos-mikri-vigla": {
+      "destinationId": "jnx_direct"
+    },
+    "paros-new-golden-beach": {
+      "destinationId": "pas_direct"
+    },
     "kingfisher": {
       "locationSlug": "pagudpud",
       "closestCity": "Pagudpud",
