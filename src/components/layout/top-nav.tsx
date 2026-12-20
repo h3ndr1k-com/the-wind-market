@@ -231,6 +231,21 @@ export function TopNav({ activeTab }: TopNavProps) {
           )}
         </div>
 
+        {/* After the welcome visits, a new rider keeps this compact prompt
+            instead of the full-width bar. Never shown when signed in. On
+            phones it stands in for the profile icon (same /profile target)
+            so the logo keeps its room. */}
+        {/* Visible only under html[data-profile-prompt="button"] (globals.css). */}
+        <Link
+            href="/profile"
+            prefetch={false}
+            aria-label="Complete profile"
+            className="profile-prompt-button items-center h-8 px-2.5 sm:px-3 rounded-full bg-primary text-on-primary text-[11px] sm:text-xs font-semibold uppercase sm:tracking-wider whitespace-nowrap hover:bg-primary/90 transition-colors"
+          >
+            <span className="sm:hidden">Set up</span>
+            <span className="hidden sm:inline">Complete profile</span>
+          </Link>
+
         {/* ALWAYS link to /profile. Middleware reads the auth cookie (which
             the browser sends on every request even when JS can't read it —
             the Brave/Arc blind spot) and redirects unauthed users to
@@ -241,7 +256,7 @@ export function TopNav({ activeTab }: TopNavProps) {
         <Link
           href="/profile"
           prefetch={false}
-          className={`inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full transition-colors relative ${
+          className={`profile-icon-link inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full transition-colors relative ${
             activeTab === "profile"
               ? "text-primary"
               : "text-on-surface-variant hover:text-primary"

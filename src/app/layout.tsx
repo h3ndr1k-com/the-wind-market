@@ -118,7 +118,7 @@ const themeScript = `
   }
   try {
     var path = window.location.pathname;
-    var exempt = ['/profile', '/login', '/welcome', '/auth', '/privacy', '/terms', '/safety', '/support', '/api'];
+    var exempt = ['/profile', '/login', '/welcome', '/auth', '/privacy', '/terms', '/safety', '/support', '/photo-credits', '/api'];
     for (var i = 0; i < exempt.length; i++) {
       if (path === exempt[i] || path.indexOf(exempt[i] + '/') === 0) return;
     }
@@ -137,6 +137,15 @@ const themeScript = `
     // state once mounted.
     if (needsBanner && document.cookie.indexOf('sb-') !== -1 && /sb-[^=]+-auth-token/.test(document.cookie)) {
       needsBanner = false;
+    }
+    // New visitors get the welcome bar for their first 2 visits (30 min gap),
+    // then only the nav button (profilePromptMode in require-profile.tsx).
+    var last = Number(localStorage.getItem('kite_profile_welcome_last') || 0);
+    var inVisit = last > 0 && Date.now() - last < 30 * 60 * 1000;
+    if (needsBanner && !inVisit
+        && Number(localStorage.getItem('kite_profile_welcome_visits') || 0) >= 2) {
+      needsBanner = false;
+      document.documentElement.setAttribute('data-profile-prompt', 'button');
     }
     if (needsBanner) document.documentElement.setAttribute('data-profile-banner', 'true');
   } catch(e) {}

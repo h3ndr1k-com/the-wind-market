@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shouldShowProfileBanner } from "./require-profile";
+import { profilePromptMode, shouldShowProfileBanner } from "./require-profile";
 
 const base = {
   mounted: true,
@@ -32,8 +32,8 @@ describe("shouldShowProfileBanner", () => {
     ).toBe(false);
   });
 
-  it("nags a signed-in user with no completion and no name", () => {
-    expect(shouldShowProfileBanner({ ...base, signedIn: true, name: "  " })).toBe(true);
+  it("never asks a signed-in user, even with no completion and no name", () => {
+    expect(shouldShowProfileBanner({ ...base, signedIn: true, name: "  " })).toBe(false);
   });
 
   it("nags an anonymous visitor before completion is recorded", () => {
@@ -47,5 +47,27 @@ describe("shouldShowProfileBanner", () => {
 
   it("waits until profile resolution finishes", () => {
     expect(shouldShowProfileBanner({ ...base, mounted: false })).toBe(false);
+  });
+});
+
+describe("profilePromptMode", () => {
+  const fresh = { show: true, welcomeVisits: 0, welcomedThisSession: false };
+
+  it("welcomes a new visitor with the bar on the first two visits", () => {
+    expect(profilePromptMode(fresh)).toBe("bar");
+    expect(profilePromptMode({ ...fresh, welcomeVisits: 1 })).toBe("bar");
+  });
+
+  it("keeps the bar for the rest of a session that was welcomed", () => {
+    expect(profilePromptMode({ ...fresh, welcomeVisits: 2, welcomedThisSession: true })).toBe("bar");
+  });
+
+  it("shrinks to the nav button from the third visit", () => {
+    expect(profilePromptMode({ ...fresh, welcomeVisits: 2 })).toBe("button");
+    expect(profilePromptMode({ ...fresh, welcomeVisits: 9 })).toBe("button");
+  });
+
+  it("shows nothing when the profile prompt is not needed", () => {
+    expect(profilePromptMode({ ...fresh, show: false })).toBeNull();
   });
 });
