@@ -57,6 +57,85 @@ async function stub(page: Page, livePrice: (release: Promise<void>) => Promise<u
   return release;
 }
 
+for (const [spot, destinationId, airport, origin] of [
+  ["paros-new-golden-beach", "pas_direct", "PAS", "ATH"],
+  ["naxos-mikri-vigla", "jnx_direct", "JNX", "ATH"],
+  ["naxos-agios-georgios", "jnx_direct", "JNX", "ATH"],
+  ["fremantle-port-beach", "per", "PER", "SYD"],
+  ["airlie-beach-au", "ppp", "PPP", "SYD"],
+  ["utila-honduras", "rtb_utila", "RTB", "MIA"],
+]) {
+  test(`Deals finds ${spot} and carries the trip into Check flight`, async ({ page }) => {
+    await stub(page, async () => ({
+      amount: "312", amountUsd: 312, currency: "USD", median90d: null, sampleCount: 0,
+      discountPct: 0, isRoundTrip: true, priceCheckedAt: new Date().toISOString(),
+      deepLinkUrl: "https://www.skyscanner.com/", flightOfferId: "fixture",
+      lastTicketingDate: null, fareBasis: "cheapest-any-stops-v1",
+    }));
+    const { depart, ret } = trip();
+    const query = new URLSearchParams({
+      from: origin, date_mode: "fixed", depart, return: ret,
+      dest_type: "spot", dest: spot, currency: "USD",
+    });
+    await page.goto(`/deals?${query}`, { waitUntil: "domcontentloaded" });
+    const card = page.locator(`[data-deal-id="${destinationId}"]`);
+    const link = card.getByRole("link", { name: /check flight/i });
+    await expect(link).toHaveAttribute("href", /quoted_amount=312/, { timeout: 30_000 });
+    const booking = new URL((await link.getAttribute("href"))!, page.url());
+    expect(Object.fromEntries(booking.searchParams)).toMatchObject({
+      origin, destination: airport, depart, return: ret, spot,
+    });
+    await link.click();
+    const skyscannerDate = (date: string) => date.slice(2).replaceAll("-", "");
+    await expect(page.getByRole("link", { name: "Search flights" })).toHaveAttribute(
+      "href",
+      new RegExp(`/transport/flights/${origin.toLowerCase()}/${airport.toLowerCase()}/${skyscannerDate(depart)}/${skyscannerDate(ret)}/`),
+    );
+  });
+}
+
+test("Utila uses a preloaded fare and keeps the itinerary through to booking", async ({ page }) => {
+  const departure = new Date();
+  departure.setDate(departure.getDate() + 35);
+  const returning = new Date(departure);
+  returning.setDate(returning.getDate() + 7);
+  const depart = ymd(departure);
+  const ret = ymd(returning);
+  const routeKey = ["MIA", "RTB", depart, ret, 1, ""].join(":");
+  const preloaded = {
+    amount: "312", amountUsd: 312, currency: "USD", isRoundTrip: true,
+    priceCheckedAt: new Date().toISOString(), fareBasis: "cheapest-any-stops-v1",
+    deepLinkUrl: "https://www.skyscanner.com/", flightOfferId: "preloaded-fixture",
+    lastTicketingDate: null,
+  };
+  // The quiet live re-check gets the same fresh fare back, as the server does
+  // when the preloaded row is younger than max_age_min.
+  await stub(page, async () => ({ ...preloaded, median90d: null, sampleCount: 0, discountPct: 0 }));
+  const batchRoutes: unknown[] = [];
+  await page.route("**/api/flights/prices/batch", (route) => {
+    batchRoutes.push(...route.request().postDataJSON().routes);
+    return route.fulfill({ json: { source: "l2", prices: { [routeKey]: preloaded } } });
+  });
+
+  await page.goto(`/deals?from=MIA&date_mode=fixed&depart=${depart}&return=${ret}&dest_type=spot&dest=utila-honduras&currency=USD`);
+  const card = page.locator('[data-deal-id="rtb_utila"]');
+  await expect(card.getByText("$312").filter({ visible: true })).toBeVisible();
+  const link = card.getByRole("link", { name: /check flight/i });
+  await expect(link).toHaveAttribute("href", /quoted_amount=312/);
+  await link.click();
+  const skyscannerDate = (date: string) => date.slice(2).replaceAll("-", "");
+  await expect(page.getByRole("link", { name: "Search flights" })).toHaveAttribute(
+    "href",
+    new RegExp(`/transport/flights/mia/rtb/${skyscannerDate(depart)}/${skyscannerDate(ret)}/`),
+  );
+  expect(batchRoutes).toContainEqual(expect.objectContaining({
+    origin: "MIA", destination: "RTB", depart, returnDate: ret, adults: 1,
+  }));
+
+  await page.goto("/spots/utila-honduras");
+  await expect(page.getByText(/fly to.*RTB.*1h ferry.*Utila/i)).toBeVisible();
+});
+
 test("cards show a spinner, then the live fare, never an estimate", async ({ page }) => {
   test.setTimeout(90_000);
   const release = await stub(page, async (released) => {

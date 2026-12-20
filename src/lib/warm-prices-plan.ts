@@ -215,6 +215,31 @@ export function homepageWarmTargets(today: Date): {
   return { airports: resolveHomepageDestinations(today), depart, returnDate };
 }
 
+// Give gateways outside the regional shortlist one stable seven-night window.
+function buildCoveragePlan(
+  origins: string[],
+  today: Date,
+  plannedRoutes: readonly RoutePlan[],
+): RoutePlan[] {
+  const plannedAirports = new Set(plannedRoutes.map((route) => route.destination));
+  const departDate = firstSaturday(today.getUTCFullYear(), today.getUTCMonth() + 1);
+  const returnDate = new Date(departDate);
+  returnDate.setUTCDate(returnDate.getUTCDate() + 7);
+  const depart = departDate.toISOString().slice(0, 10);
+  const ret = returnDate.toISOString().slice(0, 10);
+  const plan: RoutePlan[] = [];
+  for (const destination of recommendableDestinations()) {
+    const airport = representativeAirport(destination).toUpperCase().trim();
+    if (!/^[A-Z]{3}$/.test(airport) || plannedAirports.has(airport)) continue;
+    plannedAirports.add(airport);
+    for (const origin of origins) {
+      if (origin === airport) continue;
+      plan.push({ origin, destination: airport, depart, returnDate: ret });
+    }
+  }
+  return plan;
+}
+
 // Phase 03.6 HIST-05: every destination cluster's representative airport
 // (~250-300 IATAs) × every origin, X window only (today+30 → today+37 —
 // aligned with the /deals FLEX default). Skips the per-spot peak Z window
@@ -307,8 +332,11 @@ export function buildWarmPlan(
         ...buildDealsPlan(origins, TOP_SPOTS_PER_MONTH),
       ]);
   const horizonLimit = today.getTime() + MAX_ADVANCE_DAYS * 86_400_000;
-  const plan = fullPlan.filter(
-    (r) => new Date(r.depart + "T12:00:00Z").getTime() <= horizonLimit,
+  const inHorizon = fullPlan.filter(
+    (route) => new Date(route.depart + "T12:00:00Z").getTime() <= horizonLimit,
   );
-  return { plan, skippedHorizon: fullPlan.length - plan.length };
+  const plan = expanded
+    ? inHorizon
+    : [...inHorizon, ...buildCoveragePlan(origins, today, inHorizon)];
+  return { plan, skippedHorizon: fullPlan.length - inHorizon.length };
 }
