@@ -87,7 +87,16 @@ test("a new visitor is welcomed on two visits, then keeps only the nav button", 
 
   const page = await context.newPage();
   await welcomed(page, "/deals?from=YUL", "visit 1");
-  await welcomed(page, "/blog", "visit 1, next page");
+  await page.evaluate(() =>
+    localStorage.setItem("kite_profile_welcome_last", String(Date.now() - 29 * 60 * 1000)),
+  );
+  // In-app navigation keeps the visit open and does not count it again.
+  await page.getByRole("link", { name: "Blog" }).first().click();
+  await expect(page).toHaveURL(/\/blog/);
+  await expect(page.getByRole("status").filter({ hasText: /welcome/i })).toBeVisible({ timeout: 15_000 });
+  await expect
+    .poll(() => page.evaluate(() => Date.now() - Number(localStorage.getItem("kite_profile_welcome_last"))))
+    .toBeLessThan(60_000);
   // A second tab inside the same visit is not a new visit.
   const tab = await context.newPage();
   await welcomed(tab, "/deals?from=YUL", "visit 1, new tab");

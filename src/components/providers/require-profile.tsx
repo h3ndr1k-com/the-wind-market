@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useProfile } from "@/hooks/useProfile";
 import { ProfileBanner } from "./profile-banner";
@@ -88,6 +88,8 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
   const { profile, mounted, user } = useProfile();
   const pathname = usePathname();
   const [welcome, setWelcome] = useState<ReturnType<typeof readWelcomeState> | null>(null);
+  // This page load already counted its visit (in-app navigation re-runs the effect).
+  const countedRef = useRef(false);
 
   const exempt = isExemptPath(pathname);
   const show = shouldShowProfileBanner({
@@ -107,17 +109,19 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // A new visit counts once; every page with the bar keeps the visit open.
+    // A new visit counts once; every page with the bar, including in-app
+    // navigation (pathname), keeps the visit open.
     if (!showBanner || !welcome) return;
     try {
-      if (!welcome.welcomedThisSession) {
+      if (!welcome.welcomedThisSession && !countedRef.current) {
+        countedRef.current = true;
         localStorage.setItem(WELCOME_VISITS_KEY, String(welcome.welcomeVisits + 1));
       }
       localStorage.setItem(WELCOME_LAST_KEY, String(Date.now()));
     } catch {
       // Storage blocked: nothing to count.
     }
-  }, [showBanner, welcome]);
+  }, [showBanner, welcome, pathname]);
 
   useEffect(() => {
     // Until profile resolution completes, leave the attribute alone: the
