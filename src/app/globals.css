@@ -16,8 +16,7 @@ html[data-profile-banner="true"] {
   --profile-banner-h: 44px;
 }
 /* Compact "Complete profile" nav pill after the welcome visits. Driven by an
-   attribute the head script sets before paint, so the nav never shifts. On
-   phones it stands in for the profile icon (same /profile target). */
+   attribute the head script sets before paint, so the nav never shifts. */
 .profile-prompt-button {
   display: none;
 }
@@ -29,10 +28,30 @@ html[data-profile-prompt="button"] .profile-prompt-button {
     display: none;
   }
 }
-/* Additive banner offset. Do not override main's own nav padding (pt-16 vs
+@media (width < 25rem) {
+  html[data-profile-prompt="button"]:has(.site-nav) {
+    --profile-prompt-row-h: 3rem;
+    --site-nav-h: calc(4rem + var(--profile-prompt-row-h));
+  }
+  html[data-profile-prompt="button"]:has(.site-nav) .site-nav {
+    padding-bottom: calc(0.75rem + var(--profile-prompt-row-h));
+  }
+  html[data-profile-prompt="button"]:has(.site-nav) .profile-prompt-button {
+    position: absolute;
+    inset-inline-end: 1rem;
+    bottom: 0.5rem;
+    height: 2.75rem;
+  }
+}
+@media (width < 22rem) {
+  html[data-profile-prompt="button"] .site-nav-beta {
+    display: none;
+  }
+}
+/* Additive banner and setup row offset. Do not override main's own nav padding (pt-16 vs
    pt-24) — that previously jumped /deals from 4rem to 6rem+44px. */
 #main-content {
-  padding-top: var(--profile-banner-h);
+  padding-top: calc(var(--profile-banner-h) + var(--profile-prompt-row-h, 0px));
 }
 
 /* In-page targets only (deal cards, profile hash sections). Do not set

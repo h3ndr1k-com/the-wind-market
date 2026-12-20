@@ -58,7 +58,7 @@ export function TopNav({ activeTab }: TopNavProps) {
 
   return (
     <>
-    <nav className="fixed top-[var(--profile-banner-h,0px)] w-full z-[110] bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-4 sm:px-6 py-3 sm:py-4 transition-[top] duration-200">
+    <nav className="site-nav fixed top-[var(--profile-banner-h,0px)] w-full z-[110] bg-surface-dim/40 backdrop-blur-xl flex justify-between items-center px-4 sm:px-6 py-3 sm:py-4 transition-[top] duration-200">
       <Link href="/" prefetch={false} className="flex items-center gap-2 min-w-0">
         <span className="hidden sm:inline-block shrink-0">
           <span className="material-symbols-outlined text-primary">waves</span>
@@ -67,7 +67,7 @@ export function TopNav({ activeTab }: TopNavProps) {
           <span className="hidden sm:inline">The Wind Market</span>
           <span className="sm:hidden">Wind Market</span>
         </span>
-        <span className="inline-block shrink-0 rounded-full bg-primary/15 text-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider leading-none">
+        <span className="site-nav-beta inline-block shrink-0 rounded-full bg-primary/15 text-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider leading-none">
           Beta
         </span>
       </Link>
@@ -171,7 +171,7 @@ export function TopNav({ activeTab }: TopNavProps) {
             <div
               role="dialog"
               aria-label="Alert settings"
-              className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-1rem))] glass-card rounded-xl border border-outline-variant/20 shadow-xl p-3 sm:p-4 space-y-1"
+              className="absolute z-10 right-0 top-full mt-2 w-[min(18rem,calc(100vw-1rem))] glass-card rounded-xl border border-outline-variant/20 shadow-xl p-3 sm:p-4 space-y-1"
             >
               <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant px-1 pb-1">
                 Set Alerts
@@ -231,10 +231,6 @@ export function TopNav({ activeTab }: TopNavProps) {
           )}
         </div>
 
-        {/* After the welcome visits, a new rider keeps this compact prompt
-            instead of the full-width bar. Never shown when signed in. On
-            phones it stands in for the profile icon (same /profile target)
-            so the logo keeps its room. */}
         {/* Visible only under html[data-profile-prompt="button"] (globals.css). */}
         <Link
             href="/profile"

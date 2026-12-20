@@ -72,6 +72,22 @@ const signedOut = { json: { user: null, access_token: null, refresh_token: null 
 const navButton = (page: import("@playwright/test").Page) =>
   page.getByRole("navigation").getByRole("link", { name: "Complete profile" });
 
+const observeProfilePrompt = (page: import("@playwright/test").Page) =>
+  page.addInitScript(() => {
+    let writes = 0;
+    const observer = new MutationObserver((records) => {
+      writes += records.filter((record) => record.target === document.documentElement).length;
+      if (writes < 2) return;
+      document.documentElement.dataset.testProfilePromptReady = "true";
+      observer.disconnect();
+    });
+    observer.observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-profile-prompt"],
+    });
+  });
+
 test("a new visitor is welcomed on two visits, then keeps only the nav button", async ({ context }) => {
   await context.route("**/api/auth/me", (route) => route.fulfill(signedOut));
   const welcomed = async (page: import("@playwright/test").Page, url: string, label: string) => {
@@ -87,12 +103,14 @@ test("a new visitor is welcomed on two visits, then keeps only the nav button", 
 
   const page = await context.newPage();
   await welcomed(page, "/deals?from=YUL", "visit 1");
-  await page.evaluate(() =>
-    localStorage.setItem("kite_profile_welcome_last", String(Date.now() - 29 * 60 * 1000)),
-  );
+  await page.evaluate(() => {
+    localStorage.setItem("kite_profile_welcome_last", String(Date.now() - 29 * 60 * 1000));
+    document.documentElement.dataset.testVisit = "active";
+  });
   // In-app navigation keeps the visit open and does not count it again.
-  await page.getByRole("link", { name: "Blog" }).first().click();
-  await expect(page).toHaveURL(/\/blog/);
+  await page.getByRole("link", { name: "Blog", exact: true }).press("Enter");
+  await expect(page).toHaveURL(/\/blog/, { timeout: 15_000 });
+  await expect(page.locator("html")).toHaveAttribute("data-test-visit", "active");
   await expect(page.getByRole("status").filter({ hasText: /welcome/i })).toBeVisible({ timeout: 15_000 });
   await expect
     .poll(() => page.evaluate(() => Date.now() - Number(localStorage.getItem("kite_profile_welcome_last"))))
@@ -100,19 +118,69 @@ test("a new visitor is welcomed on two visits, then keeps only the nav button", 
   // A second tab inside the same visit is not a new visit.
   const tab = await context.newPage();
   await welcomed(tab, "/deals?from=YUL", "visit 1, new tab");
+  expect(await tab.evaluate(() => localStorage.getItem("kite_profile_welcome_visits"))).toBe("1");
+  await endVisit(tab);
   await tab.close();
-  expect(await page.evaluate(() => localStorage.getItem("kite_profile_welcome_visits"))).toBe("1");
 
-  await endVisit(page);
   await welcomed(page, "/deals?from=YUL", "visit 2");
   await endVisit(page);
 
+  await observeProfilePrompt(page);
   await page.goto("/deals?from=YUL", { waitUntil: "domcontentloaded" });
   // Set before paint by the head script, so the nav never shifts on hydration.
   await expect(page.locator("html")).toHaveAttribute("data-profile-prompt", "button");
   await expect(navButton(page)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/welcome/i)).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-profile-banner", "true");
+  // The inline script writes the prompt first. The provider writes it again when ready.
+  await expect(page.locator("html")).toHaveAttribute("data-test-profile-prompt-ready", "true");
   await navButton(page).click();
-  await expect(page).toHaveURL(/\/(profile|login)/);
+  await expect(page).toHaveURL(/\/(profile|login)/, { timeout: 15_000 });
+});
+
+test("the Set up button sits below the wordmark on narrow phones", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Narrow phone layout");
+  await page.route("**/api/auth/me", (route) => route.fulfill(signedOut));
+  await page.addInitScript(() => localStorage.setItem("kite_profile_welcome_visits", "2"));
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/deals?from=YUL", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+  const wordmark = page.getByText("Wind Market", { exact: true }).filter({ visible: true });
+  const button = navButton(page);
+  await expect(button).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  for (const width of [320, 375, 412]) {
+    await page.setViewportSize({ width, height: 667 });
+    const layout = await wordmark.evaluate((label) => {
+      const nav = label.closest("nav")!;
+      const wordmark = label.parentElement!;
+      const setup = nav.querySelector(".profile-prompt-button")!;
+      return {
+        wordmarkWidth: wordmark.clientWidth,
+        textWidth: wordmark.scrollWidth,
+        lower: setup.getBoundingClientRect().top >= wordmark.getBoundingClientRect().bottom,
+        contentPadding: Number.parseFloat(getComputedStyle(document.getElementById("main-content")!).paddingTop),
+        navHeight: nav.getBoundingClientRect().height,
+      };
+    });
+    expect(layout.wordmarkWidth, `${width}px wordmark`).toBeGreaterThanOrEqual(layout.textWidth);
+    expect(layout.lower, `${width}px button placement`).toBe(width < 400);
+    expect(layout.contentPadding, `${width}px header clearance`).toBe(layout.navHeight - 64);
+  }
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.screenshot({ path: test.info().outputPath("small-phone-setup.png") });
+  await expect(button).toHaveAttribute("href", "/profile");
+  await button.click({ trial: true });
+});
+
+test("the setup row leaves no gap on pages without the main nav", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Narrow phone layout");
+  await page.route("**/api/auth/me", (route) => route.fulfill(signedOut));
+  await page.addInitScript(() => localStorage.setItem("kite_profile_welcome_visits", "2"));
+  await page.setViewportSize({ width: 320, height: 667 });
+  await page.goto("/guides", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("heading", { name: "Guides", exact: true })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-profile-prompt", "button");
+  await expect(page.locator("#main-content")).toHaveCSS("padding-top", "0px");
 });
