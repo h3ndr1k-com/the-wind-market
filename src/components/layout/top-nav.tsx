@@ -6,6 +6,7 @@ import { ThemeSwitch } from "@/components/ui/theme-switch-button";
 import { useProfile } from "@/hooks/useProfile";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
 import { GlobalSearchModal } from "@/components/search/global-search-modal";
+import { useProfilePrompt } from "@/components/providers/require-profile";
 
 interface TopNavProps {
   activeTab?: "explore" | "favorites" | "community" | "blog" | "profile" | "messages";
@@ -16,6 +17,7 @@ export function TopNav({ activeTab }: TopNavProps) {
   // NOT for the link target (that's always /profile; middleware gates it).
   const { profile, setProfile, mounted, user } = useProfile();
   const unread = useUnreadCount();
+  const profilePrompt = useProfilePrompt();
   const [alertOpen, setAlertOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -231,6 +233,22 @@ export function TopNav({ activeTab }: TopNavProps) {
           )}
         </div>
 
+        {/* After the welcome visits, a new rider keeps this compact prompt
+            instead of the full-width bar. Never shown when signed in. On
+            phones it stands in for the profile icon (same /profile target)
+            so the logo keeps its room. */}
+        {profilePrompt === "button" && (
+          <Link
+            href="/profile"
+            prefetch={false}
+            aria-label="Complete profile"
+            className="inline-flex items-center h-8 px-2.5 sm:px-3 rounded-full bg-primary text-on-primary text-[11px] sm:text-xs font-semibold uppercase sm:tracking-wider whitespace-nowrap hover:bg-primary/90 transition-colors"
+          >
+            <span className="sm:hidden">Set up</span>
+            <span className="hidden sm:inline">Complete profile</span>
+          </Link>
+        )}
+
         {/* ALWAYS link to /profile. Middleware reads the auth cookie (which
             the browser sends on every request even when JS can't read it —
             the Brave/Arc blind spot) and redirects unauthed users to
@@ -241,7 +259,7 @@ export function TopNav({ activeTab }: TopNavProps) {
         <Link
           href="/profile"
           prefetch={false}
-          className={`inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full transition-colors relative ${
+          className={`${profilePrompt === "button" ? "hidden sm:inline-flex" : "inline-flex"} items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full transition-colors relative ${
             activeTab === "profile"
               ? "text-primary"
               : "text-on-surface-variant hover:text-primary"

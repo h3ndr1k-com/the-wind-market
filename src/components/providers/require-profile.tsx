@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useProfile } from "@/hooks/useProfile";
 import { ProfileBanner } from "./profile-banner";
@@ -20,6 +20,13 @@ const EXEMPT_PREFIXES = [
   "/api",
 ];
 
+/** Browser sessions that get the full welcome bar before it shrinks to a nav button. */
+export const WELCOME_VISITS = 2;
+/** localStorage: how many sessions have shown the welcome bar. */
+export const WELCOME_VISITS_KEY = "kite_profile_welcome_visits";
+/** sessionStorage: this session already counted as a welcome visit. */
+export const WELCOME_SESSION_KEY = "kite_profile_welcome_session";
+
 function isExemptPath(pathname: string | null): boolean {
   if (!pathname) return true;
   return EXEMPT_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -35,9 +42,47 @@ export function shouldShowProfileBanner(input: {
 }): boolean {
   if (!input.mounted || input.exempt) return false;
   if (input.completedAt) return false;
-  // Accounts filled in on /profile before Save stamped completedAt.
-  if (input.signedIn && input.name.trim()) return false;
+  // A signed-in rider is never asked to complete a profile: their account is
+  // the profile, and /profile is one tap away in the nav.
+  if (input.signedIn) return false;
   return true;
+}
+
+export type ProfilePrompt = "bar" | "button" | null;
+
+/**
+ * New visitors get the welcome bar for their first WELCOME_VISITS sessions;
+ * after that only a compact nav button. Mirrors the inline head script.
+ */
+export function profilePromptMode(input: {
+  show: boolean;
+  welcomeVisits: number;
+  welcomedThisSession: boolean;
+}): ProfilePrompt {
+  if (!input.show) return null;
+  if (input.welcomedThisSession || input.welcomeVisits < WELCOME_VISITS) return "bar";
+  return "button";
+}
+
+function readWelcomeState(): { welcomeVisits: number; welcomedThisSession: boolean } {
+  try {
+    const visits = Number(localStorage.getItem(WELCOME_VISITS_KEY) ?? 0);
+    return {
+      welcomeVisits: Number.isFinite(visits) ? visits : 0,
+      welcomedThisSession: sessionStorage.getItem(WELCOME_SESSION_KEY) === "1",
+    };
+  } catch {
+    // Storage blocked: count nothing, so the rider sees the button, not a bar
+    // that could never go away.
+    return { welcomeVisits: WELCOME_VISITS, welcomedThisSession: false };
+  }
+}
+
+const ProfilePromptContext = createContext<ProfilePrompt>(null);
+
+/** "button" when the nav should show the compact Complete profile button. */
+export function useProfilePrompt(): ProfilePrompt {
+  return useContext(ProfilePromptContext);
 }
 
 export function RequireProfile({ children }: { children: React.ReactNode }) {
@@ -46,15 +91,35 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
   // loaded, or 3s timeout fired with no user — both definitive states).
   const { profile, mounted, user } = useProfile();
   const pathname = usePathname();
+  const [welcome, setWelcome] = useState<ReturnType<typeof readWelcomeState> | null>(null);
 
   const exempt = isExemptPath(pathname);
-  const showBanner = shouldShowProfileBanner({
+  const show = shouldShowProfileBanner({
     mounted,
     exempt,
     completedAt: profile.completedAt,
     signedIn: !!user,
     name: profile.name ?? "",
   });
+  const prompt = welcome ? profilePromptMode({ show, ...welcome }) : null;
+  const showBanner = prompt === "bar";
+
+  useEffect(() => {
+    // Read once per page load, after hydration (storage is client-only).
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of browser storage after mount.
+    setWelcome(readWelcomeState());
+  }, []);
+
+  useEffect(() => {
+    // Count this session as a welcome visit the first time the bar shows.
+    if (!showBanner || !welcome || welcome.welcomedThisSession) return;
+    try {
+      sessionStorage.setItem(WELCOME_SESSION_KEY, "1");
+      localStorage.setItem(WELCOME_VISITS_KEY, String(welcome.welcomeVisits + 1));
+    } catch {
+      // Storage blocked: nothing to count.
+    }
+  }, [showBanner, welcome]);
 
   useEffect(() => {
     // Until profile resolution completes, leave the attribute alone: the
@@ -62,19 +127,19 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
     // space BEFORE first paint from localStorage. Removing it here during
     // the not-yet-mounted window and re-adding it seconds later pushed the
     // whole page down — the 0.18 CLS measured on /deals mobile.
-    if (!mounted) return;
+    if (!mounted || !welcome) return;
     const root = document.documentElement;
     if (showBanner) {
       root.setAttribute("data-profile-banner", "true");
     } else {
       root.removeAttribute("data-profile-banner");
     }
-  }, [showBanner, mounted]);
+  }, [showBanner, mounted, welcome]);
 
   return (
-    <>
+    <ProfilePromptContext.Provider value={prompt}>
       {showBanner && <ProfileBanner />}
       {children}
-    </>
+    </ProfilePromptContext.Provider>
   );
 }

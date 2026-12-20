@@ -59,7 +59,7 @@ async function mockAccount(
 }
 
 const banner = (page: Page) =>
-  page.getByRole("status").filter({ hasText: /complete your profile/i });
+  page.getByRole("status").filter({ hasText: /your profile/i });
 
 async function waitForProfileLoad(page: Page, trigger: () => Promise<unknown>) {
   const loaded = page.waitForResponse("**/api/profile/load");
@@ -78,35 +78,25 @@ test("signed-in user with a name but no completedAt is not nagged", async ({ pag
   await expect(banner(page)).toHaveCount(0);
 });
 
-test("Complete profile button leads to a Save that clears the banner for good", async ({ page }) => {
-  const state = await mockAccount(page, {
+const navButton = (page: Page) =>
+  page.getByRole("navigation").getByRole("link", { name: "Complete profile" });
+
+test("a signed-in account with no name or completedAt is never asked to complete a profile", async ({ page }) => {
+  await mockAccount(page, {
     id: "user-new",
     email: "new@example.com",
     row: rowFor("user-new", "new@example.com"),
   });
+  // Past the welcome visits too, so neither the bar nor the nav button may show.
+  await page.addInitScript(() => localStorage.setItem("kite_profile_welcome_visits", "5"));
   await waitForProfileLoad(page, () => page.goto("/spots", { waitUntil: "domcontentloaded" }));
-  await expect(banner(page)).toBeVisible();
-
-  await banner(page).getByRole("link", { name: /complete profile/i }).click();
-  await expect(page).toHaveURL(/\/profile$/);
-  // Accessible name includes the icon ligature ("save Save").
-  const save = page.getByRole("button", { name: /\bSave$/ });
-  await expect(save).toBeVisible({ timeout: 30_000 });
-
-  const saved = page.waitForRequest(
-    (req: Request) => req.url().includes("/api/profile/save") && req.method() === "POST",
-  );
-  await save.click();
-  const body = (await saved).postDataJSON() as Row;
-  expect(typeof body.completed_at).toBe("string");
-
-  await page.goBack();
-  await expect(page).toHaveURL(/\/spots$/);
   await expect(banner(page)).toHaveCount(0);
+  await expect(navButton(page)).toHaveCount(0);
+  await expect(page.locator("html")).not.toHaveAttribute("data-profile-banner", "true");
 
-  await waitForProfileLoad(page, () => page.reload({ waitUntil: "domcontentloaded" }));
+  await waitForProfileLoad(page, () => page.goto("/deals?from=YUL", { waitUntil: "domcontentloaded" }));
   await expect(banner(page)).toHaveCount(0);
-  expect(state.row?.completed_at).toBe(body.completed_at);
+  await expect(navButton(page)).toHaveCount(0);
 });
 
 test("signing out drops the previous account's cached profile", async ({ page, context }) => {
@@ -162,6 +152,7 @@ test("a different account never inherits the previous account's cache", async ({
   expect(body.home_airport ?? null).not.toBe("YUL");
   expect(body.phone ?? null).not.toBe("+1 555 0100");
   expect(body.completed_at ?? null).toBeNull();
-  await expect(banner(page)).toBeVisible();
+  // Signed in, so never asked to complete a profile.
+  await expect(banner(page)).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("kite_user_profile:owner"))).toBe("user-b");
 });

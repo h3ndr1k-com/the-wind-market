@@ -118,7 +118,7 @@ const themeScript = `
   }
   try {
     var path = window.location.pathname;
-    var exempt = ['/profile', '/login', '/welcome', '/auth', '/privacy', '/terms', '/safety', '/support', '/api'];
+    var exempt = ['/profile', '/login', '/welcome', '/auth', '/privacy', '/terms', '/safety', '/support', '/photo-credits', '/api'];
     for (var i = 0; i < exempt.length; i++) {
       if (path === exempt[i] || path.indexOf(exempt[i] + '/') === 0) return;
     }
@@ -136,6 +136,12 @@ const themeScript = `
     // Pure pre-hydration optimization: useProfile still owns the final banner
     // state once mounted.
     if (needsBanner && document.cookie.indexOf('sb-') !== -1 && /sb-[^=]+-auth-token/.test(document.cookie)) {
+      needsBanner = false;
+    }
+    // New visitors get the welcome bar for their first 2 sessions, then only
+    // the nav button (profilePromptMode in require-profile.tsx).
+    if (needsBanner && sessionStorage.getItem('kite_profile_welcome_session') !== '1'
+        && Number(localStorage.getItem('kite_profile_welcome_visits') || 0) >= 2) {
       needsBanner = false;
     }
     if (needsBanner) document.documentElement.setAttribute('data-profile-banner', 'true');

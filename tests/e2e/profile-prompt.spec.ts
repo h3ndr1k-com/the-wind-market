@@ -63,7 +63,37 @@ test("incomplete profile still shows the banner once mounted", async ({
 
   await page.goto("/deals?from=YUL", { waitUntil: "domcontentloaded" });
 
-  await expect(page.getByRole("status")).toContainText(/complete your profile/i, {
+  await expect(page.getByRole("status")).toContainText(/welcome.*your profile/i, {
     timeout: 15_000,
   });
+});
+
+const signedOut = { json: { user: null, access_token: null, refresh_token: null } };
+const navButton = (page: import("@playwright/test").Page) =>
+  page.getByRole("navigation").getByRole("link", { name: "Complete profile" });
+
+test("a new visitor is welcomed twice, then keeps only the nav button", async ({ context }) => {
+  await context.route("**/api/auth/me", (route) => route.fulfill(signedOut));
+
+  // Each new tab is a new browser session (sessionStorage is per tab).
+  for (const visit of [1, 2]) {
+    const page = await context.newPage();
+    await page.goto("/deals?from=YUL", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("status"), `visit ${visit}`).toContainText(/welcome/i, {
+      timeout: 15_000,
+    });
+    await expect(navButton(page)).toHaveCount(0);
+    // Same session, next page: still welcomed, not counted again.
+    await page.goto("/blog", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("status")).toContainText(/welcome/i, { timeout: 15_000 });
+    await page.close();
+  }
+
+  const page = await context.newPage();
+  await page.goto("/deals?from=YUL", { waitUntil: "domcontentloaded" });
+  await expect(navButton(page)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/welcome/i)).toHaveCount(0);
+  await expect(page.locator("html")).not.toHaveAttribute("data-profile-banner", "true");
+  await navButton(page).click();
+  await expect(page).toHaveURL(/\/(profile|login)/);
 });

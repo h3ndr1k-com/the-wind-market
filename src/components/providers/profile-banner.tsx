@@ -18,8 +18,8 @@ export function ProfileBanner() {
             account_circle
           </span>
           <p className="text-[13px] sm:text-sm font-medium truncate">
-            <span className="hidden sm:inline">Complete your profile to see personalized wind &amp; flight results.</span>
-            <span className="sm:hidden">Complete your profile for personalized results.</span>
+            <span className="hidden sm:inline">Welcome to The Wind Market! Complete your profile to see personalized wind &amp; flight results.</span>
+            <span className="sm:hidden">Welcome! Set up your profile for better matches.</span>
           </p>
         </div>
         <Link
