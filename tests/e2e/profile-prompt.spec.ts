@@ -116,3 +116,38 @@ test("a new visitor is welcomed on two visits, then keeps only the nav button", 
   await navButton(page).click();
   await expect(page).toHaveURL(/\/(profile|login)/);
 });
+
+test("the Set up button sits below the wordmark on narrow phones", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Narrow phone layout");
+  await page.route("**/api/auth/me", (route) => route.fulfill(signedOut));
+  await page.addInitScript(() => localStorage.setItem("kite_profile_welcome_visits", "2"));
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/deals?from=YUL", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+  const wordmark = page.getByText("Wind Market", { exact: true }).filter({ visible: true });
+  const button = navButton(page);
+  await expect(button).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  for (const width of [320, 375, 412]) {
+    await page.setViewportSize({ width, height: 667 });
+    const layout = await wordmark.evaluate((label) => {
+      const nav = label.closest("nav")!;
+      const wordmark = label.parentElement!;
+      const setup = nav.querySelector(".profile-prompt-button")!;
+      return {
+        fullWordmark: wordmark.scrollWidth <= wordmark.clientWidth,
+        lower: setup.getBoundingClientRect().top >= wordmark.getBoundingClientRect().bottom,
+        contentPadding: Number.parseFloat(getComputedStyle(document.getElementById("main-content")!).paddingTop),
+        navHeight: nav.getBoundingClientRect().height,
+      };
+    });
+    expect(layout.fullWordmark, `${width}px wordmark`).toBe(true);
+    expect(layout.lower, `${width}px button placement`).toBe(width < 400);
+    expect(layout.contentPadding, `${width}px header clearance`).toBe(layout.navHeight - 64);
+  }
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.screenshot({ path: test.info().outputPath("small-phone-setup.png") });
+  await button.click();
+  await expect(page).toHaveURL(/\/(profile|login)/);
+});
