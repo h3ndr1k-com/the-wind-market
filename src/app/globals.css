@@ -33,10 +33,10 @@ html[data-profile-prompt="button"] .profile-prompt-button {
     --profile-prompt-row-h: 3rem;
     --site-nav-h: calc(4rem + var(--profile-prompt-row-h));
   }
-  html[data-profile-prompt="button"] .site-nav {
+  html[data-profile-prompt="button"]:has(.site-nav) .site-nav {
     padding-bottom: calc(0.75rem + var(--profile-prompt-row-h));
   }
-  html[data-profile-prompt="button"] .profile-prompt-button {
+  html[data-profile-prompt="button"]:has(.site-nav) .profile-prompt-button {
     position: absolute;
     inset-inline-end: 1rem;
     bottom: 0.5rem;
