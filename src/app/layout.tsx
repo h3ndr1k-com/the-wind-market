@@ -138,11 +138,14 @@ const themeScript = `
     if (needsBanner && document.cookie.indexOf('sb-') !== -1 && /sb-[^=]+-auth-token/.test(document.cookie)) {
       needsBanner = false;
     }
-    // New visitors get the welcome bar for their first 2 sessions, then only
-    // the nav button (profilePromptMode in require-profile.tsx).
-    if (needsBanner && sessionStorage.getItem('kite_profile_welcome_session') !== '1'
+    // New visitors get the welcome bar for their first 2 visits (30 min gap),
+    // then only the nav button (profilePromptMode in require-profile.tsx).
+    var last = Number(localStorage.getItem('kite_profile_welcome_last') || 0);
+    var inVisit = last > 0 && Date.now() - last < 30 * 60 * 1000;
+    if (needsBanner && !inVisit
         && Number(localStorage.getItem('kite_profile_welcome_visits') || 0) >= 2) {
       needsBanner = false;
+      document.documentElement.setAttribute('data-profile-prompt', 'button');
     }
     if (needsBanner) document.documentElement.setAttribute('data-profile-banner', 'true');
   } catch(e) {}

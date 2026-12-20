@@ -72,25 +72,35 @@ const signedOut = { json: { user: null, access_token: null, refresh_token: null 
 const navButton = (page: import("@playwright/test").Page) =>
   page.getByRole("navigation").getByRole("link", { name: "Complete profile" });
 
-test("a new visitor is welcomed twice, then keeps only the nav button", async ({ context }) => {
+test("a new visitor is welcomed on two visits, then keeps only the nav button", async ({ context }) => {
   await context.route("**/api/auth/me", (route) => route.fulfill(signedOut));
-
-  // Each new tab is a new browser session (sessionStorage is per tab).
-  for (const visit of [1, 2]) {
-    const page = await context.newPage();
-    await page.goto("/deals?from=YUL", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("status"), `visit ${visit}`).toContainText(/welcome/i, {
-      timeout: 15_000,
-    });
+  const welcomed = async (page: import("@playwright/test").Page, url: string, label: string) => {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("status"), label).toContainText(/welcome/i, { timeout: 15_000 });
     await expect(navButton(page)).toHaveCount(0);
-    // Same session, next page: still welcomed, not counted again.
-    await page.goto("/blog", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("status")).toContainText(/welcome/i, { timeout: 15_000 });
-    await page.close();
-  }
+  };
+  // Pretend the last visit ended over 30 minutes ago.
+  const endVisit = (page: import("@playwright/test").Page) =>
+    page.evaluate(() =>
+      localStorage.setItem("kite_profile_welcome_last", String(Date.now() - 31 * 60 * 1000)),
+    );
 
   const page = await context.newPage();
+  await welcomed(page, "/deals?from=YUL", "visit 1");
+  await welcomed(page, "/blog", "visit 1, next page");
+  // A second tab inside the same visit is not a new visit.
+  const tab = await context.newPage();
+  await welcomed(tab, "/deals?from=YUL", "visit 1, new tab");
+  await tab.close();
+  expect(await page.evaluate(() => localStorage.getItem("kite_profile_welcome_visits"))).toBe("1");
+
+  await endVisit(page);
+  await welcomed(page, "/deals?from=YUL", "visit 2");
+  await endVisit(page);
+
   await page.goto("/deals?from=YUL", { waitUntil: "domcontentloaded" });
+  // Set before paint by the head script, so the nav never shifts on hydration.
+  await expect(page.locator("html")).toHaveAttribute("data-profile-prompt", "button");
   await expect(navButton(page)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/welcome/i)).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-profile-banner", "true");

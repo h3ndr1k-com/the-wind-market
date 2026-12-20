@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useProfile } from "@/hooks/useProfile";
 import { ProfileBanner } from "./profile-banner";
@@ -24,8 +24,10 @@ const EXEMPT_PREFIXES = [
 export const WELCOME_VISITS = 2;
 /** localStorage: how many sessions have shown the welcome bar. */
 export const WELCOME_VISITS_KEY = "kite_profile_welcome_visits";
-/** sessionStorage: this session already counted as a welcome visit. */
-export const WELCOME_SESSION_KEY = "kite_profile_welcome_session";
+/** localStorage: when the welcome bar was last seen (ms since epoch). */
+export const WELCOME_LAST_KEY = "kite_profile_welcome_last";
+/** A gap longer than this starts a new visit. New tabs inside it don't count again. */
+export const WELCOME_VISIT_GAP_MS = 30 * 60 * 1000;
 
 function isExemptPath(pathname: string | null): boolean {
   if (!pathname) return true;
@@ -67,22 +69,16 @@ export function profilePromptMode(input: {
 function readWelcomeState(): { welcomeVisits: number; welcomedThisSession: boolean } {
   try {
     const visits = Number(localStorage.getItem(WELCOME_VISITS_KEY) ?? 0);
+    const last = Number(localStorage.getItem(WELCOME_LAST_KEY) ?? 0);
     return {
       welcomeVisits: Number.isFinite(visits) ? visits : 0,
-      welcomedThisSession: sessionStorage.getItem(WELCOME_SESSION_KEY) === "1",
+      welcomedThisSession: last > 0 && Date.now() - last < WELCOME_VISIT_GAP_MS,
     };
   } catch {
     // Storage blocked: count nothing, so the rider sees the button, not a bar
     // that could never go away.
     return { welcomeVisits: WELCOME_VISITS, welcomedThisSession: false };
   }
-}
-
-const ProfilePromptContext = createContext<ProfilePrompt>(null);
-
-/** "button" when the nav should show the compact Complete profile button. */
-export function useProfilePrompt(): ProfilePrompt {
-  return useContext(ProfilePromptContext);
 }
 
 export function RequireProfile({ children }: { children: React.ReactNode }) {
@@ -111,11 +107,13 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Count this session as a welcome visit the first time the bar shows.
-    if (!showBanner || !welcome || welcome.welcomedThisSession) return;
+    // A new visit counts once; every page with the bar keeps the visit open.
+    if (!showBanner || !welcome) return;
     try {
-      sessionStorage.setItem(WELCOME_SESSION_KEY, "1");
-      localStorage.setItem(WELCOME_VISITS_KEY, String(welcome.welcomeVisits + 1));
+      if (!welcome.welcomedThisSession) {
+        localStorage.setItem(WELCOME_VISITS_KEY, String(welcome.welcomeVisits + 1));
+      }
+      localStorage.setItem(WELCOME_LAST_KEY, String(Date.now()));
     } catch {
       // Storage blocked: nothing to count.
     }
@@ -134,12 +132,19 @@ export function RequireProfile({ children }: { children: React.ReactNode }) {
     } else {
       root.removeAttribute("data-profile-banner");
     }
-  }, [showBanner, mounted, welcome]);
+    // The nav pill is shown by CSS from this attribute, which the head
+    // script sets before first paint, so the nav does not shift on hydration.
+    if (prompt === "button") {
+      root.setAttribute("data-profile-prompt", "button");
+    } else {
+      root.removeAttribute("data-profile-prompt");
+    }
+  }, [showBanner, prompt, mounted, welcome]);
 
   return (
-    <ProfilePromptContext.Provider value={prompt}>
+    <>
       {showBanner && <ProfileBanner />}
       {children}
-    </ProfilePromptContext.Provider>
+    </>
   );
 }

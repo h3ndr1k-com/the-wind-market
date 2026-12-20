@@ -99,6 +99,28 @@ test("a signed-in account with no name or completedAt is never asked to complete
   await expect(navButton(page)).toHaveCount(0);
 });
 
+test("saving /profile stamps completed_at and it persists", async ({ page }) => {
+  const state = await mockAccount(page, {
+    id: "user-save",
+    email: "save@example.com",
+    row: rowFor("user-save", "save@example.com"),
+  });
+  await waitForProfileLoad(page, () => page.goto("/profile", { waitUntil: "domcontentloaded" }));
+  // Accessible name includes the icon ligature ("save Save").
+  const save = page.getByRole("button", { name: /\bSave$/ });
+  await expect(save).toBeVisible({ timeout: 30_000 });
+
+  const saved = page.waitForRequest(
+    (req: Request) => req.url().includes("/api/profile/save") && req.method() === "POST",
+  );
+  await save.click();
+  const body = (await saved).postDataJSON() as Row;
+  expect(typeof body.completed_at).toBe("string");
+
+  await waitForProfileLoad(page, () => page.reload({ waitUntil: "domcontentloaded" }));
+  expect(state.row?.completed_at).toBe(body.completed_at);
+});
+
 test("signing out drops the previous account's cached profile", async ({ page, context }) => {
   await mockAccount(page, {
     id: "user-a",
