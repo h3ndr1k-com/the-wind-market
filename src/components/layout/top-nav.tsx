@@ -67,7 +67,7 @@ export function TopNav({ activeTab }: TopNavProps) {
           <span className="hidden sm:inline">The Wind Market</span>
           <span className="sm:hidden">Wind Market</span>
         </span>
-        <span className="inline-block shrink-0 rounded-full bg-primary/15 text-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider leading-none">
+        <span className="site-nav-beta inline-block shrink-0 rounded-full bg-primary/15 text-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider leading-none">
           Beta
         </span>
       </Link>

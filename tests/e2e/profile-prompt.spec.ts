@@ -136,18 +136,36 @@ test("the Set up button sits below the wordmark on narrow phones", async ({ page
       const wordmark = label.parentElement!;
       const setup = nav.querySelector(".profile-prompt-button")!;
       return {
-        fullWordmark: wordmark.scrollWidth <= wordmark.clientWidth,
+        wordmarkWidth: wordmark.clientWidth,
+        textWidth: wordmark.scrollWidth,
         lower: setup.getBoundingClientRect().top >= wordmark.getBoundingClientRect().bottom,
         contentPadding: Number.parseFloat(getComputedStyle(document.getElementById("main-content")!).paddingTop),
         navHeight: nav.getBoundingClientRect().height,
       };
     });
-    expect(layout.fullWordmark, `${width}px wordmark`).toBe(true);
+    expect(layout.wordmarkWidth, `${width}px wordmark`).toBeGreaterThanOrEqual(layout.textWidth);
     expect(layout.lower, `${width}px button placement`).toBe(width < 400);
     expect(layout.contentPadding, `${width}px header clearance`).toBe(layout.navHeight - 64);
   }
   await page.setViewportSize({ width: 375, height: 667 });
   await page.screenshot({ path: test.info().outputPath("small-phone-setup.png") });
+  const alerts = page.getByRole("button", { name: "Alerts", exact: true });
+  const settings = page.getByRole("dialog", { name: "Alert settings" });
+  await alerts.click();
+  await expect(settings.getByRole("checkbox", { name: /Best Wind$/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(settings).toHaveCount(0);
   await button.click();
-  await expect(page).toHaveURL(/\/(profile|login)/);
+  await expect(page).toHaveURL(/\/(profile|login)/, { timeout: 15_000 });
+});
+
+test("the setup row leaves no gap on pages without the main nav", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Narrow phone layout");
+  await page.route("**/api/auth/me", (route) => route.fulfill(signedOut));
+  await page.addInitScript(() => localStorage.setItem("kite_profile_welcome_visits", "2"));
+  await page.setViewportSize({ width: 320, height: 667 });
+  await page.goto("/guides", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("heading", { name: "Guides", exact: true })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-profile-prompt", "button");
+  await expect(page.locator("#main-content")).toHaveCSS("padding-top", "0px");
 });

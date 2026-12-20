@@ -29,7 +29,7 @@ html[data-profile-prompt="button"] .profile-prompt-button {
   }
 }
 @media (width < 25rem) {
-  html[data-profile-prompt="button"] {
+  html[data-profile-prompt="button"]:has(.site-nav) {
     --profile-prompt-row-h: 3rem;
     --site-nav-h: calc(4rem + var(--profile-prompt-row-h));
   }
@@ -43,7 +43,12 @@ html[data-profile-prompt="button"] .profile-prompt-button {
     height: 2.75rem;
   }
 }
-/* Additive banner offset. Do not override main's own nav padding (pt-16 vs
+@media (width < 22rem) {
+  html[data-profile-prompt="button"] .site-nav-beta {
+    display: none;
+  }
+}
+/* Additive banner and setup row offset. Do not override main's own nav padding (pt-16 vs
    pt-24) — that previously jumped /deals from 4rem to 6rem+44px. */
 #main-content {
   padding-top: calc(var(--profile-banner-h) + var(--profile-prompt-row-h, 0px));
