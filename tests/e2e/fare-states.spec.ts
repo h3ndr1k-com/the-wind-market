@@ -94,6 +94,49 @@ for (const [spot, destinationId, airport, origin] of [
   });
 }
 
+test("Utila uses a preloaded fare and keeps the itinerary through to booking", async ({ page }) => {
+  const departure = new Date();
+  departure.setDate(departure.getDate() + 35);
+  const returning = new Date(departure);
+  returning.setDate(returning.getDate() + 7);
+  const depart = ymd(departure);
+  const ret = ymd(returning);
+  const routeKey = ["MIA", "RTB", depart, ret, 1, ""].join(":");
+  const preloaded = {
+    amount: "312", amountUsd: 312, currency: "USD", isRoundTrip: true,
+    priceCheckedAt: new Date().toISOString(), fareBasis: "cheapest-any-stops-v1",
+    deepLinkUrl: "https://www.skyscanner.com/", flightOfferId: "preloaded-fixture",
+    lastTicketingDate: null,
+  };
+  // The quiet live re-check gets the same fresh fare back, as the server does
+  // when the preloaded row is younger than max_age_min.
+  await stub(page, async () => ({ ...preloaded, median90d: null, sampleCount: 0, discountPct: 0 }));
+  let batchAsked = false;
+  await page.route("**/api/flights/prices/batch", (route) => {
+    expect(route.request().postDataJSON().routes).toContainEqual(expect.objectContaining({
+      origin: "MIA", destination: "RTB", depart, returnDate: ret, adults: 1,
+    }));
+    batchAsked = true;
+    return route.fulfill({ json: { source: "l2", prices: { [routeKey]: preloaded } } });
+  });
+
+  await page.goto(`/deals?from=MIA&date_mode=fixed&depart=${depart}&return=${ret}&dest_type=spot&dest=utila-honduras&currency=USD`);
+  const card = page.locator('[data-deal-id="rtb_utila"]');
+  await expect(card.getByText("$312").filter({ visible: true })).toBeVisible();
+  const link = card.getByRole("link", { name: /check flight/i });
+  await expect(link).toHaveAttribute("href", /quoted_amount=312/);
+  await link.click();
+  const skyscannerDate = (date: string) => date.slice(2).replaceAll("-", "");
+  await expect(page.getByRole("link", { name: "Search flights" })).toHaveAttribute(
+    "href",
+    new RegExp(`/transport/flights/mia/rtb/${skyscannerDate(depart)}/${skyscannerDate(ret)}/`),
+  );
+  expect(batchAsked).toBe(true);
+
+  await page.goto("/spots/utila-honduras");
+  await expect(page.getByText(/fly to.*RTB.*1h ferry.*Utila/i)).toBeVisible();
+});
+
 test("cards show a spinner, then the live fare, never an estimate", async ({ page }) => {
   test.setTimeout(90_000);
   const release = await stub(page, async (released) => {
