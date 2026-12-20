@@ -111,12 +111,9 @@ test("Utila uses a preloaded fare and keeps the itinerary through to booking", a
   // The quiet live re-check gets the same fresh fare back, as the server does
   // when the preloaded row is younger than max_age_min.
   await stub(page, async () => ({ ...preloaded, median90d: null, sampleCount: 0, discountPct: 0 }));
-  let batchAsked = false;
+  const batchRoutes: unknown[] = [];
   await page.route("**/api/flights/prices/batch", (route) => {
-    expect(route.request().postDataJSON().routes).toContainEqual(expect.objectContaining({
-      origin: "MIA", destination: "RTB", depart, returnDate: ret, adults: 1,
-    }));
-    batchAsked = true;
+    batchRoutes.push(...route.request().postDataJSON().routes);
     return route.fulfill({ json: { source: "l2", prices: { [routeKey]: preloaded } } });
   });
 
@@ -131,7 +128,9 @@ test("Utila uses a preloaded fare and keeps the itinerary through to booking", a
     "href",
     new RegExp(`/transport/flights/mia/rtb/${skyscannerDate(depart)}/${skyscannerDate(ret)}/`),
   );
-  expect(batchAsked).toBe(true);
+  expect(batchRoutes).toContainEqual(expect.objectContaining({
+    origin: "MIA", destination: "RTB", depart, returnDate: ret, adults: 1,
+  }));
 
   await page.goto("/spots/utila-honduras");
   await expect(page.getByText(/fly to.*RTB.*1h ferry.*Utila/i)).toBeVisible();
