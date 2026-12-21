@@ -158,6 +158,12 @@ test("The vendor sentinel disappears when the route becomes non-eligible", async
     await page.evaluate(() => Number(sessionStorage.getItem("__tpDocLoads") || 0)),
   ).toBe(2);
   expect(req.requestCount()).toBe(1);
+  // Going back returns to the Drive-enabled blog document, where Drive
+  // loads again (opt-in was "allow").
+  await page.goBack();
+  await expect.poll(() => sentinelVisible(page)).toBe(true);
+  await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(1);
+  expect(req.requestCount()).toBe(2);
 });
 
 test("Change my decision restores the consent banner after a decline", async ({ page }) => {
