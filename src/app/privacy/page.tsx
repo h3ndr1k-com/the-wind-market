@@ -38,6 +38,14 @@ export default function PrivacyPage() {
             this deployment, pages also load Google&apos;s gtag library.
           </p>
           <p>
+            Some public pages may load a third-party tracker, Travelpayouts
+            Drive. It starts tracking as soon as it runs, reads the current
+            page URL and hash, and has no opt-out of its own. We only load
+            it on eligible public pages and only after you explicitly opt
+            in (Allow). You can decline or withdraw it; withdrawal stops
+            future loads.
+          </p>
+          <p>
             You can request deletion of any data tied to your email at any
             time — write to us via the{" "}
             <a href="/support" className="text-primary hover:underline">

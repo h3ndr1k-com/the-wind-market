@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   DriveOptIn,
@@ -8,6 +8,7 @@ import {
   isDriveEligiblePath,
   isDriveLoadCandidate,
   readDriveOptIn,
+  removeDriveOptIn,
   writeDriveOptIn,
 } from "@/lib/travelpayouts-drive";
 
@@ -18,21 +19,18 @@ import {
 // auth URLs (which carry Supabase invite/recovery tokens in the hash) or
 // on signed-in sessions, and because Drive has no built-in opt-out, the
 // script is only injected for eligible public documents, only after an
-// explicit opt-in, and withdrawal only stops future loads (removing the
-// script element does not stop already-running code).
+// explicit opt-in, and withdrawal is revoked with a hard reload (removing
+// the script element would not stop already-running code).
 //
 // This component renders the opt-in banner on eligible public pages when
 // the visitor has not decided yet, and loads the Drive script for the
-// current document once the stored opt-in is "allow".
+// current document once the visitor opted in.
 export function TravelpayoutsDrive() {
   const pathname = usePathname();
 
-  // Snapshot the document's initial route: the load decision is per
-  // document, so client-side navigations must not trigger new loads.
-  const [initialPath] = useState(() => pathname);
-
   const [optIn, setOptIn] = useState<DriveOptIn | null>(null);
   const [decided, setDecided] = useState(false);
+  const driveActiveRef = useRef(false);
 
   // Read the stored opt-in once per document.
   useEffect(() => {
@@ -40,19 +38,36 @@ export function TravelpayoutsDrive() {
     setDecided(true);
   }, []);
 
-  // Load the Drive script for this document once the visitor opted in
-  // and the document's route is eligible, the URL carries no auth
-  // tokens, and the visitor is not signed in.
+  // Load the Drive script for the current document once the visitor
+  // opted in and the current route is eligible, the URL carries no
+  // auth tokens, and the visitor is not signed in.
   useEffect(() => {
     if (!decided || optIn !== "allow") return;
-    if (!isDriveLoadCandidate({ pathname: initialPath, optIn, authHash: window.location.hash })) {
+    if (
+      !isDriveLoadCandidate({
+        pathname,
+        optIn,
+        authHash: window.location.hash,
+        authSearch: window.location.search,
+      })
+    ) {
       return;
     }
     injectDriveScript();
-  }, [decided, optIn, initialPath]);
+    driveActiveRef.current = true;
+  }, [decided, optIn, pathname]);
 
-  // The banner and the withdraw control only appear on eligible public
-  // pages (account/auth routes never show them).
+  // If Drive is active in this document but the route has become
+  // ineligible (e.g., a soft navigation to /login), force a hard
+  // navigation so the new document never runs Drive.
+  useEffect(() => {
+    if (!driveActiveRef.current) return;
+    if (isDriveEligiblePath(pathname)) return;
+    window.location.assign(window.location.href);
+  }, [pathname]);
+
+  // The banner and the withdraw/change controls only appear on eligible
+  // public pages (account/auth routes never show them).
   if (!isDriveEligiblePath(pathname) || !decided) return null;
 
   if (optIn === null) {
@@ -92,6 +107,9 @@ export function TravelpayoutsDrive() {
     const handleWithdraw = () => {
       writeDriveOptIn("decline", window.localStorage);
       setOptIn("decline");
+      // Revoke immediately: removing the script element would not
+      // stop already-running code, so hard-reload the document.
+      window.location.reload();
     };
     return (
       <div className="mx-4 my-2 rounded-2xl bg-surface-container-low p-4 text-on-surface">
@@ -102,5 +120,16 @@ export function TravelpayoutsDrive() {
     );
   }
 
-  return null;
+  // Declined: offer a route to change the decision.
+  const handleReset = () => {
+    removeDriveOptIn(window.localStorage);
+    setOptIn(null);
+  };
+  return (
+    <div className="mx-4 my-2 rounded-2xl bg-surface-container-low p-4 text-on-surface">
+      <button type="button" onClick={handleReset}>
+        Change my decision
+      </button>
+    </div>
+  );
 }

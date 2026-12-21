@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   DRIVE_OPT_IN_KEY,
   hasAuthTokenHash,
+  hasAuthTokenSearch,
   isDriveEligiblePath,
   isDriveLoadCandidate,
   readDriveOptIn,
+  removeDriveOptIn,
   writeDriveOptIn,
 } from "./travelpayouts-drive";
 
@@ -64,6 +66,17 @@ describe("hasAuthTokenHash", () => {
   });
 });
 
+describe("hasAuthTokenSearch and hasAuthTokenInLocation", () => {
+  it("detects Supabase auth tokens in the query string", () => {
+    expect(hasAuthTokenSearch("?access_token=abc&refresh_token=def")).toBe(true);
+    expect(hasAuthTokenSearch("?access_token=abc")).toBe(true);
+    expect(hasAuthTokenSearch("?refresh_token=def")).toBe(true);
+    expect(hasAuthTokenSearch("?foo=bar")).toBe(false);
+    expect(hasAuthTokenSearch("")).toBe(false);
+    expect(hasAuthTokenSearch(null)).toBe(false);
+  });
+});
+
 describe("Drive opt-in storage", () => {
   it("round-trips allow/decline and rejects junk", () => {
     const storage = new FakeStorage();
@@ -81,6 +94,14 @@ describe("Drive opt-in storage", () => {
     writeDriveOptIn("allow", storage);
     expect(storage.getItem(DRIVE_OPT_IN_KEY)).toBe("allow");
   });
+
+  it("removeDriveOptIn deletes the stored choice", () => {
+    const storage = new FakeStorage();
+    writeDriveOptIn("allow", storage);
+    removeDriveOptIn(storage);
+    expect(readDriveOptIn(storage)).toBe(null);
+    expect(storage.getItem(DRIVE_OPT_IN_KEY)).toBe(null);
+  });
 });
 
 describe("isDriveLoadCandidate", () => {
@@ -90,5 +111,13 @@ describe("isDriveLoadCandidate", () => {
     expect(isDriveLoadCandidate({ pathname: "/login", optIn: "allow", authHash: "" })).toBe(false);
     expect(isDriveLoadCandidate({ pathname: "/", optIn: "allow", authHash: "#access_token=x" })).toBe(false);
     expect(isDriveLoadCandidate({ pathname: "/", optIn: "allow", authHash: "" })).toBe(true);
+    expect(
+      isDriveLoadCandidate({
+        pathname: "/",
+        optIn: "allow",
+        authHash: null,
+        authSearch: "?access_token=abc&refresh_token=def",
+      }),
+    ).toBe(false);
   });
 });
