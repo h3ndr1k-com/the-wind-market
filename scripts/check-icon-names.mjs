@@ -7,7 +7,7 @@
  *   a .material-symbols-outlined span is matched against a glyph in the
  *   loaded font. We load only a subset of the full font via the
  *   `icon_names=...` URL parameter on the Google Fonts <link> in
- *   src/app/layout.tsx, for bandwidth. ANY icon name used in the code
+ *   src/app/document-layout.tsx, for bandwidth. ANY icon name used in the code
  *   that ISN'T in that subset will render as raw uppercase text on the
  *   page (e.g. "DIRECTIONS_BOAT"). Tedious to spot manually and a
  *   classic invisible regression every time someone adds an icon.
@@ -16,7 +16,7 @@
  *   - Walks src/ and finds every <span className="material-symbols-outlined...">
  *     usage, both direct ("expand_more") and inside JSX expressions
  *     (ternaries that return an icon name based on a runtime value).
- *   - Reads the icon_names list from src/app/layout.tsx.
+ *   - Reads the icon_names list from src/app/document-layout.tsx.
  *   - Diffs the two. Exits 1 if anything is missing.
  *
  * Modes:
@@ -45,7 +45,7 @@ import { dirname } from "node:path";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
 const SRC = resolve(ROOT, "src");
-const LAYOUT = resolve(ROOT, "src/app/layout.tsx");
+const LAYOUT = resolve(ROOT, "src/app/document-layout.tsx");
 
 const FIX = process.argv.includes("--fix");
 
@@ -119,7 +119,7 @@ function readSubset() {
   const content = readFileSync(LAYOUT, "utf-8");
   const m = content.match(/icon_names=([a-z0-9_,]+)/);
   if (!m) {
-    console.error("✖ Could not find icon_names=... in src/app/layout.tsx");
+    console.error("✖ Could not find icon_names=... in src/app/document-layout.tsx");
     process.exit(2);
   }
   return { content, subset: new Set(m[1].split(",")) };
@@ -173,7 +173,7 @@ if (FIX) {
   );
   writeFileSync(LAYOUT, newContent);
   console.error(
-    `\n✓ Auto-fixed: added ${missing.length} icon${missing.length === 1 ? "" : "s"} to src/app/layout.tsx.`,
+    `\n✓ Auto-fixed: added ${missing.length} icon${missing.length === 1 ? "" : "s"} to src/app/document-layout.tsx.`,
   );
   console.error(`  Subset now has ${newSubset.length} icons.`);
   process.exit(0);

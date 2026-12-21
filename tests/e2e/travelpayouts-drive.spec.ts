@@ -43,7 +43,7 @@ async function sentinelVisible(page: Page) {
 
 test("Drive stays unloaded until the visitor opts in", async ({ page }) => {
   const req = await stubDriveScript(page);
-  await page.goto("/", { waitUntil: "load" });
+  await page.goto("/blog", { waitUntil: "load" });
   await expect(
     page.getByRole("dialog", { name: "Travelpayouts Drive consent" }),
   ).toBeVisible();
@@ -53,7 +53,7 @@ test("Drive stays unloaded until the visitor opts in", async ({ page }) => {
 
 test("Allowing the opt-in loads the Drive script once", async ({ page }) => {
   const req = await stubDriveScript(page);
-  await page.goto("/", { waitUntil: "load" });
+  await page.goto("/blog", { waitUntil: "load" });
   await page.getByRole("button", { name: "Allow", exact: true }).click();
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(1);
   await expect.poll(() => req.requestCount()).toBe(1);
@@ -63,7 +63,7 @@ test("Allowing the opt-in loads the Drive script once", async ({ page }) => {
 
 test("Declining keeps Drive unloaded", async ({ page }) => {
   const req = await stubDriveScript(page);
-  await page.goto("/", { waitUntil: "load" });
+  await page.goto("/blog", { waitUntil: "load" });
   await page.getByRole("button", { name: "Decline", exact: true }).click();
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(0);
   expect(req.requestCount()).toBe(0);
@@ -75,7 +75,7 @@ test("Declining keeps Drive unloaded", async ({ page }) => {
 test("A saved opt-in auto-loads Drive on a fresh public page", async ({ page }) => {
   const req = await stubDriveScript(page);
   await setOptIn(page, "allow");
-  await page.goto("/", { waitUntil: "load" });
+  await page.goto("/blog", { waitUntil: "load" });
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(1);
   await expect.poll(() => req.requestCount()).toBe(1);
   expect(req.requestCount()).toBe(1);
@@ -95,7 +95,7 @@ test("No Drive for a signed-in session", async ({ page }) => {
   await page.context().addCookies([
     { name: "sb-abc123-auth-token", value: "x", url: "http://127.0.0.1:3000" },
   ]);
-  await page.goto("/", { waitUntil: "load" });
+  await page.goto("/blog", { waitUntil: "load" });
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(0);
   expect(req.requestCount()).toBe(0);
 });
@@ -103,17 +103,17 @@ test("No Drive for a signed-in session", async ({ page }) => {
 test("No Drive when the URL hash or query carries auth tokens", async ({ page }) => {
   const req = await stubDriveScript(page);
   await setOptIn(page, "allow");
-  await page.goto(`/#access_token=abc&refresh_token=def`, { waitUntil: "load" });
+  await page.goto(`/blog#access_token=abc&refresh_token=def`, { waitUntil: "load" });
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(0);
   expect(req.requestCount()).toBe(0);
-  await page.goto(`/?access_token=abc&refresh_token=def`, { waitUntil: "load" });
+  await page.goto(`/blog?access_token=abc&refresh_token=def`, { waitUntil: "load" });
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(0);
   expect(req.requestCount()).toBe(0);
 });
 
 test("Withdrawal stops future loads", async ({ page }) => {
   const req = await stubDriveScript(page);
-  await page.goto("/", { waitUntil: "load" });
+  await page.goto("/blog", { waitUntil: "load" });
   await page.getByRole("button", { name: "Allow", exact: true }).click();
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(1);
   await expect.poll(() => req.requestCount()).toBe(1);
@@ -130,7 +130,7 @@ test("Withdrawal stops future loads", async ({ page }) => {
 test("One load per public document", async ({ page }) => {
   const req = await stubDriveScript(page);
   await setOptIn(page, "allow");
-  await page.goto("/", { waitUntil: "load" });
+  await page.goto("/blog", { waitUntil: "load" });
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(1);
   await expect.poll(() => req.requestCount()).toBe(1);
   expect(req.requestCount()).toBe(1);
@@ -145,7 +145,7 @@ test("The vendor sentinel disappears when the route becomes non-eligible", async
       sessionStorage.setItem("__tpDocLoads", String((Number(sessionStorage.getItem("__tpDocLoads") || 0)) + 1));
     } catch {}
   });
-  await page.goto("/", { waitUntil: "load" });
+  await page.goto("/blog", { waitUntil: "load" });
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(1);
   await expect.poll(() => req.requestCount()).toBe(1);
   await expect.poll(() => sentinelVisible(page)).toBe(true);
@@ -168,7 +168,7 @@ test("The vendor sentinel disappears when the route becomes non-eligible", async
 
 test("Change my decision restores the consent banner after a decline", async ({ page }) => {
   const req = await stubDriveScript(page);
-  await page.goto("/", { waitUntil: "load" });
+  await page.goto("/blog", { waitUntil: "load" });
   await page.getByRole("button", { name: "Decline", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Change my decision" }),

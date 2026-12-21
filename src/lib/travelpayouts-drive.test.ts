@@ -28,13 +28,13 @@ class FakeStorage {
 
 describe("isDriveEligiblePath", () => {
   it("allows public discovery and legal routes", () => {
-    expect(isDriveEligiblePath("/")).toBe(true);
-    expect(isDriveEligiblePath("/spots")).toBe(true);
-    expect(isDriveEligiblePath("/spots/amwaj-yacht-club")).toBe(true);
-    expect(isDriveEligiblePath("/deals")).toBe(true);
+    expect(isDriveEligiblePath("/")).toBe(false);
+    expect(isDriveEligiblePath("/spots")).toBe(false);
+    expect(isDriveEligiblePath("/spots/amwaj-yacht-club")).toBe(false);
+    expect(isDriveEligiblePath("/deals")).toBe(false);
     expect(isDriveEligiblePath("/blog")).toBe(true);
-    expect(isDriveEligiblePath("/guides")).toBe(true);
-    expect(isDriveEligiblePath("/privacy")).toBe(true);
+    expect(isDriveEligiblePath("/guides")).toBe(false);
+    expect(isDriveEligiblePath("/privacy")).toBe(false);
   });
 
   it("rejects auth entry routes, gated pages, and unknown paths", () => {
@@ -106,14 +106,14 @@ describe("Drive opt-in storage", () => {
 
 describe("isDriveLoadCandidate", () => {
   it("requires an eligible route, opt-in allow, and no auth hash", () => {
-    expect(isDriveLoadCandidate({ pathname: "/", optIn: null, authHash: "" })).toBe(false);
-    expect(isDriveLoadCandidate({ pathname: "/", optIn: "decline", authHash: "" })).toBe(false);
+    expect(isDriveLoadCandidate({ pathname: "/blog", optIn: null, authHash: "" })).toBe(false);
+    expect(isDriveLoadCandidate({ pathname: "/blog", optIn: "decline", authHash: "" })).toBe(false);
     expect(isDriveLoadCandidate({ pathname: "/login", optIn: "allow", authHash: "" })).toBe(false);
-    expect(isDriveLoadCandidate({ pathname: "/", optIn: "allow", authHash: "#access_token=x" })).toBe(false);
-    expect(isDriveLoadCandidate({ pathname: "/", optIn: "allow", authHash: "" })).toBe(true);
+    expect(isDriveLoadCandidate({ pathname: "/blog", optIn: "allow", authHash: "#access_token=x" })).toBe(false);
+    expect(isDriveLoadCandidate({ pathname: "/blog", optIn: "allow", authHash: "" })).toBe(true);
     expect(
       isDriveLoadCandidate({
-        pathname: "/",
+        pathname: "/blog",
         optIn: "allow",
         authHash: null,
         authSearch: "?access_token=abc&refresh_token=def",

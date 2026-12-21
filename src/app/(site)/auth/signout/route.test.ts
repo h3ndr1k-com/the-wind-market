@@ -20,7 +20,7 @@ vi.mock("@/lib/supabase/signout-cookies", async () => {
   };
 });
 
-import { GET } from "@/app/auth/signout/route";
+import { GET } from "./route";
 import { revokeRefreshTokenInBackground } from "@/lib/supabase/signout-cookies";
 
 function signoutRequest(cookieHeader: string) {

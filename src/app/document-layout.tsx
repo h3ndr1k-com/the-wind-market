@@ -8,7 +8,6 @@ import { ProfileProvider } from "@/hooks/useProfile";
 import { RequireProfile } from "@/components/providers/require-profile";
 import { SkipLink } from "@/components/layout/skip-link";
 import { AuthHashRedirect } from "@/components/auth/auth-hash-redirect";
-import { TravelpayoutsDrive } from "@/components/travelpayouts-drive";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -153,10 +152,12 @@ const themeScript = `
 })();
 `;
 
-export default function RootLayout({
+export default function DocumentLayout({
   children,
+  footer,
 }: Readonly<{
   children: React.ReactNode;
+  footer?: React.ReactNode;
 }>) {
   return (
     <html
@@ -192,7 +193,6 @@ export default function RootLayout({
       >
         <SkipLink />
         <AuthHashRedirect />
-        <TravelpayoutsDrive />
         <ThemeProvider>
           <SportModeProvider>
             <ProfileProvider>
@@ -204,6 +204,7 @@ export default function RootLayout({
             </ProfileProvider>
           </SportModeProvider>
         </ThemeProvider>
+        {footer}
         <Analytics />
         <SpeedInsights />
         {GA_ID && (

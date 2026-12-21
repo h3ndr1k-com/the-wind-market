@@ -10,7 +10,6 @@
 // auth tokens (invite/recovery links put access_token/refresh_token in the
 // hash) or when a Supabase session cookie is present.
 
-import { isPublicRoute, isAuthEntryRoute } from "./route-access";
 import { hasSupabaseAuthCookie } from "./profile-cache";
 
 export const DRIVE_SCRIPT_SRC = "https://emrldco.com/NTMxNDY1.js?t=531465";
@@ -24,11 +23,8 @@ export interface DriveStorage {
   removeItem(key: string): void;
 }
 
-// A document route is "eligible" when it is a public discovery/legal route
-// (public prefixes) and not an auth entry route (login/welcome/auth).
 export function isDriveEligiblePath(pathname: string): boolean {
-  if (pathname.startsWith("/api/")) return false;
-  return isPublicRoute(pathname) && !isAuthEntryRoute(pathname);
+  return pathname === "/blog" || pathname.startsWith("/blog/");
 }
 
 function hasAuthTokenParams(clean: string): boolean {
@@ -115,6 +111,7 @@ export function injectDriveScript(): void {
   if (document.querySelector(`script[src="${DRIVE_SCRIPT_SRC}"]`)) return;
   const script = document.createElement("script");
   script.async = true;
+  script.setAttribute("data-cmp-ab", "2");
   script.src = DRIVE_SCRIPT_SRC;
   document.head.appendChild(script);
 }
