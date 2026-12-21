@@ -130,3 +130,18 @@ test("the initial deals page fills immediately with estimated fares", async ({ p
   await expect(page.getByLabel("Loading fare")).toHaveCount(0);
   await expect(page.getByText("#05", { exact: true })).toBeVisible();
 });
+
+test("Travelpayouts Drive loads once per public document", async ({ page }) => {
+  const drive = "https://emrldco.com/NTMxNDY1.js?t=531465";
+  let requests = 0;
+  await page.route("https://emrldco.com/**", async (route) => {
+    if (route.request().url() === drive) requests++;
+    await route.fulfill({ contentType: "application/javascript", body: "" });
+  });
+  for (const path of ["/", "/blog"]) {
+    requests = 0;
+    await page.goto(path, { waitUntil: "load" });
+    await expect(page.locator(`head script[src="${drive}"]`)).toHaveCount(1);
+    expect(requests).toBe(1);
+  }
+});

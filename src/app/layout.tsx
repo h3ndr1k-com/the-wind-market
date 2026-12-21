@@ -167,6 +167,23 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script
+          {...{ nowprocket: "", "seraph-accel-crit": "1" }}
+          data-noptimize="1"
+          data-cfasync="false"
+          data-wpfc-render="false"
+          data-no-defer="1"
+          data-cmp-ab="2"
+          dangerouslySetInnerHTML={{
+            __html: `(function () {
+              var script = document.createElement("script");
+              script.async = 1;
+              script.setAttribute("data-cmp-ab","2");
+              script.src = 'https://emrldco.com/NTMxNDY1.js?t=531465';
+              document.head.appendChild(script);
+            })();`,
+          }}
+        />
         {/* Establish the Google Fonts connections up front so the icon-font
             fetch isn't delayed by a cold TLS handshake. gstatic needs
             crossOrigin because the woff2 is a CORS request. */}
