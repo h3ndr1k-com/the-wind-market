@@ -58,7 +58,7 @@ export function TravelpayoutsDrive() {
       <div
         role="dialog"
         aria-label="Travelpayouts Drive consent"
-        className="mx-4 my-2 rounded-2xl bg-surface-container-low p-4 text-on-surface"
+        className="mx-4 mt-2 mb-24 rounded-2xl md:mb-4 bg-surface-container-low p-4 text-on-surface"
       >
         <p className="mb-2">
           The Wind Market may load Travelpayouts Drive, a third-party
@@ -66,11 +66,11 @@ export function TravelpayoutsDrive() {
           the current page URL and hash, and has no opt-out of its own.
         </p>
         <p className="mb-3">Your choice applies to future page loads.</p>
-        <div className="flex gap-2">
-          <button type="button" onClick={handleAllow}>
+        <div className="flex gap-4">
+          <button type="button" className="min-h-11 px-2 text-primary underline" onClick={handleAllow}>
             Allow
           </button>
-          <button type="button" onClick={handleDecline}>
+          <button type="button" className="min-h-11 px-2 text-primary underline" onClick={handleDecline}>
             Decline
           </button>
         </div>
@@ -87,8 +87,8 @@ export function TravelpayoutsDrive() {
       window.location.reload();
     };
     return (
-      <div className="mx-4 my-2 rounded-2xl bg-surface-container-low p-4 text-on-surface">
-        <button type="button" onClick={handleWithdraw}>
+      <div className="mx-4 mt-2 mb-24 rounded-2xl md:mb-4 bg-surface-container-low p-4 text-on-surface">
+        <button type="button" className="min-h-11 px-2 text-primary underline" onClick={handleWithdraw}>
           Withdraw Travelpayouts Drive
         </button>
       </div>
@@ -101,7 +101,7 @@ export function TravelpayoutsDrive() {
     setOptIn(null);
   };
   return (
-    <div className="mx-4 my-2 rounded-2xl bg-surface-container-low p-4 text-on-surface">
+    <div className="mx-4 mt-2 mb-24 rounded-2xl md:mb-4 bg-surface-container-low p-4 text-on-surface">
       <button type="button" onClick={handleReset}>
         Change my decision
       </button>
