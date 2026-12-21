@@ -25,15 +25,6 @@ async function setOptIn(page: Page, value: "allow" | "decline") {
   );
 }
 
-async function clickViaDom(page: Page, text: string) {
-  await page.evaluate((t) => {
-    const btn = Array.from(document.querySelectorAll("button")).find((b) =>
-      (b.textContent || "").includes(t),
-    );
-    btn?.click();
-  }, text);
-}
-
 async function sentinelVisible(page: Page) {
   return page.evaluate(
     (name) => Boolean((window as unknown as Record<string, unknown>)[name]),
@@ -117,7 +108,7 @@ test("Withdrawal stops future loads", async ({ page }) => {
   await page.getByRole("button", { name: "Allow", exact: true }).click();
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(1);
   await expect.poll(() => req.requestCount()).toBe(1);
-  await clickViaDom(page, "Withdraw Travelpayouts Drive");
+  await page.getByRole("button", { name: "Withdraw Travelpayouts Drive", exact: true }).click();
   // Withdrawal revokes via a hard reload: the script must disappear.
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(0);
   await expect.poll(() => sentinelVisible(page)).toBe(false);
@@ -173,9 +164,17 @@ test("Change my decision restores the consent banner after a decline", async ({ 
   await expect(
     page.getByRole("button", { name: "Change my decision" }),
   ).toBeVisible();
-  await clickViaDom(page, "Change my decision");
+  await page.getByRole("button", { name: "Change my decision", exact: true }).click();
   await expect(
     page.getByRole("dialog", { name: "Travelpayouts Drive consent" }),
   ).toBeVisible();
   expect(req.requestCount()).toBe(0);
+});
+
+test("Unknown routes retain the branded 404", async ({ page }) => {
+  for (const path of ["/does-not-exist", "/blog/does-not-exist"]) {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Zero knots here!" })).toBeVisible();
+  }
 });

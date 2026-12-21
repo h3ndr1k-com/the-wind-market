@@ -44,6 +44,7 @@ const nextConfig: NextConfig = {
   // page (or "Application error: a client-side exception").
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   experimental: {
+    globalNotFound: true,
     // Default staleTimes.dynamic is 0 — every back/forward nav to a dynamic
     // route (e.g. /deals, which is searchParams-driven) remounts the page
     // and re-runs its full fetch chain from scratch. 30s lets the client

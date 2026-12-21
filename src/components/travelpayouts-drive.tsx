@@ -102,7 +102,7 @@ export function TravelpayoutsDrive() {
   };
   return (
     <div className="mx-4 mt-2 mb-24 rounded-2xl md:mb-4 bg-surface-container-low p-4 text-on-surface">
-      <button type="button" onClick={handleReset}>
+      <button type="button" className="min-h-11 px-2 text-primary underline" onClick={handleReset}>
         Change my decision
       </button>
     </div>
