@@ -22,14 +22,15 @@ import {
 // explicit opt-in, and withdrawal is revoked with a hard reload (removing
 // the script element would not stop already-running code).
 //
-// This component renders the opt-in banner on eligible public pages when
-// the visitor has not decided yet, and loads the Drive script for the
-// current document once the visitor opted in.
+// While Drive is active in a document, clicks that would navigate to a
+// non-eligible route are turned into full (main-frame) navigations, so
+// the account route never renders in the Drive document.
 export function TravelpayoutsDrive() {
   const pathname = usePathname();
 
   const [optIn, setOptIn] = useState<DriveOptIn | null>(null);
   const [decided, setDecided] = useState(false);
+  const [driveActive, setDriveActive] = useState(false);
   const driveActiveRef = useRef(false);
 
   // Read the stored opt-in once per document.
@@ -55,16 +56,38 @@ export function TravelpayoutsDrive() {
     }
     injectDriveScript();
     driveActiveRef.current = true;
+    setDriveActive(true);
   }, [decided, optIn, pathname]);
 
-  // If Drive is active in this document but the route has become
-  // ineligible (e.g., a soft navigation to /login), force a hard
-  // navigation so the new document never runs Drive.
+  // While Drive is active in this document, clicks on links to
+  // non-eligible routes must not soft-navigate; they become full
+  // navigations so the new document never runs Drive.
   useEffect(() => {
-    if (!driveActiveRef.current) return;
-    if (isDriveEligiblePath(pathname)) return;
-    window.location.assign(window.location.href);
-  }, [pathname]);
+    if (!driveActive) return;
+    function onClick(e: MouseEvent) {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      if (!href) return;
+      let url: URL;
+      try {
+        url = new URL(href, window.location.href);
+      } catch {
+        return;
+      }
+      if (url.origin !== window.location.origin) return;
+      if (isDriveEligiblePath(url.pathname)) return;
+      e.preventDefault();
+      // Stop the click from reaching React's Link handlers, which
+      // would soft-navigate within the same document.
+      e.stopPropagation();
+      window.location.assign(url.href);
+    }
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [driveActive]);
 
   // The banner and the withdraw/change controls only appear on eligible
   // public pages (account/auth routes never show them).

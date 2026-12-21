@@ -139,15 +139,24 @@ test("One load per public document", async ({ page }) => {
 test("The vendor sentinel disappears when the route becomes non-eligible", async ({ page }) => {
   const req = await stubDriveScript(page);
   await setOptIn(page, "allow");
+  // Count main-frame document loads.
+  await page.addInitScript(() => {
+    try {
+      sessionStorage.setItem("__tpDocLoads", String((Number(sessionStorage.getItem("__tpDocLoads") || 0)) + 1));
+    } catch {}
+  });
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(1);
   await expect.poll(() => req.requestCount()).toBe(1);
   await expect.poll(() => sentinelVisible(page)).toBe(true);
-  // Soft-navigate to an account route (/favorites); that must trigger a
-  // hard navigation so the new document never runs Drive.
+  // Clicking a link to an account route (/favorites) must be a full
+  // (main-frame) navigation, so the new document never runs Drive.
   await page.getByRole("link", { name: "Favorites" }).click();
   await expect(page.locator(`head script[src="${DRIVE_URL}"]`)).toHaveCount(0);
   await expect.poll(() => sentinelVisible(page)).toBe(false);
+  expect(
+    await page.evaluate(() => Number(sessionStorage.getItem("__tpDocLoads") || 0)),
+  ).toBe(2);
   expect(req.requestCount()).toBe(1);
 });
 
