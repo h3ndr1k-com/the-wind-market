@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const pages = [
-  "src/app/spots/[id]/page.tsx",
-  "src/app/locations/[slug]/page.tsx",
+  "src/app/(site)/spots/[id]/page.tsx",
+  "src/app/(site)/locations/[slug]/page.tsx",
 ];
 
 describe("spot and location pages stay on the saved forecast", () => {

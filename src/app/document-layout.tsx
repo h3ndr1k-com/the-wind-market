@@ -152,10 +152,12 @@ const themeScript = `
 })();
 `;
 
-export default function RootLayout({
+export default function DocumentLayout({
   children,
+  footer,
 }: Readonly<{
   children: React.ReactNode;
+  footer?: React.ReactNode;
 }>) {
   return (
     <html
@@ -202,6 +204,7 @@ export default function RootLayout({
             </ProfileProvider>
           </SportModeProvider>
         </ThemeProvider>
+        {footer}
         <Analytics />
         <SpeedInsights />
         {GA_ID && (

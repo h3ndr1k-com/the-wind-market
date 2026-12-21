@@ -9,7 +9,7 @@ import { SECURITY_HEADERS } from "./src/lib/security-headers";
 // Material Symbols guard. Whenever webpack finishes a compile in dev, fire
 // the icon-subset autofix script in the background. If a developer added a
 // `<span class="material-symbols-outlined">new_icon</span>` mid-session, the
-// script rewrites src/app/layout.tsx with the icon appended to the Google
+// script rewrites src/app/document-layout.tsx with the icon appended to the Google
 // Fonts URL; HMR then reloads the font and the glyph renders. Idempotent —
 // re-running with nothing missing is a no-op — and the `running` guard
 // prevents overlapping invocations. No new deps.
@@ -44,6 +44,7 @@ const nextConfig: NextConfig = {
   // page (or "Application error: a client-side exception").
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   experimental: {
+    globalNotFound: true,
     // Default staleTimes.dynamic is 0 — every back/forward nav to a dynamic
     // route (e.g. /deals, which is searchParams-driven) remounts the page
     // and re-runs its full fetch chain from scratch. 30s lets the client

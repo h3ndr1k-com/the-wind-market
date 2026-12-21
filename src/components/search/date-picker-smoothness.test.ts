@@ -6,7 +6,7 @@ const read = (p: string) => readFileSync(resolve(__dirname, p), "utf8");
 
 describe("date picker smoothness (WS2)", () => {
   it("/deals commits the date draft once, on blur/Enter", () => {
-    const src = read("../../app/deals/DealsClient.tsx");
+    const src = read("../../app/(site)/deals/DealsClient.tsx");
     expect(src).toContain("const [dateDraft, setDateDraft]");
     expect(src).toContain("const commitDates = useCallback");
     expect(src).toContain("onBlur=");

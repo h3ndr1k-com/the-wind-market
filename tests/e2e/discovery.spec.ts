@@ -130,3 +130,4 @@ test("the initial deals page fills immediately with estimated fares", async ({ p
   await expect(page.getByLabel("Loading fare")).toHaveCount(0);
   await expect(page.getByText("#05", { exact: true })).toBeVisible();
 });
+

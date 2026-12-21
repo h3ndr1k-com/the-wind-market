@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 describe("home hero document heading", () => {
   it("renders the H1 outside the useSearchParams Suspense island", () => {
     const homeClient = readFileSync(
-      resolve(__dirname, "../../app/HomeClient.tsx"),
+      resolve(__dirname, "../../app/(site)/HomeClient.tsx"),
       "utf8",
     );
     const hero = readFileSync(resolve(__dirname, "./home-hero.tsx"), "utf8");
